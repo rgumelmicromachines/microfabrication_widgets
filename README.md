@@ -35,6 +35,8 @@ then open http://localhost:8765. (`python -m http.server 8765` works too, but se
 
 After editing any `.js` or `.css` file run `python tools/cache-bust.py`: it stamps every script and stylesheet link in the pages with a content hash (`?v=…`), so visitors' browsers always load the current version.
 
+Browser checks without clicking: `node tools/audit.js <slug> …` runs the overlap, tour, stability and flicker tests on the served site, `node tools/shot.js` takes a screenshot of a figure in a given state, and `python tools/thumbs.py <slug>` turns two such screenshots into the contents-page miniatures (see the header of each script). `HANDOVER.md` describes the current state of the work and its open items.
+
 ## Adding a page
 
 1. Copy a folder in `widgets/`, rename it.

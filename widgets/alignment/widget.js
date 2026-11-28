@@ -68,7 +68,7 @@
       p.text('not covered', -4.28, ly - 0.4, { size: 0.18, color: C.text });
       p.text('100 mm wafer, die pitch 10 mm; arrows enlarged', -6.9, ly - 0.8, { size: 0.16, color: C.muted });
 
-      // ======================================================== what the operator sees at the two marks (to scale, 12 µm field)
+      // ======================================================== what the operator sees at the two marks (to scale, 20 µm field)
       const view = (x0, title, d, draw) => {
         const y0 = 1.05, S = 2.2;
         p.text(title, x0, y0 + S + 0.2, { size: 0.19, color: C.greyA });
@@ -77,11 +77,13 @@
         p.text(`Δx ${sg(d.dx)}, Δy ${sg(d.dy)} µm`, x0, y0 - 0.2, { size: 0.18, color: C.text });
       };
       const mark = d => (xc, yc, S) => {
-        const u = S / 12;                                                    // units per µm
-        // wafer layer: frame with a 6 µm opening; mask layer: 4 µm square – 1 µm clearance on every side when aligned
-        p.rect(xc - 4.5 * u, yc - 4.5 * u, 9 * u, 9 * u, { fill: MAT.sio2.fill, stroke: MAT.sio2.stroke, width: 1.5, noOcc: true });
-        p.rect(xc - 3 * u, yc - 3 * u, 6 * u, 6 * u, { fill: C.greyE, stroke: MAT.sio2.stroke, width: 1.5, noOcc: true });
-        p.rect(xc + (d.dx - 2) * u, yc + (d.dy - 2) * u, 4 * u, 4 * u, { fill: MAT.chrome.fill, fillAlpha: 0.85, stroke: MAT.chrome.stroke, width: 1.5, noOcc: true });
+        const u = S / 20;                                                    // units per µm
+        const cross = (x0, y0, a, b) => [[-a, -b], [a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a]].map(([x, y]) => [x0 + x * u, y0 + y * u]);
+        // wafer layer: a cross 4 µm wide and 16 µm long, opened in the oxide; mask layer: a chrome cross 2 µm wide and
+        // 14 µm long – 1 µm of gap all round when aligned (the same marks as in the process game)
+        p.rect(xc - S / 2, yc - S / 2, S, S, { fill: MAT.sio2.fill, stroke: null, noOcc: true });
+        p.polygon(cross(xc, yc, 2, 8), { fill: C.greyE, stroke: MAT.sio2.stroke, width: 1.5, noOcc: true });
+        p.polygon(cross(xc + d.dx * u, yc + d.dy * u, 1, 7), { fill: MAT.chrome.fill, fillAlpha: 0.9, stroke: MAT.chrome.stroke, width: 1, noOcc: true });
       };
       view(-0.75, 'left mark', v.mk.left, mark(v.mk.left));
       view(1.85, 'right mark', v.mk.right, mark(v.mk.right));
@@ -127,13 +129,13 @@
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
     steps: [
       { name: 'Two layers', caption: 'Every die sees the same shift', set: { Tx: 0.8, Ty: -0.5, th: 0, mat: 'soda', dT: 0, L: 60, e: 3 }, duration: 0.5,
-        text: v => `A second pattern has to land on the one already on the wafer: here aluminium pads on contact windows. The mask is held a few micrometres off its ideal place, and the arrows show the <b>overlay error</b> at each die. A pure shift of the mask, (${sg(v.Tx)}, ${sg(v.Ty)}) µm here, is the same everywhere. The operator sees it at the two alignment marks (upper right): the mask square is off-centre in the frame on the wafer by the same amount in both.` },
+        text: v => `A second pattern has to land on the one already on the wafer: here aluminium pads on contact windows. The mask is held a few micrometres off its ideal place, and the arrows show the <b>overlay error</b> at each die. A pure shift of the mask, (${sg(v.Tx)}, ${sg(v.Ty)}) µm here, is the same everywhere. The operator sees it at the two alignment marks (upper right): the chrome cross of the mask is off-centre in the cross on the wafer by the same amount in both.` },
       { name: 'Rotation', caption: v => `θ = ${fmt.num(v.th, 0)} µrad: ${umS(v.rotEdge)} at the wafer edge`, from: { th: 0 }, set: { th: 40 }, duration: 3,
         ask: { q: 'The mask is also rotated by 40 µrad, about two thousandths of a degree, around the wafer centre. Where does that add the most overlay error?',
           options: ['At the wafer centre', 'At the wafer edge', 'The same everywhere'], correct: 1 },
         text: v => `A rotation moves every point by θ times its distance from the centre: nothing at the centre, ${fmt.num(v.th, 0)} µrad × 50 mm = ${umS(v.rotEdge)} at the edge, at right angles to the radius. At the marks it shows as opposite Δy: ${sg(v.mk.left.dy)} µm left and ${sg(v.mk.right.dy)} µm right. One mark alone cannot tell a rotation from a shift, which is why an aligner uses two.` },
       { name: 'Align the mask', caption: v => `Residual at the marks ${umS(v.markMax)}`, set: { Tx: 1.5, Ty: -1, th: 60 }, duration: 1,
-        task: 'Now do the operator’s job: use <b>shift x</b>, <b>shift y</b> and <b>rotation</b> until the mask square sits centred in both frames, within 0.25 µm.',
+        task: 'Now do the operator’s job: use <b>shift x</b>, <b>shift y</b> and <b>rotation</b> until the chrome cross of the mask sits centred in the cross on the wafer at both marks, within 0.25 µm.',
         goal: v => v.markMax <= 0.25, solution: { Tx: 0, Ty: 0, th: 0 },
         text: v => `Both marks are within ${umS(v.markMax)}, and the largest error on the wafer is ${umS(v.maxErr)}. Shift and rotation are the three things the stage of an aligner can correct. The two Δy readings fix the rotation, θ = (Δy<sub>right</sub> − Δy<sub>left</sub>)/L, and the means fix the shift.` },
       { name: 'Marks too close together', caption: v => `L = ${fmt.num(v.L, 0)} mm: ±0.5 µm at the marks hides ${umS(v.thRead * 0.05)} at the edge`, from: { th: 17, L: 60, Tx: 0, Ty: 0 }, set: { th: 100, L: 10, Tx: 0, Ty: 0 }, duration: 3,

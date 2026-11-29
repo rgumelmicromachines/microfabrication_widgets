@@ -8,11 +8,11 @@ Last updated: 2026-11-28.
 
 ## Where things stand
 
-- 23 lessons in 8 modules plus the process game (module 9), all live from `main`. 538 physics checks in
+- 23 lessons in 8 modules plus the process game (kept apart from the modules, right end of the course map), all live from `main`. 538 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
-  - the process game (9.1): an AZ 1500 lithography run for an aluminium meander resistor, scored out of 100;
+  - the process game (level L1): an AZ 1500 lithography run for an aluminium meander resistor, scored out of 100;
   - points, ranks and badges across the site (`MFW.progress` in `assets/mfw.js`), course map navigation, folding
     cards, module colours, the µ mark;
   - a wording pass over the 18 older lessons and a check of their claims against the application notes;

@@ -863,6 +863,7 @@
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>', pause: '<path d="M8 5.5v13M16 5.5v13" stroke-width="3"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', exit: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
     lock: '<rect x="5.5" y="11" width="13" height="9"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+    game: '<path d="M7.5 8h9a4.5 4.5 0 0 1 4.5 4.5v1.2a2.8 2.8 0 0 1-5 1.7L14.6 14H9.4L8 15.4a2.8 2.8 0 0 1-5-1.7v-1.2A4.5 4.5 0 0 1 7.5 8z"/><path d="M8 10.2v3.6M6.2 12h3.6"/><path d="M15.6 11h.01M17.4 13h.01" stroke-width="2.4"/>',
   };
   const icon = n => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
   function updateToggle(btn) {
@@ -873,7 +874,9 @@
   }
   // ---------------------------------------------------------------- lesson navigation
   /** Modules of the course, in the order of a process flow, and the pages in each. Pages are numbered
-      module.page (e.g. 4.2); the menu, the pager and the overview page are all built from this list. */
+      module.page (e.g. 4.2); the menu, the pager and the overview page are all built from this list. The process
+      game is not a lesson module: it is flagged `game`, kept apart at the right end of the course map, and its
+      pages are levels (L1, L2, …) instead of numbered lessons. */
   const MODULES = [
     { id: 'base', title: 'Fundamentals', pages: [
       { slug: 'semiconductor', title: 'Carriers & the pn junction' },
@@ -906,11 +909,21 @@
     { id: 'char', title: 'Characterization', pages: [
       { slug: 'fourpoint', title: 'Four-point probe' },
       { slug: 'interference', title: 'Film colour & reflectometry' }] },
-    { id: 'game', title: 'Process game', pages: [
+    { id: 'game', title: 'Process game', game: true, pages: [
       { slug: 'processgame', title: 'Lithography run' }] },
   ].filter(m => m.pages.length);
   const PAGES = [];
-  MODULES.forEach((m, i) => { m.no = i + 1; m.pages.forEach((p, j) => { p.topic = m.title; p.module = m; p.no = `${m.no}.${j + 1}`; PAGES.push(p); }); });
+  let modNo = 0;
+  MODULES.forEach(m => {
+    if (!m.game) m.no = ++modNo;
+    m.pages.forEach((p, j) => {
+      p.topic = m.title; p.module = m;
+      p.no = m.game ? `L${j + 1}` : `${m.no}.${j + 1}`;          // short form: badges, figure numbers
+      p.label = m.game ? `Level ${j + 1}` : `Lesson ${p.no}`;     // long form: screen readers, pager
+      PAGES.push(p);
+    });
+  });
+  const LESSON_MODULES = MODULES.filter(m => !m.game), GAME_MODULES = MODULES.filter(m => m.game);
 
   // ================================================================ progress: points and achievements
   // Kept in this browser only (localStorage), never sent anywhere. Points come from the interactive tours – a
@@ -1148,10 +1161,10 @@
     btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-haspopup', 'true');
     btn.innerHTML = (cur ? `<span class="lesson-no">${cur.no}</span><span class="lesson-cur">${escH(cur.title)}</span>` : '<span class="lesson-cur">Lessons</span>')
       + `<span class="lesson-chev">${icon('down')}</span>`;
-    btn.setAttribute('aria-label', cur ? `Lesson ${cur.no}: ${cur.title}. Switch lesson` : 'Switch lesson');
+    btn.setAttribute('aria-label', cur ? `${cur.module.game ? cur.module.title + ', ' + cur.label : cur.label}: ${cur.title}. Switch lesson` : 'Switch lesson');
     const pop = el('div', 'lesson-pop', menu);
     pop.hidden = true;
-    pop.innerHTML = MODULES.map(md => `<div class="lesson-group" role="presentation"><span>${md.no}</span>${escH(md.title)}</div>`
+    pop.innerHTML = MODULES.map(md => `<div class="lesson-group${md.game ? ' is-game' : ''}" role="presentation"${md.game ? ` data-module="${md.id}"` : ''}>${md.game ? icon('game') : `<span>${md.no}</span>`}${escH(md.title)}</div>`
       + md.pages.map(p => `<a href="${href(p)}"${p === cur ? ' aria-current="page"' : ''}><span class="lesson-no">${p.no}</span>`
         + `<span class="lesson-txt">${escH(p.title)}</span></a>`).join('')).join('')
       + `<a class="lesson-all" href="${root}index.html">Contents – all lessons</a>`;
@@ -1164,17 +1177,26 @@
       else if (!pop.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); links[(i + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length].focus(); }
     });
     const map = el('nav', 'course-map'); map.setAttribute('aria-label', 'Modules and lessons');
-    const mods = el('ol', 'map-modules', map);
-    MODULES.forEach(md => {
+    const row = el('div', 'map-row', map);
+    const mods = el('ol', 'map-modules', row);
+    LESSON_MODULES.forEach(md => {
       const li = el('li', md === (cur && cur.module) ? 'is-current' : '', mods); li.setAttribute('data-module', md.id);
       li.innerHTML = `<a href="${cur ? href(md.pages[0]) : '#module-' + md.id}"${md === (cur && cur.module) ? ' aria-current="true"' : ''}><span>${md.no}</span>${escH(md.title)}</a>`;
+    });
+    // the game sits apart, at the right end, outside the scrolling row: always in view, also on a phone
+    GAME_MODULES.forEach(md => {
+      const a = el('a', 'map-game' + (md === (cur && cur.module) ? ' is-current' : ''), row);
+      a.setAttribute('data-module', md.id);
+      a.href = cur ? href(md.pages[0]) : '#module-' + md.id;
+      if (md === (cur && cur.module)) a.setAttribute('aria-current', 'true');
+      a.innerHTML = `${icon('game')}<span class="map-game-long">${escH(md.title)}</span><span class="map-game-short" aria-hidden="true">Game</span>`;
     });
     if (cur) {
       const les = el('ol', 'map-lessons', map); les.setAttribute('data-module', cur.module.id);
       cur.module.pages.forEach(pg => { el('li', pg === cur ? 'is-current' : '', les).innerHTML = `<a href="${href(pg)}"${pg === cur ? ' aria-current="page"' : ''}><span>${pg.no}</span>${escH(pg.title)}</a>`; });
     }
     header.insertAdjacentElement('afterend', map);
-    for (const row of map.children) { const c = row.querySelector('.is-current'); if (c) row.scrollLeft = Math.max(0, c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2); }
+    for (const row of map.querySelectorAll('ol')) { const c = row.querySelector('.is-current'); if (c) row.scrollLeft = Math.max(0, c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2); }
     // the mark: µ as an etched trench under a mask opening (assets/logo.svg); on the band it is a light tile
     const brand = header.querySelector('.brand');
     if (brand && !brand.querySelector('.brand-mark')) brand.insertAdjacentHTML('afterbegin', '<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#ffffff"/><path fill="#b35a00" d="M4 4h8v3H4zM18 4h10v3H18z"/><path fill="#1d3f73" d="M8 9h4v10h6V9h4v10h3.5v4H12v5H8z"/></svg>');
@@ -1186,7 +1208,7 @@
       const nav = el('nav', 'lesson-pager');
       nav.setAttribute('aria-label', 'Previous and next lesson');
       const prev = PAGES[idx - 1], next = PAGES[idx + 1];
-      const link = (p, dir) => (p ? `<a class="pager-${dir}" href="${href(p)}"><small>${dir === 'prev' ? 'Previous' : 'Next'} · ${p.no} ${escH(p.topic)}</small><span>${escH(p.title)}</span></a>`
+      const link = (p, dir) => (p ? `<a class="pager-${dir}" href="${href(p)}"><small>${dir === 'prev' ? 'Previous' : 'Next'} · ${p.module.game ? `${escH(p.topic)}, ${p.label}` : `${p.no} ${escH(p.topic)}`}</small><span>${escH(p.title)}</span></a>`
         : `<a class="pager-${dir} pager-hub" href="${root}index.html"><small>${dir === 'prev' ? 'Previous' : 'Next'}</small><span>Contents</span></a>`);
       nav.innerHTML = link(prev, 'prev') + link(next, 'next');
       (document.querySelector('main .article') || app).insertAdjacentElement('afterend', nav);   // after the cards: the way on is at the end
@@ -1206,7 +1228,8 @@
     }
     // overview page: sort the entries into one section per module, numbered like the menu
     const count = document.querySelector('.contents-count');
-    if (count) count.textContent = `${PAGES.length} lessons in ${MODULES.length} modules`;
+    const nLessons = PAGES.filter(p => !p.module.game).length, nLevels = PAGES.length - nLessons;
+    if (count) count.textContent = `${nLessons} lessons in ${LESSON_MODULES.length} modules` + (nLevels ? `, and a process game` : '');
     const grid = !cur && document.querySelector('.grid');
     if (grid) {
       const tiles = new Map([...grid.querySelectorAll('a.tile')].map(t => [(t.getAttribute('href') || '').replace(/\/index\.html$/, '').split('/').pop(), t]));
@@ -1214,7 +1237,8 @@
       MODULES.forEach(md => {
         const sec = el('section', 'module', frag);
         sec.setAttribute('aria-labelledby', 'module-' + md.id); sec.setAttribute('data-module', md.id);
-        sec.innerHTML = `<h3 class="module-title" id="module-${md.id}"><span class="module-no">Module ${md.no}</span>${escH(md.title)}</h3>`;
+        if (md.game) sec.classList.add('is-game');
+        sec.innerHTML = `<h3 class="module-title" id="module-${md.id}">${md.game ? `<span class="module-no">${icon('game')}</span>` : `<span class="module-no">Module ${md.no}</span>`}${escH(md.title)}</h3>`;
         const g = el('div', 'grid', sec);
         md.pages.forEach(p => {
           const t = tiles.get(p.slug);

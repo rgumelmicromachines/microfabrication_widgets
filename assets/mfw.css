@@ -109,6 +109,8 @@ p, li { text-wrap: pretty; }
 }
 .lesson-group:first-child { border-top: 0; margin-top: 0; padding-top: 6px; }
 .lesson-group span { color: var(--accent); }
+.lesson-group.is-game { color: var(--mod); border-top: 2px solid var(--line-strong); margin-top: 8px; padding-top: 12px; align-items: center; }
+.lesson-group .icon { width: 18px; height: 18px; }
 .lesson-pop a { display: flex; align-items: center; gap: 10px; padding: 6px 14px; color: var(--text); text-decoration: none; }
 .lesson-pop a:hover, .lesson-pop a:focus-visible { background: var(--surface-2); outline: none; }
 .lesson-pop a:focus-visible { box-shadow: inset 2px 0 0 var(--focus); }
@@ -372,6 +374,8 @@ body.mfw-noscroll { overflow: hidden; }
 .module { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 8px 32px; padding: 18px 0 22px; border-bottom: 1px solid var(--line-strong); }
 .module-title { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; font-stretch: 88%; color: var(--text); }
 .module-no { flex: none; font-size: 17px; font-weight: 650; font-stretch: 82%; color: var(--accent); }
+.module-title { scroll-margin-top: 72px; }   /* clear of the sticky header when a module link jumps here */
+.module-no .icon { width: 24px; height: 24px; vertical-align: -5px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 22px 26px; }
 .tile { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; text-decoration: none; color: var(--text); min-width: 0; }
 .tile-thumb { position: relative; display: block; aspect-ratio: 16 / 9; background: var(--stage); border: 1px solid var(--line-strong); overflow: hidden; transition: border-color .15s ease-out; }
@@ -526,6 +530,23 @@ body[data-module] .lesson-pager { margin-top: 36px; }
 .course-map a span { font-weight: 700; font-stretch: 82%; color: var(--mod); font-variant-numeric: tabular-nums; }
 .course-map li:first-child a { padding-left: 0; }
 .map-modules li.is-current a { color: var(--text); font-weight: 650; border-bottom-color: var(--mod); }
+.map-row { display: flex; align-items: stretch; max-width: 1680px; margin: 0 auto; }
+.map-row .map-modules { flex: 1 1 auto; min-width: 0; max-width: none; margin: 0; }
+/* the process game: not a lesson module, so it stands apart at the right end, outside the scrolling row */
+.map-game {
+  flex: none; display: flex; align-items: baseline; gap: 7px; margin-left: 12px; padding: 8px 2px 6px 16px;
+  border-left: 1px solid var(--line-strong); border-bottom: 3px solid transparent;
+  color: var(--mod); font-weight: 650; font-size: 14.5px; font-stretch: 90%; text-decoration: none; white-space: nowrap;
+}
+.map-game .icon { width: 21px; height: 21px; align-self: center; }
+.map-game:hover { color: var(--text); border-bottom-color: var(--mod); }
+.map-game.is-current { color: var(--text); border-bottom-color: var(--mod); }
+.map-game-short { display: none; }
+@media (max-width: 560px) {
+  .map-game { margin-left: 4px; padding-left: 10px; }
+  .map-game-long { display: none; }
+  .map-game-short { display: inline; }
+}
 .map-lessons { border-top: 1px solid var(--line); }
 .map-lessons a { padding: 6px 14px 5px; font-size: 14px; }
 .map-lessons li.is-current a { color: var(--on-mod); background: var(--mod); font-weight: 650; padding-left: 12px; padding-right: 12px; }

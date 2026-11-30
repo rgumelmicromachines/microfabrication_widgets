@@ -39,7 +39,7 @@ Browser checks without clicking: `node tools/audit.js <slug> …` runs the overl
 
 ## Adding a page
 
-1. Copy a folder in `widgets/`, rename it.
+1. Copy a folder in `widgets/`, rename it. Keep the shell of the page as it is: the theme script and `<link rel="expect" href="#page-end" blocking="render">` in the head, `<div id="page-end" hidden></div>` after the last script. They hold the first paint until the navigation and the figure are built, so switching pages shows no half-built page.
 2. Put the physics in `model.js` (no drawing code, cite every constant) and add checks to `tests/verify.js`.
 3. Describe the figure in `widget.js` with `MFW.widget('#app', { params, derived, draw, readout, steps, ... })`.
    - `params`: number → slider (`log: true` for a log slider), `options` → select, boolean → checkbox; `when: v => …` shows a control conditionally.

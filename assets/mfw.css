@@ -16,6 +16,8 @@
 }
 
 :root, :root[data-theme="light"] {
+  /* --bg is repeated in an inline <style> in the head of every page (the colour of the very first frame, before
+     this file has loaded): change it there too */
   --bg: #ffffff; --surface: #ffffff; --surface-2: #f3f5f7; --line: #d3d9df; --line-strong: #9aa4ae;
   --text: #14181d; --text-2: #343c45; --muted: #5a646f;
   --accent: #1d3f73; --accent-soft: rgba(29, 63, 115, 0.08); --accent-line: rgba(29, 63, 115, 0.5);

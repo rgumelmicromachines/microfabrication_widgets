@@ -1255,6 +1255,7 @@
     progress.refresh();
   }
 
+  let startPage = null;
   if (isBrowser) {
     applyPalette(currentTheme());
     const wire = () => {
@@ -1266,8 +1267,11 @@
       });
       buildNav();
       renderMath(document);
+      document.documentElement.classList.add('mfw-ready');
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+    // the first call is at the end of this file (startPage), once every declaration below exists
+    startPage = wire;
+    document.addEventListener('DOMContentLoaded', () => { wire(); progress.refresh(); });
   }
 
   // ---------------------------------------------------------------- KaTeX
@@ -2141,6 +2145,11 @@
   }
 
   function widget(target, cfg) { return new Widget(target, cfg); }
+
+  // The pages load this script at the end of <body>, so the header, the cards and #app already exist: build the
+  // navigation now, before the browser's first paint of the page, not at DOMContentLoaded (that left a bare page,
+  // raw LaTeX and a jump of the content for a moment on every page switch). The DOMContentLoaded call only refreshes.
+  if (startPage && document.querySelector('.site-header') && document.querySelector('main')) startPage();
 
   return { VERSION, config, C, MAT, DARK, LIGHT, M, K, ease, fmt, mix, rgba, col, texToText, richToHTML, renderMath, chars,
     Painter, Axes, Widget, widget, renderStill, stepState, fillTemplate, setTheme, currentTheme, instances: widgets, PAGES, MODULES, progress };

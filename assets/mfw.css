@@ -53,6 +53,19 @@ kbd { border: 1px solid var(--line-strong); padding: 0 5px; background: var(--su
 h1, h2, h3 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
 
+/* ---------------------------------------------------------------- page switches
+   The pages hold their first paint until the scripts at the end of <body> have run (<link rel="expect"
+   href="#page-end" blocking="render"> in the head), so a page never shows up half built: no bare header, no raw
+   LaTeX, no content jumping down when the course map arrives. Between pages, browsers that support it crossfade
+   briefly instead of painting a blank frame. Where render blocking is not supported, the content stays hidden
+   until the navigation is built (class mfw-ready), at most 2.5 s, so it never stays hidden if a script fails. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .14s; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+.mfw-js:not(.mfw-ready) main, .mfw-js:not(.mfw-ready) .site-header .crumb { visibility: hidden; animation: mfw-reveal 0s 2.5s forwards; }
+.tex:not([data-done]), .tex-display:not([data-done]) { visibility: hidden; animation: mfw-reveal 0s 3s forwards; }
+@keyframes mfw-reveal { to { visibility: visible; } }
+
 /* ---------------------------------------------------------------- header band */
 .site-header {
   position: sticky; top: 0; z-index: 20;

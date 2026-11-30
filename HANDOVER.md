@@ -88,6 +88,11 @@ Last updated: 2026-11-28.
 
 ## Known behaviour worth knowing before changing things
 
+- Page switches: every page holds its first paint until the scripts at the end of `<body>` have run (`rel="expect"`
+  on `#page-end`), `mfw.js` builds the navigation as soon as it runs (not at DOMContentLoaded), and Chrome/Edge/Safari
+  crossfade for 0.14 s between pages (`@view-transition`). Without this a switch showed a bare page, raw LaTeX and
+  a jump of the content. Firefox ignores both: there the content stays hidden until the navigation is built.
+
 - The development front solver (`sweep`) falls back to the one-sided update where the two-sided one has no
   solution. Before 2026-11-28 it left such nodes unreached; the game's dose window moved slightly when that was fixed.
 - In the game, scoring is relative to the target resistance, so a different resistivity changes the numbers shown

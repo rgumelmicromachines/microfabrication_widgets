@@ -19,7 +19,7 @@
        (O. Tabata, Sensors and Materials 13 (2001) 271).
      Isotropic wet (126 HNO3 : 60 H2O : 5 NH4F, room temperature): Si 0.15 µm/min, thermal SiO2 8.7 nm/min,
        photoresist usable (Williams et al. 2003). HNA mixtures with more HF can be orders of magnitude faster.
-     Bosch DRIE (STS ASE): Si 1.5–2.4 µm/min, resist ≈ 33 nm/min, thermal SiO2 ≈ 24 nm/min (Williams et al. 2003);
+     Bosch DRIE (STS ASE): Si 1.5–2.4 µm/min, resist 30–35 nm/min (Table VII; 33 used), thermal SiO2 ≈ 24 nm/min (Williams et al. 2003);
        modern tools are faster – the rate is a slider, mask rates scale with it (constant selectivity). */
   const ETCH = {
     koh: { name: 'KOH 30 wt %', kind: 'aniso', Tref: 80, R100: 1.1, Ea: 0.59, ratio111: 40,

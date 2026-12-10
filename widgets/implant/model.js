@@ -23,8 +23,8 @@
        7(2) (2025) 1, Tables 2 (B), 3 (As), 5 (P); B and As identical to raw SRIM-2013 output; B 30 keV and As 30 keV
        from the raw output.
      SiO₂ and photoresist (AZ-111): read from the SRIM-2013 range graphs of Coherent Corp., "Ion Implantation –
-       Projected Range Statistics" (datasheet, 2022), pp. 3 and 5 (read-off accuracy ≈ ±2 nm in Rp, ±0.5 nm in ΔRp;
-       10 keV points ±10 %). */
+       Projected Range Statistics" (datasheet, 2022), pp. 3 and 5 (read-off accuracy ≈ ±3 nm in Rp for SiO₂, ±5 nm for resist:
+       one pixel of the graphs is 1.4 and 2.6 nm; points below 30 keV ±15 %). */
   const T = (E, Rp, dRp) => ({ Rp: E.map((e, i) => [e, Rp[i]]), dRp: E.map((e, i) => [e, dRp[i]]) });
   const E8 = [10, 20, 30, 50, 80, 100, 150, 200], E7 = [10, 20, 50, 80, 100, 150, 200], E7b = [20, 30, 50, 80, 100, 150, 200];
   const RANGE = {

@@ -7,7 +7,7 @@
    Spin curve of the AZ 1500 series: film thickness after soft bake at 1000 / 2000 / 3000 / 4000 rpm, read from the
      spin-curve graph of the technical data sheet "AZ 1500 Series – Positive Tone Photoresist", Merck, Rev. 03/21
      (150 mm wafers; reading accuracy about ±0.1 µm). An older data sheet of the series lists somewhat different
-     values (for example 1.20 µm instead of 1.35 µm for AZ 1512 HS at 4000 rpm); the game follows the document the
+     values (for example 1.20 µm instead of 1.35 µm for AZ 1512 (AZ 1512 HS in older documents) at 4000 rpm); the game follows the document the
      student is asked to open.
    Same data sheet: soft bake 90–110 °C, spectral sensitivity 310–450 nm, development 60 s (puddle or immersion),
      hard bake 100–110 °C.
@@ -59,7 +59,7 @@
     rpm: [1000, 2000, 3000, 4000],
     resists: {                                                              // µm at the four speeds (graph, ±0.1 µm)
       az1505: { name: 'AZ 1505', t: [1.10, 0.82, 0.68, 0.60] },
-      az1512: { name: 'AZ 1512 HS', t: [2.71, 1.94, 1.52, 1.35] },
+      az1512: { name: 'AZ 1512', t: [2.71, 1.94, 1.52, 1.35] },
       az1518: { name: 'AZ 1518', t: [3.94, 2.70, 2.19, 1.84] },
       az1529: { name: 'AZ 1529', t: [6.77, 4.61, 3.73, 3.24] },
     },

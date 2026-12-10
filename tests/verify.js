@@ -339,6 +339,14 @@ section('Negative resist (Beer–Lambert dose, gel threshold, development front)
   check('page task 1: share at the bottom of 3 µm', Math.exp(-2), 0.14, 0.04); check('page task 1: of 6 µm', Math.exp(-4), 0.018, 0.02);
   check('page task 2: gel doses for 3 µm', NG.doseFor(3, 1, 1.5), 7.4, 0.005); check('page task 2: for 5 µm', NG.doseFor(5, 1, 1.5), 28, 0.005);
   check('page task 3: depth at κ = 0.5 (µm)', NG.depthX(8, 0.5, 1.5), 2.1, 0.01);
+  truth('tour task "Thick films": at 22 gel doses the 5 µm lines hold on columns, but the film is not cross-linked to the substrate', !go({ d: 5, E: 22 }, 2).m.lifted && go({ d: 5, E: 20 }, 2).m.lifted && NG.depthX(22, 1, 1.5) < 5);
+  truth('tour task "Thick films": the solution of 32 gel doses reaches the substrate and the lines stay open', NG.depthX(32, 1, 1.5) >= 5 && !go({ d: 5, E: 32 }, 2).m.lifted && go({ d: 5, E: 32 }, 2).m.open);
+  { const TFm = W('interference'), FP = W('fourpoint'), STm = W('stress');
+    const low = (d, a, b) => { let best = [0, 9]; for (let l = a; l <= b; l += 0.1) { const r = TFm.reflectance('sio2', d, l, 0); if (r < best[1]) best = [l, r]; } return best[0]; };
+    check('interference page: lowest point of R(λ) for 100 nm oxide (nm), red of the condition at 583', low(100, 450, 700), 609, 0.003);
+    check('interference page: for 300 nm oxide (nm)', low(300, 500, 680), 587, 0.002);
+    check('four-point page: C(d/s = 5) in the table', FP.cCircle(5), 3.362, 0.0002);
+    check('alignment page: mean expansion of Si over 20–300 °C (10⁻⁶ /K)', STm.intAlphaSi(20, 300) / 280 * 1e6, 3.3, 0.01); }
 }
 
 // ------------------------------------------------------------------ lift-off

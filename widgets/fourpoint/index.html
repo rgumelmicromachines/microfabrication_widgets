@@ -41,7 +41,7 @@
       <div class="tex-display">e^{-\pi R_A/R_s} + e^{-\pi R_B/R_s} = 1, \qquad R_A = R_B = R:\ R_s = \frac{\pi R}{\ln 2}</div>
       <table>
         <tr><th>d/s</th><th>3</th><th>5</th><th>10</th><th>20</th><th>40</th><th>∞</th></tr>
-        <tr><td>C</td><td>2.266</td><td>3.363</td><td>4.171</td><td>4.436</td><td>4.508</td><td>4.532</td></tr>
+        <tr><td>C</td><td>2.266</td><td>3.362</td><td>4.171</td><td>4.436</td><td>4.508</td><td>4.532</td></tr>
       </table>
       <p class="note">Smits (1958), Table I and closed form.</p>
     </article>
@@ -51,7 +51,7 @@
       <ol>
         <li>On a large wafer the probe reads 2.0 mV at 100 µA on an annealed implanted layer. What is the sheet resistance?
           <details><summary>Answer</summary><span class="tex">R_s = 4.532\cdot 2.0\ \mathrm{mV}/100\ \mu\mathrm{A} = 4.532\cdot 20\ \Omega \approx 91\ \Omega/\square</span>.</details></li>
-        <li>The same layer, but on an 8 mm chip with a 1 mm probe: the probe again reads V/I = 20 Ω. What is <span class="tex">R_s</span>, and how wrong would 4.532·V/I be?
+        <li>Another layer, on a circular sample of 8 mm diameter with a 1 mm probe: the probe again reads V/I = 20 Ω. What is <span class="tex">R_s</span>, and how wrong would 4.532·V/I be?
           <details><summary>Answer</summary><span class="tex">d/s = 8 \Rightarrow C = \pi/[\ln 2 + \ln(67/61)] = 3.99</span>, so <span class="tex">R_s = 3.99\cdot20 = 79.8\ \Omega/\square</span>. 4.532·V/I = 90.6 Ω/□ would be 13.5 % too high.</details></li>
         <li>A 525 µm boron-doped wafer measures ρ = 1.49 Ω·cm. What is its doping, and what sheet resistance does the whole wafer have?
           <details><summary>Answer</summary>From the Thurber curve: <span class="tex">N \approx 1.0\times10^{16}\ \mathrm{cm^{-3}}</span>. <span class="tex">R_s = \rho/w = 1.49/0.0525\ \mathrm{cm} \approx 28\ \Omega/\square</span> (w/s ≈ 0.33 for a 1.59 mm probe, so the thickness correction is negligible).</details></li>
@@ -65,6 +65,7 @@
       <ul>
         <li>Point contacts, probe in the centre of a circular sample, uniform resistivity over the layer thickness and a non-conducting bottom (e.g. a layer isolated by a pn junction or on oxide). Real diffused layers have a doping profile; the four-point probe then measures the integrated sheet resistance.</li>
         <li>For a finite, thick sample the corrections are combined as C·F, which is Smits' first-order approach; edge effects of an off-centre probe (Swartzendruber 1964) are not modelled.</li>
+        <li>The recommended current is that of the ASTM table for silicon wafers, chosen by resistivity alone. On a thin layer of high sheet resistance the same current gives volts instead of millivolts (6.5 V across the 0.5 µm layer at the start of the tour), and the current has to be reduced. The current lines in the top view are schematic.</li>
         <li>Resistivity vs doping at 300 K from the fits of Thurber et al. (1981) for boron and phosphorus; other dopants (As, Sb) and compensated material differ. At 23 °C (ASTM F723) the values are 2–3 % lower at low doping.</li>
         <li>No probe heating, minority-carrier injection or contact effects; the current recommendation is the ASTM F84 table (±20 %).</li>
         <li>The van der Pauw example assumes a sample whose two resistances have the ratio set by the slider; the sketch of the sample is schematic.</li>
@@ -80,7 +81,7 @@
         <li>L. J. van der Pauw, “A method of measuring specific resistivity and Hall effect of discs of arbitrary shape”, <i>Philips Res. Rep.</i> 13 (1958) 1.</li>
         <li>L. J. Swartzendruber, <i>Correction factor tables for four-point probe resistivity measurements on thin, circular semiconductor samples</i>, NBS Technical Note 199 (1964).</li>
         <li>W. R. Thurber, R. L. Mattis, Y. M. Liu, J. J. Filliben, <i>The relationship between resistivity and dopant density for phosphorus- and boron-doped silicon</i>, NBS Special Publication 400-64 (1981).</li>
-        <li>NBS Technical Note 555 (1970), Table 2 (recommended currents of ASTM F84).</li>
+        <li><i>Methods of Measurement for Semiconductor Materials, Process Control, and Devices</i>, quarterly report January 1 to March 31, 1970, NBS Technical Note 555 (1970), Table 2 (recommended currents of ASTM F84-68T for silicon wafers).</li>
         <li>D. K. Schroder, <i>Semiconductor Material and Device Characterization</i>, 3rd ed., Wiley 2006, ch. 1.</li>
       </ul>
     </article>

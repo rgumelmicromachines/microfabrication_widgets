@@ -18,12 +18,12 @@
   MFW.widget('#app', {
     title: 'Vacuum: pump-down, conductance and outgassing',
     alt: v => `A ${fmt.num(v.V, 0)} L chamber pumped by a ${ls(v.S)} pump through a ${fmt.sig(v.d, 2)} cm × ${fmt.sig(v.l, 2)} cm pipe: effective speed ${ls(v.SeffMol)} in molecular flow; after ${dur(v.tc)} the pressure is ${pa(v.p)} (${v.range}); ${fmt.sci(v.target, 0)} Pa is reached after ${dur(v.tTarget)}.`,
-    source: 'Pipe conductance: Knudsen\'s formula for air (W. Umrath, <i>Fundamentals of Vacuum Technology</i>, Leybold 2016, eqs. 1.26–1.28) with Dushman\'s entrance correction (J. F. O\'Hanlon, <i>A User\'s Guide to Vacuum Technology</i>, 3rd ed., 2003, eq. 3.24); effective speed 1/S<sub>eff</sub> = 1/S + 1/C; pump-down V·dp/dt = −S<sub>eff</sub>·p + Q(t). Outgassing per area after 1 h of pumping, falling as 1/t (Leybold Table X; Pfeiffer Vacuum Know-how; baked steel: Chiggiato 2017) – indicative values, published data scatter by more than 10×. Mean free path and monolayer time of air (O\'Hanlon). The pump speed is taken as constant; the chamber is a cube; pumping starts at 1 Pa after 5 min of roughing.',
+    source: 'Pipe conductance: Knudsen\'s formula for air (W. Umrath, <i>Fundamentals of Vacuum Technology</i>, Leybold 2016, eqs. 1.26–1.28) with Dushman\'s entrance correction (J. F. O\'Hanlon, <i>A User\'s Guide to Vacuum Technology</i>, 3rd ed., 2003, eq. 3.24); effective speed 1/S<sub>eff</sub> = 1/S + 1/C; pump-down V·dp/dt = −S<sub>eff</sub>·p + Q(t). Outgassing per area after 1 h of pumping, falling as 1/t for unbaked metals and constant after a bake-out (P. Chiggiato, CERN Accelerator School 2017, eq. 13 and Table 3) – indicative values, other compilations give up to 30× more for unbaked steel. Mean free path and monolayer time of air (O\'Hanlon). The pump speed is taken as constant; the chamber is a cube; pumping starts at 1 Pa after 5 min of roughing.',
     freeText: v => `Explore – how long does it take to reach ${pa(v.target)}? Try a wider or shorter pipe, a bigger pump, a smaller chamber, and a baked chamber.`,
 
     params: {
       V: { value: 100, min: 10, max: 1000, log: true, label: 'Chamber volume <i>V</i>', format: x => `${fmt.sig(x, 3)} L` },
-      mat: { value: 'ss', label: 'Chamber walls', options: { ss: 'Stainless steel, unbaked', al: 'Aluminium, unbaked', baked: 'Stainless steel, baked (150 °C, 24 h)' } },
+      mat: { value: 'ss', label: 'Chamber walls', options: { ss: 'Metal, unbaked (steel, aluminium)', baked: 'Stainless steel, baked (150 °C, 24 h)', albaked: 'Aluminium alloy, baked (100–200 °C, 20 h)' } },
       S: { value: 300, min: 10, max: 3000, log: true, label: 'Pump speed <i>S</i> (high-vacuum pump)', format: ls },
       d: { value: 10, min: 1, max: 20, log: true, label: 'Pipe diameter <i>d</i>', format: x => `${fmt.sig(x, 2)} cm` },
       l: { value: 30, min: 5, max: 200, log: true, label: 'Pipe length <i>l</i>', format: x => `${fmt.sig(x, 3)} cm` },
@@ -142,7 +142,7 @@
       ['pressure after 100 h', '', pa(v.pEnd)]]),
 
     steps: [
-      { name: 'Pumping out the volume', caption: 'p = p₀·exp(−S_{eff}·t/V): seconds for the gas in the volume', set: { V: 100, mat: 'ss', S: 300, d: 10, l: 30, tc: 5, target: 1e-4 }, show: ['parts'], duration: 1.5,
+      { name: 'Pumping out the volume', caption: 'p = p₀·exp(−S_{eff}·t/V): seconds for the gas in the volume', set: { V: 100, mat: 'ss', S: 300, d: 10, l: 30, tc: 5, target: 1e-5 }, show: ['parts'], duration: 1.5,
         text: v => `After roughing to 1 Pa, a high-vacuum pump (here ${ls(v.S)}) takes over. The gas in the volume is removed exponentially with the time constant τ = V/S<sub>eff</sub> = ${dur(v.tau)} (blue dashed): after a few seconds the volume itself is empty. Gas molecules in the chamber are drawn schematically, fewer as the pressure falls.` },
       { name: 'The pipe limits the pump', caption: '1/S_{eff} = 1/S + 1/C – a narrow pipe wastes a big pump', set: { d: 3, l: 100 }, duration: 2,
         ask: { q: 'The pump is moved away from the chamber: the pipe between them is now 3 cm wide and 100 cm long instead of 10 cm × 30 cm. How much pumping speed is left at the chamber?',
@@ -154,19 +154,19 @@
         text: v => `A ${fmt.sig(v.d, 2)} cm × ${fmt.sig(v.l, 3)} cm pipe conducts ${ls(v.Cmol)}, and the ${ls(v.S)} pump acts as ${ls(v.SeffMol)} (${fmt.num(100 * v.SeffMol / v.S, 0)} % of S). Conductance grows with d³ – pumps are mounted as close and as wide as possible.` },
       { name: 'Flow regimes', caption: 'Kn = λ/d: viscous flow at high pressure, molecular flow in high vacuum', set: { d: 10, l: 30, tc: 1 }, duration: 1.5,
         text: v => `At ${pa(v.p)} the mean free path is ${cm(v.lam)}, Kn = λ/d = ${fmt.sci(v.Kn, 1)}: ${v.regimeName} flow. At higher pressure the molecules collide mostly with each other and flow together (viscous, C ∝ d⁴·p); in high vacuum each molecule travels from wall to wall on its own (molecular flow, C independent of p). The pipe conductance then settles at its constant molecular value, far below the viscous one.` },
-      { name: 'Outgassing takes over', caption: 'Below ~10⁻² Pa the walls, not the volume, set the pressure: p ≈ Q(t)/S_{eff}', set: { tc: 60 }, duration: 2,
-        task: 'The gas in the volume is gone within seconds, yet after a minute the pressure is still far above the target of 10⁻⁴ Pa (dashed line). Move the <b>Time after the start of high-vacuum pumping</b> forward until the pressure has fallen to the target.',
-        goal: v => v.p <= 1.1 * v.target && v.p >= 0.8 * v.target, solution: { tc: 30000 },
-        text: v => (v.mat === 'baked'
-          ? `With baked walls the gas load is only ${fmt.sci(v.Q, 1)} Pa·L/s, and ${pa(v.target)} is reached after ${dur(v.tTarget)}. Set <b>Chamber walls</b> back to unbaked stainless steel to see how adsorbed water slows the pump-down.`
+      { name: 'Outgassing takes over', caption: 'Once the volume is empty the walls set the pressure: p ≈ Q(t)/S_{eff}', set: { tc: 60 }, duration: 2,
+        task: 'The gas in the volume is gone within seconds, yet after a minute the pressure is still far above the target of 10⁻⁵ Pa (dashed line). Move the <b>Time after the start of high-vacuum pumping</b> forward until the pressure has fallen to the target.',
+        goal: v => v.p <= 1.1 * v.target && v.p >= 0.8 * v.target, solution: { tc: 9700 },
+        text: v => (v.mat !== 'ss'
+          ? `With baked walls the gas load is only ${fmt.sci(v.Q, 1)} Pa·L/s, and ${pa(v.target)} is reached after ${dur(v.tTarget)}. Set <b>Chamber walls</b> back to unbaked metal to see how adsorbed water slows the pump-down.`
           : `After the volume is gone, the pressure follows the gas released by the walls – mostly water adsorbed on the unbaked metal, Q ∝ 1/t (red dotted). After ${dur(v.tc)} the walls deliver ${fmt.sci(v.Q, 1)} Pa·L/s and the pressure is ${pa(v.p)}. Reaching ${pa(v.target)} takes ${isFinite(v.tTarget) ? dur(v.tTarget) : 'more than 100 h'}, although the time constant of the volume is only ${dur(v.tau)}: the time is now set by the walls, not by the pump.`) },
       { name: 'Baking the chamber', caption: 'Heating drives off the water: orders of magnitude lower gas load', from: { tc: 3600 }, set: { mat: 'baked', tc: 3600 }, duration: 1.5,
-        ask: { q: 'The unbaked chamber needs about 8 h to reach 10⁻⁴ Pa. Now it is baked at 150 °C for a day, which drives the adsorbed water off the walls. How long does the same pump-down from 1 Pa to 10⁻⁴ Pa take afterwards?',
-          options: ['About 4 h', 'About 1 h', 'A few seconds'], correct: 2 },
-        text: v => `Baking the chamber at 150 °C for a day removes the adsorbed water; what is left is a small, nearly constant hydrogen outgassing from the steel. The same chamber now reaches ${pa(v.target)} after ${dur(v.tTarget)} and ${pa(v.pEnd)} after 100 h – the way to ultra-high vacuum. Outgassing data scatter widely between sources; the numbers here are indicative.` },
+        ask: { q: 'The unbaked chamber needs almost 3 h to reach 10⁻⁵ Pa. Now it is baked at 150 °C for a day, which drives the adsorbed water off the walls. How long does the same pump-down from 1 Pa to 10⁻⁵ Pa take afterwards?',
+          options: ['About 1 h', 'About 10 min', 'A few seconds'], correct: 2 },
+        text: v => `Baking the chamber at 150 °C for a day removes the adsorbed water; what is left is a small, nearly constant hydrogen outgassing from the steel. The same chamber now reaches ${pa(v.target)} after ${dur(v.tTarget)} and ${pa(v.pEnd)} after 100 h – the way to ultra-high vacuum. The rates are those used at CERN for the design of vacuum systems; other compilations give higher values for unbaked steel, so the times are indicative.` },
       { name: 'Why vacuum?', caption: 'Mean free path and monolayer time decide what a process needs', set: { mat: 'ss', tc: 36000 }, duration: 1.5,
-        ask: { q: 'Back to the unbaked chamber after 10 h of pumping: about 8×10⁻⁵ Pa, well inside the high-vacuum range. If every gas molecule that hits a freshly cleaned surface sticks, how long does it take until the surface is covered by one monolayer?',
-          options: ['About 3 seconds', 'About 3 hours', 'About 3 days'], correct: 0 },
+        ask: { q: 'Back to the unbaked chamber after 10 h of pumping: about 3×10⁻⁶ Pa, at the lower end of the high-vacuum range. If every gas molecule that hits a freshly cleaned surface sticks, how long does it take until the surface is covered by one monolayer?',
+          options: ['About 1.5 minutes', 'About 3 hours', 'About 3 days'], correct: 0 },
         text: v => `At ${pa(v.p)} a molecule flies ${cm(v.lam)} between collisions – far more than the chamber, so evaporated atoms travel in straight lines (see the PVD lesson). But a clean surface is still covered by a monolayer of residual gas within ${dur(v.tml)} if every molecule sticks: surface-sensitive work needs ultra-high vacuum. Now switch to <b>Explore</b>.` },
     ],
   });

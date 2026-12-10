@@ -11,10 +11,13 @@
      molecular limit 12.1·d³/l (O'Hanlon eq. 3.23); entrance effect of a short pipe approximated by Dushman's series
      combination with the aperture conductance 11.6·A (O'Hanlon eqs. 3.21, 3.24), i.e. l → l + 4d/3 in the molecular term.
    Effective speed 1/S_eff = 1/S + 1/C (Leybold eq. 1.24). Pump-down V·dp/dt = −S_eff·p + Q(t) (Leybold eqs. 2.32, 2.38).
-   Outgassing q(t) = q₁ₕ·(1 h/t) for metals (Pfeiffer Vacuum Know-how, formula 1-32): unbaked stainless steel
-     q₁ₕ = 9×10⁻⁸ mbar·L/(s·cm²), unbaked aluminium 6×10⁻⁹ (Leybold Table X); stainless steel baked at 150 °C for 24 h:
-     constant ≈ 3×10⁻¹² (hydrogen; P. Chiggiato, CAS 2017, arXiv:2006.07124, Table 3). Published values scatter by more
-     than an order of magnitude – they are indicative only.
+   Outgassing (P. Chiggiato, "Outgassing properties of vacuum materials for particle accelerators", CAS 2017,
+     arXiv:2006.07124): water from unbaked metals q(t) ≈ 3×10⁻⁹/t[h] mbar·L/(s·cm²) (eq. 13, "a good approximation
+     for all metals used in vacuum systems (stainless steel, copper, aluminium, titanium, etc.)"; Table 3 lists
+     3×10⁻¹⁰ at 10 h and 3×10⁻¹¹ at 100 h for unbaked austenitic stainless steel). After bake-out the rate is
+     constant (hydrogen): austenitic stainless steel, 150 °C for 24 h, 3×10⁻¹²; aluminium alloys, 100–200 °C for
+     about 20 h, ≈ 10⁻¹³ (Table 3). Other compilations give far higher unbaked values (Leybold's Table X: 9×10⁻⁸ for
+     stainless steel at 1 h, thirty times the CERN value; not re-opened) – the numbers are indicative only.
    Pressure ranges: ISO 3529-1:2019 (low ≥ 100 Pa, medium 0.1–100 Pa, high 10⁻⁶–0.1 Pa, ultra-high 10⁻⁹–10⁻⁶ Pa,
      extreme-high < 10⁻⁹ Pa). */
 (function (root, factory) {
@@ -24,9 +27,9 @@
   'use strict';
   const LP = 6.6e-3;                                  // λ·p, Pa·m (air, 22 °C)
   const MAT = {
-    ss: { name: 'stainless steel, unbaked', q1h: 9e-8, alpha: 1 },        // mbar·L/(s·cm²) at 1 h
-    al: { name: 'aluminium, unbaked', q1h: 6e-9, alpha: 1 },
-    baked: { name: 'stainless steel, baked 150 °C', q1h: 3e-12, alpha: 0 },
+    ss: { name: 'unbaked metal', q1h: 3e-9, alpha: 1 },                    // mbar·L/(s·cm²) at 1 h, ∝ 1/t (eq. 13)
+    baked: { name: 'stainless steel, baked 150 °C', q1h: 3e-12, alpha: 0 },   // constant (Table 3)
+    albaked: { name: 'aluminium alloy, baked 100–200 °C', q1h: 1e-13, alpha: 0 },
   };
   const RANGES = [[100, Infinity, 'low (rough) vacuum'], [0.1, 100, 'medium vacuum'], [1e-6, 0.1, 'high vacuum'], [1e-9, 1e-6, 'ultra-high vacuum'], [0, 1e-9, 'extreme-high vacuum']];
   const T_ROUGH = 300;                                // s of pumping before the high-vacuum stage starts (assumption)

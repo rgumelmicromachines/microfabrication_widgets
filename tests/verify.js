@@ -455,7 +455,16 @@ section('Vacuum: conductance, pump-down, outgassing');
   check('ISO 3529-1: 1e-4 Pa is high vacuum', VA.rangeName(1e-4) === 'high vacuum' ? 1 : 0, 1, 0);
   check('page task 1: C (L/s)', VA.molecularConductance(4, 50), 14.0, 0.002); check('page task 1: S_eff (L/s)', VA.sEff(500, VA.molecularConductance(4, 50)), 13.6, 0.003);
   check('page task 2: t = τ ln 1000 (s)', 0.5 * Math.log(1000), 3.45, 0.002);
-  check('page task 3: Q from 9e-8 mbar·L/(s·cm²) on 1 m² (Pa·L/s)', 9e-8 * 1e4 * 100, 0.09, 1e-9);
+  check('page task 3: Q from 3e-10 mbar·L/(s·cm²) on 1 m² (Pa·L/s)', 3e-10 * 1e4 * 100, 3e-4, 1e-9);
+  check('unbaked metal: CERN eq. 13 gives 3e-10 mbar·L/(s·cm²) after 10 h', VA.MAT.ss.q1h / 10, 3e-10, 1e-12);
+  check('gas load of 1 m² after 10 h of pumping (Pa·L/s)', VA.gasLoad('ss', 1000 * (1e4 / 6) ** 1.5 / 1e6, 36000 - VA.T_ROUGH), 3e-4, 1e-6);
+  { const o = { V: 100, S: 300, d: 10, l: 30 }, c = VA.pumpDown({ ...o, mat: 'ss' }, 3.6e5), b = VA.pumpDown({ ...o, mat: 'baked' }, 3.6e5);
+    check('tour: unbaked chamber reaches 1e-5 Pa after almost 3 h (min)', VA.timeTo(c, 1e-5) / 60, 161, 0.02);
+    check('tour task: 9700 s is at the target of 1e-5 Pa', VA.pAt(c, 9700), 1e-5, 0.05);
+    check('tour: baked chamber reaches 1e-5 Pa within seconds (s)', VA.timeTo(b, 1e-5), 8, 0.2);
+    check('tour: unbaked after 10 h (Pa)', VA.pAt(c, 36000), 3e-6, 0.1);
+    check('tour: monolayer time there, about 1.5 min (s)', VA.monolayer(VA.pAt(c, 36000)), 90, 0.05);
+    check('baked aluminium ends below baked steel after 100 h', VA.pAt(VA.pumpDown({ ...o, mat: 'albaked' }, 3.6e5), 3.6e5) < VA.pAt(b, 3.6e5) ? 1 : 0, 1, 0); }
 }
 
 section('Edge cases found in the audit');

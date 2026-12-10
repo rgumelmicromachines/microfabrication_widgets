@@ -533,18 +533,21 @@ section('Soft bake (residual solvent, PAC decomposition)');
   const SB = W('softbake');
   check('D(70 °C) from E_d = 5.62 kcal/mol vs fitted 8.22e-11 cm²/s', SB.diffusivity(70), 8.22e-11, 0.03);
   check('D(110 °C) vs fitted 1.94e-10 cm²/s', SB.diffusivity(110), 1.94e-10, 0.03);
-  check('desorbable solvent at 90 °C (wt%)', SB.desorbable(90), 12.3, 1e-12);
+  check('plateau at 90 °C = start of the series − M∞ (wt%)', SB.W0 - SB.desorbable(90), 28.3 - 12.3, 1e-9);
+  check('as-spun solvent: mean start of the three series (wt%)', SB.W_START.reduce((a, b) => a + b) / 3, SB.W0, 1e-9);
   check('slab desorption: series and √t limit agree where they meet', SB.slabFraction(1e-10, 1.3), SB.slabFraction(1e-10, 1.35), 0.03);
   check('slab desorption: complete for t ≫ l²/D', SB.slabFraction(1.32e-10, 5000), 1, 1e-9);
   // the law against the measured points of Gardiner et al. 1997, Fig. 2 (read from the figure, ±0.5 wt%)
-  for (const [T, mn, w] of [[90, 1, 18.2], [90, 2.5, 16.3], [90, 7, 15.6], [110, 1, 13.2], [110, 2.5, 11.7], [70, 1, 22], [70, 6, 20]]) check(`solvent after ${mn} min at ${T} °C vs measurement (wt%)`, SB.solvent(T, mn * 60), w, 0, T === 70 ? 1.5 : 0.8);
+  for (const [T, mn, w] of [[90, 1, 18.2], [90, 1.5, 17.9], [90, 2.5, 16.4], [90, 4, 16.5], [90, 7, 15.6], [110, 0.75, 14.5], [110, 1, 13.2], [110, 1.5, 12.5], [110, 2.5, 11.8], [70, 1, 22.2], [70, 2, 20.6], [70, 3, 20.4], [70, 6, 20.1], [70, 10, 19]]) check(`solvent after ${mn} min at ${T} °C vs measurement (wt%)`, SB.solvent(T, mn * 60), w, 0, 0.95);
   check('PAC lost in a 30 min oven bake at 100 °C (Inside PROLITH: 11 %)', 1 - SB.pacLeft(100, 1800), 0.11, 0.02);
   check('page task 1: solvent after 60 s at 100 °C (wt%)', SB.solvent(100, 60), 15.6, 5e-3);
-  check('page task 1: relative thickness', SB.thickness(15.6), 0.853, 1e-3);
+  check('page task 1: relative thickness', SB.thickness(15.6), 0.858, 1e-3);
+  check('tour: plateau at 100 °C (wt%)', SB.W0 - SB.desorbable(100), 13.8, 1e-3); check('tour: 90 s at 125 °C (wt%)', SB.solvent(125, 90), 8.5, 5e-3);
+  check('tour task: 110 °C for 60 s dries to 13.5 wt% or less', SB.solvent(110, 60) <= 13.5 ? 1 : 0, 1, 0);
   check('page task 2: K_T at 100 °C (1/min)', SB.kPac(100) * 60, 3.8e-3, 0.02);
   check('page task 2: 1 min at 100 °C (%)', 100 * (1 - SB.pacLeft(100, 60)), 0.38, 0.02);
   check('page task 3: rate ratio 110/100 °C', SB.kPac(110) / SB.kPac(100), 2.9, 0.01);
-  check('page task 4: plateau at 70 °C (wt%)', SB.state({ mode: 'hotplate', T: 70, t: 600 }).plateau, 21.2, 2e-3);
+  check('page task 4: plateau at 70 °C (wt%)', SB.state({ mode: 'hotplate', T: 70, t: 600 }).plateau, 19.8, 3e-3);
   check('oven: nothing happens during the warm-up', SB.state({ mode: 'oven', T: 90, t: 200, warmup: 300 }).w, SB.W0, 1e-12);
   check('as-spun film: relative thickness 1', SB.thickness(SB.W0), 1, 1e-12);
 }

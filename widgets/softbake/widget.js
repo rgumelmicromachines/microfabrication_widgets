@@ -11,14 +11,14 @@
   const wt = w => `${fmt.num(w, 1)} wt%`;
   const pc = x => `${fmt.sig(100 * x, 2)} %`;
   const MODE = { hotplate: 'hotplate', oven: 'convection oven' };
-  // residual solvent read from Fig. 2 of Gardiner et al. 1997 (±0.5 wt%): [minutes, wt%]
-  const DATA = { 70: [[1, 22], [2, 20.5], [3, 20.4], [6, 20], [10, 19]], 90: [[1, 18.2], [1.5, 17.9], [2.5, 16.3], [4, 16.5], [7, 15.6]], 110: [[1, 13.2], [1.5, 12.5], [2.5, 11.7]] };
+  // residual solvent read from Fig. 2 of Gardiner et al. 1997 (marker centres, ±0.1 wt%): [minutes, wt%]
+  const DATA = { 70: [[1, 22.2], [2, 20.6], [3, 20.4], [6, 20.1], [10, 19]], 90: [[1, 18.2], [1.5, 17.9], [2.5, 16.4], [4, 16.5], [7, 15.6]], 110: [[0.75, 14.5], [1, 13.2], [1.5, 12.5], [2.5, 11.8]] };
   const TS = M.logspace(5, 3600, 160), TEMPS = M.linspace(60, 130, 71);
 
   const widget = MFW.widget('#app', {
     title: 'Soft bake: drying the resist without damaging it',
     loop: true,                                                             // the solvent vapour moves all the time
-    alt: v => `Soft bake of a 1.15 µm DNQ/novolak resist film, ${MODE[v.mode]} at ${degC(v.T)} for ${timeS(v.t)}: ${wt(v.w)} solvent left of 28 wt% after spin coating, film ${pc(1 - v.thick)} thinner, ${pc(v.pacLost)} of the photoactive compound decomposed.`,
+    alt: v => `Soft bake of a 1.15 µm DNQ/novolak resist film, ${MODE[v.mode]} at ${degC(v.T)} for ${timeS(v.t)}: ${wt(v.w)} solvent left of ${SB.W0} wt% after spin coating, film ${pc(1 - v.thick)} thinner, ${pc(v.pacLost)} of the photoactive compound decomposed.`,
     source: 'Residual solvent: empirical desorption law fitted by A. B. Gardiner et al. (<i>Proc. SPIE</i> 3049 (1997) 850) to their measurements of PGMEA in a 1.15 µm novolak/DNQ film on a vacuum hotplate at 70, 90 and 110 °C; outside this range the law is extrapolated. Photoactive compound: first-order decomposition with the parameters of Kodak 820 resist (C. A. Mack, R. T. Carback, Interface ’85; C. A. Mack, <i>Inside PROLITH</i>, 1997). Oven: the film is treated as cold during the warm-up time and at the bake temperature afterwards. Thickness from a mass balance with additive volumes. The picture is schematic except for the film thickness relative to the as-spun film.',
     freeText: v => `Explore – find a bake that removes the solvent that can be removed without losing photoactive compound. Now: ${wt(v.w)} solvent left, ${pc(v.pacLost)} of the photoactive compound gone. Press <b>▶ Run bake</b> to watch the film dry.`,
 
@@ -142,15 +142,15 @@
           options: ['Almost none – ten times longer dries the film out', 'About half as much: 8 wt%', 'Nearly as much as before: about 14 wt%'], correct: 2 },
         text: v => `Baking ten times longer brings the film only to ${wt(v.w)}: the curve runs into a plateau (dotted). The drier the resin, the slower the solvent diffuses through it – by orders of magnitude – so the last part is practically locked in at this temperature. The result of a soft bake is therefore set mainly by the temperature.` },
       { name: 'Temperature sets the plateau', caption: v => `${degC(v.T)}: plateau at ${wt(v.plateau)}`, set: { mode: 'hotplate', T: 100, t: 60 }, show: ['data'], duration: 2.5,
-        task: 'Back to a bake of one minute. At 100 °C no bake time brings the film below 13.7 wt% solvent. Raise the <b>Bake temperature <i>T</i></b> until the film dries to 13.5 wt% or less.',
+        task: 'Back to a bake of one minute. At 100 °C no bake time brings the film below 13.8 wt% solvent. Raise the <b>Bake temperature <i>T</i></b> until the film dries to 13.5 wt% or less.',
         goal: v => v.w <= 13.5, solution: { T: 110 },
         text: v => `At ${degC(v.T)} the film dries to ${wt(v.w)} within ${timeS(v.tEff)}; at 70 °C the same time leaves ${wt(SB.solvent(70, v.tEff))}. The points are measurements on a hotplate at 70, 90 and 110 °C (Gardiner et al. 1997), the curves the empirical law fitted to them. A reproducible bake temperature matters more than anything else – a few degrees change the solvent content, and with it the development rate and the linewidth.` },
       { name: 'Too hot', caption: v => `${degC(v.T)}: ${pc(v.pacLost)} of the photoactive compound is destroyed`, from: { mode: 'hotplate', T: 100, t: 60 }, set: { mode: 'hotplate', T: 125, t: 90 }, show: ['pac'], duration: 2.5,
-        ask: { q: 'Why not simply bake hotter? Heat also decomposes the photoactive compound of the resist. One minute at 100 °C destroys about 0.4 % of it. A bake of 90 s at 125 °C would leave only about 9 wt% solvent – how much of the photoactive compound does it destroy?',
+        ask: { q: 'Why not simply bake hotter? Heat also decomposes the photoactive compound of the resist. One minute at 100 °C destroys about 0.4 % of it. A bake of 90 s at 125 °C would leave only about 8.5 wt% solvent – how much of the photoactive compound does it destroy?',
           options: ['About the same: 0.4 %', 'A little more: about 1 %', 'Almost twenty times as much: about 7 %'], correct: 2 },
         text: v => `The photoactive compound of a DNQ resist decomposes when heated, at a rate that roughly triples every 10 °C (red curve, E<sub>a</sub> ≈ 30 kcal/mol). At ${degC(v.T)} already ${pc(v.pacLost)} is gone after ${timeS(v.t)}, against ${pc(1 - SB.pacLeft(100, 60))} for a minute at 100 °C. Less photoactive compound means less difference between exposed and unexposed resist: lower contrast.` },
       { name: 'The compromise', caption: v => `${degC(v.T)}, ${timeS(v.t)}: ${wt(v.w)} solvent left, ${pc(v.pacLost)} of the photoactive compound lost`, set: { mode: 'hotplate', T: 125, t: 90 }, duration: 1,
-        task: 'This bake leaves 8.9 wt% solvent but costs 7.2 % of the photoactive compound. With <b>Bake temperature <i>T</i></b> and <b>Bake time <i>t</i></b> find a bake that leaves at most 13 wt% solvent and destroys at most 2.5 % of the photoactive compound (targets chosen for this exercise, not a specification).',
+        task: 'This bake leaves 8.5 wt% solvent but costs 7.2 % of the photoactive compound. With <b>Bake temperature <i>T</i></b> and <b>Bake time <i>t</i></b> find a bake that leaves at most 13 wt% solvent and destroys at most 2.5 % of the photoactive compound (targets chosen for this exercise, not a specification).',
         goal: v => v.w <= 13 && v.pacLost <= 0.025, solution: { T: 113, t: 60 },
         text: v => `${degC(v.T)} for ${timeS(v.tEff)} leaves ${wt(v.w)} solvent and costs ${pc(v.pacLost)} of the photoactive compound. A hotter or longer bake destroys more of the compound; a cooler one leaves solvent that no bake time removes (the plateau at 100 °C is ${wt(SB.W0 - SB.desorbable(100))}).` },
       { name: 'Oven instead of hotplate', caption: 'Half an hour in an oven: the wafer first has to warm up', set: { mode: 'oven', T: 90, t: 1800, warmup: 300 }, duration: 2,

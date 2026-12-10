@@ -36,7 +36,8 @@
     // quoted by Lienig et al. 2025, §2.2.1)
     cu: { name: 'Cu damascene, dielectric cap', short: 'Cu', Ea: 0.9, n: 1.2, jLc: 3700, mat: 'gold' },
   };
-  /* Blech products: Al 1260 A/cm at 350 °C (Blech 1976, as quoted in the review literature);
+  /* Blech products: Al 1260 A/cm at 350 °C (Blech 1976, read in Y.-C. Liu & S.-K. Lin, arXiv:1908.01170, Table I, and in
+     T. Kozlova, PhD thesis, TU Delft 2015, p. 3; the paper itself could not be opened, its abstract gives no number);
      Cu/oxide dual damascene 3700 A/cm, 340–400 °C (K.-D. Lee et al., Appl. Phys. Lett. 79 (2001) 3236).
      Published values for Cu range from about 2000 to 10 000 A/cm depending on the dielectric and the cap. */
 

@@ -20,8 +20,10 @@
   /* Fitted parameters of the two studies the model comes from. They describe those structures, not the metals as such.
      cu:   via on a wide Cu damascene lead – E. T. Ogawa et al., Proc. IEEE Int. Reliability Physics Symp. 2002, p. 312:
            N = 3.2, Q = 0.74 eV, T₀ ≈ 270 °C, maximum rate at ≈ 190 °C.
-     alsi: 3 µm wide Al–Si(1 %) lines – McPherson & Dunn 1987, values as quoted by Ogawa et al. 2002:
-           N = 2.33, Q = 0.58 eV, T₀ = 232 °C. */
+     alsi: 3 µm wide Al–Si(1 %) lines – McPherson & Dunn 1987, values as quoted by Ogawa et al. 2002 (p. 314, full text read)
+           and printed in J. W. McPherson, Reliability Physics and Engineering, 3rd ed. 2019, Fig. 12.9 (maximum marked
+           at 165 °C): N = 2.33, Q = 0.58 eV, T₀ = 232 °C. The 1987 paper itself was not opened; its abstract quotes an
+           observed activation energy of 0.4 eV, which the model gives as the apparent energy near 87 °C. */
   const PRESETS = {
     cu: { name: 'Cu damascene, via on a wide lead', short: 'copper', T0: 270, N: 3.2, Ea: 0.74, mat: 'gold' },
     alsi: { name: 'Al–Si(1 %) lines, 3 µm wide', short: 'Al–Si', T0: 232, N: 2.33, Ea: 0.58, mat: 'metal' },

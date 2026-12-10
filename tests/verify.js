@@ -655,7 +655,7 @@ section('Alignment and overlay (linear model, two marks, thermal run-out)');
   check('page task 5: plus 1.0 µm systematic (µm)', AL.rss([0.5, 0.5, 0.65]) + 1, 2.0, 0.03);
 }
 
-section('Process game (data-sheet values, chained lesson models, scoring)');
+section('Cleanroom run (data-sheet values, chained lesson models, scoring)');
 {
   const G = W('processgame'), SP = W('spincoating'), DVm = W('development'), ALm = W('alignment');
   const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };

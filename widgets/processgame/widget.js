@@ -1,4 +1,4 @@
-/* Process game: pattern an aluminium meander resistor – eight stations from the resist bottle to the electrical test.
+/* Cleanroom run: pattern an aluminium meander resistor – eight stations from the resist bottle to the electrical test.
    The figure is an MFW widget (microscope top view, cross-section, alignment marks, wafer map); the run sheet around
    it is plain DOM. Address ending in #all: every station's controls are shown at once (used by the audits). */
 (function () {
@@ -57,7 +57,7 @@
 
   const widget = MFW.widget('#app', {
     title: 'Lithography run: aluminium meander resistor',
-    alt: v => `Process game, ${v.st} of 8 stations done: ${STATE[v.st]}.${v.st >= 1 ? ` Resist ${um(v.res.L.d)}.` : ''}${v.st >= 5 ? ` Resist line ${cdText(v.res.L)}.` : ''}${v.st >= 7 ? ` After the etch: ${etchText(v.res, v.st)}.` : ''}${v.st >= 8 ? ` Test: ${v.res.count.pass} of ${v.res.n} dies pass, mean resistance ${ohm(v.res.Rmean)}, target ${ohm(G.R_TARGET)}.` : ''}`,
+    alt: v => `Cleanroom run, ${v.st} of 8 stations done: ${STATE[v.st]}.${v.st >= 1 ? ` Resist ${um(v.res.L.d)}.` : ''}${v.st >= 5 ? ` Resist line ${cdText(v.res.L)}.` : ''}${v.st >= 7 ? ` After the etch: ${etchText(v.res, v.st)}.` : ''}${v.st >= 8 ? ` Test: ${v.res.count.pass} of ${v.res.n} dies pass, mean resistance ${ohm(v.res.Rmean)}, target ${ohm(G.R_TARGET)}.` : ''}`,
     source: 'Every station uses the model of its lesson: soft bake (residual solvent, decomposition of the photoactive compound), contact and proximity image, exposure and development (Dill; Mack with the rate parameters of AZ 1350J in AZ Developer 1:1 as a stand-in for AZ 1500), linear overlay with thermal run-out, cosine law for the thickness of the evaporated film, isotropic etch front, four-point probe factor π/ln 2. Product data: Merck data sheet of the AZ 1500 series (spin curve read from the graph), MicroChemicals application notes, Transene data of aluminium etchant Type A, Williams et al. 2003. Resistances use the resistivity measured on a 430 nm sputtered aluminium film, 4.8 µΩ·cm (Corrêa et al. 2024); bulk aluminium has 2.65 µΩ·cm. The top view shows a simplified layout with a few turns; its detail, the pad offset and the alignment marks are to scale. The cross-section has an enlarged vertical scale.',
     freeText: v => (v.st === 5 && v.insp > 0.5 ? '<b>Inspection after development</b>' : v.st < 8 ? `<b>Station ${v.st + 1} of 8: ${STATIONS[v.st].name}</b>` : '<b>The wafer is tested</b>'),
 
@@ -582,7 +582,7 @@
       });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }));
-      a.download = 'process-game-report.txt'; a.click();
+      a.download = 'cleanroom-run-report.txt'; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
   }

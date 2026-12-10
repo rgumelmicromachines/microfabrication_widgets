@@ -8,11 +8,11 @@ Last updated: 2026-11-28.
 
 ## Where things stand
 
-- 23 lessons in 8 modules plus the process game (kept apart from the modules, right end of the course map), all live from `main`. 538 physics checks in
+- 23 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 538 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
-  - the process game (level L1): an AZ 1500 lithography run for an aluminium meander resistor, scored out of 100;
+  - the cleanroom run (level L1): an AZ 1500 lithography run for an aluminium meander resistor, scored out of 100;
   - points, ranks and badges across the site (`MFW.progress` in `assets/mfw.js`), course map navigation, folding
     cards, module colours, the µ mark;
   - a wording pass over the 18 older lessons and a check of their claims against the application notes;
@@ -39,7 +39,7 @@ Last updated: 2026-11-28.
 ## Open items
 
 1. A human pass over Image reversal, Negative resist, Lift-off, Development and the game on the live site.
-2. Lift-off level of the process game (postponed; the three lessons it needs exist).
+2. Lift-off level of the cleanroom run (postponed; the three lessons it needs exist).
 3. Lessons not yet built from the application notes: wet etching of metals (would back the game's etch station),
    resist removal (mostly qualitative), post-exposure bake as its own page (partly covered by 3.5 and 3.6).
 4. Evaporated aluminium, about 500 nm, room-temperature resistivity: nothing citable on the open web. Unread lead
@@ -73,7 +73,7 @@ Last updated: 2026-11-28.
   files. Delete `.playwright-mcp/` before committing.
 - **Editing by script:** patch files with Python and `assert s.count(old) == 1` before replacing. Use raw strings
   (`r'…'`) for anything with LaTeX: `\rho` in a normal string becomes a carriage return and the match fails.
-- **Process game in tests:** open it with `#all` (all stations' controls visible). Finished state for a screenshot:
+- **Cleanroom run in tests:** open it with `#all` (all stations' controls visible). Finished state for a screenshot:
   hidden parameters `stage: 8, prog: 1, peek: 0`, then `window.MFW_GAME_UI.sync()`.
 - **Sources:** PDFs fetched from the web can be read with `pypdf`; scanned PDFs can be read page by page as
   images. Many publisher pages refuse automated fetches; say so instead of quoting a search snippet.

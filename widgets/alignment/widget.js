@@ -80,7 +80,7 @@
         const u = S / 20;                                                    // units per µm
         const cross = (x0, y0, a, b) => [[-a, -b], [a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a]].map(([x, y]) => [x0 + x * u, y0 + y * u]);
         // wafer layer: a cross 4 µm wide and 16 µm long, opened in the oxide; mask layer: a chrome cross 2 µm wide and
-        // 14 µm long – 1 µm of gap all round when aligned (the same marks as in the process game)
+        // 14 µm long – 1 µm of gap all round when aligned (the same marks as in the cleanroom run)
         p.rect(xc - S / 2, yc - S / 2, S, S, { fill: MAT.sio2.fill, stroke: null, noOcc: true });
         p.polygon(cross(xc, yc, 2, 8), { fill: C.greyE, stroke: MAT.sio2.stroke, width: 1.5, noOcc: true });
         p.polygon(cross(xc + d.dx * u, yc + d.dy * u, 1, 7), { fill: MAT.chrome.fill, fillAlpha: 0.9, stroke: MAT.chrome.stroke, width: 1, noOcc: true });

@@ -96,5 +96,5 @@ Interactive teaching simulations for microfabrication / semiconductor process te
   `.github/workflows/pages.yml`: it runs `tests/verify.js` and publishes only `index.html`, `assets/` and `widgets/`
   (notes, tests and tools stay unserved – a new file the pages need must live in one of those three). Licence:
   CC BY-NC-SA 4.0 for everything (`LICENSE`), the Archivo font under its own OFL. Live at
-  https://rgumelmicromachines.github.io/microfabrication_widgets/ – everything merged into `main` goes live within
+  https://learnmicrofab.eu/ (custom domain; the old github.io address forwards there) – everything merged into `main` goes live within
   minutes, so `main` must always pass the checks above. Never commit lecture material or the discrepancy log.

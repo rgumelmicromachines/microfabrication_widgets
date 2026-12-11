@@ -117,8 +117,11 @@ Last updated: 2026-12-11.
 
 - Publishing: `.github/workflows/pages.yml` (Pages source "GitHub Actions" since 2026-12-11) runs `tests/verify.js`
   and serves only `index.html`, `assets/`, `widgets/`. A failing check blocks the release. Before that, the whole
-  repository was served, notes included. Domain learnmicrofab.eu bought by the owner, not yet connected (DNS steps
-  in the session of 2026-12-11; with the Actions source there is no CNAME file, the domain is set in Settings → Pages).
+  repository was served, notes included. Live at https://learnmicrofab.eu/ since 2026-12-11 (DNS at WEDOS: four A, four AAAA records
+  to GitHub, `www` CNAME to rgumelmicromachines.github.io, TXT `_github-pages-challenge-rgumelmicromachines` for the
+  domain verification on the personal account – keep it). With the Actions source there is no CNAME file: the domain
+  is set in Settings → Pages. Points and badges are stored per address, so progress from the github.io address did
+  not carry over.
 - Page switches: every page holds its first paint until the scripts at the end of `<body>` have run (`rel="expect"`
   on `#page-end`), `mfw.js` builds the navigation as soon as it runs (not at DOMContentLoaded), and Chrome/Edge/Safari
   crossfade for 0.14 s between pages (`@view-transition`). Without this a switch showed a bare page, raw LaTeX and

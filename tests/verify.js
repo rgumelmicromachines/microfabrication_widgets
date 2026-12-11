@@ -256,6 +256,7 @@ section('Ion implantation (Gaussian, SRIM-2013 ranges)');
   check('P 30 keV in Si, interpolated Rp vs graph (nm)', IM.range('P', 'Si', 30).Rp, 43, 0.04); check('P 30 keV in Si, interpolated ΔRp vs graph (nm)', IM.range('P', 'Si', 30).dRp, 18.6, 0.04);
   // resist ≈ 1.8 × Si, SiO2 ≈ Si (100 keV) – the rules of thumb quoted on the page
   check('Rp resist / Rp Si, B 100 keV', IM.range('B', 'resist', 100).Rp / IM.range('B', 'Si', 100).Rp, 1.79, 0.01);
+  check('P in SiO2 at 20 keV: range re-read from the graph (nm)', IM.range('P', 'sio2', 20).Rp, 27.5, 1e-9); check('P in SiO2: ΔRp/Rp about 0.4 at 10 and 20 keV', IM.range('P', 'sio2', 10).dRp / IM.range('P', 'sio2', 10).Rp, 0.4, 0.03);
   check('Rp SiO2 / Rp Si, P 100 keV', IM.range('P', 'sio2', 100).Rp / IM.range('P', 'Si', 100).Rp, 0.99, 0.01);
   // page exercises
   { const r = IM.range('B', 'Si', 50); check('page task 1: peak (cm⁻³)', IM.peak(1e15, r.dRp), 6.21e19, 0.003); check('page task 1: x_j (nm)', IM.junctions(1e15, r.Rp, r.dRp, 1e16)[1], 443, 0.002); }

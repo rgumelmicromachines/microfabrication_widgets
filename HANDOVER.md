@@ -4,11 +4,11 @@ State of the site and of the work, for whoever continues (person or model). The 
 structure and the engine API are in `README.md`; design decisions are in `DESIGN.md` and `PRODUCT.md`. This file is
 the part that changes: read it first, and rewrite the dated sections when you finish a working day.
 
-Last updated: 2026-12-10.
+Last updated: 2026-12-11.
 
 ## Where things stand
 
-- 23 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 544 physics checks in
+- 23 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 565 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
@@ -22,7 +22,13 @@ Last updated: 2026-12-10.
   in the phone label, the icon and the badges). A factual audit of all 24 pages recomputed every exercise answer and
   tour number from the models (all correct) and compared constants with sources that could be opened. It led to
   about 40 corrections of wording, attribution and stated accuracy, no change of a model constant; what it could
-  not settle is under "Open items" 7–14.
+  not settle went to a source hunt on 2026-12-11 (see below); what is left is under "Open items" 7–10.
+- 2026-12-11, sources opened and applied: vacuum outgassing now follows the CERN Accelerator School lecture
+  (Chiggiato, eq. 13 and Table 3; owner's decision), which makes unbaked steel and aluminium equal and moved the
+  tour's target to 10⁻⁵ Pa; soft bake keeps the plateaus printed in Gardiner's Fig. 2 with one mean starting value
+  (27.6 wt%; the paper's three series start at 26.6 / 28.3 / 27.9); Mack 1987 Table I, Mack & Carback 1985 Table I
+  and Black 1969 were read in full and match; Morin & Maita's eq. 3 is np, the page uses its square root; P in
+  SiO₂ at 20 keV re-read (27.5 nm). The PDFs are on lithoguru.com (Mack's papers), arXiv and the publishers.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 
@@ -55,27 +61,19 @@ Last updated: 2026-12-10.
 6. The reference for alignment targets and verniers is another university's lecture notes, which sits badly with
    "cite the literature, never lecture slides". Replace it when a textbook page with the same numbers is opened.
 
-7. Soft bake: the 70 °C plateau (M∞ = 6.84 wt%) lies 1–2 wt% above the points read from the same paper's figure;
-   8.84 would fit them, which smells of a transcription error. Gardiner et al. (SPIE 3049, 1997) is paywalled:
-   open it and correct either the value or the points (then table, exercise 4, tour text, `tests/verify.js`).
-8. Vacuum: unbaked stainless steel is 9 × 10⁻⁸ mbar·L/(s·cm²) at 1 h (Leybold, not re-opened), 30 times the value
-   in Chiggiato's CERN table (arXiv 2006.07124, Table 3, opened) from which the baked value comes. The page now says
-   so. Owner to decide whether both values should come from the CERN table (8 h pump-down becomes about 11 min;
-   tour texts, task 3 and the checks change).
-9. Spin coating: no source found for the form t = k·p²/√w with k = 80–100 (t in Å). Lead only: US patent 6,448,183.
-   The −25 % soft-bake thinning there does not match the −15 % of the soft-bake page.
-10. Electromigration: the aluminium Blech product 1260 A/cm is not traced to an opened source (Blech 1976 abstract
-    has no number); the exponent attributed to Filippi 2009 is a quote from Lienig's book.
-11. Stress migration: N = 2.33, 0.58 eV, 232 °C for Al–Si are quoted via Ogawa; the abstract of McPherson & Dunn
-    1987 only gives an activation energy of 0.4 eV (possibly the apparent one). Open the paper.
-12. Dry etching: the bias B = d_f − d_m is attributed to Plummer; it may be Jaeger's notation (Plummer's b is per
-    side). Etching: Laermer & Schilp are named in a tour text without a reference.
-13. Diffusion: Morin & Maita (1954) is cited for n_i but missing from the references; Table 7-5 was read in the
-    authors' course notes, not the book. CVD: the set of h_G curves said to be in Grove's figure was not checked
-    against the book. Game: the paper gives 4.8 µΩ·cm for its thickest film, labelled 410 nm (430 ± 20 nm measured).
-14. Implant: P in SiO₂ at 10–30 keV should be read again from the graph or computed with SRIM (the 20 keV point
-    looks about 3 nm low). Negative resist: lines on a 5 µm film hold from 21 gel doses on cross-linked columns
-    made by the ripples of the single-plane image, an artefact the tour text now names.
+7. Still unread after the source hunt of 2026-12-11 (each page says what it rests on): Blech 1976, Filippi 2009 and
+   McPherson & Dunn 1987 (paywalled; their values are confirmed in opened secondary sources: Liu & Lin
+   arXiv:1908.01170 and Kozlova's TU Delft thesis for 1260 A/cm, Lienig §2.2.1 for n = 1.1–1.3, Ogawa 2002 and
+   McPherson's book Fig. 12.9 for the Al–Si parameters); the printed Plummer book (Table 7-5 and the etch-bias
+   definition were read in the authors' 1999 course handouts, dunham.ece.uw.edu/ee528/notes/); Mayadas 1968.
+8. CVD: Grove's Fig. 1.4 could not be seen (lending-only scan). Confirmed from snippets: k₀, E_a, best fit
+   h_G = 5–10 cm/s. Not confirmed: which h_G curves the figure shows and its mole fraction; the page no longer
+   claims to reproduce the figure. Needs the printed book.
+9. Spin coating: the form t = k·p²/√w with t in Å is in US patent 6,448,183 (cited); the range k = 80–100 appears
+   only in lecture notes. Wolf & Tauber vol. 1 is the likely origin (also of the total etch bias B = d_f − d_m);
+   needs a library copy. The −25 % soft-bake thinning there against −14 % on the soft-bake page is stated, not resolved.
+10. Implant: no tabulated SRIM values for SiO₂ or resist were found; the tables are read from Coherent's graph.
+    P in SiO₂ at 10 and 20 keV is hidden under another curve there and interpolated from its neighbours.
 
 ## Shared models (a change here means auditing every page that loads it)
 

@@ -7,12 +7,12 @@
   const cms = x => (x >= 100 ? `${fmt.sig(x, 3)} cm/s` : `${fmt.sig(x, 2)} cm/s`);
   const rateStr = V => (V >= 0.1 ? `${fmt.sig(V, 3)} µm/min` : `${fmt.sig(V * 1000, 3)} nm/min`);
   const regime = r => (r < 0.25 ? 'reaction-limited' : r > 4 ? 'transport-limited' : 'mixed (both matter)');
-  const FAMILY = [1, 5, 10, Infinity];                             // h_G values of Grove's figure (1967)
+  const FAMILY = [1, 5, 10, Infinity];                             // h_G family drawn for comparison; Grove (1967) fits his data best with 5–10 cm/s
 
   MFW.widget('#app', {
     title: 'CVD growth rate: reaction vs transport limit',
     alt: v => `Grove model at ${fmt.num(v.T, 0)} °C, h_G = ${cms(v.hG)}, Y = ${fmt.num(100 * v.Y, 2)} %: k_S = ${cms(v.ks)}, growth rate ${rateStr(v.V)}, ${regime(v.ratio)}.`,
-    source: 'Grove model of CVD and epitaxial growth: two fluxes in series, F₁ = h_G(C_G − C_S) through the stagnant boundary layer and F₂ = k_S·C_S at the surface (A. S. Grove 1967). Surface reaction k_S = 1×10⁷ cm/s · exp(−1.9 eV/kT) for SiCl₄ + H₂ epitaxy (A. S. Grove, <i>Physics and Technology of Semiconductor Devices</i>, Wiley 1967). N₁ = 5×10²² Si atoms/cm³. C_T = p/kT, ideal gas at 1 atm and the substrate temperature. With these values the model reproduces Grove’s growth-rate curves for h_G = 1, 5, 10 cm/s and ∞ at Y = 0.005. h_G is taken as independent of temperature, as in Grove’s figure. SiCl₄ growth vs mole fraction: H. C. Theuerer, <i>J. Electrochem. Soc.</i> 108 (1961) 649.',
+    source: 'Grove model of CVD and epitaxial growth: two fluxes in series, F₁ = h_G(C_G − C_S) through the stagnant boundary layer and F₂ = k_S·C_S at the surface (A. S. Grove 1967). Surface reaction k_S = 1×10⁷ cm/s · exp(−1.9 eV/kT) for SiCl₄ + H₂ epitaxy (A. S. Grove, <i>Physics and Technology of Semiconductor Devices</i>, Wiley 1967). N₁ = 5×10²² Si atoms/cm³. C_T = p/kT, ideal gas at 1 atm and the substrate temperature. Grove fits measured growth rates best with h_G = 5 to 10 cm/s (his Fig. 1.4); the curves for 1, 5, 10 cm/s and ∞ are drawn for comparison. h_G is taken as independent of temperature. SiCl₄ growth vs mole fraction: H. C. Theuerer, <i>J. Electrochem. Soc.</i> 108 (1961) 649.',
     freeText: v => `Explore – the slower of the two steps sets the rate. Here k_S = ${cms(v.ks)} and h_G = ${cms(v.hG)}: the process is <b>${regime(v.ratio)}</b>.`,
 
     params: {
@@ -144,7 +144,7 @@
       { name: 'Gas flow and h_G', caption: 'Faster gas → thinner boundary layer → larger h_G', set: { hG: 2, T: 1250, Y: 0.005 }, show: ['family'], duration: 2,
         task: 'At 1250 °C gas transport is the bottleneck and the film grows at about 0.42 µm/min. A faster gas flow thins the boundary layer. Raise the <b>gas-phase mass-transfer coefficient h<sub>G</sub></b> until the film grows at about 0.8 µm/min.',
         goal: v => Math.abs(v.V - 0.8) <= 0.06, solution: { hG: 6 },
-        text: v => `The boundary layer thins as the gas velocity U grows: its mean thickness is (2/3)·L/√Re<sub>L</sub>, so h<sub>G</sub> = (3/2)(D<sub>G</sub>/L)√Re<sub>L</sub> ∝ √U. A larger h<sub>G</sub> raises the transport limit – with h<sub>G</sub> = ${cms(v.hG)} the film grows at ${rateStr(v.V)} – and pushes the regime boundary to ${fmt.num(v.Tstar, 0)} °C. The grey curves are h<sub>G</sub> = 1, 5, 10 cm/s and ∞; at Y = 0.5 % they are the classic figure of Grove (1967) for SiCl₄ epitaxy, which this model reproduces.` },
+        text: v => `The boundary layer thins as the gas velocity U grows: its mean thickness is (2/3)·L/√Re<sub>L</sub>, so h<sub>G</sub> = (3/2)(D<sub>G</sub>/L)√Re<sub>L</sub> ∝ √U. A larger h<sub>G</sub> raises the transport limit – with h<sub>G</sub> = ${cms(v.hG)} the film grows at ${rateStr(v.V)} – and pushes the regime boundary to ${fmt.num(v.Tstar, 0)} °C. The grey curves are h<sub>G</sub> = 1, 5, 10 cm/s and ∞; Grove (1967) found that h<sub>G</sub> = 5 to 10 cm/s fits measured SiCl₄ epitaxy rates best.` },
       { name: 'Mole fraction Y', caption: 'In this model the rate is proportional to Y', from: { hG: 10, T: 1250, Y: 0.005 }, set: { hG: 10, T: 1250, Y: 0.01 }, duration: 2,
         ask: { q: 'With h<sub>G</sub> = 10 cm/s at 1250 °C the film grows at about 1 µm/min. Now the mole fraction of the precursor in the gas is doubled, from 0.5 % to 1 %. What happens to the growth rate?',
           options: ['It doubles', 'It grows by √2', 'It hardly changes – gas transport is the bottleneck'], correct: 0 },

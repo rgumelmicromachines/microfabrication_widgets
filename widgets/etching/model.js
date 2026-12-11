@@ -7,7 +7,7 @@
   'use strict';
   const kB = 8.617333e-5;
   const ANGLE = Math.atan(Math.SQRT2);                         // 54.7356°, angle between {100} and {111}
-  const WAFER = 525;                                           // µm, standard 100 mm (4-inch) wafer (SEMI M1: 525 ± 25 µm)
+  const WAFER = 525;                                           // µm, standard 100 mm (4-inch) wafer (nominal; suppliers specify ±20 to ±25 µm)
 
   /* Rates at the reference temperature Tref (µm/min for Si, nm/min for masks).
      KOH 30 wt %, 80 °C: Si(100) 1.1 µm/min, thermal SiO2 7.7 nm/min, LPCVD Si3N4 not measurable

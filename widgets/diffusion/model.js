@@ -43,7 +43,9 @@
     }
     return t[t.length - 1][1];
   }
-  /** Intrinsic carrier concentration of Si at high temperature (cm⁻³), n_i = 3.87e16 T^1.5 exp(−0.605 eV/kT) (Morin & Maita 1954). */
+  /** Intrinsic carrier concentration of Si at high temperature (cm⁻³), n_i = 3.87e16 T^1.5 exp(−0.605 eV/kT):
+      the square root of np = 1.5×10³³ T³ exp(−1.21 eV/kT), eq. (3) of F. J. Morin, J. P. Maita, Phys. Rev. 96 (1954) 28,
+      p. 34, stated there for temperatures below 700 K. */
   const ni = TC => { const T = TC + 273.15; return 3.87e16 * T ** 1.5 * Math.exp(-0.605 / (kB * T)); };
 
   /** Predeposition (constant surface concentration Cs): erfc profile. Dt in µm². */

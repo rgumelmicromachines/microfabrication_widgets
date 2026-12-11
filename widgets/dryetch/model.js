@@ -12,7 +12,9 @@
    cut off by the film/substrate interface: a = 0 gives a vertical wall, a = 1 the isotropic quarter circle.
    → floor depth R_v·t, undercut U = R_l·t at the top of the film, bias B = d_f − d_m = 2U, anisotropy A = 1 − R_l/R_v.
    Complete isotropic etching (R_l = R_v) gives B = 2·h_f at the end point, complete anisotropic etching B = 0.
-   Definitions: J. D. Plummer, M. D. Deal, P. B. Griffin, Silicon VLSI Technology (2000), ch. 10.
+   Anisotropy: J. D. Plummer, M. D. Deal, P. B. Griffin, Silicon VLSI Technology (2000), ch. 10, read in the authors'
+   course handout on etching (1999, eq. 3): A_f = 1 − r_lat/r_ver = 1 − b/d, with the etch bias b measured on one side
+   (b = U here). This page shows the change of the whole opening, B = 2b.
 
    End point: normal-incidence reflectance of a He–Ne laser (632.8 nm) from the remaining SiO₂ on Si (thin-film
    interference, optical constants as on the oxidation page: Malitson 1965, Green 2008). One full fringe per

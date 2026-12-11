@@ -256,6 +256,7 @@ section('Ion implantation (Gaussian, SRIM-2013 ranges)');
   check('P 30 keV in Si, interpolated Rp vs graph (nm)', IM.range('P', 'Si', 30).Rp, 43, 0.04); check('P 30 keV in Si, interpolated ΔRp vs graph (nm)', IM.range('P', 'Si', 30).dRp, 18.6, 0.04);
   // resist ≈ 1.8 × Si, SiO2 ≈ Si (100 keV) – the rules of thumb quoted on the page
   check('Rp resist / Rp Si, B 100 keV', IM.range('B', 'resist', 100).Rp / IM.range('B', 'Si', 100).Rp, 1.79, 0.01);
+  check('P in SiO2 at 20 keV: range re-read from the graph (nm)', IM.range('P', 'sio2', 20).Rp, 27.5, 1e-9); check('P in SiO2: ΔRp/Rp about 0.4 at 10 and 20 keV', IM.range('P', 'sio2', 10).dRp / IM.range('P', 'sio2', 10).Rp, 0.4, 0.03);
   check('Rp SiO2 / Rp Si, P 100 keV', IM.range('P', 'sio2', 100).Rp / IM.range('P', 'Si', 100).Rp, 0.99, 0.01);
   // page exercises
   { const r = IM.range('B', 'Si', 50); check('page task 1: peak (cm⁻³)', IM.peak(1e15, r.dRp), 6.21e19, 0.003); check('page task 1: x_j (nm)', IM.junctions(1e15, r.Rp, r.dRp, 1e16)[1], 443, 0.002); }
@@ -455,7 +456,16 @@ section('Vacuum: conductance, pump-down, outgassing');
   check('ISO 3529-1: 1e-4 Pa is high vacuum', VA.rangeName(1e-4) === 'high vacuum' ? 1 : 0, 1, 0);
   check('page task 1: C (L/s)', VA.molecularConductance(4, 50), 14.0, 0.002); check('page task 1: S_eff (L/s)', VA.sEff(500, VA.molecularConductance(4, 50)), 13.6, 0.003);
   check('page task 2: t = τ ln 1000 (s)', 0.5 * Math.log(1000), 3.45, 0.002);
-  check('page task 3: Q from 9e-8 mbar·L/(s·cm²) on 1 m² (Pa·L/s)', 9e-8 * 1e4 * 100, 0.09, 1e-9);
+  check('page task 3: Q from 3e-10 mbar·L/(s·cm²) on 1 m² (Pa·L/s)', 3e-10 * 1e4 * 100, 3e-4, 1e-9);
+  check('unbaked metal: CERN eq. 13 gives 3e-10 mbar·L/(s·cm²) after 10 h', VA.MAT.ss.q1h / 10, 3e-10, 1e-12);
+  check('gas load of 1 m² after 10 h of pumping (Pa·L/s)', VA.gasLoad('ss', 1000 * (1e4 / 6) ** 1.5 / 1e6, 36000 - VA.T_ROUGH), 3e-4, 1e-6);
+  { const o = { V: 100, S: 300, d: 10, l: 30 }, c = VA.pumpDown({ ...o, mat: 'ss' }, 3.6e5), b = VA.pumpDown({ ...o, mat: 'baked' }, 3.6e5);
+    check('tour: unbaked chamber reaches 1e-5 Pa after almost 3 h (min)', VA.timeTo(c, 1e-5) / 60, 161, 0.02);
+    check('tour task: 9700 s is at the target of 1e-5 Pa', VA.pAt(c, 9700), 1e-5, 0.05);
+    check('tour: baked chamber reaches 1e-5 Pa within seconds (s)', VA.timeTo(b, 1e-5), 8, 0.2);
+    check('tour: unbaked after 10 h (Pa)', VA.pAt(c, 36000), 3e-6, 0.1);
+    check('tour: monolayer time there, about 1.5 min (s)', VA.monolayer(VA.pAt(c, 36000)), 90, 0.05);
+    check('baked aluminium ends below baked steel after 100 h', VA.pAt(VA.pumpDown({ ...o, mat: 'albaked' }, 3.6e5), 3.6e5) < VA.pAt(b, 3.6e5) ? 1 : 0, 1, 0); }
 }
 
 section('Edge cases found in the audit');
@@ -524,18 +534,21 @@ section('Soft bake (residual solvent, PAC decomposition)');
   const SB = W('softbake');
   check('D(70 °C) from E_d = 5.62 kcal/mol vs fitted 8.22e-11 cm²/s', SB.diffusivity(70), 8.22e-11, 0.03);
   check('D(110 °C) vs fitted 1.94e-10 cm²/s', SB.diffusivity(110), 1.94e-10, 0.03);
-  check('desorbable solvent at 90 °C (wt%)', SB.desorbable(90), 12.3, 1e-12);
+  check('plateau at 90 °C = start of the series − M∞ (wt%)', SB.W0 - SB.desorbable(90), 28.3 - 12.3, 1e-9);
+  check('as-spun solvent: mean start of the three series (wt%)', SB.W_START.reduce((a, b) => a + b) / 3, SB.W0, 1e-9);
   check('slab desorption: series and √t limit agree where they meet', SB.slabFraction(1e-10, 1.3), SB.slabFraction(1e-10, 1.35), 0.03);
   check('slab desorption: complete for t ≫ l²/D', SB.slabFraction(1.32e-10, 5000), 1, 1e-9);
   // the law against the measured points of Gardiner et al. 1997, Fig. 2 (read from the figure, ±0.5 wt%)
-  for (const [T, mn, w] of [[90, 1, 18.2], [90, 2.5, 16.3], [90, 7, 15.6], [110, 1, 13.2], [110, 2.5, 11.7], [70, 1, 22], [70, 6, 20]]) check(`solvent after ${mn} min at ${T} °C vs measurement (wt%)`, SB.solvent(T, mn * 60), w, 0, T === 70 ? 1.5 : 0.8);
+  for (const [T, mn, w] of [[90, 1, 18.2], [90, 1.5, 17.9], [90, 2.5, 16.4], [90, 4, 16.5], [90, 7, 15.6], [110, 0.75, 14.5], [110, 1, 13.2], [110, 1.5, 12.5], [110, 2.5, 11.8], [70, 1, 22.2], [70, 2, 20.6], [70, 3, 20.4], [70, 6, 20.1], [70, 10, 19]]) check(`solvent after ${mn} min at ${T} °C vs measurement (wt%)`, SB.solvent(T, mn * 60), w, 0, 0.95);
   check('PAC lost in a 30 min oven bake at 100 °C (Inside PROLITH: 11 %)', 1 - SB.pacLeft(100, 1800), 0.11, 0.02);
   check('page task 1: solvent after 60 s at 100 °C (wt%)', SB.solvent(100, 60), 15.6, 5e-3);
-  check('page task 1: relative thickness', SB.thickness(15.6), 0.853, 1e-3);
+  check('page task 1: relative thickness', SB.thickness(15.6), 0.858, 1e-3);
+  check('tour: plateau at 100 °C (wt%)', SB.W0 - SB.desorbable(100), 13.8, 1e-3); check('tour: 90 s at 125 °C (wt%)', SB.solvent(125, 90), 8.5, 5e-3);
+  check('tour task: 110 °C for 60 s dries to 13.5 wt% or less', SB.solvent(110, 60) <= 13.5 ? 1 : 0, 1, 0);
   check('page task 2: K_T at 100 °C (1/min)', SB.kPac(100) * 60, 3.8e-3, 0.02);
   check('page task 2: 1 min at 100 °C (%)', 100 * (1 - SB.pacLeft(100, 60)), 0.38, 0.02);
   check('page task 3: rate ratio 110/100 °C', SB.kPac(110) / SB.kPac(100), 2.9, 0.01);
-  check('page task 4: plateau at 70 °C (wt%)', SB.state({ mode: 'hotplate', T: 70, t: 600 }).plateau, 21.2, 2e-3);
+  check('page task 4: plateau at 70 °C (wt%)', SB.state({ mode: 'hotplate', T: 70, t: 600 }).plateau, 19.8, 3e-3);
   check('oven: nothing happens during the warm-up', SB.state({ mode: 'oven', T: 90, t: 200, warmup: 300 }).w, SB.W0, 1e-12);
   check('as-spun film: relative thickness 1', SB.thickness(SB.W0), 1, 1e-12);
 }

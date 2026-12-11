@@ -7,9 +7,12 @@
    steady state F₁ = F₂  →   C_S = C_G / (1 + k_S/h_G),   V = F/N₁ = k_S h_G/(k_S + h_G) · C_T Y / N₁
 
    Source: A. S. Grove, Physics and Technology of Semiconductor Devices, Wiley 1967, ch. 1 (SiCl₄ epitaxy,
-   k_S = 1×10⁷ cm/s · exp(−1.9 eV/kT), growth-rate figure for h_G = 1, 5, 10 cm/s and ∞ at Y = 0.005).
+   k_S = 1×10⁷ cm/s · exp(−1.9 eV/kT); Fig. 1.4 compares measured growth rates with the model, and the text gives
+   h_G = 5 to 10 cm/s as the best fit). Only search snippets of the scanned book could be read in the last check:
+   which h_G curves the figure shows and its mole fraction (this page: 1, 5, 10 cm/s and ∞ at Y = 0.005) are not
+   confirmed.
    C_T, the number density of gas molecules, is the ideal-gas value p/kT at the substrate temperature and 1 atm;
-   with it the model reproduces Grove's figure (see tests/verify.js). */
+   the rates then have the magnitude of Grove's figure (see tests/verify.js). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.MFW_CVD = factory();

@@ -56,8 +56,8 @@
           <details><summary>Answer</summary><span class="tex">C = 12.1\cdot 64/(50 + 5.3) \approx 14\ \mathrm{L/s}</span> (with the entrance correction; 15.5 L/s without), <span class="tex">S_{eff} = 1/(1/500 + 1/14) \approx 13.6\ \mathrm{L/s}</span> – the pump is almost useless behind this pipe.</details></li>
         <li>How long does it take to pump a 50 L chamber with <span class="tex">S_{eff} = 100\ \mathrm{L/s}</span> from 1 Pa to 10⁻³ Pa, if only the gas in the volume counted?
           <details><summary>Answer</summary><span class="tex">\tau = V/S_{eff} = 0.5\ \mathrm{s}</span>, <span class="tex">t = \tau\ln(p_0/p) = 0.5\cdot\ln 1000 \approx 3.5\ \mathrm{s}</span>. In reality the walls keep releasing gas, and the last decades take much longer.</details></li>
-        <li>An unbaked stainless-steel chamber has 1 m² of wall; after 1 h of pumping it outgasses about 9 × 10⁻⁸ mbar·L/(s·cm²). Which pressure does <span class="tex">S_{eff} = 100\ \mathrm{L/s}</span> reach after 1 h and after 10 h?
-          <details><summary>Answer</summary><span class="tex">Q = 9\times10^{-8}\cdot10^4 = 9\times10^{-4}\ \mathrm{mbar\,L/s} = 0.09\ \mathrm{Pa\,L/s}</span>, <span class="tex">p \approx Q/S_{eff} = 9\times10^{-4}\ \mathrm{Pa}</span> after 1 h; with <span class="tex">Q \propto 1/t</span> about <span class="tex">9\times10^{-5}\ \mathrm{Pa}</span> after 10 h.</details></li>
+        <li>An unbaked stainless-steel chamber has 1 m² of wall; after 10 h of pumping it outgasses about 3 × 10⁻¹⁰ mbar·L/(s·cm²). Which pressure does <span class="tex">S_{eff} = 100\ \mathrm{L/s}</span> reach after 10 h and after 100 h?
+          <details><summary>Answer</summary><span class="tex">Q = 3\times10^{-10}\cdot10^4 = 3\times10^{-6}\ \mathrm{mbar\,L/s} = 3\times10^{-4}\ \mathrm{Pa\,L/s}</span>, <span class="tex">p \approx Q/S_{eff} = 3\times10^{-6}\ \mathrm{Pa}</span> (3 × 10⁻⁸ mbar) after 10 h; with <span class="tex">Q \propto 1/t</span> about <span class="tex">3\times10^{-7}\ \mathrm{Pa}</span> after 100 h. Ten times lower pressure costs ten times the pumping time (example from Chiggiato 2017).</details></li>
         <li>Mean free path and monolayer time at 10⁻⁴ Pa?
           <details><summary>Answer</summary><span class="tex">\lambda = 6.6\times10^{-3}/10^{-4} = 66\ \mathrm{m}</span>; a clean surface is covered in about 2.5 s if every molecule sticks (O’Hanlon).</details></li>
       </ol>
@@ -69,7 +69,7 @@
         <li>Figure: the chamber (a cube) and the pipe are drawn to scale; the high-vacuum pump is a schematic turbomolecular pump of fixed size, whatever its speed.</li>
         <li>High-vacuum stage only: pumping starts at 1 Pa after 5 min of roughing; the pump speed is constant (real pumps lose speed near their ultimate pressure and at their upper pressure limit). Air-like gas at room temperature.</li>
         <li>Pipe conductance from Knudsen's interpolation formula (viscous to molecular), with Dushman's series combination as an approximate entrance correction for short pipes (it can be off by 10–15 % for intermediate l/d). Chamber treated as a cube; its own conductance and that of valves and traps are ignored.</li>
-        <li>Outgassing: one value per material after 1 h, falling as 1/t for unbaked metals and constant for baked steel. Published outgassing rates differ widely: for unbaked stainless steel the page uses 9 × 10⁻⁸ mbar·L/(s·cm²) after 1 h (Leybold), while the CERN table that supplies the baked value lists 3 × 10⁻¹⁰ after 10 h, thirty times less at the same time. With the lower value the default chamber would reach 10⁻⁴ Pa in minutes instead of hours, and baking would gain a factor of 100 instead of 3000. The times are indicative. With a very small effective speed the 1/t law, extrapolated back to the first minutes, gives more gas than the pump removes, and the computed pressure first rises above the 1 Pa start: such a system would not have reached 1 Pa in 5 min of roughing. Elastomer seals, permeation and leaks are not included.</li>
+        <li>Outgassing follows the rates used at CERN for the design of vacuum systems (Chiggiato 2017): water from unbaked metal walls, 3 × 10⁻⁹ mbar·L/(s·cm²) divided by the pumping time in hours, the same for steel and aluminium; after a bake-out a constant hydrogen rate, 3 × 10⁻¹² for stainless steel and about 10⁻¹³ for aluminium alloys. These are clean, all-metal walls. Other compilations give far more for unbaked steel (9 × 10⁻⁸ after 1 h in Leybold's table, thirty times as much), so the times are indicative. The water rate of unbaked walls does not fall as 1/t for ever; after weeks hydrogen takes over, which the page leaves out. With a very small effective speed the 1/t law, extrapolated back to the first minutes, gives more gas than the pump removes, and the computed pressure first rises above the 1 Pa start: such a system would not have reached 1 Pa in 5 min of roughing. Elastomer seals, permeation and leaks are not included.</li>
         <li>Flow-regime boundaries follow O’Hanlon (molecular for Kn &gt; 1); other references put the molecular boundary at Kn &gt; 0.5.</li>
         <li>The molecules drawn in the chamber are schematic (their number falls with the logarithm of the pressure).</li>
       </ul>
@@ -79,9 +79,9 @@
       <h2>References</h2>
       <ul>
         <li>J. F. O’Hanlon, <i>A User’s Guide to Vacuum Technology</i>, 3rd ed., Wiley 2003, ch. 2–3 (mean free path, monolayer time, conductance).</li>
-        <li>W. Umrath (ed.), <i>Fundamentals of Vacuum Technology</i>, Leybold, Cologne 2016 (Knudsen conductance formula, pump-down, outgassing Table X, pumps).</li>
-        <li>Pfeiffer Vacuum, <i>Vacuum Technology Know-how</i> (online), sections 1.2–1.3 and 2.2 (conductance, outgassing time law, pump-down).</li>
-        <li>P. Chiggiato, “Outgassing properties of vacuum materials for particle accelerators”, CERN Accelerator School 2017, arXiv:2006.07124.</li>
+        <li>W. Umrath (ed.), <i>Fundamentals of Vacuum Technology</i>, Leybold, Cologne 2016 (Knudsen conductance formula, pump-down, pumps).</li>
+        <li>Pfeiffer Vacuum, <i>Vacuum Technology Know-how</i> (online), sections 1.2–1.3 and 2.2 (conductance, pump-down).</li>
+        <li>P. Chiggiato, “Outgassing properties of vacuum materials for particle accelerators”, CERN Accelerator School 2017, arXiv:2006.07124 (eq. 13: water outgassing of unbaked metals; Table 3: rates after bake-out).</li>
         <li>ISO 3529-1:2019, <i>Vacuum technology – Vocabulary – Part 1: General terms</i> (pressure ranges).</li>
       </ul>
     </article>
@@ -89,8 +89,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=1df99fe153"></script>
-<script src="model.js?v=25cf0de25d"></script>
-<script src="widget.js?v=6cda6115c5"></script>
+<script src="model.js?v=0fae79c95e"></script>
+<script src="widget.js?v=e5eab6bc15"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

@@ -3,11 +3,12 @@
 
    t = k · p² / √w      t in Å, k = spinner constant (calibration), p = solids content of the resist in %,
                         w = spin speed in rpm/1000.
-   A common classroom form of the empirical spin curve. It is a special case of the general fitted law
+   A common classroom form of the empirical spin curve; printed with these units, but without a value of k, in
+   US patent 6,448,183 B1 (B.-C. Lee, 2002), Example 3. It is a special case of the general fitted law
    t = K·C^β·η^γ/ω^α (M. J. Madou, Manufacturing Techniques for Microfabrication and Nanotechnology, CRC 2011, as
    reproduced in DTU Nanolab, Litho Tool Package – Spin coating) with α = ½ – the speed exponent that follows from
    spin-off with solvent evaporation (D. Meyerhofer, J. Appl. Phys. 49 (1978) 3993) and that DTU Nanolab reports for
-   low- and medium-viscosity resists. k = 90 and the k = 80–100 band are illustrative: with t in Å they give
+   low- and medium-viscosity resists. k = 90 and the k = 80–100 band are illustrative (the range appears in lecture notes only, no citable source found): with t in Å they give
    about 1.3–2.3 µm at 3000–6000 rpm for p ≈ 20 %. The absolute value needs a measured spin curve for each resist and spinner.
 
    Soft bake: after coating the film still holds roughly 10–35 % solvent, most of which the soft bake removes, so the

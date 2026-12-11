@@ -1226,6 +1226,10 @@
       sug.href = url; sug.target = '_blank'; sug.rel = 'noopener';
       sug.textContent = 'Suggest a topic or report an error';
     }
+    if (!foot.querySelector('.licence-note')) {
+      const lic = el('p', 'licence-note', foot);
+      lic.innerHTML = `© 2026 the authors of Microfabrication Interactive · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a>`;
+    }
     // overview page: sort the entries into one section per module, numbered like the menu
     const count = document.querySelector('.contents-count');
     const nLessons = PAGES.filter(p => !p.module.game).length, nLevels = PAGES.length - nLessons;

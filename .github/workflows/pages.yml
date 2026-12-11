@@ -1,0 +1,45 @@
+# Publishes the site to GitHub Pages on every push to main.
+# Only what the pages load is published: index.html, assets/ and widgets/. Notes (HANDOVER.md, CLAUDE.md, …),
+# tests/ and tools/ stay in the repository but are not served. The physics checks must pass before anything goes live.
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Physics checks
+        run: node tests/verify.js
+
+      - name: Collect the site (only what the pages load)
+        run: |
+          mkdir _site
+          cp -r index.html assets widgets _site/
+          rm -f _site/assets/thumbs/README.md
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5

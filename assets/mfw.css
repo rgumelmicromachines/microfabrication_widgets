@@ -405,6 +405,8 @@ body.mfw-noscroll { overflow: hidden; }
 .footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line-strong); color: var(--muted); font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; }
 .footer p { margin: 0; max-width: 70ch; }
 .footer .suggest-link { font-weight: 600; white-space: nowrap; }
+.footer .licence-note { flex-basis: 100%; font-size: 14px; }
+.footer .licence-note a { color: inherit; }
 @media (max-width: 720px) {
   .module { grid-template-columns: 1fr; }
 }

@@ -166,7 +166,7 @@ A monochrome ink-on-white document with a single oxide-blue accent; the figure p
 ### Primary
 - **Oxide Blue** (oxide-blue; oxide-blue-dark in dark): the header band, the Play button, the selected tab underline, figure numbers, lesson and module numbers, slider values, highlighted readout values, emphasised terms in the explanation, the tour hold bar and range-slider accent.
 - **Oxide Blue Wash** (oxide-blue-soft): background of the lesson-number tag, the current lesson in the menu and the current step in "All steps".
-- **Link Blue** (link): body links, "All steps" and "Sources" summaries, pager titles, the feedback link.
+- **Link Blue** (link): body links, "All steps" and "Sources" summaries, pager titles.
 - **Focus Blue** (focus): the 2px focus outline (offset 2px) on every control; inside the band the outline switches to band text.
 
 ### Neutral
@@ -257,7 +257,8 @@ Square corners everywhere (radius 0): buttons, selects, tabs, tags, menu, figure
 - **Header band:** sticky, 48px, oxide-blue band. Wordmark (700, width 88 %) plus muted "Interactive"; the home link carries an aria-label. On lesson pages the lesson button shows the number tag and the current title ("4.2 Ion implantation") with a chevron.
 - **Lesson menu:** square popover (min 290px, max min(92vw, 380px)), grouped by module with a number-and-title group head ("4 Doping"); rows show the number tag and title; current lesson in Oxide Blue Wash, semibold; ends with "Contents – all lessons". Opens with a 0.14s fade-and-drop; arrow keys move, Escape closes.
 - **Pager:** "Previous · 4.1 Doping" / "Next · ..." in muted condensed small text over the link-blue title.
-- **Footer:** strong rule above, muted 15px note and the "Suggest a topic or report an error" link.
+- **Footer:** strong rule above, muted 15px note and the licence line.
+- **Feedback button:** in the header band before the points chip, outlined like the chip: speech-bubble icon and "Feedback" (icon only at 640px and below); the full wording "Suggest a topic or report an error" is its tooltip and accessible name. At 360px and below the lesson button shows only the number and the arrow, so the header still fits.
 
 ### Figure plate (signature)
 The canvas sits in a square-cornered plate with a 1px strong-rule border on the stage colour, sized to its aspect ratio (16:9 by default). Below it, never on it, a caption line starts with "Fig. m.p" in oxide blue; the caption line is always reserved (min 1.45em) and fades over 0.2s when it changes. Full-screen view fixes the plate and caption on the ground colour and adds Back / Next beside the caption. Labels inside the figure are placed by the engine's sticky placement helpers and audited for overlaps and movement. A figure that needs an on-plate switch uses the stage bar: small square buttons in a top corner on a translucent surface, the pressed one outlined in oxide blue.

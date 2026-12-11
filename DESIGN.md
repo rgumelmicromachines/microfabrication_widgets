@@ -219,7 +219,7 @@ The canvas does not read CSS. It draws through palette roles `C.*` (LIGHT and DA
 - **Lesson, below 1180px with at least 560px of height:** one column; the figure sticks under the band (top 48px) at 42svh height with a hairline under it, and the panel scrolls beneath it.
 - **Article below the figure:** auto-fit columns of at least 460px, column gap 48px; sections are separated by their 2px ink top rule, not by boxes. A section can span the full width.
 - **Pager:** two halves between hairlines, the right half divided by a vertical hairline; stacks to one column at 640px.
-- **Overview:** a factual H1 and one sentence (no hero), then "Contents" with a count of lessons and modules ("23 lessons in 8 modules, and a process game" on 2026-11-29; the game is not counted as a module) over a 2px ink rule, then one row per module: module heading in a 150-220px left column, a grid of lesson tiles (auto-fill, min 280px, gap 22px 26px) on the right; the heading goes above the grid at 720px and below.
+- **Overview:** a factual H1 and one sentence (no hero), then "Contents" with a count of lessons and modules ("23 lessons in 8 modules, and one game" on 2026-11-29; the game is not counted as a module) over a 2px ink rule, then one row per module: module heading in a 150-220px left column, a grid of lesson tiles (auto-fill, min 280px, gap 22px 26px) on the right; the heading goes above the grid at 720px and below.
 - **Breakpoints:** 1180px (two-column lesson), 1100px (band drops the "Interactive" subtitle), 720px (module rows stack), 640px (phone: smaller body, crumb hidden, wordmark replaced by the µ mark, pager stacks), height 560px (sticky figure on narrow screens).
 - **Spacing rhythm:** 4 / 8 / 12 / 16 / 28 / 48px, with 18-22px for page head and module padding.
 
@@ -273,7 +273,7 @@ A 16:9 miniature of the lesson's real figure (light and dark versions, swapped b
 
 ## Navigation
 
-Under the header band sits the course map: one row with the eight lesson modules (number in the module colour, the current one underlined in it), and at its right end, behind a thin divider and outside the scrolling part, the process game (gamepad icon, game colour, "Game" on a phone) so it reads as something other than a lesson; on a lesson page on a lesson page, a second row with the lessons of that module (the current one filled with the module colour). Both rows scroll sideways on a phone and bring the current item into view. The band keeps the lesson menu and stays sticky; the course map scrolls away with the page.
+Under the header band sits the course map: one row with the eight lesson modules (number in the module colour, the current one underlined in it), and at its right end, behind a thin divider and outside the scrolling part, the cleanroom run (gamepad icon, game colour, "Game" on a phone) so it reads as something other than a lesson; on a lesson page on a lesson page, a second row with the lessons of that module (the current one filled with the module colour). Both rows scroll sideways on a phone and bring the current item into view. The band keeps the lesson menu and stays sticky; the course map scrolls away with the page.
 
 A lesson opens in “Explore”; the tour is the second tab, “Challenges”.
 
@@ -283,7 +283,7 @@ A lesson opens in “Explore”; the tour is the second tab, “Challenges”.
 
 ## Page order
 
-A lesson reads top to bottom as: title and one-paragraph lede, the figure with its panel, then one column of folding sections (equations, exercises, limitations, references; closed at first, top rule in the module colour), then the links to the previous and next lesson. The process game puts the game first and its work order in the first folding section, open by default (`data-fold="open"` on a card).
+A lesson reads top to bottom as: title and one-paragraph lede, the figure with its panel, then one column of folding sections (equations, exercises, limitations, references; closed at first, top rule in the module colour), then the links to the previous and next lesson. The cleanroom run puts the game first and its work order in the first folding section, open by default (`data-fold="open"` on a card).
 
 ## Module colours
 
@@ -295,7 +295,7 @@ It is not used for body text, links, sliders, buttons or anything inside a figur
 
 ## Progress panel
 
-Points, ranks and badges are a layer the reader can switch off. A new badge, a finished tour and a new rank are announced by a pop-up in the lower right corner (the one element with a shadow, because it floats over the page) and by a short synthesised chime; a point gives a soft tick and a flash of the header chip. Sound can be switched off in the progress panel. Where the reader has to act, a filled tag in the module colour says so (“Your turn”, “Your input”) together with what the step is worth; never use a coloured side stripe for this. Badges are round medallions filled with the colour of their family (a module, the process game, or oxide blue for the general ones) and carry a mark of letters or digits; a badge not yet earned is a dashed outline. No emoji, no glyph icons.
+Points, ranks and badges are a layer the reader can switch off. A new badge, a finished tour and a new rank are announced by a pop-up in the lower right corner (the one element with a shadow, because it floats over the page) and by a short synthesised chime; a point gives a soft tick and a flash of the header chip. Sound can be switched off in the progress panel. Where the reader has to act, a filled tag in the module colour says so (“Your turn”, “Your input”) together with what the step is worth; never use a coloured side stripe for this. Badges are round medallions filled with the colour of their family (a module, the cleanroom run, or oxide blue for the general ones) and carry a mark of letters or digits; a badge not yet earned is a dashed outline. No emoji, no glyph icons.
 
 ## Do's and Don'ts
 

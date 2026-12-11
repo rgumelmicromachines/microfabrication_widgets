@@ -119,7 +119,7 @@
    * E (open-frame dose), d (thickness), S (Mack set), nz, pac }. The whole resist surface touches the developer at t = 0.
    * pac (optional, default 1) is the fraction of the PAC that survived the bakes before exposure: the bleachable
    * absorption is A·pac, and the destroyed PAC counted in r(m) is pac·(1 − m) – thermally decomposed PAC is taken as
-   * lost for the photoreaction (an assumption of the process game; the lesson page always uses pac = 1).
+   * lost for the photoreaction (an assumption of the cleanroom run; the lesson page always uses pac = 1).
    * Returns { T: arrival time at node (i, j) = T[j·nx + i], m, nx, nz, hx, hz, rounds }.
    */
   function develop2D(o) {

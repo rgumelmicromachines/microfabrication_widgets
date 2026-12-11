@@ -3,7 +3,7 @@
    Runs the overlap audit (40 random states) and the tour check at 1280 px and 375 px in both themes, and stability
    and flicker at 1280 px light and 375 px dark – in that order on each page load, because the flicker test depends on
    what ran before it. Prints one line per combination and the details of every problem; exit code 1 on problems.
-   The process game is opened with #all so that every station's controls are visible. */
+   The cleanroom run is opened with #all so that every station's controls are visible. */
 // Finds playwright-core: installed next to the repo, or in the npx cache that the Playwright MCP server leaves behind.
 function loadPlaywright() {
   try { return require('playwright-core'); } catch (e) { /* not installed: look in the npx cache */ }

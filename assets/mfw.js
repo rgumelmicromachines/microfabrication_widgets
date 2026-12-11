@@ -909,7 +909,7 @@
     { id: 'char', title: 'Characterization', pages: [
       { slug: 'fourpoint', title: 'Four-point probe' },
       { slug: 'interference', title: 'Film colour & reflectometry' }] },
-    { id: 'game', title: 'Process game', game: true, pages: [
+    { id: 'game', title: 'Cleanroom run', game: true, pages: [
       { slug: 'processgame', title: 'Lithography run' }] },
   ].filter(m => m.pages.length);
   const PAGES = [];
@@ -927,7 +927,7 @@
 
   // ================================================================ progress: points and achievements
   // Kept in this browser only (localStorage), never sent anywhere. Points come from the interactive tours – a
-  // prediction answered, a task solved with the sliders – and from the process game. The reader can hide all of it.
+  // prediction answered, a task solved with the sliders – and from the cleanroom run. The reader can hide all of it.
   const POINTS = { right: 10, wrong: 3, solved: 15, hint: 5, tour: 20 };
   const GAME_SLUG = 'processgame';
   const LESSONS = PAGES.filter(p => p.slug !== GAME_SLUG);
@@ -1229,7 +1229,7 @@
     // overview page: sort the entries into one section per module, numbered like the menu
     const count = document.querySelector('.contents-count');
     const nLessons = PAGES.filter(p => !p.module.game).length, nLevels = PAGES.length - nLessons;
-    if (count) count.textContent = `${nLessons} lessons in ${LESSON_MODULES.length} modules` + (nLevels ? `, and a process game` : '');
+    if (count) count.textContent = `${nLessons} lessons in ${LESSON_MODULES.length} modules` + (nLevels ? `, and one game` : '');
     const grid = !cur && document.querySelector('.grid');
     if (grid) {
       const tiles = new Map([...grid.querySelectorAll('a.tile')].map(t => [(t.getAttribute('href') || '').replace(/\/index\.html$/, '').split('/').pop(), t]));

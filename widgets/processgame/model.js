@@ -1,4 +1,4 @@
-/* Process game – one lithography level from the work order to the electrical test: an aluminium meander resistor with
+/* Cleanroom run – one lithography level from the work order to the electrical test: an aluminium meander resistor with
    contact pads on existing contact windows. Pure functions, usable in the browser and in Node tests.
    The physics is taken from the lesson models (soft bake, lithography, development, alignment, PVD, dry etching,
    four-point probe); this file adds the data of the products, the scenario of the work order and the scoring.

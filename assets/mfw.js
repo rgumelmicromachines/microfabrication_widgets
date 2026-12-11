@@ -863,6 +863,7 @@
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>', pause: '<path d="M8 5.5v13M16 5.5v13" stroke-width="3"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', exit: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
     lock: '<rect x="5.5" y="11" width="13" height="9"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+    chat: '<path d="M4.5 5h15v10.5h-8.2L7 19v-3.5H4.5z"/><path d="M8 9h8M8 12h5"/>',
     game: '<path d="M7.5 8h9a4.5 4.5 0 0 1 4.5 4.5v1.2a2.8 2.8 0 0 1-5 1.7L14.6 14H9.4L8 15.4a2.8 2.8 0 0 1-5-1.7v-1.2A4.5 4.5 0 0 1 7.5 8z"/><path d="M8 10.2v3.6M6.2 12h3.6"/><path d="M15.6 11h.01M17.4 13h.01" stroke-width="2.4"/>',
   };
   const icon = n => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
@@ -1213,18 +1214,23 @@
       nav.innerHTML = link(prev, 'prev') + link(next, 'next');
       (document.querySelector('main .article') || app).insertAdjacentElement('afterend', nav);   // after the cards: the way on is at the end
     }
-    // footer: work-in-progress note and the suggestion link (lesson pages get one, the overview has its own)
+    // suggestions and error reports: a button in the header band, before the points chip and the theme switch;
+    // on a lesson page the form opens with that lesson filled in
+    if (!header.querySelector('.feedback-link')) {
+      const sug = el('a', 'feedback-link');
+      let url = config.feedbackUrl;
+      if (cur && config.feedbackLessonEntry) url += (url.includes('?') ? '&' : '?') + `usp=pp_url&entry.${config.feedbackLessonEntry}=${encodeURIComponent(`${cur.no} ${cur.title}`)}`;
+      sug.href = url; sug.target = '_blank'; sug.rel = 'noopener';
+      sug.title = 'Suggest a topic or report an error (opens a form in a new tab)';
+      sug.setAttribute('aria-label', sug.title);
+      sug.innerHTML = `${icon('chat')}<span>Feedback</span>`;
+      header.insertBefore(sug, header.querySelector('.theme-toggle'));
+    }
+    // footer: work-in-progress note and licence
     let foot = document.querySelector('.footer');
     if (!foot) {
       foot = el('footer', 'footer', document.querySelector('main') || document.body);
       foot.innerHTML = '<p>Work in progress: lessons are still being added and checked. Every model cites its sources and states its limitations.</p>';
-    }
-    if (!foot.querySelector('.suggest-link')) {
-      const sug = el('a', 'suggest-link', foot);
-      let url = config.feedbackUrl;
-      if (cur && config.feedbackLessonEntry) url += (url.includes('?') ? '&' : '?') + `usp=pp_url&entry.${config.feedbackLessonEntry}=${encodeURIComponent(`${cur.no} ${cur.title}`)}`;
-      sug.href = url; sug.target = '_blank'; sug.rel = 'noopener';
-      sug.textContent = 'Suggest a topic or report an error';
     }
     if (!foot.querySelector('.licence-note')) {
       const lic = el('p', 'licence-note', foot);

@@ -151,7 +151,7 @@
         goal: v => v.yld === 1 && v.e <= v.need + 0.4, solution: { e: 2 },
         text: v => `The worst die is off by ${umS(v.need)} in one direction, so an enclosure of ${umS(v.e, 1)} is enough. The lower right view shows that die: the 6 µm window (dashed) is still under the pad. A design rule fixes the enclosure once, for the worst overlay the process is allowed to have. Scalable λ rules, for example, use a contact of 2λ with 1λ of surround.` },
       { name: 'Adding up the contributions', caption: 'Independent errors add as squares', set: { e: 2 }, duration: 0.5,
-        ask: { q: 'Three independent sources each contribute a random overlay error: reading the marks 0.5 µm, pattern placement on the mask 0.5 µm, run-out 0.65 µm. What is the combined error?',
+        ask: { q: 'Three independent sources each contribute a random overlay error: reading the marks 0.5 µm, pattern placement on the mask 0.5 µm, shift of the mask when the contact is made 0.65 µm. What is the combined error?',
           options: ['1.65 µm: they add', '0.96 µm: root sum of squares', '0.65 µm: the largest one'], correct: 1 },
         text: 'Independent random errors rarely all point the same way, so their variances add: √(0.5² + 0.5² + 0.65²) = 0.96 µm. The plain sum of 1.65 µm is the worst case and applies to errors that are systematic and have the same sign, such as the run-out of one mask on one wafer. Now switch to <b>Explore</b> and find the combination your enclosure can still absorb.' },
     ],

@@ -21,6 +21,7 @@
        model for a reversed resist was found in the sources;
      – η is a free parameter. The application note gives the trend (a hotter or longer bake converts more, also the
        weakly exposed resist near the substrate; typical 110–130 °C for a few minutes) but no kinetics;
+     – in the flood exposure the converted product absorbs like bleached resist (A·p + B with p the intact PAC only);
      – thermal decomposition of the PAC during the reversal bake (Fig. 105 of the note) is left out;
      – Dill parameters of the AZ 1500 series and Mack parameters of AZ 1350J (prebake 100 °C) stand in for an image
        reversal resist such as AZ 5214E, for which neither set was found. */

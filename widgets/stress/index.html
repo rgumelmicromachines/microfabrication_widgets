@@ -63,7 +63,7 @@
     <article class="card">
       <h2>Model &amp; limitations</h2>
       <ul>
-        <li>Stoney equation: thin film (<span class="tex">h_f \ll h_s</span>), uniform equal-biaxial stress, small deflection, isotropic in-plane substrate stiffness (true for Si(100), not for Si(111) or other cuts).</li>
+        <li>Stoney equation: thin film (<span class="tex">h_f \ll h_s</span>), uniform equal-biaxial stress, small deflection, isotropic in-plane substrate stiffness (true for Si(100) and Si(111), each with its own biaxial modulus, not for other cuts such as Si(110); the page uses the Si(100) value).</li>
         <li>Thermal stress is purely elastic: no plastic yield, creep or viscous flow, so metal films after hot steps and oxides at very high temperatures are overestimated. The deposition temperature is taken as the stress-free reference for the thermal part.</li>
         <li>Film data are bulk values: fused quartz for thermal SiO₂, bulk silicon-nitride ceramic for the expansion of nitride films, bulk metals. Real film properties differ, so the split into intrinsic and thermal stress for the nitrides (default intrinsic = measured total − computed thermal) is approximate. For thermal SiO₂ the computed thermal stress (−366 MPa from 1200 °C) is close to the measured −310 MPa, so <span class="tex">\sigma_{int} = 0</span> is used.</li>
         <li>Intrinsic stress depends strongly on the process (temperature, pressure, gas ratios, ion bombardment) – the defaults are single literature values, not tool data.</li>

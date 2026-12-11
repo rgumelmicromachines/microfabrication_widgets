@@ -92,6 +92,9 @@ Interactive teaching simulations for microfabrication / semiconductor process te
 - Line endings are LF (`.gitattributes`); Windows warnings about CRLF are harmless.
 - `HANDOVER.md` holds the current state: what was built last, open items, decisions of the owner, pitfalls. Read it
   before starting and update it when you finish a working day.
-- The repo is public and the site is published with GitHub Pages from `main` (root):
+- The repo is public and the site is published with GitHub Pages from `main` by the workflow
+  `.github/workflows/pages.yml`: it runs `tests/verify.js` and publishes only `index.html`, `assets/` and `widgets/`
+  (notes, tests and tools stay unserved – a new file the pages need must live in one of those three). Licence:
+  CC BY-NC-SA 4.0 for everything (`LICENSE`), the Archivo font under its own OFL. Live at
   https://rgumelmicromachines.github.io/microfabrication_widgets/ – everything merged into `main` goes live within
   minutes, so `main` must always pass the checks above. Never commit lecture material or the discrepancy log.

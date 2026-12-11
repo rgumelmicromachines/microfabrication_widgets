@@ -1,7 +1,9 @@
 # Microfabrication Interactive
 
 Interactive simulations for teaching microfabrication and semiconductor process technology: each page combines a free Explore mode, a tour of questions and tasks (the tab “Challenges”), key equations, exercises with answers, the model's limitations and references for every number used.
-Live: https://rgumelmicromachines.github.io/microfabrication_widgets/ (GitHub Pages, branch `main`).
+Live: https://rgumelmicromachines.github.io/microfabrication_widgets/ (GitHub Pages, branch `main`, published by `.github/workflows/pages.yml`: the physics checks run first, and only `index.html`, `assets/` and `widgets/` are served).
+
+Licence: CC BY-NC-SA 4.0 for the content and the code, © 2026 the authors of Microfabrication Interactive; the Archivo font keeps its SIL Open Font License. See `LICENSE`.
 
 Static site: plain HTML, CSS and JavaScript, no build step. Works from any static web host (e.g. GitHub Pages or a university web server) and also when opened straight from disk.
 

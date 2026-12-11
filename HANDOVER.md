@@ -46,6 +46,8 @@ Last updated: 2026-12-11.
 - Workflow agreed for this repo: one branch and one pull request per piece, merged by the working session once
   `tests/verify.js` and the browser audits pass; the owner tests on the live site (no access to a local server).
 - A lift-off level for the game was proposed and **postponed** by the owner.
+- Licence (2026-12-11): CC BY-NC-SA 4.0 for content and code, held by "the authors of Microfabrication Interactive"
+  (no names). The repository stays public; only the site files are served.
 
 ## Open items
 
@@ -113,6 +115,10 @@ Last updated: 2026-12-11.
 
 ## Known behaviour worth knowing before changing things
 
+- Publishing: `.github/workflows/pages.yml` (Pages source "GitHub Actions" since 2026-12-11) runs `tests/verify.js`
+  and serves only `index.html`, `assets/`, `widgets/`. A failing check blocks the release. Before that, the whole
+  repository was served, notes included. Domain learnmicrofab.eu bought by the owner, not yet connected (DNS steps
+  in the session of 2026-12-11; with the Actions source there is no CNAME file, the domain is set in Settings → Pages).
 - Page switches: every page holds its first paint until the scripts at the end of `<body>` have run (`rel="expect"`
   on `#page-end`), `mfw.js` builds the navigation as soon as it runs (not at DOMContentLoaded), and Chrome/Edge/Safari
   crossfade for 0.14 s between pages (`@view-transition`). Without this a switch showed a bare page, raw LaTeX and

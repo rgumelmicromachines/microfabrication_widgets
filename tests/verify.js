@@ -418,6 +418,49 @@ section('Carriers and the pn junction');
   { const b = SC.junction(1e18, 1e16, 0, 300).VB; check('breakdown 1e16: Baliga (V)', b[0], 53.4, 0.005); check('breakdown 1e16: Sze–Gibbons fit (V)', b[1], 61.9, 0.005); }
 }
 
+// ------------------------------------------------------------------ inside the pn junction (exact Poisson–Boltzmann)
+section('Inside the pn junction (exact solution vs depletion approximation)');
+{ const PN = W('pnjunction'), SC = W('semiconductor'), Qe = SC.Q;
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  // Gauss's law and charge neutrality: the charge on each side, integrated numerically, equals ε_s·E(0)
+  for (const [NA, ND, V] of [[1e17, 1e16, 0], [1e16, 1e16, 0.6], [1e18, 1e14, -10], [1e14, 1e18, 0.3], [1e15, 1e15, -5]]) {
+    const j = PN.junction(NA, ND, V); let qp = 0, qn = 0; const N = 100000, X = 2 * j.X;
+    for (let i = 0; i < N; i++) { const x = X * (i + 0.5) / N; qp += PN.at(j.sol, -x).rho * X / N * 1e-4; qn += PN.at(j.sol, x).rho * X / N * 1e-4; }
+    check(`neutrality ${NA.toExponential(0)}/${ND.toExponential(0)} at ${V} V: −Q_p/Q_n`, -qp / qn, 1, 2e-3);
+    check(`Gauss ${NA.toExponential(0)}/${ND.toExponential(0)} at ${V} V: q∫ρ = ε_s·E(0)`, Qe * qn, j.Qs, 2e-3);
+  }
+  // far from the junction: neutral bulk in equilibrium
+  { const j = PN.junction(1e17, 1e16, 0), aN = PN.at(j.sol, 3 * j.X), aP = PN.at(j.sol, -3 * j.X);
+    check('n-side bulk: n = N_D', aN.n, 1e16, 1e-6); check('n-side bulk: p = n_i²/N_D', aN.p, SC.ni(300) ** 2 / 1e16, 1e-5);
+    check('p-side bulk: p = N_A', aP.p, 1e17, 1e-6); check('potential step = V_bi (V)', aN.psi - aP.psi, j.Vbi, 1e-6);
+    // Shockley eq. 2.13: the tail decays as exp(−x/L_D)
+    const x1 = 0.5, x2 = 0.55, r = PN.at(j.sol, x1).w / PN.at(j.sol, x2).w;
+    check('n-side tail decays with L_D (Shockley 2.13)', Math.log(r) / 0.05, 1 / j.LDn, 0.01); }
+  // large reverse bias: the depletion approximation becomes exact (the tails are a small part of W)
+  { const j = PN.junction(1e16, 1e16, -10); check('reverse −10 V: E_max exact / depletion', j.Emax / j.dep.Emax, 1, 0.005); }
+  // pseudo-equilibrium: barrier = V_bi − V at low injection; minority density raised by e^(V/V_t)
+  { const j = PN.junction(1e17, 1e16, 0.3); check('barrier at +0.3 V = V_bi − V', j.barrier, j.Vbi - 0.3, 1e-4);
+    check('electrons in the p bulk = n_p0·e^(V/V_t) (Hu 4.6.2)', PN.at(j.sol, -j.X).n, j.npEdge, 1e-3); }
+  // tour
+  { const j = PN.junction(1e17, 1e16, 0);
+    check('tour 1: W (µm)', j.dep.W, 0.332, 0.003);
+    check('tour 2: x_n/x_p = N_A/N_D', j.dep.xn / j.dep.xp, 10, 1e-9);
+    check('tour 2 / page task 1: exact Q/q (cm⁻²)', j.Qs / Qe, 2.93e11, 0.005);
+    check('page task 1: depletion approximation Q/q (cm⁻²)', j.QsDep / Qe, 3.02e11, 0.005);
+    check('page task 2: L_D p side (nm)', j.LDp * 1000, 12.9, 0.005); check('page task 2: L_D n side (nm)', j.LDn * 1000, 40.9, 0.005); }
+  { const W1 = PN.junction(1e17, 9.5e14, 0).dep.W; truth(`tour 3: solution N_D = 9.5e14 gives W within 1 ± 0.05 µm (${W1.toFixed(3)})`, Math.abs(W1 - 1) <= 0.05); }
+  { const j = PN.junction(1e16, 1e15, 0); truth('tour 4: the lightly doped side has the longer Debye length', j.LDn > 3 * j.LDp);
+    truth('tour 4: the depletion approximation overestimates the charge', j.QsDep > j.Qs); }
+  check('tour 5: e^(0.5 V/V_t) ≈ 2.5e8', Math.exp(0.5 / PN.Vt), 2.5e8, 0.03);
+  check('tour 5: 0.5 V ≈ 19 kT/q', 0.5 / PN.Vt, 19.3, 0.005);
+  { const q0 = PN.junction(1e17, 1e16, 0).Qs, q = PN.junction(1e17, 1e16, -2.4).Qs; truth(`tour 6: solution −2.4 V doubles Q within ±0.08 (${(q / q0).toFixed(3)})`, Math.abs(q / q0 - 2) <= 0.08); }
+  check('page task 3: n_p at 0.6 V, N_A = 1e17 (cm⁻³)', PN.junction(1e17, 1e16, 0.6).npEdge, 1.1e13, 0.03);
+  // robustness: no NaN anywhere in the slider ranges
+  { let bad = 0; for (let i = 0; i < 400; i++) { const NA = 10 ** (14 + 4 * (i * 0.618 % 1)), ND = 10 ** (14 + 4 * (i * 0.382 % 1)), V = -10 + 10.8 * (i * 0.137 % 1), j = PN.junction(NA, ND, V);
+      for (const x of [-j.X, -j.X / 7, 0, j.X / 5, j.X]) { const a = PN.at(j.sol, x); if (![a.n, a.p, a.rho, a.E, a.psi].every(Number.isFinite)) bad++; } }
+    check('no NaN over 400 random states', bad, 0, 0, 0); }
+}
+
 // ------------------------------------------------------------------ four-point probe
 section('Four-point probe and van der Pauw');
 { const FP = W('fourpoint');
@@ -752,7 +795,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 23, 0, 0);
+    check('number of lessons with a tour', lessons.length, 24, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

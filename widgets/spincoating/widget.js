@@ -266,7 +266,7 @@
         p.text(`dry film t = ${um(v.t)}`, xd + 0.12, SYs + 0.4 * v.t * kf, { size: 0.18, color: C.yellow, bold: true });
       const sb = w.nice('sb', [0.5, 1, 2, 5, 10, 20], 0.35 / kf);
       p.line(SXe + 0.45, SYs, SXe + 0.45, SYs + sb * kf, { color: C.white, width: 3 });
-      p.text(um(sb), SXe + 0.55, SYs + sb * kf / 2, { size: 0.17, color: C.text });
+      p.text(um(sb), SXe + 0.45, SYs + sb * kf + 0.06, { size: 0.17, color: C.text, align: 'center', baseline: 'bottom' });
       p.text('liquid film schematic · dry film to scale', SX0, SYb - 0.2, { size: 0.17, color: C.muted });
       p.text('rotation 50× slower', Lx1 - 0.1, SYb - 0.2, { size: 0.17, align: 'right', color: C.muted });
       p.layer('bead', () => {
@@ -284,7 +284,7 @@
       p.text('spin recipe', a1.x + 0.1, a1.y + a1.h + 0.18, { size: 0.2, color: C.greyA });
 
       // ======================================================== spin curve t(rpm)
-      const ymax = w.smooth('ymax', w.nice('ymax', [2, 3, 4, 5, 6, 8, 10, 12, 15], S.thickness(1000, v.p, 100) * 1.05), { log: true });
+      const ymax = w.smooth('ymax', w.nice('ymax', [2, 3, 4, 5, 6, 8, 10, 12, 15], S.thickness(1000, v.p, 100) * 1.45), { log: true });
       const ax = p.axes({ x: 1.0, y: -2.9, w: 5.7, h: 2.55, xr: [1000, 8000], yr: [0, ymax], grid: true, size: 0.19, nticks: 7,
         xfmt: x => String(Math.round(x)), xlabel: 'final spin speed (rpm)', ylabel: 'thickness t (µm)', ylabelOffset: 0.7 }).draw();
       p.layer('window', () => {

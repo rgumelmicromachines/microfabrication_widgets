@@ -19,7 +19,7 @@
   const X0 = -6.0, X1 = 6.85, XC = (X0 + X1) / 2;           // common horizontal extent of the cross-section and plots
   const SY0 = 2.8, SY1 = 4.25;                               // cross-section
   // text sizes (scene units; 14.22 units = figure width): about 14 px on a 780 px wide figure
-  const T_KEY = 0.26, T_TITLE = 0.26, T_TICK = 0.24, T_LAB = 0.24, T_FOOT = 0.22;
+  const T_KEY = 0.24, T_TITLE = 0.24, T_TICK = 0.21, T_LAB = 0.21, T_FOOT = 0.18;   // drawn at 0.26 / 0.24 / 0.22 (MFW.config.textBoost)
   const RATIO = 10;                                         // symbol densities follow the doping up to this ratio
 
   // a fixed, jittered lattice of sites in screen space: as the window zooms, a site keeps its place and only changes

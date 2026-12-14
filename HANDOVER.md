@@ -4,7 +4,7 @@ State of the site and of the work, for whoever continues (person or model). The 
 structure and the engine API are in `README.md`; design decisions are in `DESIGN.md` and `PRODUCT.md`. This file is
 the part that changes: read it first, and rewrite the dated sections when you finish a working day.
 
-Last updated: 2026-12-11.
+Last updated: 2026-12-14.
 
 ## Where things stand
 
@@ -36,6 +36,12 @@ Last updated: 2026-12-11.
   peak at the abrupt step (majority carriers of the heavy side spill over by a few Debye lengths), so exact and
   approximate charge differ by 15 % (ratio 50) to 40 % (ratio 100) and more – real physics of the idealised step, stated on the page.
   The lesson pages also got a slim previous/next row above the title (owner's request).
+- 2026-12-14, later: **larger figure text on every page** (owner found it hard to read). The engine draws every canvas
+  text size through `Painter.fs` (`config.textBoost` in `assets/mfw.js`): +0.04 scene units below 0.18, tapering to
+  nothing at 0.30, so a typical label is about 12 px instead of 10 px on a 1280 px screen. Labels, keys and captions
+  that collided or ran off the frame were re-laid out on 18 pages (two-row keys, shorter captions, more `p.place`
+  candidates, keys moved above plots). Phone width (375 px) is still small (about 5 px per 0.2 units): the figure
+  is a fixed 14.2-unit-wide scene, so a phone needs its own layout, not a bigger font.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 
@@ -117,6 +123,9 @@ Last updated: 2026-12-11.
   fits. Do not change numbers or hedges in a wording pass.
 - **Local folders that never go into git:** `source_prednasky/` (lecture slides, the Czech discrepancy log
   `NESROVNALOSTI.md`, the research notes for the game) and `microchemicals/` (application-note PDFs).
+- **Text size:** `size` in figure code is the asked size; the drawn size is `p.fs(size)`. Use `p.measure` (boosted
+  too) for widths, and `p.fs` for any geometry derived from a font size (row spacing, legend height); a hard-coded
+  height made the PVD legend sit on the axis. Keep new labels at 0.17 units or more.
 - **Figure conventions that kept the audits clean:** fixed positions or `p.place` for labels, curve keys in a row
   above the plot, fixed axis ranges, a row of colour chips instead of labels inside a cross-section, verdict text
   under the drawing.

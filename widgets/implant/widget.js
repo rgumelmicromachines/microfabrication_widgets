@@ -160,11 +160,11 @@
         ax.curve(v.xs, v.prof, { color: C.yellow, width: 4.5 });
         p.layer('junction', () => { for (const xj of [v.xj1, v.xj2]) if (xj && xj < zmax) ax.dot(xj, v.NB, { r: 0.09 }); });
       });
-      ax.legend([
+      const leg = ax.legend([
         { label: `${ion.name}, as implanted`, color: C.yellow, width: 4 },
         { label: `under ${nm(v.dm)} of ${MASKN[v.mask]}`, color: C.red, dash: DASH_M, alpha: p.vis('mask') },
         { label: `substrate N_B = ${fmt.sci(v.NB, 1)}`, color: C.muted, textColor: C.greyA, dash: DASH_NB },
-      ], { corner: 'tr', size: 0.19 });
+      ], { corner: 'tr', size: 0.16 });
       // straggle bracket at N = Np·e^(−1/2) (the profile is that high at Rp ± ΔRp)
       p.layer('rp', () => {
         const yb = v.Np * Math.exp(-0.5);
@@ -179,7 +179,7 @@
       ax.place(`N_p = ${fmt.sci(v.Np, 1)}`, ax.around(v.Rp, v.Np, 0.16).concat(ax.around(v.Rp, v.Np, 0.4), ax.around(v.Rp, v.Np, 0.7)), { color: C.yellow, size: 0.21, key: 'np' });
       p.layer('junction', () => {
         if (v.xj2 && v.xj2 < zmax) ax.place(`x_j = ${nm(v.xj2)}`, ax.around(v.xj2, v.NB, 0.16).concat(ax.around(v.xj2, v.NB, 0.4), ax.around(v.xj2, v.NB, 0.7), [[ax.X(v.xj2) - 0.5, ax.Y(v.NB) + 0.15, 'right', 'bottom'], [ax.X(v.xj2) - 0.9, ax.Y(v.NB) + 0.15, 'right', 'bottom'], [ax.x + ax.w - 0.1, ax.Y(v.NB) + 0.15, 'right', 'bottom'], [ax.x + ax.w - 0.1, ax.y + ax.h * 0.45, 'right']]), { color: C.yellow, size: 0.21, key: 'xj' });
-        if (v.xj1) ax.place(`shallow junction ${nm(v.xj1)}`, [[ax.x + 0.12, ax.y + ax.h - 0.12, 'left', 'top']].concat(ax.around(v.xj1, v.NB, 0.16), ax.around(v.xj1, v.NB, 0.4), ax.around(v.xj1, v.NB, 0.7), [[ax.X(v.xj1) + 0.5, ax.Y(v.NB) + 0.15, 'left', 'bottom'], [ax.X(v.xj1) + 0.9, ax.Y(v.NB) + 0.15, 'left', 'bottom']]), { color: C.yellow, size: 0.21, key: 'xj1' });
+        if (v.xj1) ax.place(`shallow junction ${nm(v.xj1)}`, [[ax.x + 0.12, ax.y + ax.h - 0.45, 'left', 'top'], [ax.x + 0.12, ax.y + ax.h - 0.12, 'left', 'top'], [ax.x + 0.12, leg[1] - 0.12, 'left', 'top']].concat(ax.around(v.xj1, v.NB, 0.16), ax.around(v.xj1, v.NB, 0.4), ax.around(v.xj1, v.NB, 0.7), [[ax.X(v.xj1) + 0.5, ax.Y(v.NB) + 0.15, 'left', 'bottom'], [ax.X(v.xj1) + 0.9, ax.Y(v.NB) + 0.15, 'left', 'bottom']]), { color: C.yellow, size: 0.21, key: 'xj1' });
       });
     },
 

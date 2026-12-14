@@ -26,6 +26,9 @@
     katexBase: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/',
     font: '"Archivo", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif',
     frameWidth: 14.2222,                    // frame width in scene units (height follows the aspect ratio)
+    // legibility boost for canvas text: a size s (scene units) is drawn at s + add for s <= full, tapering to no boost at
+    // s >= none, so small labels grow most and titles stay put (order of sizes is kept). Applied in Painter.fs().
+    textBoost: { add: 0.04, full: 0.18, none: 0.30 },
     // suggestions and error reports: a Google Form (built by tools/feedback-form.gs), answerable without an account
     feedbackUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSe-EczZwjCC6slD2ZKSoyU2xk1jWASc6Fxq0zfSR-log9i6ig/viewform',
     feedbackLessonEntry: '815581440',      // id of the form's "Lesson" question – pre-filled on every lesson page
@@ -328,6 +331,8 @@
     X(x) { return (x + this.frameW / 2) * this.k; }
     Y(y) { return (this.frameH / 2 - y) * this.k; }
     lw(sw) { return Math.max(0.75, sw * 0.01 * this.k); }                  // Manim stroke_width → px
+    /** Drawn size of text asked for at size s (see config.textBoost). */
+    fs(s) { const b = config.textBoost; return s + b.add * Math.min(1, Math.max(0, (b.none - s) / (b.none - b.full))); }
     _withAlpha(o, fn) {
       const c = this.ctx, a0 = c.globalAlpha;
       c.globalAlpha = a0 * (o.alpha === undefined ? 1 : o.alpha);
@@ -377,7 +382,7 @@
     }
     /** Pixel box of a text label (same geometry as text()). */
     _tbox(str, x, y, o = {}) {
-      const c = this.ctx, s = String(str), px = (o.size || 0.3) * this.k;
+      const c = this.ctx, s = String(str), px = this.fs(o.size || 0.3) * this.k;
       const style = `${o.italic ? 'italic ' : ''}${o.bold ? '600 ' : ''}`, fam = o.font || this.font;
       const runs = /[_^]./.test(s) ? parseRich(s) : [{ t: s, mode: 0 }];
       c.save();
@@ -563,7 +568,7 @@
       });
     }
     /** Width of a text string in scene units. */
-    measure(str, size = 0.3) { const c = this.ctx; c.save(); c.font = `${size * this.k}px ${this.font}`; const w = c.measureText(String(str)).width / this.k; c.restore(); return w; }
+    measure(str, size = 0.3) { const c = this.ctx; c.save(); c.font = `${this.fs(size) * this.k}px ${this.font}`; const w = c.measureText(String(str)).width / this.k; c.restore(); return w; }
     /** Graph of y = f(x) directly in scene units. */
     fn(f, x0, x1, o = {}) {
       const n = o.samples || 200, pts = [];
@@ -664,7 +669,7 @@
         yt.forEach(v => { p.line(this.x - 0.06, this.Y(v), this.x, this.Y(v), { color: axc, width: 1.5 });
           p.text(this._label(v, this.ylog, this.yfmt, yt), this.x - 0.12, this.Y(v), { size: s, color: lc, align: 'right' }); });
       }
-      if (this.xlabel) p.text(this.xlabel, this.x + this.w / 2, this.y - 0.22 - 1.4 * s, { size: s * 1.08, color: C.greyA, align: 'center', baseline: 'top' });
+      if (this.xlabel) p.text(this.xlabel, this.x + this.w / 2, this.y - 0.22 - 1.4 * p.fs(s), { size: s * 1.08, color: C.greyA, align: 'center', baseline: 'top' });
       if (this.ylabel) p.text(this.ylabel, this.x - (this.ylabelOffset || 0.95), this.y + this.h / 2, { size: s * 1.08, color: C.greyA, align: 'center', rotate: 90 });
       return this;
     }
@@ -745,18 +750,18 @@
     /** Legend box. entries: [{label, color, dash, width, alpha, marker}] (alpha < 0.01 → left out).
         o.corner 'tr' | 'tl' | 'br' | 'bl' (inside the plot) or o.at [x, y] scene position of the top-left corner. */
     legend(entries, o = {}) {
-      const p = this.p, s = o.size || 0.2, lh = s * 1.45, sw = 0.42, pad = 0.12;
+      const p = this.p, s = o.size || 0.2, se = p.fs(s), lh = se * 1.45, sw = 0.42, pad = 0.12;
       const vis = entries.filter(e => e && (e.alpha === undefined || e.alpha > 0.01));
       if (!vis.length) return null;
       const wText = Math.max(...vis.map(e => p.measure(String(e.label).replace(/[_^]/g, ''), s)));
-      const W = pad * 2 + sw + 0.12 + wText, H = pad * 2 + lh * vis.length - (lh - s * 1.1);
+      const W = pad * 2 + sw + 0.12 + wText, H = pad * 2 + lh * vis.length - (lh - se * 1.1);
       const cr = o.corner || 'tr', m = o.margin === undefined ? 0.1 : o.margin;
       const x0 = o.at ? o.at[0] : cr[1] === 'l' ? this.x + m : this.x + this.w - m - W;
       const y1 = o.at ? o.at[1] : cr[0] === 't' ? this.y + this.h - m : this.y + m + H;
       p.rect(x0, y1 - H, W, H, { fill: C.bg, fillAlpha: 0.88, stroke: C.grid, width: 1.5, radius: 0.06, noOcc: true });
       p.reserve(x0, y1 - H, x0 + W, y1);
       vis.forEach((e, i) => {
-        const yy = y1 - pad - s * 0.55 - i * lh, a = e.alpha === undefined ? 1 : e.alpha;
+        const yy = y1 - pad - se * 0.55 - i * lh, a = e.alpha === undefined ? 1 : e.alpha;
         p.alpha(a, () => {
           if (e.marker) p.dot(x0 + pad + sw / 2, yy, { r: 0.07, color: e.color });
           else p.line(x0 + pad, yy, x0 + pad + sw, yy, { color: e.color, width: e.width || 3, dash: e.dash, noOcc: true });

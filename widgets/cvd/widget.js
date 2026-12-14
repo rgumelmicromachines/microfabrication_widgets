@@ -64,7 +64,7 @@
       p.text('F₂ = k_S·C_S', X1 - 0.1, ys - 0.62, { size: 0.19, align: 'right', color: C.purple });
 
       // ---------------------------------------------------------- bottleneck: which step is slower?
-      const bx0 = X0, bx1 = X1, lo = -2, hi = 3, bw = x => bx0 + 2.0 + (bx1 - bx0 - 2.0) * (Math.log10(x) - lo) / (hi - lo);
+      const bx0 = X0, bx1 = X1, lo = -2, hi = 3, bw = x => bx0 + 2.6 + (bx1 - bx0 - 2.6) * (Math.log10(x) - lo) / (hi - lo);
       const by = [-2.55, -3.05];
       p.text('step conductance (log scale, cm/s)', bx0, -2.12, { size: 0.19, color: C.muted });
       [[v.ks, 'surface reaction k_S', C.teal], [v.hG, 'gas transport h_G', C.blue]].forEach(([val, lab, colr], i) => {
@@ -103,8 +103,8 @@
         { label: `growth rate V (h_G = ${cms(v.hG)})`, color: C.yellow, width: 4 },
         { label: 'reaction limit  k_S·C_T·Y/N₁', color: C.teal, dash: DASH_R, alpha: p.vis('limits') },
         { label: 'transport limit  h_G·C_T·Y/N₁', color: C.blue, dash: DASH_T, alpha: p.vis('limits') },
-        { label: `h_G = 1, 5, 10 cm/s, ∞ (bottom → top), Y = ${fmt.sig(100 * v.Y, 2)} %`, color: C.grey, textColor: C.greyA, alpha: p.vis('family') },
-      ], { corner: 'bl', size: 0.18 });
+        { label: 'h_G = 1, 5, 10, ∞ cm/s (bottom → top)', color: C.grey, textColor: C.greyA, alpha: p.vis('family') },
+      ], { corner: 'bl', size: 0.16 });
       p.layer('tstar', () => {
         if (v.Tstar > fT(0.92) && v.Tstar < fT(0.62)) {
           const X = ax.X(invT(v.Tstar));

@@ -60,8 +60,11 @@
       const yRes = ySub + d * k, half = (X1 - X0) / 2 / k, sx = u => XC + u * k;                  // half = half width of the view in µm
       const fold = u => { const a = Math.abs(u) % (2 * hp); return a > hp ? 2 * hp - a : a; };   // distance from the centre of an opening
       const sw = (x, fill, label, a) => { p.box(x, TOP - 0.2, x + 0.22, TOP - 0.04, { fill: MFW.MAT.resist.fill, stroke: null }); if (fill) p.box(x, TOP - 0.2, x + 0.22, TOP - 0.04, { fill, fillAlpha: a, stroke: null }); p.text(label, x + 0.3, TOP - 0.12, { size: 0.18, color: C.text }); };
-      sw(X0, null, 'not cross-linked, soluble'); sw(X0 + 2.75, C.yellow, 'exposed (acid formed)', 0.75); sw(X0 + 5.0, C.blue, 'cross-linked', 0.8);
-      p.text(`${STAGES[v.stage].toLowerCase()} · resist to scale`, X0, TOP - 0.5, { size: 0.18, color: C.muted });
+      // swatch key: two rows, so the labels keep their full wording at the larger text size
+      sw(X0, null, 'not cross-linked, soluble'); sw(X0 + 0.55 + p.measure('not cross-linked, soluble', 0.18), C.yellow, 'exposed (acid formed)', 0.75);
+      p.box(X0, TOP - 0.5, X0 + 0.22, TOP - 0.34, { fill: MFW.MAT.resist.fill, stroke: null }); p.box(X0, TOP - 0.5, X0 + 0.22, TOP - 0.34, { fill: C.blue, fillAlpha: 0.8, stroke: null });
+      p.text('cross-linked', X0 + 0.3, TOP - 0.42, { size: 0.18, color: C.text });
+      p.text(`${STAGES[v.stage].toLowerCase()} · resist to scale`, X0, TOP - 0.8, { size: 0.18, color: C.muted });
 
       const yM = yRes + 0.75;
       if (v.stage === 'exp') {
@@ -112,7 +115,7 @@
 
       // ---------------------------------------------------------- dose against depth in the middle of a line
       const key = (x, y, color, dash, label) => { p.line(x, y, x + 0.4, y, { color, width: 3, dash }); p.text(label, x + 0.5, y, { size: 0.17, color }); return x + 0.75 + p.measure(label, 0.17); };
-      const a1 = p.axes({ x: 1.1, y: 0.7, w: 5.45, h: 1.7, xr: [0, 8], yr: [0.1, 100], ylog: true, grid: true, size: 0.18,
+      const a1 = p.axes({ x: 1.1, y: 0.7, w: 5.45, h: 1.62, xr: [0, 8], yr: [0.1, 100], ylog: true, grid: true, size: 0.18,
         xticks: [0, 2, 4, 6, 8], yticks: [0.1, 1, 10, 100], yfmt: y => String(y), xlabel: 'depth below the resist surface (µm)', ylabel: 'κ·E / gel dose', ylabelOffset: 0.72 }).draw();
       const zs = M.linspace(0, d, 33), keff = Math.max(v.kappa, 1e-6);
       p.clip(a1.x, a1.y, a1.x + a1.w, a1.y + a1.h, () => {
@@ -120,8 +123,9 @@
         a1.vline(d, { color: C.muted, width: 1.5 });
         a1.curve(zs, zs.map(z => Math.max(0.1, keff * v.E * Math.exp(-z / v.delta))), { color: C.blue, width: 4 });
       });
-      p.text('in the middle of an exposed line', a1.x, a1.y + a1.h + 0.4, { size: 0.17, color: C.text, bold: true });
-      key(a1.x, a1.y + a1.h + 0.15, C.blue, undefined, 'dose after the bake factor; dashed: gel dose and substrate');
+      p.text('in the middle of an exposed line', a1.x, a1.y + a1.h + 0.63, { size: 0.17, color: C.text, bold: true });
+      key(a1.x, a1.y + a1.h + 0.39, C.blue, undefined, 'dose after the bake factor');
+      p.text('dashed: gel dose and substrate', a1.x, a1.y + a1.h + 0.15, { size: 0.17, color: C.muted });
 
       // ---------------------------------------------------------- line width against dose
       const a2 = p.axes({ x: 1.1, y: -2.45, w: 5.45, h: 1.8, xr: [1, 100], xlog: true, yr: [0, 2], grid: true, size: 0.18,
@@ -132,8 +136,8 @@
         a2.curve(v.set.map(s => s.E), v.set.map(s => s.foot), { color: C.purple, width: 3, dash: [0.12, 0.08] });
         a2.curve(v.set.map(s => s.E), v.set.map(s => s.top), { color: C.green, width: 4 });
       });
-      const kx = key(a2.x, a2.y + a2.h + 0.15, C.green, undefined, 'resist line at its widest');
-      key(kx, a2.y + a2.h + 0.15, C.purple, [0.12, 0.08], 'at the substrate');
+      key(a2.x, a2.y + a2.h + 0.39, C.green, undefined, 'resist line at its widest');
+      key(a2.x, a2.y + a2.h + 0.15, C.purple, [0.12, 0.08], 'resist line at the substrate');
     },
 
     readout: v => MFW.chars([

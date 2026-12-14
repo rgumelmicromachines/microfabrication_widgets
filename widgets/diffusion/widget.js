@@ -95,9 +95,10 @@
       });
       // depth scale bar
       const sb = xmaxT / 4;                                                                   // label for the target range
-      p.line(X0 - 0.15, Ytop, X0 - 0.15, Ytop - sb * k, { color: C.text, width: 3 });
-      p.text(um(sb), X0 - 0.22, Ytop - sb * k / 2, { size: 0.19, align: 'right', color: C.text, rotate: 90 });
-      p.text('depth and lateral spread to scale, window width schematic', (X0 + X1) / 2, Ybot - 0.25, { size: 0.21, align: 'center', color: C.muted });
+      p.line(X0 - 0.08, Ytop, X0 - 0.08, Ytop - sb * k, { color: C.text, width: 3 });
+      p.text(um(sb), X0 - 0.27, Ytop - sb * k / 2, { size: 0.17, align: 'center', color: C.text, rotate: 90 });
+      p.text('depth and lateral spread to scale', (X0 + X1) / 2, Ybot - 0.25, { size: 0.19, align: 'center', color: C.muted });
+      p.text('window width schematic', (X0 + X1) / 2, Ybot - 0.55, { size: 0.19, align: 'center', color: C.muted });
 
       // ---------------------------------------------------------- profile plot
       const ax = p.axes({ x: 0.15, y: -2.7, w: 6.5, h: 5.4, xr: [0, xmax], yr: [1e14, 1e22], ylog: true, grid: true, size: 0.24,

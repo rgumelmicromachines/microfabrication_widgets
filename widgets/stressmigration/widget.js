@@ -68,8 +68,9 @@
       }
       p.text('SiO₂', x0 + 0.1, yD1 - 0.2, { size: 0.18, color: C.text });
       p.text('Si', x0 + 0.1, (ySi + yD0) / 2, { size: 0.18, color: C.text });
-      p.text(v.above ? `above T_0 = ${degC(P.T0)} the line is under compression: no voiding` : `${degC(v.T)}: tensile stress ∝ T_0 − T = ${fmt.num(P.T0 - v.T, 0)} K, void growth ${fmt.sig(100 * v.relTest, 2)} % of the maximum`,
-        -6.85, 0.62, { size: 0.19, color: C.text, bold: true });
+      p.text(v.above ? `above T_0 = ${degC(P.T0)} the line is under compression` : `${degC(v.T)}: tensile stress ∝ T_0 − T = ${fmt.num(P.T0 - v.T, 0)} K`,
+        -6.85, 0.68, { size: 0.19, color: C.text, bold: true });
+      p.text(v.above ? 'no voiding' : `void growth ${fmt.sig(100 * v.relTest, 2)} % of the maximum`, -6.85, 0.38, { size: 0.19, color: C.text, bold: true });
       p.circle(-6.75, 3.12, 0.04, { stroke: C.text, width: 1.2 });
       p.text('vacancy', -6.63, 3.12, { size: 0.17, color: C.muted });
       p.line(-5.6, 3.12, -5.3, 3.12, { color: C.red, width: 2.5 });
@@ -105,15 +106,17 @@
       p.layer('use', () => ax.dot(v.Tuse, v.relUse, { r: 0.085, color: C.teal }));
       // legend row above the plot
       const ly = ax.y + ax.h + 0.2;
+      const lx1 = ax.x + 0.38 + p.measure('voiding rate', 0.18) + 0.3, lx2 = lx1 + 0.38 + p.measure('stress (T0 − T)N', 0.18) + 0.3;
       p.line(ax.x, ly, ax.x + 0.3, ly, { color: C.yellow, width: 4 });
       p.text('voiding rate', ax.x + 0.38, ly, { size: 0.18, color: C.text });
       p.alpha(p.vis('terms'), () => {
-        p.line(ax.x + 1.75, ly, ax.x + 2.05, ly, { color: C.red, width: 2.5, dash: [0.1, 0.07] });
-        p.text('stress (T_0 − T)^N', ax.x + 2.13, ly, { size: 0.18, color: C.text });
-        p.line(ax.x + 3.75, ly, ax.x + 4.05, ly, { color: C.blue, width: 2.5, dash: [0.03, 0.06] });
-        p.text('diffusion', ax.x + 4.13, ly, { size: 0.18, color: C.text });
+        p.line(lx1, ly, lx1 + 0.3, ly, { color: C.red, width: 2.5, dash: [0.1, 0.07] });
+        p.text('stress (T_0 − T)^N', lx1 + 0.38, ly, { size: 0.18, color: C.text });
+        p.line(lx2, ly, lx2 + 0.3, ly, { color: C.blue, width: 2.5, dash: [0.03, 0.06] });
+        p.text('diffusion', lx2 + 0.38, ly, { size: 0.18, color: C.text });
       });
-      ax.place(`maximum at ${degC(v.Tp)}`, [[ax.X(v.Tp), ax.Y(1) + 0.2, 'center'], [ax.X(v.Tp) + 0.15, ax.Y(1) + 0.2, 'left'], [ax.X(v.Tp) - 0.15, ax.Y(1) + 0.2, 'right']], { color: C.text, size: 0.19, key: 'peak', inside: false });
+      const peakLab = `maximum at ${degC(v.Tp)}`, wPk = p.measure(peakLab, 0.19), xPk = Math.max(ax.x + 0.1 + wPk / 2, Math.min(ax.X(v.Tp), ax.X(P.T0) - 0.1 - wPk / 2));   // centre kept between the y axis and the T₀ line
+      ax.place(peakLab, [[ax.X(v.Tp), ax.Y(1) + 0.2, 'center'], [xPk, ax.Y(1) + 0.35, 'center'], [ax.X(v.Tp) + 0.15, ax.Y(1) + 0.2, 'left'], [ax.X(v.Tp) - 0.15, ax.Y(1) + 0.2, 'right']], { color: C.text, size: 0.19, key: 'peak', inside: false });
     },
 
     readout: v => MFW.chars([

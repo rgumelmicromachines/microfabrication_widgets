@@ -71,7 +71,8 @@
 
       // ---------------------------------------------------------- measurement: laser beam reflected at two points
       p.layer('laser', () => {
-        p.text('curvature measurement: the reflected beam tilts by twice the local slope', X0, -1.0, { size: 0.18, color: C.greyA });
+        p.text('curvature measurement:', X0, -1.0, { size: 0.18, color: C.greyA });
+        p.text('the reflected beam tilts by twice the local slope', X0, -1.3, { size: 0.18, color: C.greyA });
         [xc - 1.15, xc + 1.15].forEach(x => {
           const y = yAt(x) + tf, slope = 2 * sgn * shown * (x - xc) / half ** 2, L = 2.25 - y;
           p.line(x, y + L, x, y, { color: C.green, width: 2 });

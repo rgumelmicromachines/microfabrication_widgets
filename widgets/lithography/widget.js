@@ -93,7 +93,8 @@
         const ym = 0.9, yr = ym - 0.08 - gapU;
         p.material('glass', cx - 2, ym, cx + 2, ym + 0.32);
         for (let i = -3; i <= 3; i += 2) p.box(cx + i * 0.3 - 0.15, ym - 0.08, cx + i * 0.3 + 0.15, ym, { fill: MATc('chrome'), stroke: null });
-        p.text('mask: glass + Cr', cx + 2.1, ym + 0.15, { size: 0.19, color: C.muted });
+        p.text('mask:', cx + 2.3, ym + 0.3, { size: 0.19, color: C.muted });
+        p.text('glass + Cr', cx + 2.3, ym + 0.05, { size: 0.19, color: C.muted });
         p.material('resist', cx - 2.2, yr - 0.3, cx + 2.2, yr);
         p.material('si', cx - 2.2, yr - 0.9, cx + 2.2, yr - 0.3);
         p.text('resist', cx + 2.3, yr - 0.15, { size: 0.19, color: C.muted });
@@ -102,7 +103,7 @@
       }
 
       // ---------------------------------------------------------- mask, aerial image and resist (to scale, two periods)
-      const X0 = 0.45, W = 5.55, pp = 2 * v.hp, sx = x => X0 + (x + pp) / (2 * pp) * W;
+      const X0 = 0.45, W = 5.25, pp = 2 * v.hp, sx = x => X0 + (x + pp) / (2 * pp) * W;
       // mask strip
       p.text('mask', X0 - 0.12, 2.45, { size: 0.21, align: 'right', color: C.muted });
       p.material('glass', X0, 2.33, X0 + W, 2.58, { stroke: null });
@@ -113,7 +114,7 @@
       }
       // aerial image
       const ax = p.axes({ x: X0, y: -0.85, w: W, h: 2.85, xr: [-pp, pp], yr: [0, 1.6], grid: true, size: 0.22, nticks: 4,
-        xfmt: x => (Math.abs(x) < 1e-9 ? '0' : um(Math.abs(x)).replace(/^/, x < 0 ? '−' : '')), yticks: [0, 0.5, 1, 1.5],
+        xfmt: x => (Math.abs(x) < 1e-9 ? '0' : String(+x.toFixed(2)).replace('-', '−')), yticks: [0, 0.5, 1, 1.5],
         ylabel: 'intensity / open frame', ylabelOffset: 0.6 }).draw();
       ax.hline(1, { color: C.muted, dash: [0.03, 0.06], width: 1.5 });
       ax.area(x => interp(v.xs, v.I, x), -pp, pp, { color: C.yellow, fillAlpha: 0.12, samples: 240 });
@@ -145,7 +146,7 @@
         const txt = proj ? `cut-off half-pitch λ/(2NA(1+σ)) = ${um(lim)}` : `rule of thumb b_{min} = ${um(lim)}`;
         p.text(txt, X0 + W, 2.85, { size: 0.21, align: 'right', color: v.hp >= lim ? C.muted : C.red });
       });
-      p.text('position x', X0 + W / 2, -1.42, { size: 0.21, align: 'center', color: C.muted });
+      p.text('position x (µm)', X0 + W / 2, -1.42, { size: 0.21, align: 'center', color: C.muted });
     },
 
     readout: v => MFW.chars([

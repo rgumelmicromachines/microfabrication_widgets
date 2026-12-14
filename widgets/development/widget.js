@@ -77,7 +77,7 @@
       ad.curve(us, us.map(u => Math.min(eMax, E * interp(v.I, fold(u), R.hx))), { color: C.purple, width: 3 });
       if (v.Dc > 0 && v.Dc < eMax) {
         ad.hline(v.Dc, { color: C.muted, width: 1.5 });
-        if (v.Dc > 0.16 * eMax) ad.place('dose to clear D_c', [0.06, 0.5, 0.28, 0.72, 0.9].flatMap(f => [[X0 + f * XW, ad.Y(v.Dc) + 0.05, 'left', 'bottom'], [X0 + f * XW, ad.Y(v.Dc) - 0.05, 'left', 'top']]),
+        if (v.Dc > 0.16 * eMax) ad.place('dose to clear D_c', [0.06, 0.5, 0.28, 0.72, 0.9, 0.17, 0.39, 0.61, 0.81].flatMap(f => [[X0 + f * XW, ad.Y(v.Dc) + 0.05, 'left', 'bottom'], [X0 + f * XW, ad.Y(v.Dc) - 0.05, 'left', 'top']]),
           { size: 0.17, color: C.muted, key: 'dc0' });
       }
       ad.place('dose entering the resist', [2.95, 2.6, 2.25, 1.9].flatMap(y => [[X1 - 0.1, y, 'right', 'top'], [X0 + 0.1, y, 'left', 'top'], [XC, y, 'center', 'top']]), { size: 0.17, color: C.purple, key: 'dl' });
@@ -126,10 +126,10 @@
           p.text(lab, lx + 0.32, BOT - 0.22, { size: 0.17, color: C.text });
           lx += 0.32 + p.measure(lab, 0.17) + 0.3;
         });
-      const sb = w.nice('sb', [0.2, 0.5, 1, 2, 5], 0.6 / k);
+      const sb = w.nice('sb', [0.2, 0.5, 1, 2, 5], 0.5 / k);
       p.line(X1 - sb * k, BOT - 0.5, X1, BOT - 0.5, { color: C.white, width: 3 });
       p.text(`${fmt.sig(sb, 1)} µm`, X1 - sb * k - 0.1, BOT - 0.5, { size: 0.17, align: 'right', color: C.text });
-      p.text('cross-section to scale; mask distance not to scale', X0, BOT - 0.55, { size: 0.16, color: C.muted });
+      p.text('to scale except the mask distance', X0, BOT - 0.55, { size: 0.16, color: C.muted });
 
       // ======================================================== contrast curve of a large open area
       const xt = [2, 5, 10, 20, 50, 100, 200, 500];

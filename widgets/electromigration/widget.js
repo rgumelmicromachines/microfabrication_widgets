@@ -43,7 +43,7 @@
     },
 
     tex: [
-      { at: [2.6, 3.4], tex: 't_{50} = A\\,j^{-n}\\,e^{E_a/kT},\\qquad E_a = {{Ea:2}}\\ \\mathrm{eV},\\quad n = {{n:1}}', size: 0.27 },
+      { at: [2.25, 3.4], tex: 't_{50} = A\\,j^{-n}\\,e^{E_a/kT},\\qquad E_a = {{Ea:2}}\\ \\mathrm{eV},\\quad n = {{n:1}}', size: 0.25 },
     ],
 
     draw(p, v) {

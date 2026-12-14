@@ -37,12 +37,12 @@
       // ======================================================== reactor (schematic): RF-driven bottom electrode, plasma, sheath
       const X0 = -6.9, X1 = -0.4, xc = (X0 + X1) / 2;
       const yTop = 3.05, yPl1 = 2.75, yPl0 = 1.5, ySh = 1.15, yWaf = 1.05;
-      p.text('RIE reactor (schematic)', X0, 3.62, { size: 0.21, color: C.muted });
+      p.text('RIE reactor (schematic)', X0, 3.8, { size: 0.21, color: C.muted });
       p.box(X0 + 0.3, yTop, X1 - 0.3, yTop + 0.14, { fill: C.greyD, stroke: C.greyB, width: 1.5 });
       p.text('grounded electrode', X1 - 0.3, yTop + 0.32, { size: 0.18, align: 'right', color: C.muted });
       p.box(X0 + 0.3, yWaf - 0.32, X1 - 0.3, yWaf - 0.12, { fill: C.greyD, stroke: C.greyB, width: 1.5 });
       p.box(xc - 1.6, yWaf - 0.12, xc + 1.6, yWaf, { fill: MAT.si.fill, stroke: MAT.si.stroke, width: 1.2 });
-      p.text('wafer', xc + 1.7, yWaf - 0.06, { size: 0.18, color: C.muted });
+      p.text('wafer', xc + 1.7, yWaf + 0.05, { size: 0.18, color: C.muted });
       p.text('RF-powered electrode, 13.56 MHz', X0 + 0.45, yWaf - 0.22, { size: 0.15, color: C.greyA });
       // glowing plasma and the dark sheath above the wafer
       p.box(X0 + 0.3, yPl0, X1 - 0.3, yPl1, { fill: C.purple, fillAlpha: 0.22, stroke: null, noOcc: true });
@@ -67,10 +67,10 @@
       p.line(xl, yTop + 0.55, xl, yWaf, { color: C.red, width: 2, alpha: 0.8, noOcc: true });
       p.text('He–Ne 632.8 nm', xl + 0.1, yTop + 0.42, { size: 0.18, color: C.red });
       // legend for the particles
-      p.circle(X0 + 0.45, 0.62, 0.05, { fill: C_ION, stroke: null });
-      p.text('ions (directional)', X0 + 0.6, 0.62, { size: 0.18, color: C.text });
-      p.circle(X0 + 2.75, 0.62, 0.04, { fill: C_RAD, stroke: null });
-      p.text('radicals (isotropic)', X0 + 2.9, 0.62, { size: 0.18, color: C.text });
+      p.circle(X0 + 0.45, 0.45, 0.05, { fill: C_ION, stroke: null });
+      p.text('ions (directional)', X0 + 0.6, 0.45, { size: 0.18, color: C.text });
+      p.circle(X0 + 2.75, 0.45, 0.04, { fill: C_RAD, stroke: null });
+      p.text('radicals (isotropic)', X0 + 2.9, 0.45, { size: 0.18, color: C.text });
 
       // ======================================================== cross-section of one feature (to scale, x = y)
       const sx0 = -6.9, sx1 = -0.4, sTop = 0.15, sBot = -3.55;

@@ -141,8 +141,8 @@
         : v.kind === 'aniso' && v.tClose < tmax && v.dClose < ymax ? { d: v.dClose, t: v.tClose, s: 'V-groove closed' } : null;
       if (flat) {
         const Yf = ax.Y(flat.d), Xr = ax.X(tmax) - 0.05;
-        ax.place(flat.s, [[Xr, Yf - 0.14, 'right', 'top'], [ax.X(flat.t) - 0.1, Yf + 0.12, 'right', 'bottom'], [Xr, Yf + 0.14, 'right', 'bottom'], [ax.X(Math.min(tmax, flat.t + 0.5 * (tmax - flat.t))), Yf - 0.14, 'center', 'top'], [Xr, Yf + 0.5, 'right', 'bottom'], [Xr, Yf - 0.5, 'right', 'top'], [ax.X(flat.t) + 0.15, Yf - 0.08, 'left', 'top'],
-          ...(isFinite(v.tFail) && v.tFail < tmax ? [[ax.X(v.tFail) - 0.08, Yf - 0.14, 'right', 'top'], [ax.X(v.tFail) - 0.08, Yf + 0.14, 'right', 'bottom'], [ax.X(v.tFail) - 0.08, Yf - 0.5, 'right', 'top']] : [])],
+        ax.place(flat.s, [[Xr, Yf - 0.14, 'right', 'top'], [ax.X(flat.t) - 0.1, Yf + 0.12, 'right', 'bottom'], [Xr, Yf + 0.14, 'right', 'bottom'], [ax.X(Math.min(tmax, flat.t + 0.5 * (tmax - flat.t))), Yf - 0.14, 'center', 'top'], [Xr, Yf + 0.5, 'right', 'bottom'], [Xr, Yf - 0.5, 'right', 'top'], [ax.X(flat.t) + 0.15, Yf - 0.08, 'left', 'top'], [Xr, Yf + 0.85, 'right', 'bottom'], [Xr, Yf - 0.85, 'right', 'top'],
+          ...(isFinite(v.tFail) && v.tFail < tmax ? [[ax.X(v.tFail) - 0.15, Yf - 0.14, 'right', 'top'], [ax.X(v.tFail) - 0.15, Yf + 0.14, 'right', 'bottom'], [ax.X(v.tFail) - 0.15, Yf - 0.5, 'right', 'top'], [ax.X(v.tFail) - 0.15, Yf + 0.9, 'right', 'bottom'], [ax.X(v.tFail) - 0.15, Yf - 1.0, 'right', 'top']] : [])],
           { color: C.muted, size: 0.18, key: 'flat' });
       }
       p.text(E.ETCH[v.etch].name, 3.55 + 3.25 / 2, 2.62, { size: 0.24, align: 'center', color: C.greyA });

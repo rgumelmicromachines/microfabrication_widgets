@@ -116,9 +116,9 @@
         if (!v.pos) a1.curve(zs, zs.map((_, j) => R.c[j * NX + v.iE]), { color: C.blue, width: 3, dash: [0.12, 0.08] });
       });
       const key = (x, y, color, dash, label) => { p.line(x, y, x + 0.4, y, { color, width: 3, dash }); p.text(label, x + 0.5, y, { size: 0.17, color }); return x + 0.75 + p.measure(label, 0.17); };
-      p.text('in the middle of the exposed area', a1.x, a1.y + a1.h + 0.4, { size: 0.17, color: C.text, bold: true });
-      const kx = key(a1.x, a1.y + a1.h + 0.15, C.yellow, undefined, 'exposed by the first exposure');
-      if (!v.pos) key(kx, a1.y + a1.h + 0.15, C.blue, [0.12, 0.08], 'converted by the bake');
+      p.text('in the middle of the exposed area', a1.x, a1.y + a1.h + 0.63, { size: 0.17, color: C.text, bold: true });
+      key(a1.x, a1.y + a1.h + 0.39, C.yellow, undefined, 'exposed by the first exposure');
+      if (!v.pos) key(a1.x, a1.y + a1.h + 0.15, C.blue, [0.12, 0.08], 'converted by the bake');
 
       // ---------------------------------------------------------- undercut against development time
       const a2 = p.axes({ x: 1.1, y: -2.45, w: 5.45, h: 1.85, xr: [0, TMAX], yr: [-0.5, 1.5], grid: true, size: 0.18,
@@ -129,8 +129,8 @@
         a2.curve(v.curve.t, v.curve.left, { color: C.purple, width: 3, dash: [0.12, 0.08] });
         if (v.curve.tu.length > 1) a2.curve(v.curve.tu, v.curve.under, { color: C.green, width: 4 });
       });
-      const kx2 = key(a2.x, a2.y + a2.h + 0.15, C.green, undefined, 'undercut (negative: positive slope)');
-      key(kx2, a2.y + a2.h + 0.15, C.purple, [0.12, 0.08], 'resist thickness left');
+      key(a2.x, a2.y + a2.h + 0.39, C.green, undefined, 'undercut (negative: positive slope)');
+      key(a2.x, a2.y + a2.h + 0.15, C.purple, [0.12, 0.08], 'resist thickness left');
     },
 
     readout: v => MFW.chars([

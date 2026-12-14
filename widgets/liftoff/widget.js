@@ -49,7 +49,7 @@
       const film = { fill: MAT.metal.fill, stroke: null };
       const sw = (x, name, label) => { p.box(x, TOP - 0.2, x + 0.22, TOP - 0.04, { fill: MAT[name].fill, stroke: MAT[name].stroke, width: 1 }); p.text(label, x + 0.3, TOP - 0.12, { size: 0.18, color: C.text }); };
       sw(X0, 'resist', 'resist'); sw(X0 + 1.25, 'metal', 'deposited film'); sw(X0 + 3.45, 'si', 'substrate');
-      p.text('cross-section of one opening (to scale)', X0, TOP - 0.5, { size: 0.18, color: C.muted });
+      p.text('cross-section, to scale', X0, TOP - 0.5, { size: 0.18, color: C.muted });
 
       p.clip(X0, BOT + 0.5, X1, TOP - 0.75, () => {
         p.material('si', X0, Y0 - 0.5, X1, Y0, { stroke: null });
@@ -85,7 +85,7 @@
           p.arrow(tipX + len * Math.sin(a * RAD), tipY + len * Math.cos(a * RAD), tipX, tipY, { color: C.gold, width: wd, head: 0.13, alpha: al });
         }
       });
-      p.text(`arrival: θ₀ = ${fmt.num(v.th, 1)}°, spread ±${deg(v.psi)}`, X1, TOP - 0.5, { size: 0.18, align: 'right', color: C.gold });
+      p.text(`arrival θ₀ = ${fmt.num(v.th, 1)}°, spread ±${deg(v.psi)}`, X1, TOP - 0.5, { size: 0.18, align: 'right', color: C.gold });
       const verdict = v.closed ? 'the opening is closed at the substrate' : v.buried ? 'the deposit has reached the top of the resist' : v.view === 'lift'
         ? (v.nCoated === 0 ? 'clean line: the film broke at both resist edges' : `fence${v.nCoated > 1 ? 's' : ''} left where the sidewall was coated`)
         : (v.nCoated === 0 ? 'sidewalls bare – the solvent reaches the resist' : v.nCoated === 1 ? 'one sidewall coated – film continuous on that side' : 'both sidewalls coated – the resist is sealed in');
@@ -103,15 +103,19 @@
       p.text('dashed: resist edges at the top', a1.x + a1.w, a1.y + a1.h + 0.14, { size: 0.17, align: 'right', color: C.muted });
 
       // ---------------------------------------------------------- deposit on the sidewalls
-      const a2 = p.axes({ x: 1.1, y: -2.45, w: 5.45, h: 1.95, xr: [0, 1], yr: [0, 1.15], grid: true, size: 0.18,
+      const a2 = p.axes({ x: 1.1, y: -2.45, w: 5.45, h: 1.5, xr: [0, 1], yr: [0, 1.15], grid: true, size: 0.18,
         xticks: [0, 0.25, 0.5, 0.75, 1], xfmt: x => (x === 0 ? 'top edge' : x === 1 ? 'foot' : fmt.num(x, 2)), yticks: [0, 0.25, 0.5, 0.75, 1], yfmt: y => fmt.num(y, 2),
         xlabel: 'position down the sidewall (fraction of its length)', ylabel: 'thickness / t', ylabelOffset: 0.72 }).draw();
       p.clip(a2.x, a2.y, a2.x + a2.w, a2.y + a2.h, () => {
         S.walls.forEach((wl, i) => a2.curve(wl.profile.map(q => q[0]), wl.profile.map(q => (wl.bare ? 0 : q[1])), { color: i ? C.red : C.blue, width: i ? 3 : 4, dash: i ? [0.12, 0.08] : undefined }));
       });
-      p.text('deposit on the sidewalls', a2.x, a2.y + a2.h + 0.14, { size: 0.17, color: C.text, bold: true });
-      a2.legend([{ label: 'left sidewall (away from the source)', color: C.blue, width: 4 }, { label: 'right sidewall (source side)', color: C.red, width: 3, dash: [0.12, 0.08] }],
-        { at: [a2.x + 0.12, a2.y + a2.h - 0.1], size: 0.17 });
+      // title and the two curve keys above the plot (the curves can reach any height inside it)
+      p.text('deposit on the sidewalls', a2.x, a2.y + a2.h + 0.6, { size: 0.17, color: C.text, bold: true });
+      [['left sidewall (away from the source)', C.blue, 4, undefined], ['right sidewall (source side)', C.red, 3, [0.12, 0.08]]].forEach(([label, color, width, dash], i) => {
+        const y = a2.y + a2.h + 0.36 - 0.24 * i;
+        p.line(a2.x, y, a2.x + 0.4, y, { color, width, dash });
+        p.text(label, a2.x + 0.5, y, { size: 0.17, color });
+      });
     },
 
     readout: v => MFW.chars([

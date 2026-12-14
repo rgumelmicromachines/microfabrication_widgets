@@ -110,7 +110,7 @@
       // ======================================================== microscope: top view of one die (layout simplified)
       const TX0 = X0, TX1 = -2.25, TY0 = 1.0, TY1 = 3.05, cxv = (TX0 + TX1) / 2, cyv = (TY0 + TY1) / 2, upm = 0.36 / 7;
       p.text(target ? 'target: the finished resistor, top view' : 'microscope, wafer centre: top view of one resistor', X0, 3.62, { size: 0.2, color: C.greyA });
-      p.text(v.isLive ? (st === 5 ? `now: in the developer, ${fmt.num(v.tdev, 0)} s` : `now: in the etchant, ${fmt.num(v.tet, 0)} s`) : target ? `aluminium lines ${fmt.num(O.wTarget, 1)} µm wide on oxide, pads over the contact windows, ${ohm(G.R_TARGET)}` : `now: ${STATE[st]}`, X0, 3.3, { size: 0.19, color: v.isLive ? C.red : C.text, bold: v.isLive });
+      p.text(v.isLive ? (st === 5 ? `now: in the developer, ${fmt.num(v.tdev, 0)} s` : `now: in the etchant, ${fmt.num(v.tet, 0)} s`) : target ? `aluminium lines ${fmt.num(O.wTarget, 1)} µm wide on oxide, ${ohm(G.R_TARGET)}` : `now: ${STATE[st]}`, X0, 3.3, { size: 0.19, color: v.isLive ? C.red : C.text, bold: v.isLive });
       const dxy = st >= 2 && !target ? [res.centre.dx * upm, res.centre.dy * upm] : [0, 0];
       p.rect(TX0, TY0, TX1 - TX0, TY1 - TY0, { fill: field, stroke: C.axis, width: 1.5, noOcc: true });
       p.clip(TX0, TY0, TX1, TY1, () => {
@@ -252,28 +252,31 @@
         p.text('Fine lines thin or gone: too much of either.', gx0, -0.12, { size: 0.17, color: C.muted });
         view(0.25, -2.6, 1.9, 'left overlay mark', res.mk.left, [res.read.lx, res.read.ly]);
         view(2.7, -2.6, 1.9, 'right overlay mark', res.mk.right, [res.read.rx, res.read.ry]);
-        p.text('The resist cross printed', 5.0, -1.0, { size: 0.17, color: C.muted });
-        p.text('from the mask sits in the', 5.0, -1.25, { size: 0.17, color: C.muted });
-        p.text('outline on the wafer.', 5.0, -1.5, { size: 0.17, color: C.muted });
-        p.text(`Largest die error ${um(res.need)},`, 5.0, -1.95, { size: 0.17, color: C.text });
-        p.text(`the pads allow ${um(O.enclosure, 1)}.`, 5.0, -2.2, { size: 0.17, color: C.text });
+        p.text('The resist cross printed', 4.7, -1.0, { size: 0.17, color: C.muted });
+        p.text('from the mask sits in the', 4.7, -1.25, { size: 0.17, color: C.muted });
+        p.text('outline on the wafer.', 4.7, -1.5, { size: 0.17, color: C.muted });
+        p.text(`Largest die error ${um(res.need)},`, 4.7, -1.95, { size: 0.17, color: C.text });
+        p.text(`the pads allow ${um(O.enclosure, 1)}.`, 4.7, -2.2, { size: 0.17, color: C.text });
         return;
       }
       if (st === 2) {                                                         // the alignment station: marks large, no wafer map
-        view(0.25, 0.45, 2.6, 'left alignment mark', res.mk.left, [res.read.lx, res.read.ly]);
-        view(3.2, 0.45, 2.6, 'right alignment mark', res.mk.right, [res.read.rx, res.read.ry]);
-        p.text('Centre each dark cross inside the outline on the wafer: the same gap all round.', 0.25, -0.3, { size: 0.19, color: C.text });
-        p.text('Drag a cross, or use the arrow keys; Q and E rotate. Each view is 20 µm wide.', 0.25, -0.65, { size: 0.17, color: C.muted });
-        p.text('A difference in Δy between the marks is a rotation; a difference in Δx is run-out and stays.', 0.25, -0.95, { size: 0.17, color: C.muted });
-        if (res.read.off) p.text('A mark is off the vernier scale (more than 2.5 µm).', 0.25, -1.3, { size: 0.17, color: C.red });
+        view(0.25, 0.3, 2.6, 'left alignment mark', res.mk.left, [res.read.lx, res.read.ly]);
+        view(3.2, 0.3, 2.6, 'right alignment mark', res.mk.right, [res.read.rx, res.read.ry]);
+        p.text('Centre each dark cross inside the outline on the wafer:', 0.25, -0.3, { size: 0.19, color: C.text });
+        p.text('the same gap all round.', 0.25, -0.58, { size: 0.19, color: C.text });
+        p.text('Drag a cross, or use the arrow keys; Q and E rotate.', 0.25, -0.95, { size: 0.17, color: C.muted });
+        p.text('Each view is 20 µm wide.', 0.25, -1.2, { size: 0.17, color: C.muted });
+        p.text('A difference in Δy between the marks is a rotation;', 0.25, -1.5, { size: 0.17, color: C.muted });
+        p.text('a difference in Δx is run-out and stays.', 0.25, -1.75, { size: 0.17, color: C.muted });
+        if (res.read.off) p.text('A mark is off the vernier scale (more than 2.5 µm).', 0.25, -2.1, { size: 0.17, color: C.red });
         return;
       }
       view(0.25, 1.25, 2.0, 'left alignment mark', res.mk.left, [res.read.lx, res.read.ly]);
       view(2.6, 1.25, 2.0, 'right alignment mark', res.mk.right, [res.read.rx, res.read.ry]);
-      p.text('chrome cross of the mask', 4.95, 2.95, { size: 0.17, color: C.muted });
-      p.text('in the outline on the wafer;', 4.95, 2.7, { size: 0.17, color: C.muted });
-      p.text(`marks ${O.marksL} mm apart`, 4.95, 2.45, { size: 0.17, color: C.muted });
-      if (st >= 2 && res.read.off) p.text('off the vernier scale', 4.95, 1.9, { size: 0.17, color: C.red });
+      p.text('dark cross: mask', 4.8, 2.95, { size: 0.17, color: C.muted });
+      p.text('outline: wafer', 4.8, 2.7, { size: 0.17, color: C.muted });
+      p.text(`marks ${O.marksL} mm apart`, 4.8, 2.45, { size: 0.17, color: C.muted });
+      if (st >= 2 && res.read.off) p.text('off the vernier scale', 4.8, 1.9, { size: 0.17, color: C.red });
 
       // ======================================================== wafer map of the electrical test
       const cx = 2.1, cy = -1.75, RU = 1.8, mm = RU / 50, hs = 0.15;

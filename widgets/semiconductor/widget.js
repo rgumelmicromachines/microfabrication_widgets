@@ -78,7 +78,7 @@
       if (yTop - yBot > 0.35) {
       p.line(X(0.25 * span), yTop, BX1, yTop, { color: C.greyB, width: 1.2, dash: [0.05, 0.05] });
       p.dim(BX1 - 0.25, yTop, BX1 - 0.25, yBot, '');
-      p.place(`q(V_{bi} − V) = ${fmt.num(v.Vj, 2)} eV`, [0.5, 0.3, 0.7, 0.15, 0.85].map(f => [BX1 - 0.37, yBot + f * (yTop - yBot), 'right']),
+      p.place(`q(V_{bi} − V) = ${fmt.num(v.Vj, 2)} eV`, [0.5, 0.3, 0.7, 0.15, 0.85, 0.4, 0.6, 0.22].map(f => [BX1 - 0.37, yBot + f * (yTop - yBot), 'right']).concat([[BX1 - 0.37, yBot - 0.3, 'right']], [0.3, 0.55, 0.8, 1.05, 1.3].filter(d => yTop - d > yBot + 0.15).map(d => [BX1 - 0.37, yTop - d, 'right'])),   // then under the n-side band edge (small step) and fixed steps below the top
         { size: 0.19, color: C.greyA, bg: false, key: 'vbi' });
       }
       // depletion width

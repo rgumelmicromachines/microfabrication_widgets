@@ -81,7 +81,7 @@
       p.text(`${PV.GAS[v.gas].name} at ${pa(v.p)}: λ = ${cm(v.lam)}`, CX, Ybot - 0.25, { size: 0.2, align: 'center', color: C.text });
 
       // ---------------------------------------------------------- thickness across the wafer
-      const ax = p.axes({ x: 1.05, y: 0.55, w: 5.55, h: 2.2, xr: [-v.R, v.R], yr: [0, 1.05], grid: true, size: 0.2, nticks: 5,
+      const ax = p.axes({ x: 1.05, y: 0.62, w: 5.55, h: 2.15, xr: [-v.R, v.R], yr: [0, 1.05], grid: true, size: 0.2, nticks: 5,
         yticks: [0, 0.25, 0.5, 0.75, 1], yfmt: y => fmt.num(y, 2), xlabel: 'position on the wafer r (cm)', ylabel: 't / t(0)', ylabelOffset: 0.75 }).draw();
       const other = v.src === 'point' ? 1 : 0;
       p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
@@ -90,11 +90,11 @@
         ax.plot(r => PV.thickness(Math.abs(r), v.h, v.n), { color: C.yellow, width: 4 });
       });
       ax.dot(v.rz, PV.thickness(v.rz, v.h, v.n), { r: 0.08 });
-      const legRows = p.vis('other') > 0.01 ? 2 : 1, legW = 0.66 + Math.max(...[SRC.point.name, SRC.knudsen.name].map(t => p.measure(t, 0.17))), legH = 0.24 + 0.2465 * legRows - 0.0595;
+      const legRows = p.vis('other') > 0.01 ? 2 : 1, legW = 0.66 + Math.max(...[SRC.point.name, SRC.knudsen.name].map(t => p.measure(t, 0.17))), legSe = p.fs(0.17), legH = 0.24 + 1.45 * legSe * legRows - (1.45 - 1.1) * legSe;   // as Axes.legend computes it
       ax.legend([
         { label: SRC[v.src].name, color: C.yellow, width: 4 },
         { label: SRC[v.src === 'point' ? 'knudsen' : 'point'].name, color: C.grey, textColor: C.greyA, dash: [0.1, 0.07], alpha: p.vis('other') },
-      ], { at: [ax.x + (ax.w - legW) / 2, ax.y + 0.08 + legH], size: 0.17 });
+      ], { at: [ax.x + (ax.w - legW) / 2 - 0.25, ax.y + 0.08 + legH], size: 0.17 });   // a little left of centre: room for the edge label
 
       ax.place(`edge: ${pct(v.tEdge)}`, [[ax.X(v.R) - 0.08, ax.Y(v.tEdge) - 0.12, 'right', 'top'], [ax.X(v.R) - 0.08, ax.Y(v.tEdge) + 0.12, 'right', 'bottom'], [ax.X(-v.R) + 0.08, ax.Y(v.tEdge) - 0.12, 'left', 'top'], [ax.X(v.R) - 0.08, ax.y + 0.1, 'right', 'bottom'], [ax.X(-v.R) + 0.08, ax.y + 0.1, 'left', 'bottom']],
         { color: C.yellow, size: 0.19, key: 'edge' });
@@ -102,7 +102,7 @@
       // ---------------------------------------------------------- zoom: lift-off step at position r
       const ZX0 = 1.05, ZX1 = 6.6, ZYs = -2.15, sk = 0.24;                  // substrate surface, units per µm (5 µm step → 1.2)
       const zTop = -0.55;
-      p.text(`lift-off resist step at r = ${cm(v.rz)} (zoomed; step and offset to scale)`, ZX0, -3.1, { size: 0.19, color: C.greyA });
+      p.text(`resist step at r = ${cm(v.rz)}, zoomed (to scale)`, ZX0, -3.1, { size: 0.19, color: C.greyA });
       p.material('si', ZX0, -2.85, ZX1, ZYs, { stroke: null });
       const rh = v.s * sk, gap0 = 3.0, gap1 = 4.6, uc = 0.22;                // opening, undercut of the lower layer
       // resist: upper layer overhangs a recessed lower layer (bilayer lift-off profile)
@@ -126,7 +126,7 @@
       });
       // incoming direction
       const th = v.theta * Math.PI / 180, ax0 = (gap0 + gap1) / 2;
-      const yB = ZYs + rh + tf + 0.1, yA = yB + 0.6;
+      const yB = ZYs + rh + tf + 0.1, yA = Math.min(yB + 0.6, -0.4);   // stays clear of the plot's axis title
       p.arrow(ax0 - Math.tan(th) * (yA - yB), yA, ax0, yB, { color: C.gold, width: 2.5, head: 0.14 });
       p.place(`θ = ${fmt.num(v.theta, 1)}°, shadow ${um(v.off)}`, [[ZX1 - 0.08, -0.45, 'right'], [ZX1 - 0.08, -0.75, 'right'], [ZX0 + 0.08, -0.45, 'left']], { size: 0.19, color: C.gold, key: 'theta' });
       p.text(fs < 0.05 ? 'film breaks at the overhang – lift-off works' : fs < 0.5 ? 'sidewalls partly coated – lift-off at risk' : 'sidewalls coated – lift-off fails',

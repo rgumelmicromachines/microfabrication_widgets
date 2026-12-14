@@ -72,7 +72,8 @@
       // gas molecules: fewer dots at lower pressure (one per ~quarter decade above 10⁻¹⁰ Pa, schematic)
       const nd = Math.max(0, Math.min(DOTS.length, Math.round(4 * Math.log10(v.p / 1e-10))));
       p.clip(x0, yc - hs, xc1, yc + hs, () => DOTS.slice(0, nd).forEach(([a, b]) => p.circle(x0 + 0.08 + a * (side * k - 0.16), yc - hs + 0.08 + b * (2 * hs - 0.16), 0.03, { fill: C.blue, stroke: null })));
-      p.place(`${fmt.sig(v.V, 3)} L chamber · chamber and pipe to scale`, [[x0, yc - hs - 0.2, 'left'], [x0, yc + hs + 0.2, 'left'], [x0, yc - hs - 0.45, 'left']], { size: 0.18, color: C.text, key: 'chamber' });
+      p.text('chamber and pipe to scale', x0, 2.78, { size: 0.18, color: C.muted });
+      p.place(`${fmt.sig(v.V, 3)} L chamber`, [[x0, yc - hs - 0.2, 'left'], [x0, yc + hs + 0.2, 'left'], [x0, yc - hs - 0.45, 'left']], { size: 0.18, color: C.text, key: 'chamber' });
       p.place(`pipe ${fmt.sig(v.d, 2)} × ${fmt.sig(v.l, 3)} cm`, [[xc1 + 0.12, yc + ph + 0.2, 'left'], [xc1 + 0.12, yc + ph + 0.45, 'left']], { size: 0.17, color: C.muted, key: 'pipe' });   // above pipe and pump
       p.text(`${v.regimeName} flow in the pipe: Kn = λ/d = ${fmt.sci(v.Kn, 1)}`, x0, -0.15, { size: 0.19, color: C.text });
       p.text(`λ = ${cm(v.lam)},  monolayer in ${dur(v.tml)}`, x0, -0.5, { size: 0.19, color: C.text });

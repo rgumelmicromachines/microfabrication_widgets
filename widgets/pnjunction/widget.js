@@ -16,8 +16,10 @@
     || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
 
   // ---------------------------------------------------------- layout (scene units, 4:3 frame: x ±7.11, y ±5.33)
-  const X0 = -5.45, X1 = 6.8, XC = (X0 + X1) / 2;           // common horizontal extent of the cross-section and plots
-  const SY0 = 2.78, SY1 = 4.35;                              // cross-section
+  const X0 = -6.0, X1 = 6.85, XC = (X0 + X1) / 2;           // common horizontal extent of the cross-section and plots
+  const SY0 = 2.8, SY1 = 4.25;                               // cross-section
+  // text sizes (scene units; 14.22 units = figure width): about 14 px on a 780 px wide figure
+  const T_KEY = 0.26, T_TITLE = 0.26, T_TICK = 0.24, T_LAB = 0.24, T_FOOT = 0.22;
   const RATIO = 10;                                         // symbol densities follow the doping up to this ratio
 
   // a fixed, jittered lattice of sites in screen space: as the window zooms, a site keeps its place and only changes
@@ -63,8 +65,8 @@
       const tAnim = typeof window !== 'undefined' && typeof window.MFW_PN_T === 'number' ? window.MFW_PN_T : (nowMs() - T0) / 1000;
       const jig = still() ? 0 : 1;
 
-      // ---------------------------------------------------------- key row: what the symbols are
-      const ky = 5.0, ks = 0.21;
+      // ---------------------------------------------------------- key row: what the symbols are (centred, measured)
+      const ky = 5.02, ks = T_KEY;
       const ion = (x, y, sign, colr, a) => {
         p.circle(x, y, 0.058, { stroke: colr, width: 1.5, fill: null, alpha: a });
         p.line(x - 0.031, y, x + 0.031, y, { color: colr, width: 1.5, alpha: a, noOcc: true });
@@ -73,12 +75,14 @@
       const electron = (x, y, a) => p.circle(x, y, 0.042, { fill: C.blue, stroke: null, alpha: a });
       const hole = (x, y, a) => p.circle(x, y, 0.038, { fill: C.bg, stroke: C.red, width: 1.8, alpha: a });
       const keys = [
-        [-6.95, s => ion(s, ky, -1, C.red, 1), 'acceptor ion (fixed, −)'],
-        [-3.4, s => hole(s, ky, 1), 'hole (mobile, +)'],
-        [-0.45, s => ion(s, ky, 1, C.blue, 1), 'donor ion (fixed, +)'],
-        [3.05, s => electron(s, ky, 1), 'electron (mobile, −)'],
+        [s => ion(s, ky, -1, C.red, 1), 'acceptor ion (fixed)'],
+        [s => hole(s, ky, 1), 'hole (mobile)'],
+        [s => ion(s, ky, 1, C.blue, 1), 'donor ion (fixed)'],
+        [s => electron(s, ky, 1), 'electron (mobile)'],
       ];
-      keys.forEach(([x, sym, t]) => { sym(x + 0.06); p.text(t, x + 0.2, ky, { size: ks, color: C.text }); });
+      const kw = keys.map(k => 0.22 + p.measure(k[1], ks));
+      let kx = -(kw.reduce((a, b) => a + b, 0) + 0.6 * (keys.length - 1)) / 2;
+      keys.forEach(([sym, t], i) => { sym(kx + 0.06); p.text(t, kx + 0.22, ky, { size: ks, color: C.text }); kx += kw[i] + 0.6; });
 
       // ---------------------------------------------------------- cross-section (x to scale, height schematic)
       p.material('pdoped', X0, SY0, XC, SY1, { stroke: null, noOcc: true });
@@ -103,19 +107,16 @@
       p.box(X0, SY0, X1, SY1, { stroke: C.axis, width: 1.5, fill: null });
       p.line(XC, SY0, XC, SY1, { color: C.axis, width: 1.2, dash: [0.04, 0.05] });
       // side labels in the upper corners (neutral regions: the window always reaches beyond the depletion region)
-      p.text('p', X0 + 0.12, SY1 - 0.2, { size: 0.3, bold: true, color: C.red, bg: true });
-      p.text('n', X1 - 0.12, SY1 - 0.2, { size: 0.3, bold: true, color: C.blue, align: 'right', bg: true });
+      p.text('p', X0 + 0.12, SY1 - 0.24, { size: 0.36, bold: true, color: C.red, bg: true });
+      p.text('n', X1 - 0.12, SY1 - 0.24, { size: 0.36, bold: true, color: C.blue, align: 'right', bg: true });
       // the field: from the positive (n) to the negative (p) side, across the depletion region
-      const fy = 4.58, fl = Math.max(X0, Xs(-v.eP)), fr = Math.min(X1, Xs(v.eN));
+      const fy = 4.53, fl = Math.max(X0, Xs(-v.eP)), fr = Math.min(X1, Xs(v.eN));
       if (fr - fl > 0.35) {
-        p.arrow(fr, fy, fl, fy, { color: C.purple, width: 2.5, head: 0.16 });
-        p.place('E', [[(fl + fr) / 2, fy + 0.04, 'center', 'bottom'], [fl - 0.1, fy, 'right'], [fr + 0.1, fy, 'left']], { size: 0.24, bold: true, color: C.purple, bg: false, key: 'farrow' });
-      } else p.text('E: depleted region too narrow for an arrow – see the field plot', XC, fy, { size: 0.2, color: C.purple, align: 'center' });
-      p.text(`symbols schematic · x to scale`, X0, SY0 - 0.17, { size: 0.17, color: C.muted });
-      if (Math.max(v.NA, v.ND) / nMin > RATIO * 1.001) p.text(`doping ratio ${fmt.sig(Math.max(v.NA, v.ND) / nMin, 2)} : 1 drawn as ${RATIO} : 1`, X1, SY0 - 0.17, { size: 0.17, color: C.muted, align: 'right' });
+        p.arrow(fr, fy, fl, fy, { color: C.purple, width: 2.8, head: 0.18 });
+        p.place('E', [[fl - 0.12, fy, 'right'], [fr + 0.12, fy, 'left']], { size: 0.3, bold: true, color: C.purple, bg: false, key: 'farrow' });
+      } else p.text('E: depleted region too narrow for an arrow – see the field plot', XC, fy, { size: T_LAB, color: C.purple, align: 'center' });
 
       // ---------------------------------------------------------- plots on the same x scale
-      const xt = null;                                      // automatic ticks: the same for every plot (same range)
       const xfmt = x => (Math.abs(x) < 1e-12 ? '0' : fmt.sig(x, 2));
       // sample points: the solver's nodes (dense where things change) plus an even grid
       const xs = [];
@@ -124,29 +125,38 @@
       for (const xx of sol.nSide.x) if (xx < H) xs.push(xx);
       xs.sort((a, b) => a - b);
       const pts = xs.map(x => PN.at(sol, x));
-      const title = (ax, t, keyRow) => {
-        p.text(t, X0, ax.y + ax.h + 0.19, { size: 0.2, color: C.greyA, bold: true });
-        if (keyRow) keyRow(ax.y + ax.h + 0.19);
+      // a title over each plot, and its curve keys right-aligned on the same line
+      const title = (ax, t, keyList) => {
+        const y = ax.y + ax.h + 0.24;
+        p.text(t, X0, y, { size: T_TITLE, color: C.greyA, bold: true });
+        let x = X1;
+        for (const k of (keyList || []).slice().reverse()) {
+          const tw = p.measure(k.label, T_LAB);
+          x -= tw;
+          p.alpha(k.a === undefined ? 1 : k.a, () => {
+            p.text(k.label, x, y, { size: T_LAB, color: k.color === C.greyB ? C.text : k.color });
+            p.line(x - 0.5, y, x - 0.12, y, { color: k.color, width: 2.6, dash: k.dash, noOcc: true });
+          });
+          x -= 0.5 + 0.45;
+        }
       };
       const edges = ax => {
         approxLayer(() => {
           for (const xe of [-dep.xp, dep.xn]) if (Math.abs(xe) < H) ax.vline(xe, { color: C.greyB, width: 1.2, dash: [0.05, 0.06] });
         });
       };
-      const kLine = (x, y, colr, dash, label, a = 1) => p.alpha(a, () => {
-        p.line(x, y, x + 0.36, y, { color: colr, width: 2.5, dash, noOcc: true });
-        p.text(label, x + 0.45, y, { size: 0.19, color: colr === C.greyB ? C.text : colr });
-      });
+      const DASH = [0.07, 0.07];
+      // tick labels of a gliding range show the round values of the range it is gliding to (no "0.501" mid-glide)
+      const tickOf = (cur, target) => y => { const f = Math.abs(y) < 1e-12 ? 0 : y / cur; const val = Math.abs(f) < 1e-9 ? 0 : f * target;
+        return String(+val.toPrecision(3)).replace('-', '−'); };
+      const PH = 1.21, axis = (y, o) => p.axes({ x: X0, y, w: X1 - X0, h: PH, xr: [-H, H], grid: true, size: T_TICK, xfmt: () => '', ylabelOffset: 0.8, ...o }).draw();
 
       // (a) carrier densities, log scale
-      const axA = p.axes({ x: X0, y: 1.05, w: X1 - X0, h: 1.03, xr: [-H, H], yr: [1, 1e19], ylog: true, grid: true, size: 0.19,
-        xticks: xt, xfmt: () => '', yticks: [1, 1e6, 1e12, 1e18] }).draw();
-      title(axA, 'carrier densities (cm⁻³, log scale)', y => {
-        kLine(1.0, y, C.blue, null, 'electrons n'); kLine(2.95, y, C.red, null, 'holes p'); kLine(4.65, y, C.greyB, [0.06, 0.06], 'doping');
-      });
+      const axA = axis(1.14, { yr: [1, 1e19], ylog: true, yticks: [1, 1e6, 1e12, 1e18] });
+      title(axA, 'carrier densities (cm⁻³, log)', [{ label: 'electrons n', color: C.blue }, { label: 'holes p', color: C.red }, { label: 'doping', color: C.greyB, dash: DASH }]);
       p.clip(axA.x, axA.y, axA.x + axA.w, axA.y + axA.h, () => {
-        axA.hline(v.NA, { to: 0, color: C.greyB, width: 1.5, dash: [0.06, 0.06] });
-        axA.hline(v.ND, { from: 0, color: C.greyB, width: 1.5, dash: [0.06, 0.06] });
+        axA.hline(v.NA, { to: 0, color: C.greyB, width: 1.6, dash: DASH });
+        axA.hline(v.ND, { from: 0, color: C.greyB, width: 1.6, dash: DASH });
         edges(axA);
         axA.curve(xs, pts.map(a => a.n), { color: C.blue, width: 3 });
         axA.curve(xs, pts.map(a => a.p), { color: C.red, width: 3 });
@@ -154,63 +164,60 @@
 
       // (b) space charge ρ/q, linear; the heavily doped side is cut off when it is more than 12× the light side
       const cap = Math.min(Math.max(v.NA, v.ND), 12 * nMin);
-      const ry = w.smooth('ry', w.nice('ry', RHO_NICE, 1.15 * cap), { log: true });
-      const ex = Math.floor(Math.log10(ry) + 1e-9), unitRho = 10 ** ex;
-      const axB = p.axes({ x: X0, y: -0.5, w: X1 - X0, h: 1.05, xr: [-H, H], yr: [-ry / unitRho, ry / unitRho], grid: true, size: 0.19,
-        xticks: xt, xfmt: () => '', yticks: [-ry / unitRho, 0, ry / unitRho], yfmt: y => fmt.sig(y, 2) }).draw();
-      title(axB, `space charge ρ/q (10${fmt.sup(ex)} cm⁻³)`, y => {
-        kLine(0.15, y, C.greyB, null, 'exact (Poisson–Boltzmann)'); kLine(3.55, y, C.greyB, [0.06, 0.06], 'depletion approximation', vApprox);
-      });
+      const ryT = w.nice('ry', RHO_NICE, 1.15 * cap), ry = w.smooth('ry', ryT, { log: true });
+      const ex = Math.floor(Math.log10(ryT) + 1e-9), unitRho = 10 ** ex;
+      const axB = axis(-0.52, { yr: [-ry / unitRho, ry / unitRho], yticks: [-ry / unitRho, 0, ry / unitRho], yfmt: tickOf(ry / unitRho, ryT / unitRho) });
+      title(axB, `space charge ρ/q (10${fmt.sup(ex)} cm⁻³)`, [{ label: 'exact solution', color: C.greyB }, { label: 'depletion approximation', color: C.greyB, dash: DASH, a: vApprox }]);
       p.clip(axB.x, axB.y, axB.x + axB.w, axB.y + axB.h, () => {
         edges(axB);
         approxLayer(() => axB.curve([-H, -dep.xp, -dep.xp, 0, 0, dep.xn, dep.xn, H].map(x => Math.max(-H, Math.min(H, x))),
-          [0, 0, -v.NA, -v.NA, v.ND, v.ND, 0, 0].map(r => r / unitRho), { color: C.greyB, width: 2, dash: [0.06, 0.06] }));
+          [0, 0, -v.NA, -v.NA, v.ND, v.ND, 0, 0].map(r => r / unitRho), { color: C.greyB, width: 2, dash: DASH }));
         axB.curve(xs, pts.map(a => a.rho / unitRho), { color: C.teal, width: 3 });
       });
       if (Math.max(v.NA, v.ND) > ry * 1.001) {
         const neg = v.NA > v.ND, yv = (neg ? -1 : 1) * ry / unitRho;
         axB.place(`${neg ? '−' : ''}${fmt.sci(Math.max(v.NA, v.ND), 0)} off scale`, axB.around(0, yv, 0.14).filter(c => (neg ? c[3] === 'bottom' : c[3] === 'top')),
-          { size: 0.18, color: C.teal, key: 'rhoclip', bg: true });
+          { size: T_LAB, color: C.teal, key: 'rhoclip', bg: true });
       }
 
       // (c) field |E| (it points from n to p)
       const eTop = Math.max(v.E0dep, Math.min(v.Emax, 1.6 * v.E0dep));
-      const fy2 = w.smooth('fy', w.nice('fy', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], 1.18 * eTop / 1000), { log: true });
-      const axC = p.axes({ x: X0, y: -2.08, w: X1 - X0, h: 1.05, xr: [-H, H], yr: [0, fy2], grid: true, size: 0.19,
-        xticks: xt, xfmt: () => '', yticks: [0, fy2 / 2, fy2], yfmt: y => fmt.sig(y, 2) }).draw();
-      title(axC, 'field |E| (kV/cm), pointing from n to p');
+      const fyT = w.nice('fy', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], 1.18 * eTop / 1000), fy2 = w.smooth('fy', fyT, { log: true });
+      const axC = axis(-2.18, { yr: [0, fy2], yticks: [0, fy2 / 2, fy2], yfmt: tickOf(fy2, fyT) });
+      title(axC, 'field |E| (kV/cm), points from n to p');
       p.clip(axC.x, axC.y, axC.x + axC.w, axC.y + axC.h, () => {
         edges(axC);
-        approxLayer(() => axC.curve([-H, -dep.xp, 0, dep.xn, H].map(x => Math.max(-H, Math.min(H, x))), [0, 0, v.E0dep / 1000, 0, 0], { color: C.greyB, width: 2, dash: [0.06, 0.06] }));
+        approxLayer(() => axC.curve([-H, -dep.xp, 0, dep.xn, H].map(x => Math.max(-H, Math.min(H, x))), [0, 0, v.E0dep / 1000, 0, 0], { color: C.greyB, width: 2, dash: DASH }));
         axC.curve(xs, pts.map(a => a.E / 1000), { color: C.purple, width: 3 });
       });
       const peakTxt = `peak ${kvcm(v.Emax)}${v.Emax / 1000 > fy2 ? ' (off scale)' : ''}`;
-      axC.place(peakTxt, axC.around(0, Math.min(v.Emax / 1000, fy2 * 0.98), 0.16).concat([[axC.x + axC.w - 0.1, axC.y + axC.h - 0.12, 'right', 'top'], [axC.x + 0.1, axC.y + axC.h - 0.12, 'left', 'top']]),
-        { size: 0.19, color: C.purple, key: 'epeak', bg: true });
+      axC.place(peakTxt, axC.around(0, Math.min(v.Emax / 1000, fy2 * 0.98), 0.16).concat([[axC.x + axC.w - 0.1, axC.y + axC.h - 0.14, 'right', 'top'], [axC.x + 0.1, axC.y + axC.h - 0.14, 'left', 'top']]),
+        { size: T_LAB, color: C.purple, key: 'epeak', bg: true });
 
       // (d) potential ψ, from the p bulk
-      const py = w.smooth('py', w.nice('py', [0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5, 7.5, 10, 15], 1.2 * Math.max(v.barrier, 0.05)), { log: true });
-      const axD = p.axes({ x: X0, y: -3.66, w: X1 - X0, h: 1.05, xr: [-H, H], yr: [0, py], grid: true, size: 0.19,
-        xticks: xt, xfmt, yticks: [0, py / 2, py], yfmt: y => fmt.sig(y, 2),
-        xlabel: 'position x (µm), metallurgical junction at 0' }).draw();
-      title(axD, 'potential ψ (V), measured from the p side');
+      const pyT = w.nice('py', [0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5, 7.5, 10, 15], 1.2 * Math.max(v.barrier, 0.05)), py = w.smooth('py', pyT, { log: true });
+      const axD = axis(-3.84, { yr: [0, py], yticks: [0, py / 2, py], yfmt: tickOf(py, pyT), xfmt, xlabel: 'position x (µm), metallurgical junction at 0' });
+      title(axD, 'potential ψ (V), from the p side');
       p.clip(axD.x, axD.y, axD.x + axD.w, axD.y + axD.h, () => {
         edges(axD);
         if (vApprox > 0.01) {
           const Vp = (v.Vbi - v.V) * dep.xp / dep.W, Vn = (v.Vbi - v.V) - Vp;
           const psiDep = x => (x <= -dep.xp ? 0 : x <= 0 ? Vp * ((x + dep.xp) / dep.xp) ** 2 : x < dep.xn ? Vp + Vn * (1 - ((dep.xn - x) / dep.xn) ** 2) : Vp + Vn);
-          approxLayer(() => axD.plot(psiDep, { color: C.greyB, width: 2, dash: [0.06, 0.06], samples: 240 }));
+          approxLayer(() => axD.plot(psiDep, { color: C.greyB, width: 2, dash: DASH, samples: 240 }));
         }
         axD.curve(xs, pts.map(a => a.psi), { color: C.gold, width: 3 });
       });
       // barrier height at the right edge
       const bx = axD.x + axD.w - 0.25, by0 = axD.Y(0), by1 = axD.Y(Math.min(v.barrier, py));
-      if (by1 - by0 > 0.28) {
+      if (by1 - by0 > 0.34) {
         p.dim(bx, by0, bx, by1, '', { color: C.gold });
-        axD.place(`q(V_{bi} − V): ${fmt.num(v.barrier, 2)} eV`, [[bx - 0.12, (by0 + by1) / 2, 'right'], [bx - 0.12, by1 - 0.12, 'right', 'top'], [bx - 0.12, by0 + 0.12, 'right', 'bottom']],
-          { size: 0.19, color: C.gold, key: 'barrier', bg: true });
-      } else axD.place(`q(V_{bi} − V): ${fmt.num(v.barrier, 3)} eV`, [[axD.x + axD.w - 0.1, axD.y + axD.h - 0.12, 'right', 'top']], { size: 0.19, color: C.gold, key: 'barrier', bg: true });
-      p.text(`window ±${fmt.sig(H, 2)} µm`, X1, -4.62, { size: 0.17, color: C.muted, align: 'right' });
+        axD.place(`q(V_{bi} − V): ${fmt.num(v.barrier, 2)} eV`, [[bx - 0.14, (by0 + by1) / 2, 'right'], [bx - 0.14, by1 - 0.14, 'right', 'top'], [bx - 0.14, by0 + 0.14, 'right', 'bottom']],
+          { size: T_LAB, color: C.gold, key: 'barrier', bg: true });
+      } else axD.place(`q(V_{bi} − V): ${fmt.num(v.barrier, 3)} eV`, [[axD.x + axD.w - 0.1, axD.y + axD.h - 0.14, 'right', 'top']], { size: T_LAB, color: C.gold, key: 'barrier', bg: true });
+      // footnote: what is to scale
+      const ratio = Math.max(v.NA, v.ND) / nMin;
+      p.text(`Cross-section: x to scale, height and symbols schematic${ratio > RATIO * 1.001 ? `; doping ratio ${fmt.sig(ratio, 2)} : 1 drawn as ${RATIO} : 1` : ''}.`, X0, -5.0, { size: T_FOOT, color: C.muted });
+      p.text(`window ±${fmt.sig(H, 2)} µm`, X1, -5.0, { size: T_FOOT, color: C.muted, align: 'right' });
     },
 
     readout: v => MFW.chars([

@@ -823,7 +823,7 @@
   const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
   const STRINGS = {
     play: 'Play', pause: 'Pause', prev: 'Back', next: 'Next', steps: 'All steps', chars: 'Characteristics',
-    full: 'Enlarge figure', exitFull: 'Close',
+    full: 'Enlarge figure', exitFull: 'Close', fit: 'Whole figure', zoom: 'Zoom in', swipe: 'swipe ⇆',
     tour: 'Challenges', explore: 'Explore', speed: 'Speed', replay: 'Watch again',
     showMe: 'Show me', right: 'Right.', wrong: 'Not quite – watch what happens.', todo: 'Not done yet', reached: '✓ Done',
     needAsk: 'Your turn: choose an answer', needGoal: 'Your turn: move the sliders',
@@ -867,6 +867,7 @@
     left: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>', down: '<path d="M6 9.5l6 6 6-6"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>', pause: '<path d="M8 5.5v13M16 5.5v13" stroke-width="3"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', exit: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+    zoomin: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 7.5v6M7.5 10.5h6"/>', zoomout: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M7.5 10.5h6"/>',
     lock: '<rect x="5.5" y="11" width="13" height="9"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
     chat: '<path d="M4.5 5h15v10.5h-8.2L7 19v-3.5H4.5z"/><path d="M8 9h8M8 12h5"/>',
     game: '<path d="M7.5 8h9a4.5 4.5 0 0 1 4.5 4.5v1.2a2.8 2.8 0 0 1-5 1.7L14.6 14H9.4L8 15.4a2.8 2.8 0 0 1-5-1.7v-1.2A4.5 4.5 0 0 1 7.5 8z"/><path d="M8 10.2v3.6M6.2 12h3.6"/><path d="M15.6 11h.01M17.4 13h.01" stroke-width="2.4"/>',
@@ -1716,7 +1717,9 @@
       r.innerHTML = '';
       this.figCol = el('div', 'mfw-figcol', r);                    // figure plate (+ characteristics on wide screens)
       this.stageWrap = el('div', 'mfw-stagewrap', this.figCol);
-      this.stage = el('div', 'mfw-stage', this.stageWrap);
+      // on a phone the stage is drawn wider than the screen inside this strip and swiped sideways (see mfw.css)
+      this.stageScroll = el('div', 'mfw-stagescroll', this.stageWrap);
+      this.stage = el('div', 'mfw-stage', this.stageScroll);
       this.canvas = el('canvas', null, this.stage);
       this.canvas.setAttribute('role', 'img');
       this.canvas.setAttribute('aria-label', (typeof cfg.alt === 'string' && cfg.alt) || cfg.title || 'interactive illustration');
@@ -1737,6 +1740,12 @@
           b.addEventListener('click', () => (d === 'prev' ? this.prev() : this.next()));
         }
       }
+      // phones only (CSS): the figure is zoomed to a readable size by default; this switches to the whole figure
+      el('span', 'mfw-swipe', bar, this.S.swipe).setAttribute('aria-hidden', 'true');
+      this.zoomBtn = el('button', 'mfw-full mfw-zoom', bar);
+      this.zoomBtn.type = 'button';
+      this.zoomBtn.addEventListener('click', () => { store.set('mfw-fit', this.stageWrap.classList.contains('is-fit') ? '0' : '1'); widgets.forEach(w => w._applyFit()); });
+      this._applyFit();
       this.fullBtn = el('button', 'mfw-full', bar);
       this.fullBtn.type = 'button';
       this.fullBtn.addEventListener('click', () => this.fullscreen(!this.isFull));
@@ -2021,6 +2030,12 @@
       if (!this.playBtn) return;
       this.playBtn.innerHTML = icon(this.playing ? 'pause' : 'play') + (this.playing ? this.S.pause : this.S.play);
       this.playBtn.setAttribute('aria-pressed', String(!!this.playing));
+    }
+    _applyFit() {
+      const fit = store.get('mfw-fit') === '1', t = fit ? this.S.zoom : this.S.fit;
+      this.stageWrap.classList.toggle('is-fit', fit);
+      this.zoomBtn.innerHTML = icon(fit ? 'zoomin' : 'zoomout') + `<span>${t}</span>`;
+      this.zoomBtn.setAttribute('aria-label', t); this.zoomBtn.title = t;
     }
     _fullLabel() {
       const t = this.isFull ? this.S.exitFull : this.S.full;

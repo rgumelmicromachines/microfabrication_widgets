@@ -40,8 +40,13 @@ Last updated: 2026-12-14.
   text size through `Painter.fs` (`config.textBoost` in `assets/mfw.js`): +0.04 scene units below 0.18, tapering to
   nothing at 0.30, so a typical label is about 12 px instead of 10 px on a 1280 px screen. Labels, keys and captions
   that collided or ran off the frame were re-laid out on 18 pages (two-row keys, shorter captions, more `p.place`
-  candidates, keys moved above plots). Phone width (375 px) is still small (about 5 px per 0.2 units): the figure
-  is a fixed 14.2-unit-wide scene, so a phone needs its own layout, not a bigger font.
+  candidates, keys moved above plots).
+- 2026-12-14, then: **phones.** At 375 px a figure label was about 5 px. Below 700 px width the figure is now drawn
+  720 px wide (less on a short screen: at most about half the screen height) in a strip that is swiped sideways
+  (`.mfw-stagescroll` in `assets/mfw.css`); a "Whole figure" button under it switches back to the fitted figure and
+  the choice is remembered (`mfw-fit` in localStorage). A phone held sideways uses the full width. The audits at
+  375 px therefore test the zoomed figure. The cleanroom run catches a finger on the figure at the alignment station
+  (drag the cross) and scrolls the strip to the marks there.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 

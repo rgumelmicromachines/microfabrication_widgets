@@ -393,8 +393,14 @@
     state.log.forEach(t => el('li', null, logList, t));
     logBox.hidden = !state.log.length;
   }
+  let syncedSt = -1;
   function sync() {
     const v = widget.values, st = v.st;
+    // alignment station: a finger on the figure drags the mask cross instead of scrolling; on a phone the zoomed
+    // figure is scrolled to the marks (right half) once when the station opens
+    widget.canvas.style.touchAction = st === 2 ? 'none' : '';
+    if (st === 2 && syncedSt !== 2 && widget.stageScroll) widget.stageScroll.scrollLeft = widget.stageScroll.scrollWidth;
+    syncedSt = st;
     [...strip.children].forEach((li, i) => {
       li.className = (i < st ? 'is-done' : i === st ? 'is-now' : '') + (i < st && state.checks[i] ? ' is-' + state.checks[i] : '');
       li.title = STATIONS[i].name + (i < st && state.checks[i] ? (state.checks[i] === 'good' ? ': inspection passed' : ': inspection found a problem') : '');

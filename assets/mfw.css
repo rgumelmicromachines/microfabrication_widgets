@@ -204,6 +204,8 @@ p, li { text-wrap: pretty; }
   aspect-ratio: var(--mfw-aspect, 1.7778);
   background: var(--stage); overflow: hidden; border: 1px solid var(--line-strong);
 }
+.mfw-stagescroll { display: contents; }
+.mfw .mfw-zoom, .mfw-swipe { display: none; }
 .mfw-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .mfw-tex { position: absolute; white-space: nowrap; pointer-events: none; transition: opacity .45s ease; line-height: 1; }
 .mfw-tex .katex { font-size: 1em; }
@@ -396,6 +398,28 @@ body.mfw-noscroll { overflow: hidden; }
   .lesson-pager-top small { display: none; }
   .mfw-speed { margin-left: 0; }
   .mfw-caption { font-size: 15px; }
+}
+/* a phone held sideways: the height limit above would leave a figure a third of the width; use the full width
+   and let the page scroll (full-screen view still fits the figure to the screen) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .mfw-stagewrap:not(.is-full) .mfw-stage { width: 100%; }
+}
+/* phones: the figure would be about 5 px per label at the screen width, so it is drawn about twice as wide (720 px,
+   less if that makes it taller than about half the screen) in a strip that is swiped sideways. "Whole figure" fits it to
+   the screen again; full-screen view always shows the whole figure. */
+@media (max-width: 700px) {
+  .mfw-stagewrap:not(.is-fit):not(.is-full) .mfw-stagescroll {
+    display: block; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin;
+  }
+  .mfw-stagewrap:not(.is-fit):not(.is-full) .mfw-stage {
+    width: max(100%, min(720px, calc(52svh * var(--mfw-aspect, 1.7778)))); min-width: 0; margin: 0;
+  }
+  .mfw .mfw-stagewrap:not(.is-full) .mfw-zoom { display: inline-flex; }
+  .mfw-stagewrap:not(.is-fit):not(.is-full) .mfw-swipe { display: inline; flex: none; align-self: center; font-size: 14px; color: var(--muted); }
+  /* the buttons take the first row under the figure, the caption a full row of its own below them */
+  .mfw-stagewrap:not(.is-full) .mfw-figbar { flex-wrap: wrap; justify-content: flex-end; gap: 8px 10px; }
+  .mfw-stagewrap:not(.is-full) .mfw-caption { flex: 1 1 100%; order: 2; }
+  .mfw-stagewrap:not(.is-fit):not(.is-full) .mfw-swipe { margin-right: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mfw-tex, .mfw-caption { transition: none; }

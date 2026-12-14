@@ -8,7 +8,7 @@ Last updated: 2026-12-11.
 
 ## Where things stand
 
-- 23 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 565 physics checks in
+- 24 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 597 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
@@ -29,6 +29,13 @@ Last updated: 2026-12-11.
   (27.6 wt%; the paper's three series start at 26.6 / 28.3 / 27.9); Mack 1987 Table I, Mack & Carback 1985 Table I
   and Black 1969 were read in full and match; Morin & Maita's eq. 3 is np, the page uses its square root; P in
   SiO₂ at 20 keV re-read (27.5 nm). The PDFs are on lithoguru.com (Mack's papers), arXiv and the publishers.
+- 2026-12-14: new lesson **1.2 Inside the pn junction** (`widgets/pnjunction`; Vacuum is now 1.3). It solves
+  Poisson's equation with Boltzmann carriers exactly (first integral at the junction, RK4 outwards; Shockley 1949) and
+  draws the depletion approximation (Hu 2010, ch. 4) dashed beside it; the cross-section shows ions and carriers on a
+  fixed screen lattice. Pitfall found while building it: for doping ratios above about 50 the exact field has a thin
+  peak at the abrupt step (majority carriers of the heavy side spill over by a few Debye lengths), so exact and
+  approximate charge differ by 15 % (ratio 50) to 40 % (ratio 100) and more – real physics of the idealised step, stated on the page.
+  The lesson pages also got a slim previous/next row above the title (owner's request).
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 
@@ -85,6 +92,7 @@ Last updated: 2026-12-11.
 | `widgets/development/model.js` (Dill, Mack, `sweep`) | development, imagereversal, negative, processgame |
 | `widgets/imagereversal/model.js` (`measure`) | imagereversal, negative |
 | `widgets/oxidation/model.js` | oxidation, dryetch, interference, processgame |
+| `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
 | softbake, alignment, pvd, dryetch, fourpoint | their own page and processgame |
 | `assets/mfw.js`, `assets/mfw.css` | every page: audit all of them after an engine change |
 

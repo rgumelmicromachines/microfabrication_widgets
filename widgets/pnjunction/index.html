@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the pn junction · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive silicon pn junction: fixed ions and mobile carriers, the depletion region, space charge, field and potential from the exact Poisson–Boltzmann solution, under forward and reverse bias.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=c4c8a84f9d">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Fundamentals</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Inside the pn junction</h1>
+    <p class="lede">Where p-type meets n-type silicon, mobile carriers leave the region around the junction and fixed, charged dopant ions stay behind. The figure shows these ions and carriers, and below them the charge, field and potential they create.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key equations</h2>
+      <p>Poisson's equation with mobile carriers, solved exactly in the figure (abrupt junction, full ionisation, Boltzmann statistics). Under a bias <span class="tex">V</span> the quasi-Fermi potentials of holes and electrons stay flat through the junction and differ by <span class="tex">V</span>:</p>
+      <div class="tex-display">\frac{d^2\psi}{dx^2} = -\frac{q}{\varepsilon_s}\,\bigl(p - n + N_D - N_A\bigr), \qquad p = n_i\,e^{(\varphi_p-\psi)/V_t}, \quad n = n_i\,e^{(\psi-\varphi_n)/V_t}, \quad \varphi_p - \varphi_n = V</div>
+      <p>A disturbed charge balance decays over the Debye length; the depletion approximation assumes a sharp edge instead:</p>
+      <div class="tex-display">L_D = \sqrt{\frac{\varepsilon_s kT}{q^2 N}}, \qquad N_A x_p = N_D x_n, \qquad W = \sqrt{\frac{2\varepsilon_s (V_{bi}-V)}{q}\,\frac{N_A + N_D}{N_A N_D}}</div>
+      <p>Minority carriers at the edges of the depletion region and the ideal diode current (<span class="tex">V_t = kT/q</span>):</p>
+      <div class="tex-display">n_p = \frac{n_i^2}{N_A}\,e^{qV/kT}, \qquad p_n = \frac{n_i^2}{N_D}\,e^{qV/kT}, \qquad J = J_s\left(e^{qV/kT} - 1\right)</div>
+      <table>
+        <tr><th>Quantity (Si, 300 K)</th><th>Value</th><th>Source</th></tr>
+        <tr><td><span class="tex">n_i</span></td><td>9.7 × 10⁹ cm⁻³</td><td>Misiakos &amp; Tsamakis 1993</td></tr>
+        <tr><td><span class="tex">\varepsilon_r</span></td><td>11.7</td><td>Dunlap &amp; Watters 1953</td></tr>
+        <tr><td><span class="tex">kT/q</span></td><td>25.85 mV</td><td>CODATA 2018</td></tr>
+      </table>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>A junction with <span class="tex">N_A = 10^{17}</span> and <span class="tex">N_D = 10^{16}\ \mathrm{cm^{-3}}</span>: how many bare ions per cm² sit on each side at zero bias, in the depletion approximation?
+          <details><summary>Answer</summary><span class="tex">x_n = 0.302\ \mu\mathrm{m}</span> (as in “Carriers and the pn junction”), so <span class="tex">Q/q = N_D x_n = 10^{16}\cdot 3.02\times10^{-5} = 3.0\times10^{11}\ \mathrm{cm^{-2}}</span> on each side. The exact solution gives <span class="tex">2.93\times10^{11}\ \mathrm{cm^{-2}}</span>: the carriers do not vanish at a sharp edge.</details></li>
+        <li>Debye lengths on the two sides of the same junction?
+          <details><summary>Answer</summary><span class="tex">L_D = \sqrt{\varepsilon_s kT/(q^2N)}</span>: <span class="tex">\sqrt{1.036\times10^{-12}\cdot0.02585/(1.602\times10^{-19}\cdot10^{17})} = 12.9\ \mathrm{nm}</span> on the p side and <span class="tex">40.9\ \mathrm{nm}</span> on the n side. The n-side part of the depletion region (302 nm) is about 7 Debye lengths wide, so its edge looks sharp on that scale.</details></li>
+        <li>At a forward bias of 0.6 V, how many electrons per cm³ reach the p-side edge, and are they a noticeable fraction of the holes there?
+          <details><summary>Answer</summary><span class="tex">n_p = (n_i^2/N_A)\,e^{0.6/0.02585} = 9.4\times10^{2}\cdot1.2\times10^{10} = 1.1\times10^{13}\ \mathrm{cm^{-3}}</span>, about 10⁻⁴ of the 10¹⁷ cm⁻³ holes: low injection, the majority density hardly changes.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>Abrupt junction with uniform doping on each side, full ionisation and Boltzmann statistics, at 300 K. Diffused and implanted junctions are graded, not abrupt. Above about 10¹⁸ cm⁻³ degeneracy and band-gap narrowing set in; the sliders stop there.</li>
+        <li>The quasi-Fermi levels are taken as flat across the whole window. Inside the depletion region this is Shockley's approximation. Outside it, the model keeps the minority-carrier density at its edge value, as if the diffusion length were much longer than the window; in reality the injected carriers recombine and decay over the diffusion length. Generation, recombination and the voltage drop in the neutral regions are not modelled, so the forward-bias curves are reliable only at low injection (the readout warns when they are not).</li>
+        <li>The current is given only relative to the saturation current <span class="tex">J_s</span>, which depends on minority-carrier lifetimes and mobilities that the model does not contain.</li>
+        <li>For very different doping on the two sides the exact field has a narrow peak at the junction: the majority carriers of the heavily doped side spread a few of its Debye lengths across the abrupt step. This is a property of the idealised abrupt step.</li>
+        <li>The cross-section is schematic in height; x is to scale. Symbol density follows the local density, but a doping ratio above 10 : 1 is drawn as 10 : 1. The jiggling of the carriers stands for thermal motion and is not to scale.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>W. Shockley, “The theory of p-n junctions in semiconductors and p-n junction transistors”, <i>Bell Syst. Tech. J.</i> 28 (1949) 435–489 – Poisson's equation with mobile carriers, Debye length, flat quasi-Fermi levels, rectifier equation.</li>
+        <li>C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, Pearson 2010, ch. 4 – depletion approximation, quasi-equilibrium boundary condition.</li>
+        <li>K. Misiakos, D. Tsamakis, “Accurate measurements of the silicon intrinsic carrier density from 78 to 340 K”, <i>J. Appl. Phys.</i> 74 (1993) 3293.</li>
+        <li>W. C. Dunlap, R. L. Watters, “Direct measurement of the dielectric constants of silicon and germanium”, <i>Phys. Rev.</i> 92 (1953) 1396.</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=d36898ec82"></script>
+<script src="../semiconductor/model.js?v=875104fda5"></script>
+<script src="model.js?v=6ca529b50b"></script>
+<script src="widget.js?v=40d1c1f6d9"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

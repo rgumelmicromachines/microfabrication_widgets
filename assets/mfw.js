@@ -881,6 +881,7 @@
   const MODULES = [
     { id: 'base', title: 'Fundamentals', pages: [
       { slug: 'semiconductor', title: 'Carriers & the pn junction' },
+      { slug: 'pnjunction', title: 'Inside the pn junction' },
       { slug: 'vacuum', title: 'Vacuum technology' }] },
     { id: 'substrate', title: 'Substrate', pages: [
       { slug: 'segregation', title: 'Dopant segregation' }] },

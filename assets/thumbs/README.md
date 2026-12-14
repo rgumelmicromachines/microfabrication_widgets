@@ -3,6 +3,8 @@
 Each `<slug>-light.jpg` / `<slug>-dark.jpg` is a screenshot of that lesson's own figure (`.mfw-stage`) in the
 tour (the step that shows most of the figure; for the cleanroom run the tested wafer), taken in a 1940 × 1180 browser window (spin coating frozen at t = 6 s with `MFW_SPIN_TP`),
 cropped by the 1 px plate border and scaled to 800 px wide (JPEG, quality 88). Nothing is drawn by hand.
+`pnjunction` has a 4:3 figure: its miniature is cut below the field plot (scene y = −2.30), scaled to 800 px wide
+and padded to 800 × 450 with the figure's background colour (state N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0).
 
 Regenerate after a figure changes visibly, with the site served locally:
 

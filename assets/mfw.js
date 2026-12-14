@@ -1213,6 +1213,19 @@
         : `<a class="pager-${dir} pager-hub" href="${root}index.html"><small>${dir === 'prev' ? 'Previous' : 'Next'}</small><span>Contents</span></a>`);
       nav.innerHTML = link(prev, 'prev') + link(next, 'next');
       (document.querySelector('main .article') || app).insertAdjacentElement('afterend', nav);   // after the cards: the way on is at the end
+      // and a slim copy above the title, so the way on is also found without scrolling past the cards
+      const head = document.querySelector('main .page-head');
+      if (head && !document.querySelector('.lesson-pager-top')) {
+        const top = el('nav', 'lesson-pager-top');
+        top.setAttribute('aria-label', 'Previous and next lesson (top)');
+        const short = (p, dir) => {
+          const t = p ? (p.module.game ? `${escH(p.topic)}, ${p.label}` : `${p.no} ${escH(p.title)}`) : 'Contents';
+          return `<a class="pager-${dir}" href="${p ? href(p) : root + 'index.html'}"${p ? '' : ' data-hub=""'}>`
+            + (dir === 'prev' ? `<b aria-hidden="true">←</b><small>Previous</small><span>${t}</span>` : `<small>Next</small><span>${t}</span><b aria-hidden="true">→</b>`) + '</a>';
+        };
+        top.innerHTML = short(prev, 'prev') + short(next, 'next');
+        head.insertAdjacentElement('beforebegin', top);
+      }
     }
     // suggestions and error reports: a button in the header band, before the points chip and the theme switch;
     // on a lesson page the form opens with that lesson filled in

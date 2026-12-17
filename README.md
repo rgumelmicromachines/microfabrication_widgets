@@ -66,7 +66,7 @@ Course lecture slides used for cross-checking are kept locally in `source_predna
 
 ## Notes
 
-- The text font (Archivo, SIL Open Font License, `assets/fonts/`) is self-hosted; KaTeX still comes from jsDelivr. For a server under GDPR you may prefer to self-host KaTeX too (`MFW.config.katexBase`).
+- The text font (Archivo, SIL Open Font License, `assets/fonts/`) is self-hosted; KaTeX still comes from jsDelivr, pinned to one version and checked by the browser against its hash (Subresource Integrity, `MFW.config.katexIntegrity`), so a file changed on the CDN is refused. For a server under GDPR you may prefer to self-host KaTeX too (`MFW.config.katexBase`, then set `katexIntegrity` to your own hashes or to `null`).
 - The contents page shows miniatures of each lesson's figure (`assets/thumbs/`, see the README there for how they were made); regenerate them when a figure changes visibly.
 - Theme and playback speed are remembered in `localStorage` (per browser only); nothing is sent anywhere.
 - On lesson pages every card under the figure except the references folds away under its heading (closed at first; the reader's choice is remembered per kind of card in `localStorage` under `mfw-cards`, and printing opens them all). Nothing is needed in the page's HTML.

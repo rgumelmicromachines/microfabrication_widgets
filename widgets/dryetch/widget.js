@@ -77,7 +77,7 @@
       const halfMax = 1.25 * (v.W / 2 + Math.max(v.U, 200)) + 800;      // nm shown left and right of the centre (room for labels)
       const spanY = v.hr + v.hf + Math.max(v.recess, 100) + 500;
       const k = w.smooth('k', Math.min((sx1 - sx0) / (2 * halfMax), (sTop - sBot) / spanY), { log: true });   // scene units per nm
-      const cxs = (sx0 + sx1) / 2, yF = sTop - 0.25 - Math.max(0, v.resist) * k;   // top of the film
+      const cxs = (sx0 + sx1) / 2, yF = sTop - 0.25 - v.hr * k;   // top of the film: the wafer stays put, the resist surface sinks as it erodes
       const yI = yF - v.hf * k;                                              // film / substrate interface
       const X = x => cxs + x * k;
       p.clip(sx0, sBot, sx1, sTop, () => {
@@ -101,7 +101,7 @@
       });
       const yR = Math.min(sTop - 0.12, yF + Math.max(0, v.resist) * k + 0.14);
       if (v.resist > 0) p.place('resist', [[sx0 + 0.1, yR, 'left'], [sx1 - 0.1, yR, 'right']], { size: 0.19, color: C.text, key: 'resist' });
-      else p.place('resist consumed – mask lost!', [[sx0 + 0.1, sBot + 0.55, 'left'], [sx1 - 0.1, sBot + 0.55, 'right'], [sx0 + 0.1, sBot + 0.9, 'left']],
+      else p.place('resist consumed – mask lost!', [[sx0 + 0.1, sTop - 0.12, 'left'], [sx1 - 0.1, sTop - 0.12, 'right'], [sx0 + 0.1, sBot + 0.55, 'left'], [sx1 - 0.1, sBot + 0.55, 'right'], [sx0 + 0.1, sBot + 0.9, 'left']],
         { size: 0.19, color: C.red, bold: true, key: 'resist' });
       p.place('SiO₂', [[sx0 + 0.1, (yF + yI) / 2, 'left'], [sx1 - 0.1, (yF + yI) / 2, 'right'], [sx0 + 0.1, yF - 0.14, 'left'], [sx1 - 0.1, yF - 0.14, 'right']],
         { size: 0.2, color: C.text, key: 'sio2' });
@@ -109,7 +109,7 @@
       p.layer('bias', () => {
         if (v.t > 0) {
           const yd = yF + Math.max(0.1, Math.max(0, v.resist) * k - 0.4);
-          p.dim(X(-v.W / 2), yd, X(v.W / 2), yd, `d_m = ${nmS(v.W)}`, { size: 0.18, offset: 0.17 });
+          if (v.resist > 0) p.dim(X(-v.W / 2), yd, X(v.W / 2), yd, `d_m = ${nmS(v.W)}`, { size: 0.18, offset: 0.17 });   // a consumed mask has no opening left to dimension
           if (v.U * k > 0.03) {
             const yb = yI - Math.max(v.recess * k, 0) - 0.22;
             // d_f is the width at the top of the film (the wall tapers inwards below): witness lines down to the dimension
@@ -162,7 +162,7 @@
     readout: v => MFW.chars([
       ['anisotropy', 'A', fmt.num(v.A, 2), '', { hl: true, f: '1 − R<sub>l</sub>/R<sub>v</sub>' }],
       ['end point', 't<sub>c</sub>', minS(v.tc), undefined, { f: 'h<sub>f</sub>/R<sub>v</sub>' }],
-      ['overetch', '', v.over > 0 ? `${fmt.num(v.overPct, 0)} %` : '– (film not cleared yet)', undefined, { note: v.over > 0 ? minS(v.over) : '' }],
+      ['overetch', '', v.over > 0 ? `${fmt.num(v.overPct, 0)} %` : v.dRem > 0 ? '– (film not cleared yet)' : '0 % (just cleared)', undefined, { note: v.over > 0 ? minS(v.over) : '' }],
       ['undercut per side', 'U', nmS(v.U)],
       ['bias', 'B', nmS(v.B), undefined, { f: 'd<sub>f</sub> − d<sub>m</sub> = 2U' }],
       ['opening in the film', 'd<sub>f</sub>', nmS(v.cd)],

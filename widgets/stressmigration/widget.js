@@ -101,7 +101,7 @@
         ax.vline(P.T0, { color: C.muted, dash: [0.03, 0.06], width: 1.5 });
         ax.curve(Ts, Ts.map(v.rel), { color: C.yellow, width: 4 });
       });
-      ax.dot(v.Tp, 1, { r: 0.07, color: C.text });
+      if (v.Tp <= TMAX) ax.dot(v.Tp, 1, { r: 0.07, color: C.text });
       if (!v.above) ax.dot(v.T, v.relTest, { r: 0.1, color: C.yellow });
       p.layer('use', () => ax.dot(v.Tuse, v.relUse, { r: 0.085, color: C.teal }));
       // legend row above the plot
@@ -115,7 +115,7 @@
         p.line(lx2, ly, lx2 + 0.3, ly, { color: C.blue, width: 2.5, dash: [0.03, 0.06] });
         p.text('diffusion', lx2 + 0.38, ly, { size: 0.18, color: C.text });
       });
-      const peakLab = `maximum at ${degC(v.Tp)}`, wPk = p.measure(peakLab, 0.19), xPk = Math.max(ax.x + 0.1 + wPk / 2, Math.min(ax.X(v.Tp), ax.X(P.T0) - 0.1 - wPk / 2));   // centre kept between the y axis and the T₀ line
+      const peakLab = v.Tp <= TMAX ? `maximum at ${degC(v.Tp)}` : `maximum at ${degC(v.Tp)}, beyond the axis`, wPk = p.measure(peakLab, 0.19), xPk = Math.max(ax.x + 0.1 + wPk / 2, Math.min(ax.X(v.Tp), ax.X(P.T0) - 0.1 - wPk / 2));   // centre kept between the y axis and the T₀ line
       ax.place(peakLab, [[ax.X(v.Tp), ax.Y(1) + 0.2, 'center'], [xPk, ax.Y(1) + 0.35, 'center'], [ax.X(v.Tp) + 0.15, ax.Y(1) + 0.2, 'left'], [ax.X(v.Tp) - 0.15, ax.Y(1) + 0.2, 'right']], { color: C.text, size: 0.19, key: 'peak', inside: false });
     },
 
@@ -125,9 +125,11 @@
       ['voiding rate at the storage temperature', '', v.above ? 'none (above T<sub>0</sub>)' : `${fmt.sig(100 * v.relTest, 3)} %`, v.above ? '' : undefined, { note: v.above ? '' : 'of the maximum' }],
       ['voiding rate at the use temperature', '', `${fmt.sig(100 * v.relUse, 3)} %`, undefined, { note: 'of the maximum' }],
       ['acceleration of the storage test', 'AF', v.above ? '–' : times(v.AF), v.above ? '' : undefined, { f: 'R(T)/R(T<sub>use</sub>)' }],
-      ['apparent activation energy at T', 'E<sub>eff</sub>', v.above ? '–' : `${fmt.num(v.eTest, 2)} eV`, v.above ? '' : undefined, { f: 'E<sub>a</sub> − N·k·T²/(T<sub>0</sub> − T)' }],
+      ['apparent activation energy at T', 'E<sub>eff</sub>', v.above ? '–' : v.eTest < -10 ? 'below −10 eV' : `${fmt.num(v.eTest, 2)} eV`, v.above ? '' : undefined, { f: 'E<sub>a</sub> − N·k·T²/(T<sub>0</sub> − T)', note: !v.above && v.eTest < -10 ? 'the stress vanishes at T<sub>0</sub>' : '' }],
       ['apparent activation energy in use', '', `${fmt.num(v.eUse, 2)} eV`],
-      !v.above && v.AF < 1 && { warn: 'This storage temperature is too high: the stress has relaxed so far that the test runs slower than the product in use.' }]),
+      !v.above && v.AF < 1 && { warn: v.T > v.Tp
+        ? 'This storage temperature is too high: the stress has relaxed so far that the test runs slower than the product in use.'
+        : 'This storage temperature is too low: the stress is large, but diffusion is so slow that the test runs slower than the product in use.' }]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
     steps: [

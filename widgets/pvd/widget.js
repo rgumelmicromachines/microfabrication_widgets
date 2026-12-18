@@ -4,10 +4,10 @@
   const { C, M, fmt } = MFW;
   const PV = MFW_PVD;
   const SRC = { point: { n: 0, name: 'point source (isotropic)' }, knudsen: { n: 1, name: 'small surface source (cos φ)' } };
-  const cm = x => (x >= 100 ? `${fmt.sig(x / 100, 3)} m` : x >= 1 ? `${fmt.sig(x, 3)} cm` : x >= 0.1 ? `${fmt.sig(x * 10, 3)} mm` : `${fmt.sig(x * 1e4, 3)} µm`);
+  const cm = x => (x === 0 ? '0 cm' : x >= 100 ? `${fmt.sig(x / 100, 3)} m` : x >= 1 ? `${fmt.sig(x, 3)} cm` : x >= 0.1 ? `${fmt.sig(x * 10, 3)} mm` : `${fmt.sig(x * 1e4, 3)} µm`);
   const pa = p => `${fmt.sci(p, 1)} Pa`;
   const um = x => (x >= 1 ? `${fmt.sig(x, 3)} µm` : `${fmt.sig(x * 1000, 3)} nm`);
-  const pct = x => `${fmt.sig(100 * x, 2)} %`;
+  const pct = x => (x > 0 && x < 1e-4 ? 'less than 0.01 %' : x > 0.99 && x < 0.9995 ? `${fmt.num(100 * x, 1)} %` : `${fmt.sig(100 * x, 2)} %`);
   // fixed pseudo-random numbers for the drawn molecule paths: the picture changes smoothly with λ, never jumps
   const RNG = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })();
   const RAYS = Array.from({ length: 9 }, () => ({ u: [RNG(), RNG(), RNG(), RNG()], a: [RNG(), RNG(), RNG(), RNG()] }));
@@ -59,7 +59,7 @@
       p.text(v.src === 'point' ? 'point source' : 'crucible', CX + 0.4, ySrc - 0.1, { size: 0.19, color: C.text });
       // distance h
       p.dim(CX - half - 0.35, ySrc, CX - half - 0.35, yW, '');
-      p.place(`h = ${cm(v.h)}`, [[CX - half - 0.45, (ySrc + yW) / 2, 'right'], [CX - half - 0.25, (ySrc + yW) / 2, 'left'], [CX - half - 0.25, ySrc + 0.3, 'left'], [CX - half - 0.45, ySrc + 0.3, 'right']], { size: 0.2, color: C.greyA, within: [CX - 2.75, Ybot, CX + 2.75, Ytop], key: 'hdim' });
+      p.place(`h = ${cm(v.h)}`, [[CX - half - 0.45, (ySrc + yW) / 2, 'right'], [CX - half - 0.25, ySrc + 0.3, 'left'], [CX - half - 0.45, ySrc + 0.3, 'right'], [CX - half - 0.25, (ySrc + yW) / 2, 'left']], { size: 0.2, color: C.greyA, within: [CX - 2.75, Ybot, CX + 2.75, Ytop], key: 'hdim' });
       // molecule paths: straight between collisions, free paths −λ·ln u (fixed u), random new directions
       p.layer('rays', () => p.clip(CX - 2.73, Ybot + 0.02, CX + 2.73, yW, () => {
         RAYS.forEach((ray, i) => {
@@ -102,7 +102,7 @@
       // ---------------------------------------------------------- zoom: lift-off step at position r
       const ZX0 = 1.05, ZX1 = 6.6, ZYs = -2.15, sk = 0.24;                  // substrate surface, units per µm (5 µm step → 1.2)
       const zTop = -0.55;
-      p.text(`resist step at r = ${cm(v.rz)}, zoomed (to scale)`, ZX0, -3.1, { size: 0.19, color: C.greyA });
+      p.text(`resist step at r = ${cm(v.rz)}, zoomed (film schematic)`, ZX0, -3.1, { size: 0.19, color: C.greyA });
       p.material('si', ZX0, -2.85, ZX1, ZYs, { stroke: null });
       const rh = v.s * sk, gap0 = 3.0, gap1 = 4.6, uc = 0.22;                // opening, undercut of the lower layer
       // resist: upper layer overhangs a recessed lower layer (bilayer lift-off profile)
@@ -113,7 +113,7 @@
         p.materialPoly('resist', sgn > 0 ? [[a, ZYs], [a, ZYs + rh * 0.45], [inner, ZYs + rh * 0.45], [inner, ZYs]] : [[inner, ZYs], [inner, ZYs + rh * 0.45], [b, ZYs + rh * 0.45], [b, ZYs]], { stroke: null });
       }
       // deposit: directional part shifted by the shadow offset; scattered part also coats the sidewalls
-      const tf = 0.12, offU = v.off * sk;                                    // film thickness drawn, offset in units
+      const tf = Math.min(0.12, 0.25 * rh), offU = v.off * sk;               // film thickness drawn (schematic: at most a quarter of the step, well below the undercut layer), offset in units
       const film = { fill: MAT_METAL(), stroke: null };
       p.box(ZX0, ZYs + rh, gap0, ZYs + rh + tf, film); p.box(gap1, ZYs + rh, ZX1, ZYs + rh + tf, film);
       const x0 = Math.max(gap0 - uc, gap0 + offU), x1 = Math.min(gap1 + uc, gap1 + 0.45 * offU);   // right side: the ray grazes the lower corner of the overhang, at 0.45·s
@@ -139,7 +139,8 @@
       [`mean free path (${PV.GAS[v.gas].name}, 22 °C)`, 'λ', cm(v.lam)],
       ['atoms arriving without a gas collision', '', pct(v.f0), undefined, { f: 'e<sup>−h/λ</sup>' }],
       ['angle of incidence at the zoomed step', 'θ', fmt.num(v.theta, 1), '°'],
-      ['shadow offset', '', um(v.off), undefined, { f: 's·tan θ' }]]),
+      ['shadow offset', '', um(v.off), undefined, { f: 's·tan θ' }],
+      v.f0 < 0.5 && { warn: 'Most atoms are scattered on their way: the thickness profile, the angle of incidence and the shadow offset above hold for line-of-sight transport only.' }]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
     steps: [

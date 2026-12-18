@@ -121,7 +121,7 @@
       if (!v.pos) key(a1.x, a1.y + a1.h + 0.15, C.blue, [0.12, 0.08], 'converted by the bake');
 
       // ---------------------------------------------------------- undercut against development time
-      const a2 = p.axes({ x: 1.1, y: -2.45, w: 5.45, h: 1.85, xr: [0, TMAX], yr: [-0.5, 1.5], grid: true, size: 0.18,
+      const a2 = p.axes({ x: 1.1, y: -2.45, w: 5.45, h: 1.85, xr: [0, TMAX], yr: [-0.5, 2], grid: true, size: 0.18,
         xticks: [0, 60, 120, 180, 240], yticks: [-0.5, 0, 0.5, 1, 1.5], yfmt: y => fmt.num(y, 1), xlabel: 'development time (s)', ylabel: 'µm', ylabelOffset: 0.72 }).draw();
       p.clip(a2.x, a2.y, a2.x + a2.w, a2.y + a2.h, () => {
         a2.hline(0, { color: C.muted, width: 1.5, dash: undefined });
@@ -139,7 +139,7 @@
       ['opening at the top / at the substrate', '', v.gone || !v.open ? '–' : `${fmt.sig(v.wTop, 3)} / ${fmt.sig(v.wFoot, 3)} µm`],
       ['developer reaches the substrate after', '', isFinite(v.tClear) ? sec(v.tClear) : '–'],
       ['over-development', '', pct(v.over), undefined, { f: '(t − t_clear)/t' }],
-      ['exposed share in the line, surface / substrate', '', `${pct(v.expS)} / ${pct(v.expB)}`],
+      [v.mode === 'positive' ? 'exposed share in the opening, surface / substrate' : 'exposed share in the line, surface / substrate', '', `${pct(v.expS)} / ${pct(v.expB)}`],
       ...(v.pos ? [] : [['converted by the bake, surface / substrate', '', `${pct(v.cS)} / ${pct(v.cB)}`]])]),
 
     steps: [
@@ -167,7 +167,7 @@
         text: v => `Below a certain dose the bake cannot make even the surface insoluble, and the resist that should stay is eroded. Now ${um(v.left)} of the ${um(v.d)} are left. The useful window lies between the dose that just protects the surface and the dose that exposes the whole depth. A reversal bake that converts too little has the same effect: lower <b>η</b> in Explore and the film thins.` },
       { name: 'The same resist, positive', caption: 'Without bake and flood exposure the resist is an ordinary positive resist', set: { mode: 'positive', E1: 90, t: 90, stage: 'dev', d: 1.4 }, duration: 1.5,
         text: v => `Leave out the reversal bake and the flood exposure and the same resist works as a positive resist: the exposed areas dissolve, the mask has the opposite tone, and the sidewalls slope the other way (${fmt.num(-v.gamma, 0)}° here), because now the top of the film is the better exposed, faster dissolving part. Undercut sidewalls are only obtained in the reversal mode (MicroChemicals). They are what lift-off needs: see the lesson <b>Lift-off</b>.` },
-      { name: 'Your turn', caption: 'Find a profile for lift-off', duration: 1,
+      { name: 'Your turn', caption: 'Find a profile for lift-off', set: { mode: 'reversal', t: 120 }, duration: 1,
         text: 'Switch to <b>Explore</b>: find a first dose and a development time that give an undercut of about 0.3 µm with more than 1 µm of resist left, then check how much the result changes when the development runs 20 s longer.' },
     ],
   });

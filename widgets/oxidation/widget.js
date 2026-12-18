@@ -98,7 +98,7 @@
         ax.hline(v.target, { color: C.gold, dash: DASH_TGT });
         if (v.tTarget > 0 && v.tTarget <= 100) ax.dot(Math.max(v.tTarget, 1 / 60), v.target, { color: C.gold, r: 0.08 });
       });
-      ax.dot(v.t, v.x, { r: 0.11 });
+      if (v.x >= 0.001) ax.dot(v.t, v.x, { r: 0.11 });                               // below 1 nm the point would lie under the axis
       // legend in the lower right corner: no oxide is that thin after hours, so no curve can pass there
       ax.legend([
         { label: `Deal–Grove, ${AMB[v.amb]}${v.amb === 'dry' ? ' (≥ 25 nm)' : ''}`,   // same text for every starting oxide: the legend keeps its width
@@ -121,7 +121,9 @@
         ['linear–parabolic constant', 'A', `${fmt.sig(v.A, 3)} µm`, undefined, { f: 'B/(B/A)' }],
         ['time offset for the starting oxide', 'τ', v.tau === 0 ? '0' : fmt.hours(v.tau)],
         ['linear term A·x vs x²', 'x<sub>ox</sub>/A', fmt.sig(v.x / v.A, 2), '', { note: v.x < 0.5 * v.A ? 'mostly linear (reaction-limited)' : v.x < 2 * v.A ? 'mixed' : 'mostly parabolic (diffusion-limited)' }],
-        [`time to ${thk(v.target)}`, '', tt <= 0 ? 'already reached' : fmt.hours(tt)]]);
+        [`time to ${thk(v.target)}`, '', tt <= 0 ? 'already reached' : fmt.hours(tt)],
+        v.amb === 'dry' && v.x < 0.03 && { warn: 'Dry O₂: the law starts from 25 nm, because the fast growth of the first 25 nm is not described by it. A thickness this close to 25 nm is the starting value, not a prediction.' },
+        v.x < 0.001 && { warn: 'Less than 1 nm: thinner than the continuum law can describe – read it as “practically no oxide”.' }]);
     },
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
@@ -141,7 +143,7 @@
       { name: 'Temperature', caption: v => `${fmt.num(v.T, 0)} °C: both constants follow Arrhenius laws`, set: { amb: 'wet', t: 1, T: 1000 }, duration: 1,
         task: 'One hour of steam at 1000 °C grows about 390 nm. Raise the <b>temperature T</b> until the same hour grows about 600 nm.',
         goal: v => Math.abs(v.x - 0.6) <= 0.05, solution: { T: 1080 },
-        text: v => `Going from 1000 °C to ${fmt.num(v.T, 0)} °C multiplies B by ${fmt.sig(v.B / OX.rates(v.amb, 1000, v.ori).B, 2)} and B/A by ${fmt.sig(v.BA / OX.rates(v.amb, 1000, v.ori).BA, 2)} (activation energies ${OX.DG[v.amb].E1} eV and ${OX.DG[v.amb].E2} eV); the oxide is now ${thk(v.x)}. Oxidation is one of the most temperature-sensitive steps in the process – a few degrees matter.` },
+        text: v => `Going from 1000 °C to ${fmt.num(v.T, 0)} °C multiplies B by ${fmt.sig(v.B / OX.rates(v.amb, 1000, v.ori).B, 2)} and B/A by ${fmt.sig(v.BA / OX.rates(v.amb, 1000, v.ori).BA, 2)} (activation energies ${OX.DG[v.amb].E1} eV and ${OX.DG[v.amb].E2} eV); the oxide is now ${thk(v.x)}. How sensitive the thickness is depends on the regime: a thin oxide, limited by the reaction, follows B/A and grows by about ${fmt.sig(100 * OX.DG[v.amb].E2 / (8.617e-5 * (v.T + 273.15) ** 2), 2)} % per kelvin here; a thick one, limited by diffusion, follows √B and changes by only about ${fmt.sig(50 * OX.DG[v.amb].E1 / (8.617e-5 * (v.T + 273.15) ** 2), 1)} %.` },
       { name: 'Wafer orientation', caption: '(111) oxidises faster – but only in the linear regime', from: { ori: '100', amb: 'wet', T: 1100, t: 0.25 }, set: { ori: '111', amb: 'wet', T: 1100, t: 0.25 }, duration: 2,
         ask: { q: 'On (111) silicon the linear rate constant B/A is 1.68× larger than on (100); the parabolic constant B is the same. After 15 min in steam at 1100 °C the (100) wafer carries about 280 nm of oxide. How much thicker is the oxide on a (111) wafer?',
           options: ['1.68× thicker, like B/A', 'Thicker, but by much less than 1.68×', 'Not thicker at all'], correct: 1 },

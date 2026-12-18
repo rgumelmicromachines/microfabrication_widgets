@@ -129,7 +129,7 @@
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
     steps: [
       { name: 'Two layers', caption: 'Every die sees the same shift', set: { Tx: 0.8, Ty: -0.5, th: 0, mat: 'soda', dT: 0, L: 60, e: 3 }, duration: 0.5,
-        text: v => `A second pattern has to land on the one already on the wafer: here aluminium pads on contact windows. The mask is held a few micrometres off its ideal place, and the arrows show the <b>overlay error</b> at each die. A pure shift of the mask, (${sg(v.Tx)}, ${sg(v.Ty)}) µm here, is the same everywhere. The operator sees it at the two alignment marks (upper right): the chrome cross of the mask is off-centre in the cross on the wafer by the same amount in both.` },
+        text: v => `A second pattern has to land on the one already on the wafer: here aluminium pads on contact windows. The mask is a little off its ideal place, and the arrows show the <b>overlay error</b> at each die. A pure shift of the mask, (${sg(v.Tx)}, ${sg(v.Ty)}) µm here, is the same everywhere. The operator sees it at the two alignment marks (upper right): the chrome cross of the mask is off-centre in the cross on the wafer by the same amount in both.` },
       { name: 'Rotation', caption: v => `θ = ${fmt.num(v.th, 0)} µrad: ${umS(v.rotEdge)} at the wafer edge`, from: { th: 0 }, set: { th: 40 }, duration: 3,
         ask: { q: 'The mask is also rotated by 40 µrad, about two thousandths of a degree, around the wafer centre. Where does that add the most overlay error?',
           options: ['At the wafer centre', 'At the wafer edge', 'The same everywhere'], correct: 1 },
@@ -149,7 +149,7 @@
       { name: 'Enclosure', caption: v => `e = ${umS(v.e, 1)}: ${v.mp.covered} of ${v.mp.n} windows covered`, set: { Tx: 0.6, Ty: 0.4, th: 25, mat: 'soda', dT: 2, e: 0.5 }, duration: 1.5,
         task: 'Some error always remains, and the layout has to absorb it: the pad is drawn larger than the window by the <b>enclosure</b> on every side. Raise it until every window on the wafer is covered, and not much further, because enclosure costs area.',
         goal: v => v.yld === 1 && v.e <= v.need + 0.4, solution: { e: 2 },
-        text: v => `The worst die is off by ${umS(v.need)} in one direction, so an enclosure of ${umS(v.e, 1)} is enough. The lower right view shows that die: the 6 µm window (dashed) is still under the pad. A design rule fixes the enclosure once, for the worst overlay the process is allowed to have. Scalable λ rules, for example, use a contact of 2λ with 1λ of surround.` },
+        text: v => `The worst die is off by ${umS(v.need)} in one direction, so an enclosure of ${umS(v.e, 1)} is enough. The upper right view shows that die: the 6 µm window (dashed) is still under the pad. A design rule fixes the enclosure once, for the worst overlay the process is allowed to have. Scalable λ rules, for example, use a contact of 2λ with 1λ of surround.` },
       { name: 'Adding up the contributions', caption: 'Independent errors add as squares', set: { e: 2 }, duration: 0.5,
         ask: { q: 'Three independent sources each contribute a random overlay error: reading the marks 0.5 µm, pattern placement on the mask 0.5 µm, shift of the mask when the contact is made 0.65 µm. What is the combined error?',
           options: ['1.65 µm: they add', '0.96 µm: root sum of squares', '0.65 µm: the largest one'], correct: 1 },

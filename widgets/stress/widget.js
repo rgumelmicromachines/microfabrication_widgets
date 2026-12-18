@@ -41,14 +41,14 @@
     draw(p, v, w) {
       // ---------------------------------------------------------- bowed wafer (side view, bow exaggerated)
       const X0 = -6.6, X1 = -0.9, xc = (X0 + X1) / 2, half = (X1 - X0) / 2, y0 = 0.95;
-      const bowU = Math.abs(v.bow), shown = w.smooth('bowdraw', M.clamp(Math.abs(v.bow) > 0.05 ? 0.75 : 0.75 * Math.abs(v.bow) / 0.05, 0, 0.75));
+      const bowU = Math.abs(v.bow), shown = w.smooth('bowdraw', M.clamp(Math.abs(v.bow) > 0.05 ? 0.2 + 0.7 * Math.log10(Math.abs(v.bow) / 0.05) / 4.3 : 0.2 * Math.abs(v.bow) / 0.05, 0, 0.9));   // drawn sagitta grows with the logarithm of the bow: 0.05 µm … 1 mm
       const sgn = v.sig >= 0 ? 1 : -1, ex = bowU > 1e-6 ? shown / (bowU * 1e-6 / (v.D / 2 * 1e-3) * half) : 1;
       // centre line y(x) = y0 + sgn·shown·(x/half)²  (tensile: edges up → concave on the film side)
       const yAt = x => y0 - sgn * shown / 2 + sgn * shown * ((x - xc) / half) ** 2;
       const th = 0.32, tf = 0.1, N = 48, top = [], bot = [], ftop = [];
       for (let i = 0; i <= N; i++) { const x = X0 + (X1 - X0) * i / N, y = yAt(x); top.push([x, y]); bot.push([x, y - th]); ftop.push([x, y + tf]); }
       p.materialPoly('si', [...top, ...bot.reverse()], { stroke: null });
-      p.polygon([...ftop, ...top.slice().reverse()], { fill: v.film.startsWith('si') || v.film === 'lsn' ? MFW.MAT.si3n4.fill : v.film === 'sio2' ? MFW.MAT.sio2.fill : MFW.MAT.metal.fill, stroke: null });
+      p.polygon([...ftop, ...top.slice().reverse()], { fill: v.film === 'sio2' ? MFW.MAT.sio2.fill : v.film === 'si3n4' || v.film === 'lsn' ? MFW.MAT.si3n4.fill : MFW.MAT.metal.fill, stroke: null });
       const yHi = Math.max(yAt(X0), yAt(xc)) + tf;                                          // highest point of the film
       p.text(`${v.f.name}, ${um(v.hf)}`, X0, 2.62, { size: 0.2, color: C.text });
       p.text(`${kind(v.sig)} film`, X1, 2.62, { size: 0.21, align: 'right', color: Math.abs(v.sig) < 5 ? C.muted : v.sig > 0 ? C.red : C.blue, bold: true });
@@ -85,9 +85,9 @@
       const Tmax = 1200;
       const sigAt = T => v.sigI + S.thermalStress(v.f, v.Tdep, T);
       const lo = Math.min(-200, v.sigI, v.sig, sigAt(v.Tdep)), hi = Math.max(200, v.sigI, v.sig);
-      const span = w.smooth('sspan', w.nice('sspan', [500, 1000, 1500, 2000, 3000], Math.max(Math.abs(lo), Math.abs(hi)) * 1.15), { log: true });
+      const span = w.smooth('sspan', w.nice('sspan', [500, 1000, 1500, 2000, 3000, 4000, 5000], Math.max(Math.abs(lo), Math.abs(hi)) * 1.15), { log: true });
       const ax = p.axes({ x: 1.0, y: -2.75, w: 5.6, h: 5.15, xr: [0, Tmax], yr: [-span, span], grid: true, size: 0.21, nticks: 6,
-        yfmt: y => fmt.num(y, 0), xlabel: 'temperature (°C) – cooling runs from right to left', ylabel: 'film stress (MPa), + tensile', ylabelOffset: 0.9 }).draw();
+        yfmt: y => fmt.num(y, 0), xlabel: 'temperature (°C) – cooling runs from right to left', ylabel: 'film stress (MPa), + tensile', ylabelOffset: 1.05 }).draw();
       p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
         ax.hline(0, { color: C.axis, dash: null, width: 1.5 });
         p.layer('thermal', () => ax.hline(v.sigI, { color: C.purple, dash: [0.08, 0.07], to: v.Tdep }));

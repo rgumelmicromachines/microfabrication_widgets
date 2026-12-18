@@ -38,7 +38,7 @@
 
   const widget = MFW.widget('#app', {
     title: 'Development: from exposure dose to resist profile',
-    alt: v => `Positive resist, ${um(v.d)} thick, exposed with ${mj(v.E)} through a mask of ${um(v.hp)} lines and spaces and developed for ${fmt.num(v.t, 0)} s. Large open area: ${v.leftOpen > 0 ? nm(v.leftOpen) + ' of resist left' : 'cleared'}; dose to clear ${mj(v.Dc)}, contrast ${fmt.num(v.gamma, 1)}. Resist line at the substrate: ${cdText(v)}. Unexposed resist lost: ${nm(v.dark)}.`,
+    alt: v => `Positive resist, ${um(v.d)} thick, exposed with ${mj(v.E)} through a mask of ${um(v.hp)} lines and spaces and developed for ${fmt.num(v.t, 0)} s. Large open area: ${v.leftOpen > 0 ? nm(v.leftOpen) + ' of resist left' : 'cleared'}; ${isFinite(v.Dc) ? `dose to clear ${mj(v.Dc)}, contrast ${fmt.num(v.gamma, 1)}` : 'the film cannot clear in this time at any dose'}. Resist line at the substrate: ${cdText(v)}. Unexposed resist lost: ${nm(v.dark)}.`,
     source: 'Exposure: Dill’s equations for the photoactive compound, reduced to one equation in depth for a substrate that reflects nothing (Dill et al. 1975; Babu &amp; Barouch 1986); Dill parameters of the AZ 1500 series at 365 nm from MicroChemicals. Development rate: Mack’s model with the two parameter sets he measured for <b>AZ 1350J in AZ Developer 1:1</b> (Mack 1987, Table I) – not an AZ 1500 resist; no published set for AZ 1500 was found. Front propagation in the cross-section: eikonal equation, fast sweeping method (Zhao 2005). Image at the mask edge: the contact/proximity image of the lithography lesson (scalar diffraction, 2° collimation half-angle), taken as constant through the resist apart from absorption. Attack on aluminium: Merck data sheet and MicroChemicals product page; they disagree for TMAH (10 against 70 nm/min). For AZ Developer no rate is published; it is taken as zero. The cross-section is to scale; the mask is drawn above it without its true distance.',
     freeText: v => `Explore – the dose sets how much photoactive compound is left, the developer does the rest. At ${mj(v.E)} and ${fmt.num(v.t, 0)} s the resist line is ${v.notOpen || v.gone ? cdText(v) : um(v.cd) + ' wide at the substrate'}; the mask line is ${um(v.hp)}. Press <b>Develop</b> on the figure to watch the front move.`,
 
@@ -50,7 +50,7 @@
       hp: { value: 2, min: 1, max: 5, step: 0.1, label: 'Mask line = space width', unit: 'µm', digits: 1, group: 'Mask' },
       gap: { value: 0, min: 0, max: 20, step: 0.5, label: 'Mask–resist gap', format: x => (x === 0 ? '0 (contact)' : `${fmt.num(x, 1)} µm`), group: 'Mask' },
       al: { value: false, label: 'Aluminium film under the resist', group: 'Substrate and developer' },
-      dev: { value: 'azdev', label: 'Developer (attack on aluminium)', options: Object.fromEntries(Object.entries(DV.DEVELOPERS).map(([k, x]) => [k, x.name])), group: 'Substrate and developer' },
+      dev: { value: 'azdev', when: v => v.al, label: 'Developer (attack on aluminium)', options: Object.fromEntries(Object.entries(DV.DEVELOPERS).map(([k, x]) => [k, x.name])), group: 'Substrate and developer' },
     },
     layers: { gamma: false, latent: true },
     explore: { show: ['gamma', 'latent'] },
@@ -169,7 +169,7 @@
       ['resist left in the open area', '', v.leftOpen > 0 ? nm(v.leftOpen) : `none (cleared after ${fmt.num(v.tClear, 0)} s)`],
       ['resist line at the substrate', '', cdText(v), undefined, { hl: true, note: `mask ${um(v.hp)}` }],
       ['unexposed resist lost (dark erosion)', '', nm(v.dark), undefined, { f: 'r<sub>min</sub>·t' }],
-      v.al && ['aluminium removed in the open area', '', alText(v), undefined, { note: v.dev === 'mif' ? 'sources give 10 and 70 nm/min' : v.dev === 'naoh' ? 'at 100 nm/min; quoted as “several 10 to over 100”' : 'made for minimal attack; no rate is published' }],
+      v.al && ['aluminium removed in the middle of the space', '', alText(v), undefined, { note: v.dev === 'mif' ? 'sources give 10 and 70 nm/min' : v.dev === 'naoh' ? 'at 100 nm/min; quoted as “several 10 to over 100”' : 'made for minimal attack; no rate is published' }],
       v.gone && { warn: 'The resist line is developed away: too much dose or too long in the developer.' }]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
@@ -203,7 +203,7 @@
       { name: 'Aluminium under the resist', caption: v => `${DV.DEVELOPERS[v.dev].name}: aluminium removed ${alText(v)}`, set: { pb: 'pb70', al: true, dev: 'mif', t: 60 }, duration: 1,
         task: 'The wafer now carries an aluminium film, and the developer is 0.26 N TMAH. As soon as the resist is open the developer etches the aluminium. Open <b>Substrate and developer</b> and choose the developer that is made for aluminium.',
         goal: v => v.al && v.dev === 'azdev', solution: { dev: 'azdev' },
-        text: v => `Aluminium dissolves in alkaline solutions. For 0.26 N TMAH one manufacturer document gives about 10 nm/min and another about 70 nm/min; for NaOH- and KOH-based developers “several 10 to over 100 nm/min” is quoted. AZ Developer is formulated for minimal attack on aluminium; its manufacturer gives no rate, and the model takes it as zero. The open area was exposed to the developer for ${fmt.num(Math.max(0, v.t - v.tb0), 0)} s here. Now switch to <b>Explore</b>: thicker resist, a gap under the mask, another line width.` },
+        text: v => `Aluminium dissolves in alkaline solutions. For 0.26 N TMAH one manufacturer document gives about 10 nm/min and another about 70 nm/min; for NaOH- and KOH-based developers “several 10 to over 100 nm/min” is quoted. AZ Developer is formulated for minimal attack on aluminium; its manufacturer gives no rate, and the model takes it as zero. The middle of the space was exposed to the developer for ${fmt.num(Math.max(0, v.t - v.tb0), 0)} s here. Now switch to <b>Explore</b>: thicker resist, a gap under the mask, another line width.` },
     ],
   });
 

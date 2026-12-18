@@ -85,7 +85,7 @@
     const procAt = dd => { const g = seg.find(x => dd < x.d1) || seg[seg.length - 1]; return Math.min(g.p1, g.p0 + (dd - g.d0) * g.sp); };
     const dispAt = tp => { const g = seg.find(x => tp < x.p1) || seg[seg.length - 1]; return g.d0 + (Math.min(tp, g.p1) - g.p0) / g.sp; };
     const lapseAt = tp => (seg.find(x => tp < x.p1) || seg[seg.length - 1]).sp;
-    const warn = o.ebr && (o.ebrRpm >= o.rpm || o.dryRpm >= o.rpm);
+    const warn = o.ebr && (o.ebrRpm > o.rpm || o.dryRpm > o.rpm);
     return { T, pts, seg, display: d, rpmAt, procAt, dispAt, lapseAt, hasSpread, ebr: !!o.ebr, warn };
   }
   return { BAKE, BEAD, thicknessA, thickness, speedFor, state, recipe };

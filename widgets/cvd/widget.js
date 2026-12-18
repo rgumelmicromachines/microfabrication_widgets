@@ -76,7 +76,7 @@
       p.text(v.ratio < 1 ? 'the surface reaction is the bottleneck' : 'gas transport is the bottleneck', bx1, -3.45, { size: 0.2, align: 'right', color: C.gold, bold: true });
 
       // ---------------------------------------------------------- Arrhenius plot of the growth rate
-      const ax = p.axes({ x: 1.05, y: -2.75, w: 5.55, h: 5.05, xr: [0.62, 0.92], yr: [1e-4, 10], ylog: true, grid: true, size: 0.22,
+      const ax = p.axes({ x: 1.05, y: -2.75, w: 5.55, h: 5.05, xr: [0.62, 0.92], yr: [1e-4, 30], ylog: true, grid: true, size: 0.22,
         xticks: [0.65, 0.7, 0.75, 0.8, 0.85, 0.9], xfmt: x => fmt.num(x, 2), yticks: [1e-4, 1e-3, 1e-2, 0.1, 1, 10],
         yfmt: y => (y >= 1 ? String(y) : String(+y.toPrecision(1))),
         xlabel: '10³/T  (K⁻¹)', ylabel: 'growth rate (µm/min, log scale)', ylabelOffset: 1.0 }).draw();
@@ -123,7 +123,7 @@
       ['precursor in the gas', 'C<sub>G</sub>', `${fmt.sci(v.CG, 2)} cm⁻³`, undefined, { f: 'Y·p/kT' }],
       ['growth rate', 'V', rateStr(v.V), undefined, { hl: true }],
       ['time for a 10 µm epitaxial layer', '', v.V > 0 ? fmt.hours(10 / v.V / 60) : '–'],
-      ['regime boundary, k<sub>S</sub> = h<sub>G</sub> at', 'T', `${fmt.num(v.Tstar, 0)} °C`]]),
+      ['regime boundary, k<sub>S</sub> = h<sub>G</sub> at', 'T', `${fmt.num(v.Tstar, 0)} °C`, undefined, { note: v.Tstar > 1330 ? 'above the temperatures of this page: the reaction stays the slower step' : '' }]]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
     steps: [

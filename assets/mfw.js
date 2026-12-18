@@ -24,6 +24,10 @@
   const VERSION = '2.1.0';
   const config = {
     katexBase: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/',
+    // Subresource Integrity of the two KaTeX files at that address (sha384 of the file, base64): the browser refuses a
+    // file that was changed on the CDN. Belongs to this exact version – when katexBase changes, replace both hashes
+    // (curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A) or set katexIntegrity to null for your own server.
+    katexIntegrity: { js: 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg', css: 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+' },
     font: '"Archivo", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif',
     frameWidth: 14.2222,                    // frame width in scene units (height follows the aspect ratio)
     // legibility boost for canvas text: a size s (scene units) is drawn at s + add for s <= full, tapering to no boost at
@@ -176,14 +180,14 @@
       if (!isFinite(v)) return '–';
       if (v === 0) return '0';
       const [m, e] = splitSci(v, d);
-      return `${minus(m)}×10${fmt.sup(e)}`;
+      return e === 0 ? minus(m) : `${minus(m)}×10${fmt.sup(e)}`;
     },
     /** For LaTeX: 4.43e19 → "4.4 \times 10^{19}" */
     texSci(v, d = 1) {
       if (!isFinite(v)) return '-';
       if (v === 0) return '0';
       const [m, e] = splitSci(v, d);
-      return `${m} \\times 10^{${e}}`;
+      return e === 0 ? `${m}` : `${m} \\times 10^{${e}}`;
     },
     texNum(v, d = 2) { return isFinite(v) ? v.toFixed(d) : '-'; },
     texAuto(v) {
@@ -207,7 +211,7 @@
       const a = Math.abs(v);
       if (a < 1e-3 || a >= 1e6) return fmt.sci(v, n - 1);
       const d = Math.max(0, n - 1 - Math.floor(Math.log10(a)));
-      return fmt.num(v, d);
+      return fmt.num(a >= 10 ** n ? Number(v.toPrecision(n)) : v, d);          // 59340 with n = 3 is 59300, not five digits of false precision
     },
     /** Duration given in hours → "45 min", "2.5 h". */
     hours(h) { return h < 1 ? `${fmt.sig(h * 60, 2)} min` : `${fmt.sig(h, 3)} h`; },
@@ -798,7 +802,9 @@
     for (const [n, vis] of Object.entries(cfg.layers || {})) layers[n] = vis ? 1 : 0;
     let caption = '';
     (cfg.steps || []).slice(0, idx + 1).forEach(st => {
-      Object.assign(P, st.set || {});
+      // `from` is the state a question is asked in: the reveal changes only what the step's own `set` names, so the
+      // answer is shown for the state the question was about (not for whatever an earlier step left behind)
+      Object.assign(P, st.from || {}, st.set || {});
       (st.show || []).forEach(n => { layers[n] = 1; });
       (st.hide || []).forEach(n => { layers[n] = 0; });
       if (st.caption !== undefined) caption = st.caption;
@@ -1314,10 +1320,13 @@
     if (katexState !== 'idle') return;
     katexState = 'loading';
     const link = document.createElement('link');
+    const sri = config.katexIntegrity;
     link.rel = 'stylesheet'; link.href = config.katexBase + 'katex.min.css';
+    if (sri && sri.css) { link.integrity = sri.css; link.crossOrigin = 'anonymous'; }
     document.head.appendChild(link);
     const s = document.createElement('script');
     s.src = config.katexBase + 'katex.min.js'; s.defer = true;
+    if (sri && sri.js) { s.integrity = sri.js; s.crossOrigin = 'anonymous'; }
     s.onload = () => { katexState = 'ready'; katexWaiters.splice(0).forEach(f => f()); };
     s.onerror = () => { katexState = 'failed'; katexWaiters.splice(0).forEach(f => f()); };
     document.head.appendChild(s);
@@ -1397,7 +1406,7 @@
       this.interactive = steps.some(s => s.ask || s.goal);
       this._solved = new Set(); this._hinted = new Set();
       this._stepKeys = new Set(); this._stepLayers = new Set();
-      steps.forEach(s => { Object.keys(s.set || {}).forEach(k => this._stepKeys.add(k));
+      steps.forEach(s => { Object.keys({ ...(s.from || {}), ...(s.set || {}) }).forEach(k => this._stepKeys.add(k));
         (s.show || []).concat(s.hide || []).forEach(n => this._stepLayers.add(n)); });
       // a lesson opens in Explore (every slider free, nothing asked); Challenges is the second tab.
       // `startMode: 'tour'` in the config or `#tour` at the end of the address opens the challenges directly.

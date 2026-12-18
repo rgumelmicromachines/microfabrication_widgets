@@ -27,7 +27,10 @@
     const xs = M.linspace(0, NICE[Math.min(iN < 0 ? NICE.length - 1 : iN + 1, NICE.length - 1)], 451);   // one step beyond: the held range is covered
     memo = { Rp: r.Rp, dRp: r.dRp, Rpm: rm.Rp, dRpm: rm.dRp, Np, xj1, xj2, mk, zmax, need, xs,
       prof: xs.map(x => IM.gauss(x, v.Q, r.Rp, r.dRp)),
-      leak: xs.map(x => IM.gauss(x + v.dm, v.Q, rm.Rp, rm.dRp)),       // under the mask, Si treated like the mask material (approximation)
+      // under the mask: the profile of the mask material continues into the Si with its depth scaled by the ratio of the
+      // ranges (an ion with a residual range R in the mask goes R·R_p,Si/R_p,mask in Si), so it can never lie deeper than
+      // in the open window; the concentration is kept continuous at the interface, as the masking criterion assumes
+      leak: xs.map(x => IM.gauss(v.dm + x * rm.Rp / r.Rp, v.Q, rm.Rp, rm.dRp)),
       tBeam: IM.beamTime(v.Q, WAFER_A, v.I), N0: IM.gauss(0, v.Q, r.Rp, r.dRp) };
     memoKey = key;
     return memo;
@@ -35,7 +38,7 @@
 
   MFW.widget('#app', {
     title: 'Ion implantation: range, straggle and dose',
-    alt: v => `${ION[v.ion].name} implanted at ${fmt.num(v.E, 0)} keV with a dose of ${dose(v.Q)} into silicon doped ${conc(v.NB)}: projected range ${nm(v.Rp)}, straggle ${nm(v.dRp)}, peak ${conc(v.Np)}, junction at ${v.xj2 ? nm(v.xj2) : 'none'}.`,
+    alt: v => `${ION[v.ion].name} implanted at ${fmt.num(v.E, 0)} keV with a dose of ${dose(v.Q)} into silicon doped ${conc(v.NB)}: projected range ${nm(v.Rp)}, straggle ${nm(v.dRp)}, peak ${conc(v.Np)}, ${v.xj2 ? `junction at ${nm(v.xj2)}` : 'no junction'}.`,
     source: 'Gaussian as-implanted profile, peak concentration and masking criterion as in J. D. Plummer, M. D. Deal, P. B. Griffin, <i>Silicon VLSI Technology</i>, Prentice Hall 2000, ch. 8. Range data: see the references below the widget. Amorphous (random) target, no channeling, no damage or annealing; Pearson IV skewness of real profiles is ignored.',
     freeText: v => `Explore – design an implant: choose the ion, energy and dose, then check the junction depth and whether ${nm(v.dm)} of ${MASKN[v.mask]} masks it (it must hold the concentration at the Si surface below N<sub>B</sub>).`,
 
@@ -78,7 +81,7 @@
       // the window, a Gaussian of the same σ as ΔR_p (assumed; the window width itself is schematic)
       const wC = (wL + wR) / 2, sig = M.clamp(v.dRp * k, 0.02, 0.5), s2 = Math.SQRT2 * sig;
       const Lx = x => 0.5 * (IM.erfc((x - wR) / s2) - IM.erfc((x - wL) / s2));
-      const Nw = y => IM.gauss(y, v.Q, v.Rp, v.dRp), Nm = y => IM.gauss(y + v.dm, v.Q, v.Rpm, v.dRpm);
+      const Nw = y => IM.gauss(y, v.Q, v.Rp, v.dRp), Nm = y => IM.gauss(v.dm + y * v.Rpm / v.Rp, v.Q, v.Rpm, v.dRpm);
       const Nxy = (x, y) => { const l = Lx(x); return Nw(y) * l + Nm(y) * (1 - l); };
       const xEdge = (y, c) => {                                         // left contour point at depth y (N(wC, y) ≥ c)
         if (Nxy(X0 - 0.05, y) >= c) return X0 - 0.05;

@@ -103,7 +103,7 @@
     const under = jTip < 0 ? 0 : sloped ? e[jTop] - foot : tip - foot;
     return { e, tip, foot, jTip, under, height, left, loss: R.d - left, tClear, open: tClear <= t, lifted: jTip >= 0 && foot <= 0,
       gone: jTip < 0, gamma: height > 0 ? Math.atan(under / height) * 180 / Math.PI : 0, over: tClear <= t ? (t - tClear) / t : 0,
-      wTop: 2 * (R.X - tip), wFoot: 2 * (R.X - foot) };
+      wTop: 2 * (R.X - (sloped ? e[jTop] : tip)), wFoot: 2 * (R.X - foot) };
   }
 
   return { D, S, flood, process, edges, measure };

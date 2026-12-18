@@ -138,7 +138,7 @@
           { color: C.red, size: 0.19, key: 'gone' });
       }
       const flat = v.through && v.tThrough < tmax ? { d: E.WAFER, t: v.tThrough, s: 'through the wafer' }
-        : v.kind === 'aniso' && v.tClose < tmax && v.dClose < ymax ? { d: v.dClose, t: v.tClose, s: 'V-groove closed' } : null;
+        : v.kind === 'aniso' && v.tClose < tmax && v.dClose < ymax && !(v.tFail < v.tClose) ? { d: v.dClose, t: v.tClose, s: 'V-groove closed' } : null;
       if (flat) {
         const Yf = ax.Y(flat.d), Xr = ax.X(tmax) - 0.05;
         ax.place(flat.s, [[Xr, Yf - 0.14, 'right', 'top'], [ax.X(flat.t) - 0.1, Yf + 0.12, 'right', 'bottom'], [Xr, Yf + 0.14, 'right', 'bottom'], [ax.X(Math.min(tmax, flat.t + 0.5 * (tmax - flat.t))), Yf - 0.14, 'center', 'top'], [Xr, Yf + 0.5, 'right', 'bottom'], [Xr, Yf - 0.5, 'right', 'top'], [ax.X(flat.t) + 0.15, Yf - 0.08, 'left', 'top'], [Xr, Yf + 0.85, 'right', 'bottom'], [Xr, Yf - 0.85, 'right', 'top'],

@@ -67,7 +67,7 @@
         <li>Gaussian profile from the first two moments (<span class="tex">R_p</span>, <span class="tex">\Delta R_p</span>) for an amorphous target. Real profiles are skewed (boron above about 100 keV has a pronounced asymmetry) and are described by Pearson-IV distributions with higher moments.</li>
         <li>No channeling: in crystalline Si some ions travel far along open crystal directions and form a tail. Wafers are therefore usually implanted tilted by about 7° (common industrial practice; Cho 1985).</li>
         <li>As implanted: no damage, no amorphisation and no anneal. An anneal is needed to repair the lattice and activate the dopants; it also moves the profile (diffusion, including transient enhanced diffusion).</li>
-        <li>The profile under a too-thin mask is computed with the ranges of the mask material all the way, i.e. the slightly different stopping in the Si below is ignored.</li>
+        <li>Under a too-thin mask the profile of the mask material is continued into the Si with its depth scaled by the ratio of the two ranges, so that the ions which lost energy in the mask stop shallower than those in the open window. The concentration is taken as continuous across the interface, as in the textbook masking criterion; in resist, where the range is about 1.8 times that in Si, this under-counts the dose that passes by about that factor.</li>
         <li>Range data: SRIM-2013 tables for Si; for SiO₂ and photoresist (AZ-111), values read from published SRIM-2013 graphs (about ±3 nm in <span class="tex">R_p</span> for SiO₂ and ±5 nm for resist; the points below 30 keV about ±15 %). Energies 10–200 keV, interpolated log–log. The lateral spread under the mask edge is drawn schematically (about <span class="tex">\Delta R_p</span>).</li>
         <li>Dose ranges quoted in the tour (about 10¹¹–10¹³ cm⁻² for threshold adjustment, up to about 10¹⁶ cm⁻² for source/drain and polysilicon doping) follow Rubin &amp; Poate (2003).</li>
       </ul>
@@ -88,9 +88,9 @@
   </section>
 </main>
 
-<script src="../../assets/mfw.js?v=3dbe0040d1"></script>
+<script src="../../assets/mfw.js?v=5749d200f3"></script>
 <script src="model.js?v=964a1b0dd2"></script>
-<script src="widget.js?v=8551add48c"></script>
+<script src="widget.js?v=56f2827cd5"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

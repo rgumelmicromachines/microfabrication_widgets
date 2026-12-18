@@ -176,14 +176,14 @@
       if (!isFinite(v)) return '–';
       if (v === 0) return '0';
       const [m, e] = splitSci(v, d);
-      return `${minus(m)}×10${fmt.sup(e)}`;
+      return e === 0 ? minus(m) : `${minus(m)}×10${fmt.sup(e)}`;
     },
     /** For LaTeX: 4.43e19 → "4.4 \times 10^{19}" */
     texSci(v, d = 1) {
       if (!isFinite(v)) return '-';
       if (v === 0) return '0';
       const [m, e] = splitSci(v, d);
-      return `${m} \\times 10^{${e}}`;
+      return e === 0 ? `${m}` : `${m} \\times 10^{${e}}`;
     },
     texNum(v, d = 2) { return isFinite(v) ? v.toFixed(d) : '-'; },
     texAuto(v) {
@@ -207,7 +207,7 @@
       const a = Math.abs(v);
       if (a < 1e-3 || a >= 1e6) return fmt.sci(v, n - 1);
       const d = Math.max(0, n - 1 - Math.floor(Math.log10(a)));
-      return fmt.num(v, d);
+      return fmt.num(a >= 10 ** n ? Number(v.toPrecision(n)) : v, d);          // 59340 with n = 3 is 59300, not five digits of false precision
     },
     /** Duration given in hours → "45 min", "2.5 h". */
     hours(h) { return h < 1 ? `${fmt.sig(h * 60, 2)} min` : `${fmt.sig(h, 3)} h`; },
@@ -798,7 +798,9 @@
     for (const [n, vis] of Object.entries(cfg.layers || {})) layers[n] = vis ? 1 : 0;
     let caption = '';
     (cfg.steps || []).slice(0, idx + 1).forEach(st => {
-      Object.assign(P, st.set || {});
+      // `from` is the state a question is asked in: the reveal changes only what the step's own `set` names, so the
+      // answer is shown for the state the question was about (not for whatever an earlier step left behind)
+      Object.assign(P, st.from || {}, st.set || {});
       (st.show || []).forEach(n => { layers[n] = 1; });
       (st.hide || []).forEach(n => { layers[n] = 0; });
       if (st.caption !== undefined) caption = st.caption;
@@ -1397,7 +1399,7 @@
       this.interactive = steps.some(s => s.ask || s.goal);
       this._solved = new Set(); this._hinted = new Set();
       this._stepKeys = new Set(); this._stepLayers = new Set();
-      steps.forEach(s => { Object.keys(s.set || {}).forEach(k => this._stepKeys.add(k));
+      steps.forEach(s => { Object.keys({ ...(s.from || {}), ...(s.set || {}) }).forEach(k => this._stepKeys.add(k));
         (s.show || []).concat(s.hide || []).forEach(n => this._stepLayers.add(n)); });
       // a lesson opens in Explore (every slider free, nothing asked); Challenges is the second tab.
       // `startMode: 'tour'` in the config or `#tour` at the end of the address opens the challenges directly.

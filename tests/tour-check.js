@@ -11,8 +11,8 @@
   function run() {
     const w = [...MFW.instances][0], steps = w.cfg.steps || [], out = [];
     const saved = { P: { ...w.P }, mode: w.mode, step: w.step };
-    const keys = new Set(); steps.forEach(s => Object.keys(s.set || {}).forEach(k => keys.add(k)));
-    const stateAt = i => { const P = {}; steps.slice(0, i + 1).forEach(s => Object.assign(P, s.set || {})); const v = {}; keys.forEach(k => { v[k] = k in P ? P[k] : w.cfg.params[k].value; }); return v; };
+    const keys = new Set(); steps.forEach(s => Object.keys({ ...(s.from || {}), ...(s.set || {}) }).forEach(k => keys.add(k)));
+    const stateAt = i => { const P = {}; steps.slice(0, i + 1).forEach(s => Object.assign(P, s.from || {}, s.set || {})); const v = {}; keys.forEach(k => { v[k] = k in P ? P[k] : w.cfg.params[k].value; }); return v; };
     const valuesFor = P => { Object.assign(w.P, P); w.renderNow(); return w.values; };
     steps.forEach((st, i) => {
       const tag = `step ${i + 1} “${st.name || ''}”`;

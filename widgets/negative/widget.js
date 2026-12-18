@@ -123,7 +123,7 @@
         a1.vline(d, { color: C.muted, width: 1.5 });
         a1.curve(zs, zs.map(z => Math.max(0.1, keff * v.E * Math.exp(-z / v.delta))), { color: C.blue, width: 4 });
       });
-      p.text('in the middle of an exposed line', a1.x, a1.y + a1.h + 0.63, { size: 0.17, color: C.text, bold: true });
+      p.text('under a large exposed area', a1.x, a1.y + a1.h + 0.63, { size: 0.17, color: C.text, bold: true });
       key(a1.x, a1.y + a1.h + 0.39, C.blue, undefined, 'dose after the bake factor');
       p.text('dashed: gel dose and substrate', a1.x, a1.y + a1.h + 0.15, { size: 0.17, color: C.muted });
 
@@ -143,7 +143,7 @@
     readout: v => MFW.chars([
       ['profile after development', '', v.gone ? 'no resist' : v.lifted ? 'lines lifted' : !v.open ? 'not open' : um(v.under), undefined, { hl: true, note: v.gone || v.lifted || !v.open ? '' : `undercut, ${fmt.num(v.gamma, 0)}° from the vertical` }],
       ['depth of cross-linking under a large area', 'z_x', um(v.zx), undefined, { f: 'δ·ln(κE/E_gel)', note: v.reach ? 'reaches the substrate' : `resist is ${um(v.d)} thick` }],
-      ['dose that cross-links down to the substrate', '', gd(v.need), undefined, { f: 'e^(d/δ)/κ' }],
+      ['dose that cross-links down to the substrate', '', v.kappa > 0 ? gd(v.need) : 'none without the bake', v.kappa > 0 ? undefined : '', { f: 'e^(d/δ)/κ' }],
       ['dose at the substrate', '', pct(v.bottom), undefined, { f: 'e^(−d/δ)', note: 'of the surface dose' }],
       ['resist line, widest / at the substrate', '', v.gone ? '–' : `${fmt.sig(v.lineTop, 3)} / ${fmt.sig(v.lineFoot, 3)} µm`, undefined, { note: `mask: ${um(v.hp)}` }],
       ['opening at its narrowest', '', v.gone ? '–' : um(Math.max(0, v.wTop))]]),

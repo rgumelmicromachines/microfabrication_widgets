@@ -130,7 +130,7 @@
     const R = DV.develop2D({ I, E, d, S: S_DEV, X: ORDER.line, nz: NZ, pac });
     const foot = DV.footEdge(R, rc.tdev), cd = 2 * (ORDER.line - foot);
     const tOpen = Math.max(0, rc.tdev - R.T[NZ * NX]);                       // s the aluminium in the space sees the developer
-    return { d, w, pac, stick: w > W_STICK + 1e-9, gap, E, tExp: E / LAMP, I, R, prof: DV.profile(R, rc.tdev), foot, cd,
+    return { d, w, pac, stick: rc.mode !== 'prox' && w > W_STICK + 1e-9, gap, E, tExp: E / LAMP, I, R, prof: DV.profile(R, rc.tdev), foot, cd,
       notOpen: foot <= 0, gone: foot >= ORDER.line, dark: Math.min(d, S_DEV.rmin * rc.tdev), tOpen, alLoss: AL_DEV[rc.dev] * tOpen / 60 };
   }
   /** Resolution pattern on the mask: groups of equal lines and spaces of the given widths (µm), printed with the same
@@ -172,7 +172,7 @@
     const dies = mp.sites.map(s => {
       const h = filmAt(Math.hypot(s.x, s.y));
       let cls, R = NaN, sec = null;
-      if (L.stick || L.gone) cls = 'open';
+      if (L.stick || L.gone) cls = rEtch >= h ? 'open' : 'short';   // no resist pattern: the film is thinned everywhere; while any of it is left, every die is shorted
       else if (L.notOpen) cls = 'short';
       else {
         sec = lineSection(L.cd, h, rEtch);

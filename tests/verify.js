@@ -244,6 +244,12 @@ section('Dry etching (geometric etch front, laser-interferometric end point)');
 // ------------------------------------------------------------------ ion implantation
 section('Ion implantation (Gaussian, SRIM-2013 ranges)');
 { const IM = W('implant');
+  { // figure rule: under a thin mask the peak in the Si lies at (R_p,mask − d)·R_p,Si/R_p,mask, never deeper than in the window
+    const r = IM.range('B', 'Si', 30), rm = IM.range('B', 'resist', 30), d = 50, under = x => IM.gauss(d + x * rm.Rp / r.Rp, 1e15, rm.Rp, rm.dRp);
+    let best = 0; for (let x = 0; x <= 600; x += 0.5) if (under(x) > under(best)) best = x;
+    check('B 30 keV under 50 nm of resist: peak depth in Si (nm)', best, (rm.Rp - d) * r.Rp / rm.Rp, 0.01);
+    n++; const ok = best <= r.Rp; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  under the mask the peak (${best.toFixed(0)} nm) is not deeper than in the open window (${r.Rp.toFixed(0)} nm)`);
+    check('concentration continuous at the mask/Si interface', under(0), IM.mask(1e15, rm, d, 1e15).atInterface, 1e-12); }
   check('erfc(1)', IM.erfc(1), 0.1572992070, 1e-6); check('erfc(0.5)', IM.erfc(0.5), 0.4795001222, 1e-6);
   // dose transmitted through Rp + m·ΔRp of mask: ½ erfc(m/√2)
   [[2, 2.275e-2], [3, 1.350e-3], [4, 3.167e-5], [5, 2.867e-7]].forEach(([m, T]) => check(`transmitted fraction at Rp + ${m}ΔRp`, IM.mask(1, { Rp: 100, dRp: 10 }, 100 + 10 * m, 1).pass, T, 2e-3));
@@ -506,6 +512,8 @@ section('Vacuum: conductance, pump-down, outgassing');
     check('tour: unbaked chamber reaches 1e-5 Pa after almost 3 h (min)', VA.timeTo(c, 1e-5) / 60, 161, 0.02);
     check('tour task: 9700 s is at the target of 1e-5 Pa', VA.pAt(c, 9700), 1e-5, 0.05);
     check('tour: baked chamber reaches 1e-5 Pa within seconds (s)', VA.timeTo(b, 1e-5), 8, 0.2);
+    check('tour: after 1 h the baked chamber is about a thousand times lower than the unbaked one', VA.pAt(c, 3600) / VA.pAt(b, 3600), 1000, 0.15);
+    check('tour: unbaked after 1 min (Pa)', VA.pAt(c, 60), 2.7e-4, 0.05); check('tour: monolayer after 1 min, about a second (s)', VA.monolayer(VA.pAt(c, 60)), 0.93, 0.05);
     check('tour: unbaked after 10 h (Pa)', VA.pAt(c, 36000), 3e-6, 0.1);
     check('tour: monolayer time there, about 1.5 min (s)', VA.monolayer(VA.pAt(c, 36000)), 90, 0.05);
     check('baked aluminium ends below baked steel after 100 h', VA.pAt(VA.pumpDown({ ...o, mat: 'albaked' }, 3.6e5), 3.6e5) < VA.pAt(b, 3.6e5) ? 1 : 0, 1, 0); }

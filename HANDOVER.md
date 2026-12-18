@@ -4,11 +4,11 @@ State of the site and of the work, for whoever continues (person or model). The 
 structure and the engine API are in `README.md`; design decisions are in `DESIGN.md` and `PRODUCT.md`. This file is
 the part that changes: read it first, and rewrite the dated sections when you finish a working day.
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-18.
 
 ## Where things stand
 
-- 24 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 597 physics checks in
+- 24 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 603 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
@@ -47,6 +47,15 @@ Last updated: 2026-12-14.
   the choice is remembered (`mfw-fit` in localStorage). A phone held sideways uses the full width. The audits at
   375 px therefore test the zoomed figure. The cleanroom run catches a finger on the figure at the alignment station
   (drag the cross) and scrolls the strip to the marks there.
+- 2026-12-17/18, behaviour audit: every control of every page swept over its range, 150 random states per page,
+  every tour step, seven reviewers judging the physics of what moves (`sweep.js` of that session, not in the repo).
+  No model constant was wrong. Fixed: tour reveals now keep the state of the question (`stepState` merges `from`;
+  seven questions on lift-off, image reversal and negative resist had revealed another state), `fmt.sig` rounds to
+  the asked digits, implant profile under a thin resist mask (was deeper than in the window), stress-migration
+  warning on the cold side, immortal lines drawn as such, SiO₂ drawn in the nitride colour, wafer bow drawn
+  logarithmically, dry-etch figure anchored to the wafer, lithography verdict counts openings, vacuum tour
+  questions (bake under vacuum), game: no sticking in proximity, lost pattern with film left is a short, selects
+  locked while a clock runs. What was found and left is open item 11.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 
@@ -94,6 +103,49 @@ Last updated: 2026-12-14.
    needs a library copy. The −25 % soft-bake thinning there against −14 % on the soft-bake page is stated, not resolved.
 10. Implant: no tabulated SRIM values for SiO₂ or resist were found; the tables are read from Coherent's graph.
     P in SiO₂ at 10 and 20 keV is hidden under another curve there and interpolated from its neighbours.
+
+11. Behaviour audit of 2026-12-17/18, found and NOT yet fixed (reports of the seven reviewers are in the session
+    log; file:line as of that day):
+    - **Cleanroom run, scoring and rules (owner's call):** the resistance score ignores dead dies (20 of 69 passing
+      still earns 75 points; weight by yield?); a soft bake at 140 °C for 60 s destroys 18 % of the PAC and costs
+      nothing (rate parameters fixed to the 70 °C set); 1 µm test lines read "resolved" through a 20 µm gap (Talbot
+      image; limit by `LI.proximityLimit`); a stuck film vanishes at exposure without a message; cross-linked resist
+      can still be stripped for rework; the work order's own design point scores 97, not 100; legend text clipped
+      at two-digit counts ("no contact at the pads: 69").
+    - **pn junction / carriers:** for V ≥ V_bi the depletion approximation is clamped to 10⁻⁴ V and still drawn
+      (W = 3.77 nm, field axis scaled to it, exact curve off the plot); readout n_p, p_n use the low-injection formula
+      while the curves use the exact one; "barrier height q(V_bi − V)" wrong at high injection; reverse bias prints
+      n_p = 10⁻¹⁶⁶ cm⁻³; no breakdown warning on the pn page; V_B uses the lighter doping also for symmetric
+      junctions (a two-sided junction holds more: needs a source); step 3 "ten times wider" is 8.8×.
+    - **Vacuum:** the solid curve uses Knudsen's C(p), the dashed "volume only" curve the molecular S_eff, so the
+      solid one runs below it early on; Q is taken at the start of each log step (+3.5 %).
+    - **Lithography:** "printed" in contact for 200 nm lines at the i-line (single-plane image; the polarity
+      alternates through the resist depth); gap label over "glass + Cr" for gaps of 0.5–7 µm; projection cone not to
+      scale and not labelled schematic.
+    - **Development:** the line-width curve joins "not opened" and the first width with a sloped segment (33 dose
+      samples; the dot leaves the curve by up to 0.6 µm); "line washed away: too much dose" is shown when the image
+      is reversed at a gap; step 7 credits the contrast drop to the rate ratio although the 60 s limit does most of
+      it; fixed 41-column grid makes the bias grow with the mask width.
+    - **Soft bake:** in oven mode "Run bake" ends inside the warm-up; hot-air arrow through the label "air at …";
+      step 1 text says 27.6 wt% while the state (5 s) shows 23.7.
+    - **Spin coating:** status line cut by the nozzle at four-digit speeds; no warning when the spread speed exceeds
+      the coating speed; formula overlay clipped above 10 µm; "usual 3000–6000 rpm" and EBR at 1000 rpm against the
+      cited note's 2000–4000 rpm and 500 rpm.
+    - **Image reversal / negative / lift-off / alignment:** lift-off edge blur is a grid artefact (exact
+      2h·tan(asin(0.8 sin ψ))); "bare from γ ≥ 110°"; walls drawn through the opposite resist when the opening
+      closes; spread arrows capped at 75°; "resist thickness left" after the line has lifted; negative dose curve
+      floor at 0.1; vernier unambiguous only within ±2 µm (say so on the page).
+    - **Stress:** metals can be "deposited" far above their melting point (needs sourced limits); unlabelled stress
+      arrows. **Etching:** break-through time wrong for W ≈ 700 µm at ≥ 85 °C (V-groove closes just below the wafer
+      thickness); scallops wider than a 5 µm DRIE trench. **Dry etch:** lateral-rate slider above R_v is clamped
+      silently; end point can lie beyond the 40 min slider; Si recess drawn as wide as the film opening.
+    - **Electromigration / interference:** warm oxide and nitride colours come out pinker or greyer than the chart
+      names (white point?); lifetimes of 10¹⁶ years are only annotated.
+    - **Consistency:** fused-silica expansion 0.49 (stress) against 0.54 × 10⁻⁶ /K (alignment); n_i(300 K) printed as
+      9.65 and 9.7 × 10⁹; not compared yet: ε_Si, E_g, moduli, SiO₂ etch rates, aluminium properties, symbols.
+12. Security review of 2026-12-17 (defensive, code and settings): `main` has no protection or ruleset (both write
+    accounts can push to the live site); no SPF/DMARC records on the domain; GitHub Pages cannot send HSTS or CSP
+    headers (option: self-host KaTeX and add a CSP meta tag); Actions allowed "all" (only GitHub-owned are used).
 
 ## Shared models (a change here means auditing every page that loads it)
 

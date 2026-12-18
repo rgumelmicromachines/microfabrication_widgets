@@ -6,7 +6,7 @@
   const css = c => `rgb(${c[0]},${c[1]},${c[2]})`;
   const nmS = x => `${fmt.num(x, 0)} nm`;
   const deg = x => `${fmt.num(x, 0)}°`;
-  const pct = x => `${fmt.num(100 * x, 1)} %`;
+  const pct = x => (x > 0 && x < 0.0005 ? 'less than 0.1 %' : `${fmt.num(100 * x, 1)} %`);
   const LAM = M.linspace(400, 700, 151);
   /** Screen colour of monochromatic light (CIE 1931 → sRGB, normalised, out-of-gamut parts clipped) – for the rainbow bar only. */
   const spectral = l => {
@@ -25,7 +25,7 @@
 
   MFW.widget('#app', {
     title: 'Interference colours of thin films',
-    alt: v => `${nmS(v.d)} of ${TF.FILMS[v.film].name} on silicon viewed at ${deg(v.theta)}: reflectance spectrum between 400 and 700 nm with ${v.ex.min.length} minima${v.ex.min.length ? ' (at ' + v.ex.min.map(e => nmS(e.lambda)).join(', ') + ')' : ''}; the film looks ${v.hex}.`,
+    alt: v => `${nmS(v.d)} of ${TF.FILMS[v.film].name} on silicon viewed at ${deg(v.theta)}: reflectance spectrum between 400 and 700 nm with ${v.ex.min.length === 1 ? 'one minimum' : v.ex.min.length ? v.ex.min.length + ' minima' : 'no minimum'}${v.ex.min.length ? ' (at ' + v.ex.min.map(e => nmS(e.lambda)).join(', ') + ')' : ''}; the colour of the film is shown as a patch.`,
     source: 'Reflectance of air / film / silicon from the Airy summation with Fresnel coefficients for both polarisations (Born &amp; Wolf, <i>Principles of Optics</i>; Hecht, <i>Optics</i>), unpolarised light. Optical constants: SiO₂ – Malitson 1965; Si₃N₄ – Sellmeier fit of Bååk 1982 to the data of Philipp 1973; Si (n, k) – Green 2008. Colour: CIE 1931 observer (fit of Wyman et al. 2013), daylight, shown brightened as a camera would; screen colours are approximate. The ray sketch is schematic.',
     freeText: v => `Explore – grow the film and watch the colour run through the chart, then tilt the wafer. At ${nmS(v.d)} the path difference at 550 nm is ${fmt.num(v.opd / 550, 2)} wavelengths.`,
 
@@ -151,7 +151,7 @@
       { name: 'Why a clear film has a colour', caption: 'Light reflected at the top and at the bottom of the film interferes', set: { film: 'sio2', d: 100, theta: 0 }, duration: 1.5,
         text: v => `SiO₂ is as transparent as window glass, yet a wafer with ${nmS(v.d)} of oxide looks violet-blue. Part of the light is reflected at the surface of the film (ray 1), part at the silicon underneath (ray 2). Ray 2 travels an extra optical path 2·n₁·d = ${nmS(v.opd)}. Where the two rays are in step they add; where they are half a wave apart they cancel – for some colours more than for others.` },
       { name: 'The spectrum behind the colour', caption: 'Minima where the path difference is (m + ½)·λ', show: ['orders', 'bare'], set: { d: 300 }, duration: 2,
-        text: v => `Both reflections are at a denser medium, so both flip the phase and the flips cancel out: the reflectance is lowest where 2·n₁·d = (m + ½)·λ, here at ${v.ex.min.map(e => nmS(e.lambda)).join(' and ')}. The maxima touch the curve of bare silicon (dashed) – a transparent film on a denser substrate can only remove light, never add any. This film takes out the yellow-orange, so the wafer looks blue.` },
+        text: v => `Both reflections are at a denser medium, so both flip the phase and the flips cancel out: the reflectance is lowest where 2·n₁·d = (m + ½)·λ, here at ${v.ex.min.map(e => nmS(e.lambda)).join(' and ')}. The maxima touch the curve of bare silicon (dashed) – at normal incidence a transparent film on a denser substrate can only remove light, never add any. This film takes out the yellow-orange, so the wafer looks blue.` },
       // interactive tour from here on: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
       { name: 'Growing the film', caption: 'The colours repeat – each time a little paler', from: { film: 'sio2', d: 300, theta: 0 }, set: { film: 'sio2', d: 900, theta: 0 }, duration: 6,
         ask: { q: 'With 300 nm of oxide the reflectance has one minimum in the visible range (400–700 nm), at 583 nm. The film grows to 900 nm. How many minima lie in the visible range then?',

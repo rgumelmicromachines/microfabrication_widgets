@@ -6,9 +6,10 @@
   const NAME = { B: 'boron (p-type)', P: 'phosphorus (n-type)' };
   const conc = c => `${fmt.sci(c, 1)} cm⁻³`;
   const ohmcm = r => (r >= 1 ? `${fmt.sig(r, 3)} Ω·cm` : `${fmt.sig(r * 1000, 3)} mΩ·cm`);
-  const ohmsq = r => (r >= 1000 ? `${fmt.sig(r / 1000, 3)} kΩ/□` : `${fmt.sig(r, 3)} Ω/□`);
+  const ohmsq = r => (r >= 1e6 ? `${fmt.sig(r / 1e6, 3)} MΩ/□` : r >= 1000 ? `${fmt.sig(r / 1000, 3)} kΩ/□` : `${fmt.sig(r, 3)} Ω/□`);
+  const ohms = r => (r >= 1e6 ? `${fmt.sig(r / 1e6, 3)} MΩ` : r >= 1000 ? `${fmt.sig(r / 1000, 3)} kΩ` : r >= 1 ? `${fmt.sig(r, 3)} Ω` : `${fmt.sig(r * 1000, 3)} mΩ`);
   const lenS = um => (um >= 1000 ? `${fmt.sig(um / 1000, 3)} mm` : um >= 1 ? `${fmt.sig(um, 3)} µm` : `${fmt.sig(um * 1000, 3)} nm`);
-  const volts = v => (v >= 1 ? `${fmt.sig(v, 3)} V` : v >= 1e-3 ? `${fmt.sig(v * 1e3, 3)} mV` : `${fmt.sig(v * 1e6, 3)} µV`);
+  const volts = v => (v >= 1000 ? `${fmt.sig(v / 1000, 3)} kV` : v >= 1 ? `${fmt.sig(v, 3)} V` : v >= 1e-3 ? `${fmt.sig(v * 1e3, 3)} mV` : v >= 1e-6 ? `${fmt.sig(v * 1e6, 3)} µV` : `${fmt.sig(v * 1e9, 3)} nV`);
   const amps = a => (a >= 1e-3 ? `${fmt.sig(a * 1e3, 2)} mA` : `${fmt.sig(a * 1e6, 2)} µA`);
 
   MFW.widget('#app', {
@@ -61,8 +62,10 @@
       p.box(X0, Ys - 1.9, X1, Ys - hd, { fill: C.grid, stroke: null });
       p.material(v.dop === 'B' ? 'pdoped' : 'ndoped', X0, Ys - hd, X1, Ys, { stroke: null });
       p.material('si', X0, Ys - hd, X1, Ys, { stroke: null, fillAlpha: 0.55 });
+      const hair = wd < 0.03;                                                             // thinner than about two pixels: mark the layer, or the probes seem to stand on the insulator
+      if (hair) p.line(X0, Ys, X1, Ys, { color: MFW.MAT[v.dop === 'B' ? 'pdoped' : 'ndoped'].stroke, width: 2.5 });
       if (cut) p.text('layer continues ↓', X1 - 0.05, Ys - hd + 0.15, { size: 0.16, align: 'right', color: C.text, bg: true });
-      else p.text('insulating below', X1 - 0.05, Ys - hd - 0.22, { size: 0.16, align: 'right', color: C.muted });
+      else p.text(hair ? 'thin layer, insulating below' : 'insulating below', X1 - 0.05, Ys - hd - 0.22, { size: 0.16, align: 'right', color: C.muted });
       const pxs = [0, 1, 2, 3].map(i => X0 + 0.15 + i * v.s * k);
       pxs.forEach((x, i) => p.polygon([[x - 0.06, Ys + 0.5], [x + 0.06, Ys + 0.5], [x, Ys]], { fill: i === 0 || i === 3 ? C.red : C.yellow, stroke: null }));
       p.dim(pxs[0], Ys + 0.66, pxs[1], Ys + 0.66, '');
@@ -84,15 +87,15 @@
       });
 
       // ---------------------------------------------------------- correction factor C(d/s)
-      const ax = p.axes({ x: 1.0, y: 0.6, w: 5.6, h: 2.1, xr: [3, 300], xlog: true, yr: [0, 5], grid: true, size: 0.19,
-        xticks: [2, 5, 10, 20, 50, 100, 200], xfmt: x => String(x), yticks: [0, 1, 2, 3, 4, 5], xlabel: 'd/s (log)', ylabel: 'C', ylabelOffset: 0.55 }).draw();
+      const ax = p.axes({ x: 1.0, y: 0.6, w: 5.6, h: 2.1, xr: [3, 600], xlog: true, yr: [0, 5], grid: true, size: 0.19,
+        xticks: [5, 10, 20, 50, 100, 200, 500], xfmt: x => String(x), yticks: [0, 1, 2, 3, 4, 5], xlabel: 'd/s (log)', ylabel: 'C', ylabelOffset: 0.55 }).draw();
       p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
         ax.hline(P.K_INF, { color: C.muted, dash: [0.06, 0.06] });
         ax.plot(x => P.cCircle(x), { color: C.yellow, width: 3.5, samples: 160 });
       });
-      if (v.ds >= 3 && v.ds <= 300) ax.dot(v.ds, v.C, { r: 0.08 });
+      if (v.ds >= 3 && v.ds <= 600) ax.dot(v.ds, v.C, { r: 0.08 });
       ax.place('π/ln 2 = 4.532 (infinite sheet)', [[ax.x + ax.w - 0.1, ax.Y(P.K_INF) + 0.12, 'right', 'bottom'], [ax.x + ax.w - 0.1, ax.Y(P.K_INF) - 0.12, 'right', 'top']], { color: C.muted, size: 0.17, key: 'kinf' });
-      if (v.ds >= 3 && v.ds <= 300) ax.place(`C = ${fmt.num(v.C, 3)}`, ax.around(v.ds, v.C, 0.15).concat(ax.around(v.ds, v.C, 0.4)), { color: C.yellow, size: 0.18, key: 'cdot' });
+      if (v.ds >= 3 && v.ds <= 600) ax.place(`C = ${fmt.num(v.C, 3)}`, ax.around(v.ds, v.C, 0.15).concat(ax.around(v.ds, v.C, 0.4)), { color: C.yellow, size: 0.18, key: 'cdot' });
 
       // ---------------------------------------------------------- resistivity vs doping
       const bx = p.axes({ x: 1.0, y: -2.75, w: 5.6, h: 2.45, xr: [1e14, 1e20], xlog: true, yr: [1e-4, 1e3], ylog: true, grid: true, size: 0.19,
@@ -116,8 +119,8 @@
         ['naive estimate', '', ohmsq(v.naive), undefined, { f: '4.532·V/I', note: `${err >= 0 ? '+' : '−'}${fmt.sig(Math.abs(100 * err), 2)} %` }],
         ['doping recovered from ρ', '', conc(v.Nback)],
         ['recommended current (ASTM F84-68T)', '', amps(v.rec), undefined, { note: curWarn ? '<span class="warn">yours is far off</span>' : '' }],
-        ['van der Pauw resistances', 'R<sub>A</sub> / R<sub>B</sub>', `${fmt.sig(v.RA, 3)} / ${fmt.sig(v.RB, 3)} Ω`],
-        ['van der Pauw, simple average', '', ohmsq(v.vdpNaive), undefined, { f: 'π(R<sub>A</sub>+R<sub>B</sub>)/(2 ln 2)', note: `+${fmt.sig(100 * (v.vdpNaive / v.Rs - 1), 2)} %` }]]);
+        ['van der Pauw resistances', 'R<sub>A</sub> / R<sub>B</sub>', `${ohms(v.RA)} / ${ohms(v.RB)}`],
+        ['van der Pauw, simple average', '', ohmsq(v.vdpNaive), undefined, { f: 'π(R<sub>A</sub>+R<sub>B</sub>)/(2 ln 2)', note: (e => (e < 0.005 ? '+0 %' : `+${fmt.sig(e, 2)} %`))(Math.max(0, 100 * (v.vdpNaive / v.Rs - 1))) }]]);
     },
 
     steps: [

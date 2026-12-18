@@ -53,7 +53,7 @@
     const resist = st >= 1 && !lost && (st < 8 || res.xlink);
     return { lost, pattern, open, etched, cleared, line, resist, sec };
   }
-  const etchText = (res, st) => { const k = look(res, st); return k.lost ? 'no resist mask: the film is etched away' : !k.open ? 'nothing etched: the resist was not open' : !k.cleared ? 'aluminium left between the lines' : !k.line ? 'lines etched away' : 'spaces clear'; };
+  const etchText = (res, st) => { const k = look(res, st); return k.lost ? (k.cleared ? 'no resist mask: the film is etched away' : 'no resist mask: the film is thinned everywhere') : !k.open ? 'nothing etched: the resist was not open' : !k.cleared ? 'aluminium left between the lines' : !k.line ? 'lines etched away' : 'spaces clear'; };
 
   const widget = MFW.widget('#app', {
     title: 'Lithography run: aluminium meander resistor',
@@ -72,11 +72,11 @@
       mode: { value: 'contact', label: 'Printing mode', options: { contact: 'Hard contact', prox: 'Proximity' }, when: at(3) },
       gap: { value: 20, min: 10, max: 30, step: 1, label: 'Proximity gap', unit: 'µm', digits: 0, when: v => (SHOW_ALL || v.stage === 3) && v.mode === 'prox' },
       dose: { value: 40, min: 10, max: 400, step: 1, label: 'Exposure dose (at 365 nm)', unit: 'mJ/cm²', digits: 0, when: at(3) },
-      dev: { value: 'mif', label: 'Developer', options: Object.fromEntries(Object.entries(MFW_DEV.DEVELOPERS).map(([k, x]) => [k, x.name])), when: at(4) },
+      dev: { value: 'mif', label: 'Developer', options: Object.fromEntries(Object.entries(MFW_DEV.DEVELOPERS).map(([k, x]) => [k, x.name])), when: v => at(4)(v) && v.live < 0.5 },
       tdev: { value: 30, min: 0, max: 180, step: 1, label: 'Development time', unit: 's', digits: 0, when: () => SHOW_ALL },
       hbT: { value: 120, min: 80, max: 160, step: 1, label: 'Hotplate temperature', unit: '°C', digits: 0, when: at(5) },
       hbt: { value: 60, min: 0, max: 300, step: 5, label: 'Bake time', unit: 's', digits: 0, when: at(5) },
-      etT: { value: 't25', label: 'Etchant temperature', options: { t25: '25 °C', t40: '40 °C' }, when: at(6) },
+      etT: { value: 't25', label: 'Etchant temperature', options: { t25: '25 °C', t40: '40 °C' }, when: v => at(6)(v) && v.live < 0.5 },
       tet: { value: 60, min: 0, max: 300, step: 0.5, label: 'Etch time', unit: 's', digits: 1, when: () => SHOW_ALL },
       stage: { value: 0, min: 0, max: 8, step: 1, hidden: true },
       prog: { value: 1, min: 0, max: 1, step: 0.01, hidden: true },          // progress of the animation of the station just run
@@ -159,7 +159,7 @@
       const sx = u => XC + u * kx, hx = O.line / (G.NX - 1);
       const fold = u => { const q = ((u + 5) % 10 + 10) % 10; return O.line - Math.abs(q - 5); };   // 0 = space centre, 5 = line centre
       const us = M.linspace(-10, 10, 321);
-      const resist = K.resist && st < 8;
+      const resist = K.resist;
       const depthAt = u => (st >= 5 ? interp(L.prof, fold(u), hx) : 0);
       p.text('cross-section of two lines', X0, TOP + 0.2, { size: 0.19, color: C.greyA });
       p.clip(X0, BOT, X1, TOP, () => {
@@ -383,7 +383,7 @@
     for (const q of allQ().filter(x => x.station === st)) {
       if (state.graded[q.id]) continue;                                       // the first answer counts
       const inp = qBox.querySelector(`[data-q="${q.id}"]`), raw = inp ? inp.value.trim().replace(',', '.') : '';
-      const given = raw === '' ? undefined : parseFloat(raw);
+      const num = parseFloat(raw), given = raw === '' || !Number.isFinite(num) ? undefined : num;   // not a number counts as no answer
       state.graded[q.id] = { ...q, given, ok: G.grade({ [q.id]: given }, widget.values.rc).find(x => x.id === q.id).ok };
     }
   }
@@ -539,7 +539,7 @@
   againBtn.addEventListener('click', () => {
     const st = widget.values.st;
     if (st >= 7) { state.scraps++; state.log.push('<b>New wafer</b> (−10 points)'); } else { state.reworks++; state.log.push('<b>Stripped and recoated</b> (−5 points)'); }
-    state.wafers++;
+    if (st >= 7) state.wafers++;                                              // a strip and recoat reuses the wafer
     const wf = G.newWafer(Math.random(), Math.random(), Math.random());
     state.checks = {}; msg.className = 'pg-msg';
     for (const g of Object.values(state.graded)) if (g.given !== undefined) state.last[g.id] = g.given;   // a new wafer is a new attempt: the fields open again, filled with the last answers
@@ -572,7 +572,7 @@
         ${row('Exposure', STATIONS[3].done(v), `${fmt.num(r.L.tExp, 1)} s at ${G.LAMP} mW/cm², 365 nm`)}
         ${row('Development', STATIONS[4].done(v), `resist line ${cdText(r.L)}; ${fmt.num(r.L.alLoss, 0)} nm of aluminium attacked in the spaces`)}
         ${row('Hard bake', STATIONS[5].done(v), r.xlink ? 'resist cross-linked: not stripped by the solvent' : rc.hbt > 0 ? 'resist strips in solvent' : 'no bake')}
-        ${row('Aluminium etch', STATIONS[6].done(v), `${fmt.num(r.rate, 0)} nm/min; ${fmt.num(100 * r.over, 0)} % ${r.over >= 0 ? 'over' : 'under'} the time to clear the centre${r.centre.sec && r.centre.sec.cleared ? `; electrical line width ${um(r.centre.sec.wEff)}` : ''}`)}
+        ${row('Aluminium etch', STATIONS[6].done(v), `${fmt.num(r.rate, 0)} nm/min; ${fmt.num(100 * Math.abs(r.over), 0)} % ${r.over >= 0 ? 'over' : 'under'} the time to clear the centre${r.centre.sec && r.centre.sec.cleared ? `; electrical line width ${um(r.centre.sec.wEff)}` : ''}`)}
       </table>
       <table><tr><th>Value from the documents</th><th>Your answer</th><th>Document</th></tr>
         ${gr.map(g => row(g.text, g.given === undefined ? '–' : `${g.given} ${g.unit}`, `${g.ok ? '✓' : '✗'} ${num3(g.want)} ${g.unit}`)).join('')}

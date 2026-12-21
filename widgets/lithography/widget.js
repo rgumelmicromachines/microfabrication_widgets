@@ -19,13 +19,15 @@
     }
     const thr = 1 / v.dose;
     const cd = L.clearedWidth(memo.xs, memo.I, thr);
+    // openings within the central period (−p/2 … p/2): a good print has exactly one, the space; more are diffraction fringes
+    let runs = 0; for (let i = Math.round((N - 1) / 4); i <= Math.round(3 * (N - 1) / 4); i++) if (memo.I[i] >= thr && !(i > Math.round((N - 1) / 4) && memo.I[i - 1] >= thr)) runs++;
     const k1 = v.hp * v.NA / memo.lamUm;
-    return { ...memo, thr, cd, k1, hpMin: L.minPitch(memo.lamUm, v.NA, v.sigma) / 2, dofv: L.dof(memo.lamUm, v.NA),
+    return { ...memo, thr, cd, runs, k1, hpMin: L.minPitch(memo.lamUm, v.NA, v.sigma) / 2, dofv: L.dof(memo.lamUm, v.NA),
       bmin: L.proximityLimit(memo.lamUm, v.gap, v.resist),
-      printed: !memo.reversed && cd > 0 && isFinite(cd) && memo.Imin < thr };
+      printed: !memo.reversed && cd > 0 && isFinite(cd) && memo.Imin < thr && runs === 1 };
   }
-  const verdict = v => (v.reversed ? 'contrast-reversed image (Talbot effect) – wrong pattern' : !isFinite(v.cd) ? 'over-exposed: everything cleared' : v.cd === 0 ? (v.Imax < v.thr ? 'not resolved: nothing clears' : 'nothing clears')
-    : v.printed ? `printed, space width ${um(v.cd)} (target ${um(v.hp)})` : 'not resolved');
+  const verdict = v => (v.reversed ? 'contrast-reversed image (Talbot effect) – wrong pattern' : !isFinite(v.cd) ? 'over-exposed: everything cleared' : v.cd === 0 ? (v.Imax < v.thr ? 'not resolved: nothing clears' : 'openings only beside the space – wrong pattern')
+    : isFinite(v.cd) && v.runs > 1 ? 'extra openings from diffraction fringes – wrong pattern' : v.printed ? `printed, space width ${um(v.cd)} (target ${um(v.hp)})` : 'not resolved');
 
   MFW.widget('#app', {
     title: 'Optical lithography – resolution limits',

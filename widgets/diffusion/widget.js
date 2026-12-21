@@ -20,7 +20,8 @@
     const prof1 = x => DF.predep(x, Cs, Dt1), prof2 = x => DF.driveIn(x, Cs, Dt1, Dt2);
     const xj1 = DF.crossing(prof1, v.NB, 2 * Math.sqrt(Dt1) * 6 + 0.01);
     const xj2 = DF.crossing(prof2, v.NB, 2 * Math.sqrt(Dt1 + Dt2) * 6 + 0.01);
-    const need = Math.max(xj2 * 1.45, 0.2);
+    // no junction (the profile is below N_B everywhere): still show the profile, a few diffusion lengths deep
+    const need = Math.max(xj2 * 1.45, 0.2, xj2 > 0 ? 0 : 4 * Math.sqrt(Dt1 + Dt2));
     const iN = NICE.findIndex(n => n >= need), xmax = iN < 0 ? 20 : NICE[iN];
     const xs = M.linspace(0, NICE[Math.min(iN < 0 ? NICE.length - 1 : iN + 1, NICE.length - 1)], 361);   // one step beyond: the held range is covered
     const carrier = v.dop === 'B' ? 'p' : 'n';
@@ -33,7 +34,7 @@
 
   MFW.widget('#app', {
     title: 'Two-step diffusion: predeposition and drive-in',
-    alt: v => `${NAME[v.dop]} diffused into silicon with background ${conc(v.NB)}: predeposition ${mins(v.t1)} at ${v.T1} °C, drive-in ${mins(v.t2)} at ${v.T2} °C. Dose ${fmt.sci(v.Q, 2)} cm⁻², junction depth ${um(v.xj2)}, sheet resistance ${fmt.sig(v.Rs2, 3)} ohm per square.`,
+    alt: v => `${NAME[v.dop]} diffused into silicon with background ${conc(v.NB)}: predeposition ${mins(v.t1)} at ${v.T1} °C, drive-in ${mins(v.t2)} at ${v.T2} °C. Dose ${fmt.sci(v.Q, 2)} cm⁻², ${v.xj2 > 0 ? `junction depth ${um(v.xj2)}, sheet resistance ${fmt.sig(v.Rs2, 3)} ohm per square` : 'no junction: the profile stays below the background doping'}.`,
     source: 'Fick\'s second law with concentration-independent intrinsic diffusivities (sum of charge states, Plummer, Deal &amp; Griffin, <i>Silicon VLSI Technology</i> (2000), Table 7-5). Predeposition: constant surface concentration = maximum solid solubility (digitised from the same book, after F. A. Trumbore 1960; ±15 %, and the electrically active P limit is much lower). Drive-in: exact solution for the erfc predeposit with a sealed surface (method of images), compared with the Gaussian approximation. Mobility: Caughey–Thomas fit of Arora, Hauser &amp; Roulston (1982) at 300 K, full ionisation. Real high-concentration B, P and As profiles deviate (concentration-dependent diffusion, P kink-and-tail, clustering) – see the notes below the widget.',
     freeText: v => `Explore – design a junction. Tip: aim for x<sub>j</sub> ≈ 1 µm and R<sub>s</sub> ≈ 100 Ω/□ for ${NAME[v.dop]} into ${conc(v.NB)}.`,
 
@@ -79,8 +80,11 @@
       p.material('sio2', X0, Ytop, wL, Ytop + 0.28);
       p.material('sio2', wR, Ytop, X1, Ytop + 0.28);
       p.text('SiO₂ mask', (X0 + wL) / 2, Ytop + 0.14, { size: 0.2, align: 'center', color: C.text });
-      p.arrow((wL + wR) / 2, Ytop + 0.75, (wL + wR) / 2, Ytop + 0.1, { color: dopCol, width: 3 });
-      p.text(v.dop, (wL + wR) / 2 + 0.15, Ytop + 0.6, { size: 0.26, color: dopCol });
+      if (v.t2 > 0) p.material('sio2', wL, Ytop, wR, Ytop + 0.1);                       // drive-in: the source is gone, a thin oxide seals the window (schematic)
+      else {
+        p.arrow((wL + wR) / 2, Ytop + 0.75, (wL + wR) / 2, Ytop + 0.1, { color: dopCol, width: 3 });
+        p.text(v.dop, (wL + wR) / 2 + 0.15, Ytop + 0.6, { size: 0.26, color: dopCol });
+      }
       p.layer('junction', () => {
         if (v.xj2 > 0) {
           p.text(pType ? 'p⁺' : 'n⁺', (wL + wR) / 2, Ytop - Math.min(xj / 2, 0.5), { size: 0.3, align: 'center', color: C.white });
@@ -136,8 +140,9 @@
       ['surface concentration, predeposition', 'C<sub>s</sub>', conc(v.Cs)],
       ['dose', 'Q', `${fmt.sci(v.Q, 2)} cm⁻²`],
       ['surface concentration after drive-in', '', conc(v.Cs2)],
-      ['junction depth', 'x<sub>j</sub>', um(v.xj2), undefined, { hl: true }],
-      ['sheet resistance', 'R<sub>s</sub>', `${fmt.sig(v.Rs2, 3)} Ω/□`],
+      ['junction depth', 'x<sub>j</sub>', v.xj2 > 0 ? um(v.xj2) : 'none', v.xj2 > 0 ? undefined : '', { hl: true, note: v.xj2 > 0 ? '' : 'the profile is below N<sub>B</sub> everywhere' }],
+      ['sheet resistance', 'R<sub>s</sub>', v.xj2 > 0 ? `${fmt.sig(v.Rs2, 3)} Ω/□` : '–', v.xj2 > 0 ? undefined : ''],
+      v.csMode === 'custom' && v.Cs > DF.solubility(v.dop, v.T1) && { warn: `C<sub>s</sub> is above the solid solubility at T₁ (${conc(DF.solubility(v.dop, v.T1))}): a predeposition cannot hold the surface that high.` },
       v.Cs > v.ni1 && { warn: `C<sub>s</sub> &gt; n<sub>i</sub>(T₁) = ${fmt.sci(v.ni1, 1)} cm⁻³: real diffusion is faster and concentration-dependent.` }]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js

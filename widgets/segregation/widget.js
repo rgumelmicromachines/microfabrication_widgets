@@ -12,7 +12,7 @@
     title: 'Dopant segregation in Czochralski growth',
     alt: v => `Czochralski growth of silicon doped with ${NAMES[v.dop]} (k = ${fmt.num(v.k, 3)}). ${fmt.num(100 * v.f, 0)} % of the melt has solidified; the melt is at ${fmt.num(v.cl, 2)} C0, the crystal now growing at ${fmt.num(v.cs, 3)} C0, i.e. ${fmt.num(v.cl, 2)} times the seed end.`,
     source: 'Scheil (normal-freezing) equation with equilibrium segregation coefficients k<sub>0</sub> at the melting point of Si: F. A. Trumbore, Bell Syst. Tech. J. 39 (1960) 205; tabulated in J. D. Plummer, M. D. Deal, P. B. Griffin, <i>Silicon VLSI Technology</i> (Prentice Hall 2000), ch. 3. Assumes a perfectly mixed melt, no evaporation and k independent of concentration. The effective k in a real puller is closer to 1 (boundary layer; Burton, Prim &amp; Slichter, J. Chem. Phys. 21 (1953) 1987). Ingot and crucible are schematic, not to scale.',
-    freeText: v => `Explore – pick a dopant and drag the pull progress <i>f</i>. With ${NAMES[v.dop]} (k = ${fmt.num(v.k, 3)}) the end of the ingot is ${fmt.sig(v.cl, 2)}× more doped than the seed end at the current <i>f</i>.`,
+    freeText: v => `Explore – pick a dopant and drag the pull progress <i>f</i>. With ${NAMES[v.dop]} (k = ${fmt.num(v.k, 3)}) the crystal growing at the current <i>f</i> is ${fmt.sig(v.cl, 2)}× as doped as the seed end.`,
 
     params: {
       dop: { value: 'P', label: 'Dopant', options: { B: 'Boron (B), k₀ = 0.8', P: 'Phosphorus (P), k₀ = 0.35', As: 'Arsenic (As), k₀ = 0.3', Sb: 'Antimony (Sb), k₀ = 0.023' } },
@@ -63,7 +63,7 @@
       });
 
       // plot
-      const ax = p.axes({ x: 1.1, y: -2.75, w: 5.3, h: 4.75, xr: [0, 1], yr: [0.01, 10], ylog: true, size: 0.26,
+      const ax = p.axes({ x: 1.1, y: -2.75, w: 5.3, h: 4.75, xr: [0, 1], yr: [0.01, 30], ylog: true, size: 0.26,
         xlabel: 'solidified fraction f', ylabel: 'concentration / C₀  (log scale)', grid: true, ylabelOffset: 1.0 }).draw();
       p.layer('others', () => {
         // the other dopants up to f = 0.9; labels right of the plot, spread so they never overlap, with leader lines
@@ -82,7 +82,7 @@
       });
       p.layer('melt', () => {
         ax.plot(f => CL(v.k, f), { to: v.f, color: C.teal, width: 3 });
-        if (v.cl <= 10) ax.dot(v.f, v.cl, { r: 0.09, color: C.teal });
+        if (v.cl <= 30) ax.dot(v.f, v.cl, { r: 0.09, color: C.teal });
         ax.text('melt  C_L', 0.03, 6.2, { color: C.teal, size: 0.26 });
       });
       ax.plot(f => CS(v.k, f), { to: v.f, color: C.yellow, width: 4.5 });

@@ -131,6 +131,7 @@
       Math.max(v.NA, v.ND) > 1.4e18 && { warn: 'Doping above ~10¹⁸ cm⁻³: the Fermi level approaches the band edge; Boltzmann statistics and full ionisation become inaccurate.' },
       v.ni > 0.1 * Math.min(v.NA, v.ND) && { warn: 'n<sub>i</sub> is no longer small against the doping: the lightly doped side is turning intrinsic, the junction fades and the depletion approximation is only a rough guide.' },
       -v.V > v.VB[0] && v.VB[1] >= 4 * v.Eg && { warn: 'The reverse voltage exceeds the estimated avalanche breakdown voltage: a real junction would break down and conduct.' },
+      -v.V > 4 * v.Eg && v.VB[1] < 4 * v.Eg && { warn: 'The reverse voltage exceeds about 4E<sub>g</sub>/q on a junction this heavily doped: it already conducts by tunnelling.' },
       !v.valid && { warn: 'Forward bias close to V<sub>bi</sub>: the depletion approximation no longer holds (high injection).' }]),
 
     steps: [

@@ -7,7 +7,7 @@
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const hash = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const T0 = nowMs();
-  const big = x => (x >= 1e5 ? fmt.sci(x, 1) : fmt.sig(x, 3));
+  const big = x => (x >= 1e5 ? fmt.sci(x, 1) : x >= 1000 ? String(+x.toPrecision(3)) : fmt.sig(x, 3));   // three significant digits also above 999
   const timeS = h => (h < 1 ? `${fmt.sig(h * 60, 2)} min` : h < 1000 ? `${fmt.sig(h, 3)} h` : h < YEAR ? `${fmt.sig(h / 24, 3)} days` : `${big(h / YEAR)} years`);
   // time axes: round values in hours up to 100 h, then round values in years
   const TICKS = [[1, '1 h'], [100, '100 h'], [YEAR, '1 yr'], [100 * YEAR, '100 yr'], [1e4 * YEAR, '10⁴ yr'], [1e6 * YEAR, '10⁶ yr'], [1e8 * YEAR, '10⁸ yr']];
@@ -21,7 +21,7 @@
     loop: true,                                                             // the electrons move all the time
     alt: v => `Electromigration of a ${EM.METALS[v.metal].short} line: median life ${timeS(v.t50T)} in a test at ${jS(v.jT)} and ${degC(v.TT)} extrapolates with E_a = ${v.Ea} eV and n = ${v.n} to a median life of ${timeS(v.t50U)} at ${jS(v.jU)} and ${degC(v.TU)} (acceleration factor ${fmt.sci(v.AF, 1)}); 0.1 % of the lines fail within ${timeS(v.tFU)}.`,
     source: 'Black’s equation t₅₀ = A·j⁻ⁿ·exp(E_a/kT) (J. R. Black, <i>IEEE Trans. Electron Devices</i> ED-16 (1969) 338) with the activation energies he measured for aluminium films (0.48, 0.84 and 1.2 eV, n = 2); copper damascene lines: E_a ≈ 0.9 eV (C.-K. Hu et al., IRPS 2004), n ≈ 1.2 (Filippi et al., IRPS 2009). The measured median life of the test is an input – the prefactor A is never calculated. Lognormal failure times; the shape parameter σ is an assumption you set. Blech threshold (j·L)<sub>c</sub>: Al 1260 A/cm (after Blech 1976), Cu 3700 A/cm (K.-D. Lee et al., <i>Appl. Phys. Lett.</i> 79 (2001) 3236). The picture of the line is schematic.',
-    freeText: v => `Explore – a test at ${jS(v.jT)} and ${degC(v.TT)} is ${fmt.sci(v.AF, 1)}× faster than use at ${jS(v.jU)} and ${degC(v.TU)}. Find the highest current density that still gives ${LIFE} years for 99.9 % of the lines, then shorten the line below the Blech length.`,
+    freeText: v => `Explore – a test at ${jS(v.jT)} and ${degC(v.TT)} is ${v.AF >= 1 ? `${big(v.AF)}× faster` : `${big(1 / v.AF)}× slower`} than use at ${jS(v.jU)} and ${degC(v.TU)}. Find the highest current density that still gives ${LIFE} years for 99.9 % of the lines, then shorten the line below the Blech length.`,
 
     params: {
       metal: { value: 'alLarge', label: 'Metallisation', options: Object.fromEntries(Object.entries(EM.METALS).map(([k, m]) => [k, `${m.name}: ${m.Ea} eV, n = ${m.n}`])) },
@@ -68,7 +68,7 @@
       // electrons drift from the cathode (−) to the anode (+); their number and speed follow the test current density
       const nE = Math.round(6 + 4 * v.jT), sp = 0.12 + 0.1 * v.jT;
       for (let i = 0; i < nE; i++) {
-        const u = (tAnim * sp + hash(i + 0.3)) % 1, x = xl + 0.1 + (xr - xl - 0.2) * u, y = y0 + 0.06 + (y1 - y0 - 0.12) * hash(i + 0.9);
+        const u = ((open ? 0 : tAnim * sp) + hash(i + 0.3)) % 1, x = xl + 0.1 + (xr - xl - 0.2) * u, y = y0 + 0.06 + (y1 - y0 - 0.12) * hash(i + 0.9);
         if (open && x > vx - vw * 0.3) continue;                            // open circuit: nothing flows past the void
         if (f > 0 && Math.abs(x - vx) < vw / 2 && y > y1 - vd - 0.03) continue;
         p.circle(x, y, 0.035, { fill: C.blue, stroke: null });
@@ -91,22 +91,24 @@
       p.text(status, -6.85, 0.75, { size: 0.2, color: open ? C.red : v.immortalT ? C.teal : C.text, bold: true });
 
       // ---------------------------------------------------------- lognormal failure distribution
+      const useStyle = v.immortalU ? { color: C.teal, width: 2.5, dash: [0.12, 0.09] } : { color: C.teal, width: 3.5 };
       const cdf = p.axes({ x: -5.85, y: -2.7, w: 4.9, h: 2.75, xr: [0.1, 1e10], yr: [0, 100], xlog: true, grid: true, size: 0.19,
         xticks: TICKS.slice(0, 6).map(t => t[0]), xfmt: tickS, yticks: [0, 25, 50, 75, 100],
         xlabel: 'time (log scale)', ylabel: 'failed lines (%)', ylabelOffset: 0.6 }).draw();
       const ts = M.logspace(0.1, 1e10, 220);
       p.clip(cdf.x, cdf.y, cdf.x + cdf.w, cdf.y + cdf.h, () => {
-        cdf.curve(ts, ts.map(t => 100 * EM.failed(t, v.t50T, v.sigma)), { color: C.yellow, width: 3.5 });
+        // a line below the Blech threshold does not fail: its curve is only what Black's equation would give (dashed)
+        cdf.curve(ts, ts.map(t => 100 * EM.failed(t, v.t50T, v.sigma)), v.immortalT ? { color: C.yellow, width: 2.5, dash: [0.12, 0.09] } : { color: C.yellow, width: 3.5 });
         p.layer('use', () => {
           cdf.vline(v.target, { color: C.muted, dash: [0.03, 0.06], width: 1.5 });
-          cdf.curve(ts, ts.map(t => 100 * EM.failed(t, v.t50U, v.sigma)), { color: C.teal, width: 3.5 });
+          cdf.curve(ts, ts.map(t => 100 * EM.failed(t, v.t50U, v.sigma)), useStyle);
         });
       });
       const tNow = v.life * v.t50T;
       if (!v.immortalT && tNow >= 0.1) cdf.dot(tNow, 100 * v.failedNow, { r: 0.08, color: C.yellow });
       p.text('test', cdf.x + 0.1, cdf.y + cdf.h + 0.2, { size: 0.19, color: C.yellow, bold: true });
       p.alpha(p.vis('use'), () => {
-        p.text('use', cdf.x + 0.75, cdf.y + cdf.h + 0.2, { size: 0.19, color: C.teal, bold: true });
+        p.text(v.immortalU ? 'use: no failure' : 'use', cdf.x + 0.75, cdf.y + cdf.h + 0.2, { size: 0.19, color: C.teal, bold: true });
         p.text(`dotted: ${LIFE} years`, cdf.x + cdf.w, cdf.y + cdf.h + 0.2, { size: 0.19, color: C.muted, align: 'right' });
       });
 
@@ -119,7 +121,7 @@
         ax.plot(T => life(v.jT, T), { color: C.yellow, width: 3.5 });
         p.layer('use', () => {
           ax.hline(v.target, { color: C.muted, dash: [0.03, 0.06], width: 1.5 });
-          ax.plot(T => life(v.jU, T), { color: C.teal, width: 3.5 });
+          ax.plot(T => life(v.jU, T), useStyle);
         });
       });
       ax.dot(v.TT, v.t50T, { r: 0.1, color: C.yellow });
@@ -133,7 +135,7 @@
         p.text(`use, ${jS(v.jU)}`, ax.x + 2.98, ly, { size: 0.18, color: C.text });
       });
       ax.place('measured', ax.around(v.TT, v.t50T, 0.16).concat(ax.around(v.TT, v.t50T, 0.4), ax.around(v.TT, v.t50T, 0.75)), { color: C.yellow, size: 0.19, key: 'meas' });
-      if (p.vis('use') > 0.01 && v.t50U > 1e-3 && v.t50U < 1e14) p.alpha(p.vis('use'), () => ax.place(timeS(v.t50U), ax.around(v.TU, v.t50U, 0.16).concat(ax.around(v.TU, v.t50U, 0.4), ax.around(v.TU, v.t50U, 0.75)), { color: C.teal, size: 0.19, key: 'uselife' }));
+      if (p.vis('use') > 0.01 && v.t50U > 1e-3 && v.t50U < 1e14) p.alpha(p.vis('use'), () => ax.place(v.immortalU ? 'no failure: j·L below threshold' : timeS(v.t50U), ax.around(v.TU, v.t50U, 0.16).concat(ax.around(v.TU, v.t50U, 0.4), ax.around(v.TU, v.t50U, 0.75)), { color: C.teal, size: 0.19, key: 'uselife' }));
     },
 
     readout: v => MFW.chars([
@@ -142,13 +144,13 @@
       ['acceleration from the current', '', `${fmt.sig(v.AFj, 3)} ×`, undefined, { f: '(j<sub>test</sub>/j<sub>use</sub>)<sup>n</sup>' }],
       ['acceleration from the temperature', '', `${big(v.AFT)} ×`, undefined, { f: 'exp[(E<sub>a</sub>/k)(1/T<sub>use</sub> − 1/T<sub>test</sub>)]' }],
       ['acceleration factor', 'AF', `${big(v.AF)} ×`],
-      ['median life in use', 't<sub>50</sub>', timeS(v.t50U), undefined, { f: 'AF · t<sub>50</sub>(test)' }],
+      ['median life in use', 't<sub>50</sub>', timeS(v.t50U), undefined, { f: 'AF · t<sub>50</sub>(test)', note: v.t50U > 1e6 * YEAR ? 'far outside anything a test can confirm' : '' }],
       ['0.1 % of the lines fail within', 't<sub>0.1 %</sub>', timeS(v.tFU), undefined, { hl: true, f: 't<sub>50</sub>·e<sup>−3.09σ</sup>', warn: !v.ok && !v.immortalU }],
-      [`highest j for ${LIFE} years at 0.1 %`, 'j<sub>max</sub>', jS(v.jMax)],
+      [`highest j for ${LIFE} years at 0.1 %`, 'j<sub>max</sub>', jS(v.jMax), undefined, { note: v.jMax > v.jT ? 'above the test current density: Joule heating, which is not modelled, limits the line first' : '' }],
       ['Blech product in use', 'j·L', `${fmt.sig(v.jLU, 3)} A/cm`, undefined, { note: `threshold ${v.m.jLc} A/cm` }],
       ['longest immortal line in use', 'L<sub>c</sub>', `${fmt.sig(v.LcU, 3)} µm`, undefined, { f: '(j·L)<sub>c</sub>/j<sub>use</sub>' }],
       v.immortalU && { text: 'In use this line is shorter than the Blech length: the back stress stops the transport and the lifetimes above do not apply – the line should not fail by electromigration at all.' },
-      v.immortalT && !v.immortalU && { warn: 'The test line is below the Blech threshold at the test current: such a test would show no failures.' },
+      v.immortalT && { warn: 'The test line is below the Blech threshold at the test current: such a test would show no failures, and there would be no measured life to extrapolate.' },
       !v.ok && !v.immortalU && { warn: `The 0.1 % life is shorter than ${LIFE} years: lower the current density (widen the line), lower the temperature or shorten the line.` }]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
@@ -160,7 +162,7 @@
           options: ['All lines have failed – they are identical', 'Half of the lines have failed', 'A quarter of the lines have failed – in proportion to the time'], correct: 1 },
         text: v => `When the void has cut the line, the circuit is open (in practice a line counts as failed when its resistance has risen by a set amount). Nominally identical lines do not fail together: their failure times follow a <b>lognormal</b> distribution with the median t₅₀ = ${timeS(v.t50T)} and a shape parameter σ = ${fmt.num(v.sigma, 2)} (curve on the left). For a product the time at which the first lines fail counts, and that is earlier than the median.` },
       { name: 'Black’s equation', caption: 't₅₀ = A·j⁻ⁿ·exp(E_a/kT): hot and dense currents shorten the life', set: { life: 0.6 }, show: ['use'], duration: 2,
-        text: v => `Black found that the median life falls with the square of the current density and rises exponentially with 1/T: the test at ${degC(v.TT)} was chosen hot and dense on purpose, so that it ends within ${timeS(v.t50T)}. The plot on the right carries the measured point (yellow) to other temperatures and to the lower current density of the product (teal). In use, at ${jS(v.jU)} and ${degC(v.TU)}, the same line has a median life of ${timeS(v.t50U)}.` },
+        text: v => `Black found that the median life falls with the square of the current density and rises exponentially with 1/T: the test at ${degC(v.TT)} was chosen hot and dense on purpose, so that half of the lines have failed after ${timeS(v.t50T)}. The plot on the right carries the measured point (yellow) to other temperatures and to the lower current density of the product (teal). In use, at ${jS(v.jU)} and ${degC(v.TU)}, the same line has a median life of ${timeS(v.t50U)}.` },
       { name: 'The acceleration factor', caption: v => `AF = ${fmt.sci(v.AF, 1)}: ${fmt.sig(v.AFj, 3)}× from the current, ${big(v.AFT)}× from the temperature`, duration: 1,
         text: v => `The two conditions differ by the <b>acceleration factor</b> AF = (j<sub>test</sub>/j<sub>use</sub>)ⁿ · exp[(E<sub>a</sub>/k)(1/T<sub>use</sub> − 1/T<sub>test</sub>)] = ${fmt.sig(v.AFj, 3)} × ${big(v.AFT)} = ${big(v.AF)}. Most of it comes from the temperature. The distribution keeps its shape, so 0.1 % of the lines fail within t₅₀·e<sup>−3.09σ</sup> = ${timeS(v.tFU)} – ${v.ok ? 'longer' : 'shorter'} than the ${LIFE} years usually required.` },
       { name: 'Current density', caption: 'Twice the current density: a quarter of the life (n = 2)', set: { jU: 0.4 }, duration: 2.5,
@@ -175,7 +177,7 @@
         ask: { q: 'Atoms move most easily along grain boundaries. A fine-grained aluminium film has more of them and a lower activation energy: 0.48 eV instead of 0.84 eV. Suppose it gives the same median life in the hot test at 250 °C. How does its life in use at 125 °C compare with the large-grained film?',
           options: ['The same – the test results are equal', 'Much shorter', 'Much longer'], correct: 1 },
         text: v => `Atoms move most easily along grain boundaries. In a fine-grained aluminium film Black measured E<sub>a</sub> = ${v.Ea} eV instead of 0.84 eV for large grains. If such a film gave the same test result, its life in use would be only ${timeS(v.t50U)}: with a small activation energy, cooling from the test temperature to ${degC(v.TU)} helps far less (${big(v.AFT)}× instead of ${big(EM.accel(0.84, 2, 1, v.TT, 1, v.TU))}×). Large grains, a glass cover and a few per cent of copper in the aluminium all slow the transport down.` },
-      { name: 'Copper lines', caption: 'Cu damascene: transport along the capped top surface, n ≈ 1.2', set: { metal: 'cu' }, duration: 1,
+      { name: 'Copper lines', caption: 'Cu damascene: transport along the capped top surface, n ≈ 1.2', set: { metal: 'cu', L: 200 }, duration: 1,
         text: v => `Copper has a lower resistivity than aluminium and resists electromigration better. In damascene copper lines the fastest path is the interface with the dielectric cap, with E<sub>a</sub> ≈ ${v.Ea} eV. The current exponent is lower, n ≈ ${v.n}: voids nucleate easily, and the life is set by the time they need to <i>grow</i> across the line (n = 1), not by nucleation (n = 2). A lower n means less help from reducing the current: here only ${fmt.sig(v.AFj, 3)}×.` },
       { name: 'Short lines live forever', caption: v => `j·L = ${fmt.sig(v.jLU, 2)} A/cm in use – threshold ${v.m.jLc} A/cm`, set: { metal: 'alLarge', L: 100, jU: 0.2 }, duration: 2,
         task: 'In a short line the metal that piles up at the anode end pushes back and can stop the transport completely. Shorten the <b>Line length <i>L</i></b> until the product j·L in use falls below the threshold given in the caption.',

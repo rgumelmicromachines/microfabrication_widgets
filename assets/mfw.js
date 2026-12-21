@@ -24,6 +24,10 @@
   const VERSION = '2.1.0';
   const config = {
     katexBase: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/',
+    // Subresource Integrity of the two KaTeX files at that address (sha384 of the file, base64): the browser refuses a
+    // file that was changed on the CDN. Belongs to this exact version – when katexBase changes, replace both hashes
+    // (curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A) or set katexIntegrity to null for your own server.
+    katexIntegrity: { js: 'sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg', css: 'sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+' },
     font: '"Archivo", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif',
     frameWidth: 14.2222,                    // frame width in scene units (height follows the aspect ratio)
     // legibility boost for canvas text: a size s (scene units) is drawn at s + add for s <= full, tapering to no boost at
@@ -1316,10 +1320,13 @@
     if (katexState !== 'idle') return;
     katexState = 'loading';
     const link = document.createElement('link');
+    const sri = config.katexIntegrity;
     link.rel = 'stylesheet'; link.href = config.katexBase + 'katex.min.css';
+    if (sri && sri.css) { link.integrity = sri.css; link.crossOrigin = 'anonymous'; }
     document.head.appendChild(link);
     const s = document.createElement('script');
     s.src = config.katexBase + 'katex.min.js'; s.defer = true;
+    if (sri && sri.js) { s.integrity = sri.js; s.crossOrigin = 'anonymous'; }
     s.onload = () => { katexState = 'ready'; katexWaiters.splice(0).forEach(f => f()); };
     s.onerror = () => { katexState = 'failed'; katexWaiters.splice(0).forEach(f => f()); };
     document.head.appendChild(s);

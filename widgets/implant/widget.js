@@ -186,8 +186,10 @@
       });
     },
 
-    readout: v => {
-      const mk = v.mk;
+    readout: (v, w) => {
+      // the verdict on the mask belongs to the masking part of the lesson: in the tour it appears with the red curve
+      // (layer 'mask'), so that the question about the mask is not answered by the table before it is asked
+      const mk = v.mk, verdict = !w || !w.alpha || w.alpha('mask') > 0.5;
       return MFW.chars([
         ['projected range', 'R<sub>p</sub>', nm(v.Rp)],
         ['straggle', 'ΔR<sub>p</sub>', nm(v.dRp)],
@@ -196,9 +198,9 @@
         ['junction depth', 'x<sub>j</sub>', v.xj2 ? nm(v.xj2) : 'none (peak below N<sub>B</sub>)', undefined, { note: v.xj1 ? `buried layer from ${nm(v.xj1)}` : '' }],
         [`range in ${MASKN[v.mask]}`, 'R<sub>p</sub><sup>*</sup>', nm(v.Rpm)],
         [`straggle in ${MASKN[v.mask]}`, 'ΔR<sub>p</sub><sup>*</sup>', nm(v.dRpm)],
-        ['dose through the mask', 'T', passS(mk.pass)],
-        ['mask needed', '', mk.need > 0 ? nm(mk.need) : 'none (peak below N<sub>B</sub>)', undefined, { f: 'N at the Si surface ≤ N<sub>B</sub>' }],
-        ['this mask', '', mk.ok ? 'thick enough' : 'too thin', '', { warn: !mk.ok }],
+        verdict && ['dose through the mask', 'T', passS(mk.pass)],
+        verdict && ['mask needed', '', mk.need > 0 ? nm(mk.need) : 'none (peak below N<sub>B</sub>)', undefined, { f: 'N at the Si surface ≤ N<sub>B</sub>' }],
+        verdict && ['this mask', '', mk.ok ? 'thick enough' : 'too thin', '', { warn: !mk.ok }],
         ['implant time, 200 mm wafer', 't', secs(v.tBeam), undefined, { f: 'Q·q·A/I' }]]);
     },
 
@@ -211,7 +213,7 @@
         goal: v => Math.abs(v.Rp - 300) <= 25, solution: { E: 93 },
         text: v => `At ${fmt.num(v.E, 0)} keV ${ION[v.ion].name} stops at R<sub>p</sub> = ${nm(v.Rp)} with ΔR<sub>p</sub> = ${nm(v.dRp)}: more energy carries the ions deeper and broadens the profile. The same dose spread over a broader profile gives a lower peak, here ${conc(v.Np)}.` },
       { name: 'Dose sets the concentration', caption: 'N_p = Q/(√(2π)·ΔR_p) ≈ 0.4·Q/ΔR_p', from: { E: 100, Q: 1e15 }, set: { E: 100, Q: 1e13 }, duration: 2.5,
-        ask: { q: 'The energy stays at 100 keV, but the dose – the number of ions per cm² – is cut to one hundredth, from 10¹⁵ to 10¹³ cm⁻². What happens to the profile?',
+        ask: { q: 'The energy is now 100 keV and stays there. The dose – the number of ions per cm² – is cut to one hundredth, from 10¹⁵ to 10¹³ cm⁻². What happens to the profile?',
           options: ['The peak is 100× lower; depth and width stay the same', 'The peak is 100× lower and the profile becomes shallower', 'The peak is 10× lower and the profile 10× narrower'], correct: 0 },
         text: v => `The dose Q – ions per cm² – is the area under the profile; R<sub>p</sub> and ΔR<sub>p</sub> depend only on the ion and its energy. The peak is N<sub>p</sub> = Q/(√(2π)·ΔR<sub>p</sub>) ≈ 0.4·Q/ΔR<sub>p</sub> = ${conc(v.Np)} for Q = ${dose(v.Q)}. Doses range from about 10¹¹–10¹³ cm⁻² (threshold adjustment) to 10¹⁵–10¹⁶ cm⁻² (source/drain contacts, polysilicon doping; Rubin &amp; Poate 2003). Unlike diffusion, the dose is measured exactly: it is the integrated beam current.` },
       { name: 'Heavy and light ions', caption: 'At the same energy, arsenic stops much closer to the surface', from: { ion: 'B', Q: 1e15, E: 100 }, set: { ion: 'As', Q: 1e15, E: 100 }, duration: 2,

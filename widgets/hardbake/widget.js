@@ -26,6 +26,9 @@
     : v.phiEff < 1 ? [`flowing, φ = ${fmt.num(v.phiEff, 2)}: interpolated shape`, C.red]
     : [`flowed into a ${endShape(v)}`, C.red]);
 
+  // a tour question about the flowed shape is waiting for its answer: the numbers of that shape stay hidden
+  const asking = (v, w) => !!(v.quiz && w && w.mode === 'tour');
+
   const widget = MFW.widget('#app', {
     title: 'Hard bake, reflow and resist removal',
     alt: v => `Cross-section of a ${what(v)}, ${v.RS.name}, baked at ${degC(v.T)}. ${v.done ? `It has flowed into a ${endShape(v)} on the same footprint: apex ${um(v.s)}, contact angle ${deg(v.theta)}, radius of curvature ${umL(v.R)}.` : v.flows ? `It is flowing (degree of reflow ${fmt.num(v.phiEff, 2)}).` : 'It keeps its developed shape.'} Removal after this bake: ${REMOVAL[v.level]}.`,
@@ -39,6 +42,8 @@
       w: { value: 10, min: 5, max: 100, step: 1, label: 'Width or diameter <i>w</i>', unit: 'µm', digits: 0 },
       h: { value: 2, min: 0.5, max: 10, step: 0.1, label: 'Resist thickness <i>h</i>', unit: 'µm', digits: 1 },
       phi: { value: 1, min: 0, max: 1, step: 0.01, label: 'Degree of reflow <i>φ</i> (free parameter)', digits: 2, when: v => HB.flows(v.resist, v.T) },
+      // tour only: true while a prediction about the flowed shape is open, so that figure and readout do not print its answer
+      quiz: { value: false, hidden: true },
     },
 
     derived: v => HB.state(v),
@@ -50,7 +55,7 @@
       const [msg, colr] = status(v);
       p.text(`${what(v)} – to scale`, X0, 3.72, { size: 0.19, color: C.muted });
       p.text(`${degC(v.T)}: ${msg}`, X0, 3.44, { size: 0.19, color: colr, bold: true });
-      if (v.soft !== 'none') p.text(`${v.done ? 'now' : 'fully flowed it would be'}: apex ${um(v.s)}, θ = ${deg(v.theta)}, R = ${umL(v.R)}`, X0, 3.16, { size: 0.19, color: v.done ? C.text : C.muted });
+      if (v.soft !== 'none' && !asking(v, w)) p.text(`${v.done ? 'now' : 'fully flowed it would be'}: apex ${um(v.s)}, θ = ${deg(v.theta)}, R = ${umL(v.R)}`, X0, 3.16, { size: 0.19, color: v.done ? C.text : C.muted });
       const ext = v.over ? v.R : v.a;                                        // half-width of the widest outline
       const k = w.smooth('k', Math.min((X1 - X0) / (2.5 * ext), (YT - ys - 0.35) / Math.max(v.h, v.s)), { log: true });   // scene units per µm
       const P = ([x, y]) => [XC + x * k, ys + y * k];
@@ -61,7 +66,7 @@
         const now = HB.profile(v.shape, v.w, v.h, v.phiEff, 120).map(P);
         p.polygon(now, { fill: rm.fill, stroke: null, noOcc: true });
         p.path(now, { color: rm.stroke, width: 2.5, tag: 'soft' });
-        if (v.flows && !v.done) p.path(HB.profile(v.shape, v.w, v.h, 1, 120).map(P), { color: rm.stroke, width: 1.5, dash: [0.03, 0.07], noOcc: true });
+        if (v.flows && !v.done && !asking(v, w)) p.path(HB.profile(v.shape, v.w, v.h, 1, 120).map(P), { color: rm.stroke, width: 1.5, dash: [0.03, 0.07], noOcc: true });
         p.path([[-v.a, 0], [-v.a, v.h], [v.a, v.h], [v.a, 0]].map(P), { color: C.text, width: 1.5, dash: [0.09, 0.07], noOcc: true });   // as developed
         if (v.done) {
           p.line(XC, yc, XC - v.a * k, ys, { color: C.text, width: 1.5, dash: [0.05, 0.05], noOcc: true });    // radius to the left edge
@@ -125,22 +130,22 @@
       p.text('pale: where a range “from about …” begins', TX0, -3.72, { size: 0.18, color: C.muted });
     },
 
-    readout: v => MFW.chars([
+    readout: (v, w) => MFW.chars([
       ['profile after the bake', '', v.done ? endShape(v) : v.flows ? `flowing, φ = ${fmt.num(v.phiEff, 2)}` : 'as developed'],
-      ['apex height, fully flowed', 's', um(v.s), undefined, { hl: true, note: `${fmt.num(v.ratio, 2)} × h` }],
-      ['contact angle at the edge', 'θ', deg(v.theta), undefined, { f: 'tan(θ/2) = 2s/w' }],
-      ['radius of curvature', 'R', umL(v.R), undefined, { f: '(s² + w²/4)/(2s)' }],
-      [v.shape === 'disc' ? 'focal length of the lens' : 'focal length (cylindrical lens)', 'f', umL(v.f), undefined, { f: 'R/(n − 1)', note: `n = ${fmt.num(v.n, 3)} at 633 nm` }],
-      ['removal after this bake', '', removalLong(v)],
-      !v.flows && { text: v.soft === 'none' ? 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe a fully flowed shape, which a cross-linked resist does not reach.' : 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe the fully flowed shape, which this bake does not reach.' },
+      ['apex height, fully flowed', 's', asking(v, w) ? '?' : um(v.s), undefined, { hl: true, note: asking(v, w) ? 'predict it first' : `${fmt.num(v.ratio, 2)} × h` }],
+      ['contact angle at the edge', 'θ', asking(v, w) ? '?' : deg(v.theta), undefined, { f: 'tan(θ/2) = 2s/w' }],
+      ['radius of curvature', 'R', asking(v, w) ? '?' : umL(v.R), undefined, { f: '(s² + w²/4)/(2s)' }],
+      [v.shape === 'disc' ? 'focal length of the lens' : 'focal length (cylindrical lens)', 'f', asking(v, w) ? '?' : umL(v.f), undefined, { f: 'R/(n − 1)', note: `n = ${fmt.num(v.n, 3)} at 633 nm` }],
+      ['removal after this bake', '', removalLong(v), ''],                 // unit given as empty: a sentence, never split at “80 °C)”
+      !v.flows && !asking(v, w) && { text: v.soft === 'none' ? 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe a fully flowed shape, which a cross-linked resist does not reach.' : 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe the fully flowed shape, which this bake does not reach.' },
       v.flat && { warn: `Contact angle below about ${HB.THETA_MIN}°: lenses this flat came out deformed in the middle (Nussbaum et al.), and flat structures can end with a raised rim (MicroChemicals). The circular profile is not reached.` },
       v.over && { warn: 'Contact angle above 90°: more resist than a semicircle or hemisphere holds over this footprint. Whether the edge stays in place then depends on wetting, which is not modelled.' }]),
 
     // interactive tour: predict (ask) and try (goal) steps
     steps: [
-      { name: 'After development', caption: 'A hard bake at 100–110 °C leaves the developed line as it is', set: { resist: 'az1500', T: 110, shape: 'line', w: 10, h: 2, phi: 0 }, duration: 0.5,
+      { name: 'After development', caption: 'A hard bake at 100–110 °C leaves the developed line as it is', set: { resist: 'az1500', T: 110, shape: 'line', w: 10, h: 2, phi: 0, quiz: true }, duration: 0.5,
         text: v => `A developed line of ${v.RS.short}, ${um(v.w)} wide and ${um(v.h)} high. Before a wet etch or electroplating it can get a <b>hard bake</b>, which improves adhesion and makes the pattern more stable; the data sheet asks for ${rng(HB.T_HARDBAKE)}, “to ensure minimal thermal distortion of the pattern”. The chart on the right lists what a bake of a few minutes starts at each temperature, as the manufacturer's notes give it. At ${degC(v.T)} the line is drawn as developed.` },
-      { name: 'Above the softening range', caption: v => `${degC(v.T)}: the line has flowed, apex ${um(v.s)}, contact angle ${deg(v.theta)}`, from: { resist: 'az1500', T: 110, shape: 'line', w: 10, h: 2, phi: 0 }, set: { T: 130, phi: 1 }, duration: 3,
+      { name: 'Above the softening range', caption: v => `${degC(v.T)}: the line has flowed, apex ${um(v.s)}, contact angle ${deg(v.theta)}`, from: { resist: 'az1500', T: 110, shape: 'line', w: 10, h: 2, phi: 0, quiz: true }, set: { T: 130, phi: 1, quiz: false }, duration: 3,
         ask: { q: 'The same line is baked at 130 °C, above the softening range of this resist (100–110 °C). The resist flows, its two edges stay where they are and no resist is lost. How high is the line afterwards?',
           options: ['Lower than 2 µm: it sags', 'Still 2 µm: only the corners round', 'About 2.8 µm: higher in the middle'], correct: 2 },
         text: v => `Surface tension pulls the free surface into a circular arc over the unchanged footprint. The resist of the two corners moves to the middle, so the apex rises to ${um(v.s)}, ${fmt.num(v.ratio, 2)} times the developed height. The wall, 90° before, now meets the substrate at θ = ${deg(v.theta)}, and the arc has the radius R = ${um(v.R)}. All three numbers follow from the width, the height and the conserved area, without any property of the resist.` },
@@ -156,7 +161,7 @@
         task: 'A dry etch needs steep walls, and the mask should be baked at 120 °C or more. Choose a <b>Resist</b> and a <b>Bake temperature</b> so that the line keeps its shape and common removers still work.',
         goal: v => v.T >= 120 && !v.flows && v.level === 0, solution: { resist: 'mir', T: 125 },
         text: v => `${v.RS.name} at ${degC(v.T)}: ${v.flows ? 'the line flows' : 'the line keeps its developed shape'}, and ${REMOVAL[v.level]}. ${v.RS.soften ? `This family softens from ${rng(v.RS.soften)}.` : 'A cross-linked negative resist does not reflow at all.'} The softening range belongs to the resist: 100–110 °C for AZ 1500, 110–120 °C for AZ ECI 3000, 130–135 °C for AZ 701 MiR. The bake stays below it, and below the 130 °C from which positive resists start to cross-link.` },
-      { name: 'Reflow on purpose', caption: v => `Cylinder ${um(v.w)} × ${um(v.h)}: a lens ${um(v.s)} high`, from: { resist: 'az1500', T: 130, shape: 'disc', w: 50, h: 5, phi: 0 }, set: { phi: 1 }, duration: 3,
+      { name: 'Reflow on purpose', caption: v => `Cylinder ${um(v.w)} × ${um(v.h)}: a lens ${um(v.s)} high`, from: { resist: 'az1500', T: 130, shape: 'disc', w: 50, h: 5, phi: 0, quiz: true }, set: { phi: 1, quiz: false }, duration: 3,
         ask: { q: 'Reflow is also used on purpose. A resist cylinder 50 µm in diameter and 5 µm high melts into a spherical cap on the same footprint. The line became 1.4 times higher. And the cylinder?',
           options: ['It stays 5 µm high', 'Also 1.4 times: 7 µm', 'About 1.9 times: 9.5 µm'], correct: 2 },
         text: v => `The cap is ${um(v.s)} high, ${fmt.num(v.ratio, 2)} times the cylinder. A cap holds less volume for its height than a segment holds area, V = (π/6)·s·(3a² + s²) with the base radius a, so the same resist has to pile up higher: twice the cylinder height for a flat lens, 1.5 times for a hemisphere. Measured lenses are 1.3 to 1.7 times as high as their cylinders (Nussbaum et al.), because the resist loses solvent and volume while it melts.` },

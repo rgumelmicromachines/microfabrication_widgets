@@ -213,7 +213,7 @@
       ['PAC left at the resist surface', 'm', fmt.num(v.mS, 2), '', { f: 'exp(−C·E)', note: `${fmt.num(v.mB, 2)} at the substrate` }],
       ['dose to clear', 'D<sub>c</sub>', isFinite(v.Dc) ? mj(v.Dc) : 'cannot clear in this time', undefined, { f: `open area, ${fmt.num(v.t, 0)} s` }],
       ['contrast', 'γ', isFinite(v.gamma) ? fmt.num(v.gamma, 1) : '–', '', { f: '1/log<sub>10</sub>(D<sub>c</sub>/D<sub>0</sub>)' }],
-      ['resist left in the open area', '', v.leftOpen > 0 ? nm(v.leftOpen) : `none (cleared after ${fmt.num(v.tClear, 0)} s)`],
+      v.leftOpen > 0 ? ['resist left in the open area', '', nm(v.leftOpen)] : ['resist left in the open area', '', `none (cleared after ${fmt.num(v.tClear, 0)} s)`, ''],   // a sentence: unit given as empty, so it is not split at “s)” and may wrap
       ['resist line at the substrate', '', cdText(v), undefined, { hl: true, note: `mask ${um(v.hp)}` }],
       ['unexposed resist lost (dark erosion)', '', nm(v.dark), undefined, { f: 'r<sub>min</sub>·t' }],
       v.al && ['aluminium removed in the middle of the space', '', alText(v), undefined, { f: v.tb0 < v.t ? `resist there gone after ${fmt.num(v.tb0, 0)} s: ${fmt.num(v.t - v.tb0, 0)} s in the developer` : 'resist there not yet open', note: v.dev === 'mif' ? 'sources give 10 and 70 nm/min' : v.dev === 'naoh' ? 'at 100 nm/min; quoted as “several 10 to over 100”' : 'made for minimal attack; no rate is published' }],
@@ -232,7 +232,7 @@
         task: 'Raise the <b>exposure dose</b> until the large open area (upper right) just clears in 60 s. Do not go further than needed.',
         goal: v => v.leftOpen === 0 && v.E <= 1.12 * v.Dc, solution: { E: 46 },
         text: v => `The smallest dose that clears the film in the given time is the <b>dose to clear</b>, D<sub>c</sub> = ${mj(v.Dc)} for ${um(v.d)} and ${fmt.num(v.t, 0)} s. Look at the cross-section: the middle of the space is open, but the resist line is still ${v.notOpen ? 'joined to its neighbours at the substrate' : um(v.cd) + ' wide at the substrate'}, far more than the ${um(v.hp)} of chrome. Near the mask edge the dose is lower than in the open.` },
-      { name: 'Time against dose', caption: v => `120 s: dose to clear ${mj(v.Dc)}`, from: { t: 60 }, set: { t: 120 }, show: ['gamma'], duration: 3,
+      { name: 'Time against dose', caption: v => `120 s: dose to clear ${mj(v.Dc)}`, from: { E: 46, t: 60 }, set: { E: 46, t: 120 }, show: ['gamma'], duration: 3,
         ask: { q: 'The development time is doubled from 60 s to 120 s. What happens to the dose to clear?',
           options: ['It halves', 'It drops by about a seventh', 'It does not change'], correct: 1 },
         text: v => `It drops only from 44 to ${mj(v.Dc)}. The development rate rises steeply with the amount of PAC destroyed, so time is a poor substitute for dose. The steepness is the <b>contrast</b>: the film starts to thin near D<sub>0</sub> = ${mj(v.D0)} and clears at D<sub>c</sub>, γ = 1/log<sub>10</sub>(D<sub>c</sub>/D<sub>0</sub>) = ${fmt.num(v.gamma, 1)} (dashed tangent). A high contrast turns a blurred image into a steep resist edge.` },

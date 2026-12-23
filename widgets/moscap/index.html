@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOS capacitor: accumulation, depletion, inversion · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive MOS capacitor on silicon: band diagram under a gate, flat band, accumulation, depletion and inversion, surface potential, threshold voltage, and the C–V curve at low and high frequency from the exact Poisson–Boltzmann solution.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=e93f87b2ff">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Fundamentals</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>MOS capacitor: accumulation, depletion, inversion</h1>
+    <p class="lede">A MOS capacitor is a gate on a thin oxide on silicon. The gate voltage bends the bands at the silicon surface and decides whether majority carriers, bare dopant ions or minority carriers sit there. The figure shows the band diagram, the charges and the capacitance–voltage curve that a process engineer measures to check an oxidation.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key equations</h2>
+      <p>The gate voltage beyond flat band divides into the band bending in the silicon, <span class="tex">\psi_s</span> (surface potential), and the voltage across the oxide. <span class="tex">Q_s</span> is the charge per area in the silicon, <span class="tex">Q_{ox}</span> a fixed sheet charge at the oxide–silicon interface:</p>
+      <div class="tex-display">V_G = V_{FB} + \psi_s - \frac{Q_s(\psi_s)}{C_{ox}}, \qquad C_{ox} = \frac{\varepsilon_{ox}}{t_{ox}}, \qquad V_{FB} = \Phi_g - \Phi_s - \frac{Q_{ox}}{C_{ox}}</div>
+      <p>The work function of the body follows from its doping (upper sign: p-type), with <span class="tex">E_i</span> at mid-gap:</p>
+      <div class="tex-display">\Phi_s = \chi_{Si} + \frac{E_g}{2q} \pm \varphi_F, \qquad \varphi_F = \frac{kT}{q}\ln\frac{N}{n_i}</div>
+      <p>Charge in the silicon from the first integral of Poisson's equation with Boltzmann carriers (<span class="tex">u = q\psi_s/kT</span>; <span class="tex">p_0</span>, <span class="tex">n_0</span> the bulk densities; negative for <span class="tex">\psi_s &gt; 0</span>). The figure solves this exactly:</p>
+      <div class="tex-display">Q_s = \mp\sqrt{2\varepsilon_s kT}\;\Bigl[\,p_0\left(e^{-u} + u - 1\right) + n_0\left(e^{u} - u - 1\right)\Bigr]^{1/2}</div>
+      <p>Threshold: the surface holds as many minority carriers per volume as the bulk holds majority carriers, <span class="tex">\psi_s = \pm 2\varphi_F</span>. In the depletion approximation (upper sign: p-type body):</p>
+      <div class="tex-display">V_T = V_{FB} \pm 2\varphi_F \pm \frac{\sqrt{2\varepsilon_s q N\cdot 2\varphi_F}}{C_{ox}}, \qquad W_{max} = \sqrt{\frac{2\varepsilon_s\cdot 2\varphi_F}{qN}}</div>
+      <p>Small-signal capacitance per area: the oxide in series with the silicon. At low frequency the whole charge follows the signal; in the depletion approximation between <span class="tex">V_{FB}</span> and <span class="tex">V_T</span>:</p>
+      <div class="tex-display">\frac{1}{C} = \frac{1}{C_{ox}} + \frac{1}{C_s}, \qquad C_s = -\frac{dQ_s}{d\psi_s}, \qquad \frac{1}{C} \approx \sqrt{\frac{1}{C_{ox}^2} + \frac{2\,|V_G - V_{FB}|}{qN\varepsilon_s}}</div>
+      <p>At high frequency the minority carriers do not follow, and beyond threshold the capacitance stays near</p>
+      <div class="tex-display">\frac{1}{C_{min}} \approx \frac{1}{C_{ox}} + \frac{W_{max}}{\varepsilon_s}</div>
+      <p class="note">Symbols: Hu's chapter writes <span class="tex">\phi_s</span> for the surface potential, <span class="tex">\phi_B</span> for <span class="tex">\varphi_F</span>, and <span class="tex">\psi_g</span>, <span class="tex">\psi_s</span> for the work functions.</p>
+      <table>
+        <tr><th>Quantity</th><th>Value</th><th>Source</th></tr>
+        <tr><td><span class="tex">\varepsilon_{ox}</span> of SiO₂</td><td>3.9</td><td>Hu 2010, p. 163</td></tr>
+        <tr><td>Electron affinity of Si, <span class="tex">\chi_{Si}</span></td><td>4.05 eV</td><td>Hu 2010, p. 159</td></tr>
+        <tr><td>Si–SiO₂ barrier for electrons</td><td>3.1 eV (SiO₂: gap 9 eV, electron affinity 0.95 eV)</td><td>Hu 2010, p. 159</td></tr>
+        <tr><td><span class="tex">\Phi_g</span>, n⁺ poly-Si</td><td>4.05 V (<span class="tex">E_F</span> at <span class="tex">E_c</span>)</td><td>Hu 2010, p. 160</td></tr>
+        <tr><td><span class="tex">\Phi_g</span>, p⁺ poly-Si</td><td>4.05 V + <span class="tex">E_g/q</span> = 5.17 V (<span class="tex">E_F</span> at <span class="tex">E_v</span>)</td><td>Hu 2010, Example 5–3</td></tr>
+        <tr><td><span class="tex">\Phi_g</span>, aluminium</td><td>4.1 V</td><td>Hu 2010, Problem 5.10 and Fig. 5–37</td></tr>
+        <tr><td><span class="tex">n_i</span>, <span class="tex">\varepsilon_r</span> of Si, <span class="tex">E_g</span> (300 K)</td><td>9.7 × 10⁹ cm⁻³, 11.7, 1.123 eV</td><td>as in “Carriers &amp; the pn junction”</td></tr>
+      </table>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>p-type body with <span class="tex">N_A = 5\times10^{16}\ \mathrm{cm^{-3}}</span>, 10 nm of oxide, n⁺ poly-Si gate (the data of Problem 5.8 in Hu's chapter). Find <span class="tex">C_{ox}</span>, <span class="tex">V_{FB}</span> and <span class="tex">V_T</span>.
+          <details><summary>Answer</summary><span class="tex">C_{ox} = 3.9\cdot 8.854\times10^{-14}/10^{-6} = 3.45\times10^{-7}\ \mathrm{F/cm^2}</span>. <span class="tex">\varphi_F = 0.02585\,\ln(5\times10^{16}/9.7\times10^{9}) = 0.400\ \mathrm{V}</span>, <span class="tex">\Phi_s = 4.05 + 0.56 + 0.40 = 5.01\ \mathrm{V}</span>, so <span class="tex">V_{FB} = 4.05 - 5.01 = -0.96\ \mathrm{V}</span>. Depletion charge at threshold: <span class="tex">\sqrt{2\cdot1.036\times10^{-12}\cdot1.602\times10^{-19}\cdot5\times10^{16}\cdot0.799} = 1.15\times10^{-7}\ \mathrm{C/cm^2}</span>, which needs 0.33 V across the oxide. <span class="tex">V_T = -0.96 + 0.80 + 0.33 = 0.17\ \mathrm{V}</span>. Set these values in Explore mode to check.</details></li>
+        <li>Three capacitors with an n⁺ poly-Si gate and oxides of 10, 20 and 30 nm show flat-band voltages on a straight line that extrapolates to −0.15 V at zero thickness and reaches −0.30 V at 30 nm (Example 5–2 in Hu's chapter). What are the body and the oxide charge?
+          <details><summary>Answer</summary>At zero thickness <span class="tex">V_{FB} = \Phi_g - \Phi_s = -0.15\ \mathrm{V}</span>: <span class="tex">E_F</span> lies 0.15 eV below <span class="tex">E_c</span>, an n-type body with about 10¹⁷ cm⁻³ (this page gives −0.144 V for 10¹⁷). The slope is <span class="tex">-Q_{ox}/\varepsilon_{ox}</span>: <span class="tex">Q_{ox} = 3.9\cdot8.854\times10^{-14}\cdot0.15/(30\times10^{-7}) = 1.7\times10^{-8}\ \mathrm{C/cm^2}</span>, positive, as in the book. Divided by q this is 1.1 × 10¹¹ charges per cm² (the book prints 9 × 10¹⁰). In Explore mode: n-type, 10¹⁷ cm⁻³, n⁺ gate, oxide charge 1.1 × 10¹¹ cm⁻² gives <span class="tex">V_{FB} = -0.19,\ -0.24,\ -0.29\ \mathrm{V}</span> at 10, 20 and 30 nm.</details></li>
+        <li>n-type body with <span class="tex">N_D = 10^{17}\ \mathrm{cm^{-3}}</span> and a p⁺ poly-Si gate (Example 5–3 in Hu's chapter). Find <span class="tex">V_{FB}</span> and the surface potential at threshold.
+          <details><summary>Answer</summary><span class="tex">\Phi_g - \Phi_s = E_g/q - (E_c - E_F)/q = 1.123 - 0.144 = 0.98\ \mathrm{V}</span>; the book gets 0.95 V with <span class="tex">E_g = 1.1\ \mathrm{eV}</span> and 0.15 eV. At threshold <span class="tex">\psi_s = -2\varphi_F = -2\cdot0.02585\,\ln(10^{17}/9.7\times10^{9}) = -0.83\ \mathrm{V}</span> (book: −0.8 V): the bands bend upwards, and holes form the inversion layer.</details></li>
+        <li>A high-frequency C–V curve of a capacitor on p-type silicon shows 115 nF/cm² in accumulation and a minimum of 30 nF/cm². Find the oxide thickness and the doping.
+          <details><summary>Answer</summary><span class="tex">t_{ox} = \varepsilon_{ox}/C_{ox} = 3.453\times10^{-13}/1.15\times10^{-7} = 30\ \mathrm{nm}</span>. <span class="tex">W_{max} = \varepsilon_s\,(1/C_{min} - 1/C_{ox}) = 1.036\times10^{-12}\cdot(3.33 - 0.87)\times10^{7} = 255\ \mathrm{nm}</span>. Solving <span class="tex">W_{max}^2 = 4\varepsilon_s (kT/q)\ln(N/n_i)/(qN)</span> by trial gives <span class="tex">N = 1.5\times10^{16}\ \mathrm{cm^{-3}}</span>. The exact high-frequency curve of this page runs about 5 % below this simple minimum, so the simple formula reads the doping slightly low.</details></li>
+        <li>An aluminium-gate capacitor with 30 nm of oxide on p-type silicon with 10¹⁶ cm⁻³ shows a flat-band voltage of −2 V (the data of Problem 5.10 in Hu's chapter). How much oxide charge does it hold?
+          <details><summary>Answer</summary>Without charge <span class="tex">V_{FB} = 4.1 - (4.05 + 0.56 + 0.36) = -0.87\ \mathrm{V}</span>. The measured value lies 1.13 V lower, so <span class="tex">Q_{ox} = 1.13\cdot C_{ox} = 1.13\cdot1.15\times10^{-7} = 1.3\times10^{-7}\ \mathrm{C/cm^2}</span>, or 8.1 × 10¹¹ positive charges per cm². Set it in Explore mode and read <span class="tex">V_T = -0.86\ \mathrm{V}</span>: this capacitor is inverted at zero gate voltage.</details></li>
+        <li>Which curve applies: a MOS capacitor at 100 MHz, a MOS transistor at 100 MHz, a MOS capacitor under a very slow voltage ramp?
+          <details><summary>Answer</summary>High-frequency curve, low-frequency curve, low-frequency curve (Example 5–1 in Hu's chapter). In the transistor the source and drain supply the inversion charge at any frequency. In the capacitor the minority carriers come from thermal generation, which follows only a slow ramp.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>Ideal capacitor in one dimension at 300 K: uniform doping, full ionisation, Boltzmann statistics, <span class="tex">E_i</span> at mid-gap. The oxide carries no current and has no interface traps and no mobile ions. The only oxide charge is a fixed positive sheet exactly at the silicon interface; charge elsewhere in the oxide shifts the curve less.</li>
+        <li>The solid curves use the exact charge <span class="tex">Q_s(\psi_s)</span>. The dashed curves are the depletion approximation: no band bending in accumulation, a sharp depletion edge, <span class="tex">\psi_s</span> fixed at <span class="tex">2\varphi_F</span> beyond threshold. Threshold voltage, <span class="tex">W_{max}</span> and the bar of ions in the figure belong to this approximation.</li>
+        <li>The high-frequency curve is Lindner's approximation: up to the surface potential at which the minority charge takes over, only majority carriers and ions respond; beyond it the capacitance is that of the distance to the depletion edge. Lindner states an error of at most 1.2 % against a numerical integration. It ends about 5 % below the simple <span class="tex">C_{min}</span>, because <span class="tex">\psi_s</span> still grows a little beyond <span class="tex">2\varphi_F</span>. The readout gives both.</li>
+        <li>The low-frequency curve assumes that the inversion charge is in equilibrium at every instant. In a capacitor this needs a very slow ramp; a transistor shows this curve at any frequency. If the bias itself is swept too fast for the inversion layer to form, the capacitance falls below <span class="tex">C_{min}</span> (deep depletion, Hu's Fig. 5–29); this is not modelled.</li>
+        <li>Left out, though Hu's chapter treats them: depletion of the poly-Si gate (sec. 5.8) and the quantum-mechanical thickness of inversion and accumulation layers (sec. 5.9). Both lower the capacitance of oxides thinner than about 10 nm below <span class="tex">C_{ox}</span> and raise the threshold voltage. Tunnelling through oxides of a few nanometres and oxide breakdown are not modelled either; the readout warns above 10 MV/cm.</li>
+        <li>Poly-Si gates are taken with <span class="tex">E_F</span> at the band edge, as in Hu's chapter. The work function of aluminium is the value used in the chapter's problems. Hu calculates with <span class="tex">E_g \approx 1.1\ \mathrm{eV}</span>, <span class="tex">n_i = 10^{10}\ \mathrm{cm^{-3}}</span> and <span class="tex">\varepsilon_r \approx 12</span>; this page uses the constants of the other lessons, so its results differ from his by up to about 0.03 V.</li>
+        <li>Above about 10¹⁸ cm⁻³ degeneracy and band-gap narrowing set in; the doping slider stops there.</li>
+        <li>In the band diagram energies and the depth in the silicon are to scale. The widths of gate and oxide are schematic, and the 3.1 eV step between the silicon and oxide conduction bands is cut out: the two lines through the oxide are the silicon band edges continued, so their tilt is the oxide voltage. The carrier symbols at the surface are schematic. In the charge panel the bar heights are charge per area on one scale.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, Pearson 2010, ch. 5 “MOS Capacitor”, <a href="https://www.chu.berkeley.edu/modern-semiconductor-devices-for-integrated-circuits-chenming-calvin-hu-2010/">chapters on the author's page</a> – flat-band voltage (eqs. 5.1.1, 5.7.1), depletion (5.3.1–5.3.3), threshold (5.4.1–5.4.6), <span class="tex">W_{dmax}</span> (5.5.1), C–V relations (5.6.1–5.6.4, Figs. 5–16 to 5–18), material constants (pp. 159–163), Examples 5–1 to 5–3.</li>
+        <li>R. Lindner, “Semiconductor surface varactor”, <i>Bell Syst. Tech. J.</i> 41 (1962) 803–831, <a href="https://archive.org/details/bstj41-3-803">archive.org</a> – exact space charge (eq. 1), equilibrium capacitance (p. 809), high-frequency capacitance (eqs. 7–8 and appendix). The space-charge function is taken there from C. G. B. Garrett, W. H. Brattain, <i>Phys. Rev.</i> 99 (1955) 376, which was not read for this page.</li>
+        <li>Silicon constants: K. Misiakos, D. Tsamakis, <i>J. Appl. Phys.</i> 74 (1993) 3293 (<span class="tex">n_i</span>); W. C. Dunlap, R. L. Watters, <i>Phys. Rev.</i> 92 (1953) 1396 (<span class="tex">\varepsilon_r</span>); K. Alex, F. Finkbeiner, J. Weber, <i>J. Appl. Phys.</i> 79 (1996) 6943 (<span class="tex">E_g</span>).</li>
+        <li>Related lessons: <a href="../oxidation/index.html">Thermal oxidation</a> (how the oxide thickness is set), <a href="../pnjunction/index.html">Inside the pn junction</a> (the same exact solution for a junction).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=340403272b"></script>
+<script src="../semiconductor/model.js?v=85ab62f51b"></script>
+<script src="model.js?v=c8845e4483"></script>
+<script src="widget.js?v=b263bd1de8"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

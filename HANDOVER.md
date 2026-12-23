@@ -10,7 +10,7 @@ screenshot, and says so where it could not be checked ("not verified").
 
 ## Where things stand
 
-- **31 lessons in 8 modules plus the cleanroom run** (31 pages; the game is kept apart from the modules, at the right
+- **32 lessons in 8 modules plus the cleanroom run** (31 pages; the game is kept apart from the modules, at the right
   end of the course map), all live from `main`. **1378 physics checks** in `tests/verify.js`, all passing. Every
   page passed `tools/audit.js` in the pull request that last changed it.
 - Numbering as it is now (the only source is `MODULES` in `assets/mfw.js`; the Lithography module was renumbered
@@ -43,7 +43,7 @@ What was built and changed, newest first:
   bake, spin coating, implant), questions asked in the wrong state (development, alignment, plating), a "Your turn"
   step that undid the task just solved (PVD, wet etching of metals), texts that disagreed with the number beside
   them (CVD, lithography, etching, electromigration, wet etching of metals, lift-off, pn junction). Four faults of
-  the engine were found and left: open item 13. Which of the 31 lessons was not played is not verified.
+  the engine were found and left: open item 13. Which of the 32 lessons was not played is not verified.
 - **2026-12-23, six new lessons**, each with a tour of 7 or 8 steps and its checks in `tests/verify.js`. None was
   compared with the lecture slides, so nothing was added to the discrepancy log. Three independent fact-checks
   followed (#56, #59, #62): every cited source re-opened, the models recomputed with separate code.
@@ -120,6 +120,12 @@ What was built and changed, newest first:
   film formula of McCrackin et al. (J. Res. NBS 67A (1963) 363, eqs. 40–48; their Table 6 is reproduced) and the
   rotating-analyser signal and uncertainties of NIST SP 260-109 (1988). It reuses the optical constants of the
   oxidation and interference models. No textbook was opened; not yet fact-checked independently.
+
+- 2026-12-23, later: new lesson **1.3 MOS capacitor** (`widgets/moscap`; Vacuum technology is now 1.4): exact surface
+  charge from the Poisson–Boltzmann first integral and the high-frequency capacitance of Lindner (Bell Syst. Tech. J.
+  41 (1962) 803, eqs. 1, 5–8), depletion approximation, flat-band and threshold voltage, work functions and oxide
+  charge from Hu (2010) ch. 5, whose Examples 5-1 to 5-3 are reproduced within 0.03 V (the page uses the site's
+  silicon constants). Not yet fact-checked independently.
 
 ## Decisions of the owner (do not re-open without asking)
 

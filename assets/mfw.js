@@ -896,6 +896,7 @@
     { id: 'base', title: 'Fundamentals', pages: [
       { slug: 'semiconductor', title: 'Carriers & the pn junction' },
       { slug: 'pnjunction', title: 'Inside the pn junction' },
+      { slug: 'moscap', title: 'MOS capacitor' },
       { slug: 'vacuum', title: 'Vacuum technology' }] },
     { id: 'substrate', title: 'Substrate', pages: [
       { slug: 'crystal', title: 'Silicon crystal & wafer flats' },

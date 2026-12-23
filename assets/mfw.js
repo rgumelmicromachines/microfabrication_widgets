@@ -900,6 +900,7 @@
     { id: 'substrate', title: 'Substrate', pages: [
       { slug: 'segregation', title: 'Dopant segregation' }] },
     { id: 'litho', title: 'Lithography', pages: [
+      { slug: 'adhesion', title: 'Substrate preparation & adhesion' },
       { slug: 'spincoating', title: 'Spin coating' },
       { slug: 'softbake', title: 'Soft bake' },
       { slug: 'lithography', title: 'Lithography resolution' },

@@ -1,7 +1,7 @@
 # Microfabrication Interactive
 
 Interactive simulations for teaching microfabrication and semiconductor process technology: each page combines a free Explore mode, a tour of questions and tasks (the tab “Challenges”), key equations, exercises with answers, the model's limitations and references for every number used.
-Live: https://learnmicrofab.eu/ (GitHub Pages with a custom domain; the old github.io address forwards there, branch `main`, published by `.github/workflows/pages.yml`: the physics checks run first, and only `index.html`, `assets/` and `widgets/` are served).
+Live: https://learnmicrofab.eu/ (GitHub Pages with a custom domain; the old github.io address forwards there, branch `main`, published by `.github/workflows/pages.yml`: the physics checks run first, and only `index.html`, `assets/` and `widgets/` are served; `.github/workflows/checks.yml` runs the same checks on every pull request).
 
 Licence: CC BY-NC-SA 4.0 for the content and the code, © 2026 the authors of Microfabrication Interactive; the Archivo font keeps its SIL Open Font License. See `LICENSE`.
 
@@ -23,6 +23,7 @@ tests/flicker.js              browser: sweeps and wiggles every slider, reports 
                               (labels that merely appear at a slider threshold are listed apart, in `result.thresholds`)
 tests/tour-check.js           browser: checks an interactive tour – every task reachable by its own solution, every question well formed
 tests/contact-sheet.js        browser: renders many states on one canvas for visual review
+tools/                        local server, cache busting, headless audits, screenshots, miniatures (see “Run locally”)
 ```
 
 Pages, grouped into modules: Fundamentals (`semiconductor`, `pnjunction`, `vacuum`), Substrate (`crystal`, `segregation`), Lithography (`adhesion`, `spincoating`, `softbake`, `lithography`, `development`, `swing`, `imagereversal`, `negative`, `hardbake`, `alignment`), Doping (`diffusion`, `implant`), Thin films (`oxidation`, `cvd`, `pvd`, `liftoff`, `plating`, `stress`), Etching (`etching`, `dryetch`, `metaletch`), Interconnects (`electromigration`, `stressmigration`), Characterization (`fourpoint`, `interference`), Cleanroom run (`processgame` – a scored run through one lithography level that reuses the lesson models; it has stations instead of a guided tour, and `#all` at the end of its address shows every station's controls at once for the audits). The modules and their pages are listed once, in `MODULES` in `assets/mfw.js`; the lesson menu, the numbering (e.g. 4.2), the previous/next links and the grouping of the tiles on the overview page are all built from it – to add a page, add it there and add a tile to `index.html`.
@@ -56,7 +57,7 @@ Browser checks without clicking: `node tools/audit.js <slug> …` runs the overl
    load `../../tests/overlap-audit.js` and run `MFWAudit.run()` (expect no issues), then `../../tests/stability.js` and `MFWStability.run()` (0 px movement), then `../../tests/flicker.js` and `MFWFlicker.run()` (no label or axis jumping back and forth).
    Use `w.nice(key, list, need)` for any auto-zoomed range or scale bar (it has hysteresis, and while a slider is dragged it only grows, with 2× headroom, then settles once – no sawtooth zooming) and `MFW.chars(rows)` for the characteristics table.
    Buttons on the figure (run, restart, pause): `widget.stageBar([{ icon, label, title, onClick }], { right: true })` – on a narrow screen the bar moves below the figure by itself; the overlap audit reports anything drawn under such a button.
-5. Add a tile to `index.html`.
+5. Add a tile to `index.html` and register the page everywhere else it is counted or listed (`MODULES`, this file, `PRODUCT.md`, `DESIGN.md`, `tests/verify.js`, two miniatures): the full list is under “Adding a lesson” in `CLAUDE.md`.
 
 ## Contributing
 

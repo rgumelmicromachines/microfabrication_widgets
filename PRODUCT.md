@@ -24,12 +24,12 @@ Every number is traced to the original literature and every model states its lim
 
 ## Capabilities and Constraints
 - Static site: plain HTML/CSS/JS, no build step; one shared engine (`assets/mfw.js`, `assets/mfw.css`) draws every figure on a canvas; KaTeX for equations. Published with GitHub Pages from `main`.
-- Figures must never have overlapping labels or flicker while a parameter moves (audited by `tests/overlap-audit.js` and `tests/stability.js`); colours only through palette roles so both themes work. Light theme is the default; a dark theme remains available.
-- Feedback from students must work without a GitHub account: a Google/Microsoft form (link to be provided by the owner).
+- Figures must never have overlapping labels or flicker while a parameter moves (audited by `tests/overlap-audit.js`, `tests/stability.js` and `tests/flicker.js`); colours only through palette roles so both themes work. Light theme is the default; a dark theme remains available.
+- Feedback from students must work without a GitHub account: a Google Form, linked from the header band of every page (`feedbackUrl` in `assets/mfw.js`, built by `tools/feedback-form.gs`).
 - Open decision: the site name ("Microfabrication Interactive") and the µ mark may change later; nothing about the name or mark is fixed.
 
 ## Evidence on Hand
-- 30 lessons and one cleanroom run with source-verified models and 1364 automated physics checks (`tests/verify.js`), as of 2026-12-23.
+- 30 lessons and one cleanroom run with source-verified models and 1378 automated physics checks (`tests/verify.js`), as of 2026-12-23.
 - No testimonials, usage numbers or institutional endorsements exist; none may be invented.
 
 ## Product Principles

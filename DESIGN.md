@@ -220,7 +220,7 @@ The canvas does not read CSS. It draws through palette roles `C.*` (LIGHT and DA
 - **Article below the figure:** auto-fit columns of at least 460px, column gap 48px; sections are separated by their 2px ink top rule, not by boxes. A section can span the full width.
 - **Pager:** two halves between hairlines, the right half divided by a vertical hairline; stacks to one column at 640px.
 - **Overview:** a factual H1 and one sentence (no hero), then "Contents" with a count of lessons and modules ("30 lessons in 8 modules, and one game" on 2026-12-23; the game is not counted as a module) over a 2px ink rule, then one row per module: module heading in a 150-220px left column, a grid of lesson tiles (auto-fill, min 280px, gap 22px 26px) on the right; the heading goes above the grid at 880px and below (beside it there was room for one column of tiles only). At 560px and below the tiles become a list: miniature at the left (38 % of the width), number, title and two clamped lines of text beside it, rows divided by hairlines.
-- **Breakpoints:** 1180px (two-column lesson), 1100px (band drops the "Interactive" subtitle), 880px (module rows stack), 700px (phone figure strip), 640px (phone: smaller body, crumb hidden, wordmark replaced by the µ mark, pager stacks), 560px (contents as a list), height 560px (sticky figure on narrow screens).
+- **Breakpoints:** 1180px (two-column lesson), 1100px (band drops the "Interactive" subtitle), 880px (module rows stack), 700px (phone figure strip), 640px (phone: smaller body, crumb hidden, wordmark replaced by the µ mark, pager stacks, feedback button and points chip shrink), 560px (contents as a list, "Game" in the course map), 360px (lesson button without the title, characteristics table may wrap), height 560px and more (sticky figure on narrow screens), landscape with a height of 500px or less (figure at full width, page scrolls). Touch rules hang on `pointer: coarse` and hover styles on `hover: hover`, not on a width.
 - **Spacing rhythm:** 4 / 8 / 12 / 16 / 28 / 48px, with 18-22px for page head and module padding.
 
 ## Elevation & Depth
@@ -260,7 +260,7 @@ Square corners everywhere (radius 0): buttons, selects, tabs, tags, menu, figure
 - **Skip link:** the first tab stop of every page ("Skip to the lesson" / "Skip to the contents"), built by `buildNav`, visible only when focused; it jumps past the band and the course map to `main`.
 - **Pager:** "Previous · 4.1 Doping" / "Next · ..." in muted condensed small text over the link-blue title.
 - **Footer:** strong rule above, muted 15px note and the licence line.
-- **Feedback button:** in the header band before the points chip, outlined like the chip: speech-bubble icon and "Feedback" (icon only at 640px and below); the full wording "Suggest a topic or report an error" is its tooltip and accessible name. At 360px and below the lesson button shows only the number and the arrow, so the header still fits.
+- **Feedback button:** in the header band before the points chip, outlined like the chip: speech-bubble icon and "Feedback" (icon only at 640px and below); the full wording "Suggest a topic or report an error" is its tooltip and accessible name. It opens a Google Form (no account needed, built by `tools/feedback-form.gs`); on lesson pages the "Lesson" question is pre-filled with the lesson number and title. At 360px and below the lesson button shows only the number and the arrow, so the header still fits.
 
 ### Figure plate (signature)
 The canvas sits in a square-cornered plate with a 1px strong-rule border on the stage colour, sized to its aspect ratio (16:9 by default). Below it, never on it, a caption line starts with "Fig. m.p" in oxide blue; the caption line is always reserved (min 1.45em) and fades over 0.2s when it changes. Full-screen view fixes the plate and caption on the ground colour and adds Back / Next beside the caption. Labels inside the figure are placed by the engine's sticky placement helpers and audited for overlaps and movement. Figure text is sized in scene units (the frame is 14.22 units wide); the engine draws every size through `Painter.fs`, which adds `config.textBoost` (0.04 units below 0.18, tapering to nothing at 0.30), so a typical 0.18-unit label comes out at about 12 px on a 1280 px laptop screen. Keep labels at 0.17 units or more; measure with `p.measure`, which applies the same boost. On a phone (below 700 px) the plate is drawn 720 px wide in a sideways-swiped strip, with "swipe ⇆" and a "Whole figure" switch under it (the switch exists only at these widths); a phone held sideways gets the full width. A figure that needs an on-plate switch uses the stage bar: small square buttons in a top corner on a translucent surface, the pressed one outlined in oxide blue.
@@ -272,11 +272,11 @@ Order, top to bottom: tabs; stepper (Back | "Step n / N" over the step name, cla
 Built by `MFW.chars(rows)`: columns Parameter · Symbol · Value · Unit under a condensed muted head row; "Characteristics" head (700, condensed) over a 2px ink rule; rows divided by hairlines and closed by a 1px ink rule. Formulas or conditions sit small and muted under the parameter, comments after the unit; one key value per table in oxide blue bold, warnings in danger as full-width rows. Values right-aligned with tabular figures. Under the figure the table is at most 780px wide; on narrow screens it sits in the panel. In the tour its height is reserved for the current step over the free sliders' extremes and options, so it never moves the sliders below it; in Explore it sits below the sliders.
 
 ### Lesson tiles (overview)
-A 16:9 miniature of the lesson's real figure (light and dark versions, swapped by theme) in a strong-rule frame, then number and title, then one sentence in ink-2. Hover darkens the frame to ink and underlines the title.
+A 16:9 miniature of the lesson's real figure (light and dark versions, swapped by theme) in a strong-rule frame, then number and title, then one sentence in ink-2. Hover darkens the frame to ink and underlines the title. At 560px and below a tile is a list row (see Layout, Overview).
 
 ## Navigation
 
-Under the header band sits the course map: one row with the eight lesson modules (number in the module colour, the current one underlined in it), and at its right end, behind a thin divider and outside the scrolling part, the cleanroom run (gamepad icon, game colour, "Game" on a phone) so it reads as something other than a lesson; on a lesson page on a lesson page, a second row with the lessons of that module (the current one filled with the module colour). Both rows scroll sideways on a phone and bring the current item into view. The band keeps the lesson menu and stays sticky; the course map scrolls away with the page.
+Under the header band sits the course map: one row with the eight lesson modules (number in the module colour, the current one underlined in it), and at its right end, behind a thin divider and outside the scrolling part, the cleanroom run (gamepad icon, game colour, "Game" at 560px and below) so it reads as something other than a lesson; on a lesson page, a second row with the lessons of that module (the current one filled with the module colour). Both rows scroll sideways on a phone and bring the current item into view. The band keeps the lesson menu and stays sticky; the course map scrolls away with the page.
 
 A lesson opens in “Explore”; the tour is the second tab, “Challenges”.
 
@@ -312,7 +312,7 @@ Points, ranks and badges are a layer the reader can switch off. A new badge, a f
 - **Do** use the real figure for every overview miniature, never a drawn illustration.
 
 ### Don't:
-- **Don't** round corners, use pills or add shadows to page chrome.
+- **Don't** use pills or add shadows to page chrome (the one shadow is the progress pop-up, see Progress panel).
 - **Don't** add uppercase kickers, eyebrows or a marketing hero; the overview opens with a factual title.
 - **Don't** introduce a second chrome accent beyond the module colours; other hues belong to the figure. Module colours never carry body text, links or controls.
 - **Don't** round corners – with two exceptions that are round by nature: the numbered step dots of a tour and the badges of the progress panel.
@@ -322,6 +322,5 @@ Points, ranks and badges are a layer the reader can switch off. A new badge, a f
 ## Open items
 
 Recorded as not yet done in the build:
-- The characteristics table is still two columns (Parameter | Value). The intended form is four columns, Parameter · Symbol · Value · Unit, with a conditions line above the table; neither exists yet.
-- The feedback link opens a Google Form (no account needed, built by `tools/feedback-form.gs`); on lesson pages the "Lesson" question is pre-filled with the lesson number and title.
+- The characteristics table has its four columns (Parameter · Symbol · Value · Unit, `MFW.chars`); a conditions line above the table, once intended, does not exist.
 - The site name and the µ mark shown on phones are open decisions and should not be treated as fixed identity.

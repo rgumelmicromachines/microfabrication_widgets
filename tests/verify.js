@@ -1555,6 +1555,139 @@ section('Hard bake, reflow and removal (volume-conserving geometry, MicroChemica
   truth('exercise 6: at 150 °C AZ 1500 has flowed and strippers are at their limit; at 110 °C neither', st({ T: 150 }).flows && st({ T: 150 }).level === 2 && !st({ T: 110 }).flows && st({ T: 110 }).level === 0);
 }
 
+section('Silicon crystal (diamond-cubic geometry; CODATA 2022 lattice parameter; MicroChemicals notes; flats from a supplier drawing and a wafer specification)');
+{
+  const XT = W('crystal'), a = XT.A_SI, R3 = Math.sqrt(3), R2 = Math.SQRT2;
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const st = o => XT.state({ h: 1, k: 1, l: 1, wafer: '100', type: 'p', dia: '100', ...o });
+  // sourced values
+  check('lattice parameter, CODATA 2022 (Å)', a, 5.431020511, 0, 1e-12);
+  check('… the application note rounds it to 5.43 Å', a, XT.A_NOTE, 0, 0.005);
+  check('NIST d(220) = a/√8', XT.spacing([2, 2, 0]), XT.D220_NIST, 2e-9);
+  check('bond length √3·a/4 (Å)', XT.bondLength(), 2.3517, 0, 5e-5); check('… the note gives 2.35 Å', XT.bondLength(), XT.BOND_NOTE, 0, 0.005);
+  check('bond angle arccos(−1/3) (°); the note gives 109.5°', XT.BOND_ANGLE, 109.5, 0, 0.05);
+  truth('etch-rate ratios (100)/(111) read from the note: KOH 60–290, TMAH 13–50; orientation tolerance 0.5°', XT.KOH_RATIO.join() === '60,290' && XT.TMAH_RATIO.join() === '13,50' && XT.ORIENT_TOL === 0.5);
+  check('oxidation: B/A on (111) over (100) is the factor of the oxidation page', XT.OX_RATIO_111_100, OX.ORIENT['111'] / OX.ORIENT['100'], 1e-12);
+  truth('the etching page uses a (100):(111) ratio of 40 for KOH (after Seidel), below the 60–290 plotted in the note', ET.ETCH.koh.ratio111 === 40 && ET.ETCH.koh.ratio111 < XT.KOH_RATIO[0]);
+  // the cell
+  { const at = XT.cellAtoms();
+    check('atoms drawn for one cell', at.length, 18, 0, 0); check('… of which belong to the cell', at.reduce((s, q) => s + q.share, 0), 8, 1e-12);
+    check('bonds drawn in the cell', XT.cellBonds().length, 16, 0, 0);
+    truth('every atom of the periodic crystal has 4 neighbours at √3/4', XT.BASIS.every(p => { let c = 0; for (const q of XT.BASIS) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const d = [q[0] + i - p[0], q[1] + j - p[1], q[2] + k - p[2]]; if (Math.abs(XT.dot(d, d) - 3 / 16) < 1e-9) c++; } return c === 4; })); }
+  check('atomic density 8/a³ (cm⁻³)', XT.atomicDensity(), 4.994e22, 1e-4);
+  check('… the 5 × 10²² of the CVD page is 0.1 % above it', W('cvd').N1 / XT.atomicDensity() - 1, 0.0012, 0, 1e-4);
+  // angles
+  check('(100) ∧ (111) = arctan √2', XT.planeAngle([1, 0, 0], [1, 1, 1]), Math.atan(R2) * 180 / Math.PI, 1e-12);
+  check('… = 54.74°, the wall angle of the etching model', XT.planeAngle([1, 0, 0], [1, 1, 1]), ET.ANGLE * 180 / Math.PI, 1e-12);
+  check('(100) ∧ (111) (°)', XT.planeAngle([1, 0, 0], [1, 1, 1]), 54.74, 0, 0.005);
+  check('(110) ∧ (111) (°)', XT.planeAngle([1, 1, 0], [1, 1, 1]), 35.26, 0, 0.005);
+  check('(110) ∧ (1 −1 1) (°)', XT.planeAngle([1, 1, 0], [1, -1, 1]), 90, 1e-12);
+  check('(100) ∧ (110) (°)', XT.planeAngle([1, 0, 0], [1, 1, 0]), 45, 1e-12); check('(100) ∧ (011) (°)', XT.planeAngle([1, 0, 0], [0, 1, 1]), 90, 1e-12);
+  check('(111) ∧ (1 1 −1) (°)', XT.planeAngle([1, 1, 1], [1, 1, -1]), 70.53, 0, 0.005); check('… its supplement is the bond angle', XT.angle([1, 1, 1], [-1, -1, 1]), XT.BOND_ANGLE, 1e-12);
+  check('(110) ∧ (101) (°)', XT.planeAngle([1, 1, 0], [1, 0, 1]), 60, 1e-12);
+  check('54.74° + 35.26° = 90°', XT.planeAngle([1, 0, 0], [1, 1, 1]) + XT.planeAngle([1, 1, 0], [1, 1, 1]), 90, 1e-12);
+  // spacings and the reflection rule
+  check('d(111) (Å)', XT.spacing([1, 1, 1]), 3.136, 0, 5e-4); check('d(220) (Å)', XT.spacing([2, 2, 0]), 1.920, 0, 5e-4);
+  check('d(311) (Å)', XT.spacing([3, 1, 1]), 1.638, 0, 5e-4); check('d(400) = a/4 (Å)', XT.spacing([4, 0, 0]), 1.358, 0, 5e-4);
+  { let ok = true, nAllowed = 0;
+    for (let h = -4; h <= 4; h++) for (let k = -4; k <= 4; k++) for (let l = -4; l <= 4; l++) { if (!h && !k && !l) continue; const F = XT.structureFactor([h, k, l]); if ((F > 1e-6) !== XT.allowed([h, k, l])) ok = false; if (F > 1e-6) nAllowed++; }
+    truth('selection rule (all odd, or all even with a sum divisible by 4) equals a non-zero structure factor for all |h|, |k|, |l| ≤ 4', ok && nAllowed > 0); }
+  truth('111, 220, 311, 400 reflect; 100, 110, 200, 222, 211 do not', [[1, 1, 1], [2, 2, 0], [3, 1, 1], [4, 0, 0]].every(XT.allowed) && ![[1, 0, 0], [1, 1, 0], [2, 0, 0], [2, 2, 2], [2, 1, 1]].some(XT.allowed));
+  check('|F(111)| = 4√2', XT.structureFactor([1, 1, 1]), 4 * R2, 1e-12); check('|F(220)| = 8', XT.structureFactor([2, 2, 0]), 8, 1e-12);
+  // atomic planes
+  truth('atomic planes along [100]: four per a, 1.358 Å apart', XT.layerGaps([1, 0, 0]).length === 4 && XT.layerGaps([1, 0, 0]).every(g => Math.abs(g - a / 4) < 1e-12));
+  truth('along [110]: every a/(2√2) = 1.920 Å', XT.layerGaps([1, 1, 0]).length === 2 && XT.layerGaps([1, 1, 0]).every(g => Math.abs(g - a / (2 * R2)) < 1e-12));
+  { const g = XT.layerGaps([1, 1, 1]).slice().sort((p, q) => p - q);
+    check('along [111]: double layers, 0.784 Å inside …', g[0], a / (4 * R3), 1e-9); check('… and 2.352 Å (the bond length) between them', g[1], XT.bondLength(), 1e-9); check('page: 0.784 Å', g[0], 0.784, 0, 5e-4); }
+  // atoms per area
+  check('(100): 2/a² (cm⁻²)', XT.arealDensity([1, 0, 0]), 2 / (a * 1e-8) ** 2, 1e-12); check('… 6.78 × 10¹⁴', XT.arealDensity([1, 0, 0]) / 1e14, 6.78, 0, 0.005);
+  check('(110): 4/(√2 a²)', XT.arealDensity([1, 1, 0]), 4 / (R2 * (a * 1e-8) ** 2), 1e-12); check('… 9.59 × 10¹⁴', XT.arealDensity([1, 1, 0]) / 1e14, 9.59, 0, 0.005);
+  check('(111): 4/(√3 a²)', XT.arealDensity([1, 1, 1]), 4 / (R3 * (a * 1e-8) ** 2), 1e-12); check('… 7.83 × 10¹⁴', XT.arealDensity([1, 1, 1]) / 1e14, 7.83, 0, 0.005);
+  check('ratio (111)/(100) = 2/√3', XT.arealDensity([1, 1, 1]) / XT.arealDensity([1, 0, 0]), 2 / R3, 1e-12);
+  check('(111) double layer (10¹⁴ cm⁻²)', 2 * XT.arealDensity([1, 1, 1]) / 1e14, 15.66, 0, 0.005);
+  truth('(110) carries the most atoms on a single plane, (100) the fewest of the three', XT.arealDensity([1, 1, 0]) > XT.arealDensity([1, 1, 1]) && XT.arealDensity([1, 1, 1]) > XT.arealDensity([1, 0, 0]));
+  truth('(200) and (400) are (100) planes with atoms; (222) passes between the atomic planes', XT.planeAtoms([2, 0, 0]) === 2 && XT.planeAtoms([4, 0, 0]) === 2 && XT.planeAtoms([2, 2, 2]) === 0);
+  // independent count: atoms of a large block that lie on one plane inside a circle
+  { const brute = (nn, Rc) => { const u = XT.unit(nn), c0 = [12, 12, 12]; let cnt = 0;
+      for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) for (let k = 0; k < 24; k++) for (const b of XT.BASIS) {
+        const d = [b[0] + i - c0[0], b[1] + j - c0[1], b[2] + k - c0[2]], s = XT.dot(d, u);
+        if (Math.abs(s) < 1e-9 && XT.dot(d, d) < Rc * Rc) cnt++; }
+      return cnt / (Math.PI * Rc * Rc) / (a * 1e-8) ** 2; };
+    for (const nn of [[1, 0, 0], [1, 1, 0], [1, 1, 1], [3, 1, 1], [2, 1, 1]]) check(`counted atoms on (${nn.join('')}) in a block of 24 cells`, brute(nn, 11.5), XT.arealDensity(nn), 0.03); }
+  // bonds cut
+  check('bonds cut along (100): 4/a²', XT.bondsCut([1, 0, 0]).min.perArea, 4 / (a * 1e-8) ** 2, 1e-12); check('… 13.56 × 10¹⁴', XT.bondsCut([1, 0, 0]).min.perArea / 1e14, 13.56, 0, 0.005);
+  check('bonds cut along (110) = its atoms per area', XT.bondsCut([1, 1, 0]).min.perArea, XT.arealDensity([1, 1, 0]), 1e-12);
+  check('bonds cut between (111) double layers = atoms per area', XT.bondsCut([1, 1, 1]).min.perArea, XT.arealDensity([1, 1, 1]), 1e-12);
+  truth('per surface atom: 2 on (100), 1 on (110), 1 on (111); 3 inside a (111) double layer', XT.bondsCut([1, 0, 0]).min.perAtom === 2 && XT.bondsCut([1, 1, 0]).min.perAtom === 1 && XT.bondsCut([1, 1, 1]).min.perAtom === 1 && Math.max(...XT.bondsCut([1, 1, 1]).cuts.map(c => c.perAtom)) === 3);
+  truth('{111} needs the fewest bonds cut of all planes with |h|, |k|, |l| ≤ 4, (100) the most', (() => { let lo = Infinity, hi = 0, nlo, nhi; for (let h = 0; h <= 4; h++) for (let k = 0; k <= 4; k++) for (let l = 0; l <= 4; l++) { if (!h && !k && !l) continue; const b = XT.bondsCut([h, k, l]).min.perArea; if (b < lo - 1) { lo = b; nlo = [h, k, l]; } if (b > hi + 1) { hi = b; nhi = [h, k, l]; } } return XT.family(nlo) === '111' && XT.family(nhi) === '100'; })());
+  // every bond crosses |n′·δ| periods of planes: the cuts of one period must add up to that
+  for (const nn of [[1, 0, 0], [1, 1, 0], [1, 1, 1], [3, 1, 1], [2, 1, 1], [3, 2, 1]]) { const L = XT.layers(nn), B = XT.bondsCut(nn).cuts;
+    const mean = B.reduce((s, c, i) => s + c.bonds * ((i + 1 < L.length ? L[i + 1].s : 1 + L[0].s) - L[i].s), 0);
+    const want = 4 * [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].reduce((s, d) => s + Math.abs(XT.dot(XT.primitive(nn).n, d)) / 4, 0);
+    check(`bonds crossing a plane normal to [${nn.join('')}], averaged over its position`, mean, want, 1e-9); }
+  // the plane drawn in the cell
+  truth('polygons: (111) a triangle, (100) and (110) four corners, (211) a triangle, (000) nothing', XT.planePolygon([1, 1, 1]).length === 3 && XT.planePolygon([1, 0, 0]).length === 4 && XT.planePolygon([1, 1, 0]).length === 4 && XT.planePolygon([2, 1, 1]).length === 3 && XT.planePolygon([0, 0, 0]).length === 0);
+  { const on = nn => XT.cellAtoms().filter(q => XT.onPlane(nn, q.p)).length;
+    truth('drawn atoms on the plane: 5 on (100), 8 on (110), 6 on (111), 6 on (1 −1 1)', on([1, 0, 0]) === 5 && on([1, 1, 0]) === 8 && on([1, 1, 1]) === 6 && on([1, -1, 1]) === 6);
+    truth('every corner of a drawn polygon lies on its plane and in the cube', [[1, 1, 1], [1, -1, 1], [3, -1, 1], [2, 2, 0], [-4, 3, 2]].every(nn => XT.planePolygon(nn).every(q => XT.onPlane(nn, q) && q.every(c => c > -1e-9 && c < 1 + 1e-9)))); }
+  // wafers
+  truth('wafer drawings: x × y is the surface normal, the flat is the −y plane, a {110} plane on (100) and (111)', Object.values(XT.WAFERS).every(w => XT.parallel(XT.cross(w.x, w.y), w.N) && XT.dot(XT.cross(w.x, w.y), w.N) > 0 && Math.abs(XT.dot(w.x, w.N)) < 1e-12 && (!w.flat || (XT.parallel(w.flat, w.y) && XT.dot(w.flat, w.y) < 0 && XT.family(w.flat) === '110'))) && XT.WAFERS[110].flat === null && XT.WAFERS[111].assumedFlat === true);
+  { const t = XT.traces111('100');
+    truth('(100) wafer: all four {111} at 54.74°, traces along <110>, along and across the flat', t.every(q => Math.abs(q.tilt - 54.7356) < 1e-3 && XT.family(q.dir) === '110') && XT.traceSet('100').angs.join() === '0,90');
+    check('… the traces cross at 90°', XT.traceSet('100').crossing, 90, 1e-12); }
+  { const t = XT.traces111('111'), ts = XT.traceSet('111');
+    truth('(111) wafer: one {111} is the surface, three at 70.53° with <110> traces', t.filter(q => q.parallel).length === 1 && t.filter(q => !q.parallel).every(q => Math.abs(q.tilt - 70.5288) < 1e-3 && XT.family(q.dir) === '110'));
+    check('… the traces cross at 60°', ts.crossing, 60, 1e-9); truth('… one of them at right angles to the flat', ts.angs.map(x => Math.round(x)).join() === '30,90,150'); }
+  { const t = XT.traces111('110'), ts = XT.traceSet('110');
+    truth('(110) wafer: two {111} at 90°, two at 35.26°', t.filter(q => Math.abs(q.tilt - 90) < 1e-9).length === 2 && t.filter(q => Math.abs(q.tilt - 35.2644) < 1e-3).length === 2);
+    check('… the traces of the vertical planes cross at 70.53°', ts.crossing, 70.53, 0, 0.005);
+    truth('… along [1 −1 −2] and [1 −1 2]', JSON.stringify(t.filter(q => Math.abs(q.tilt - 90) < 1e-9).map(q => q.dir)) === '[[1,-1,-2],[1,-1,2]]');
+    check('… cos of their angle is −1/3', XT.dot([1, -1, -2], [1, -1, 2]) / 6, -1 / 3, 1e-12); }
+  truth('a plane parallel to the surface has no trace', XT.trace('111', [2, 2, 2]).parallel && XT.trace('100', [4, 0, 0]).parallel && !XT.trace('100', [1, 1, 0]).parallel);
+  // the cut
+  { const s = XT.section('100', [1, 1, 1]);
+    truth('(100) wafer, (111): V-groove with walls at 54.74° and 125.26°', s.groove.kind === 'V' && Math.abs(s.groove.left - 54.7356) < 1e-3 && Math.abs(s.groove.right - 125.2644) < 1e-3 && Math.abs(s.alpha - 54.7356) < 1e-3);
+    check('… depth = W/√2, as in the etching model', s.groove.depthPerWidth, 1 / R2, 1e-12);
+    check('… etching model: d_max of a 100 µm window without wall recession', (100 / 2) * Math.tan(ET.ANGLE), 100 * s.groove.depthPerWidth, 1e-12); }
+  truth('(110) wafer: (1 −1 1) gives a trench with walls at 90°, (111) a shallow V at 35.26°', XT.section('110', [1, -1, 1]).groove.kind === 'trench' && XT.section('110', [1, 1, 1]).groove.kind === 'V' && Math.abs(XT.section('110', [1, 1, 1]).groove.left - 35.2644) < 1e-3);
+  truth('(111) wafer: no groove; the other {111} planes appear at 70.53°', XT.section('111', [1, 1, -1]).groove === null && Math.abs(XT.section('111', [1, 1, -1]).alpha - 70.5288) < 1e-3 && XT.section('111', [1, 1, 1]).parallel);
+  truth('the line of the plane in the cut has the tilt of the plane', [['100', [1, 1, 0]], ['100', [3, -1, 1]], ['110', [1, 0, 0]], ['111', [1, 0, 0]], ['111', [-2, 1, 4]]].every(([w, nn]) => { const s = XT.section(w, nn), t = XT.trace(w, nn).tilt; return Math.abs(Math.min(s.alpha, 180 - s.alpha) - t) < 1e-9; }));
+  // flats
+  truth('secondary flat: 90° p(100), 180° n(100), 45° n(111), none p(111)', XT.SECONDARY.p100 === 90 && XT.SECONDARY.n100 === 180 && XT.SECONDARY.n111 === 45 && XT.SECONDARY.p111 === null);
+  truth('reading the code back', XT.flatCode(180).type === 'n' && XT.flatCode(180).wafer === '100' && XT.flatCode(45).wafer === '111' && XT.flatCode(null).type === 'p' && XT.flatCode(null).wafer === '111' && XT.flatCode(30) === null);
+  truth('flat lengths (mm): 22.22 / 11.18 at 76.2, 32.5 / 18 at 100, 57.5 / 37.5 at 150; notch at 200 and 300', JSON.stringify([76, 100, 150].map(k => [XT.SIZES[k].D, XT.SIZES[k].primary, XT.SIZES[k].secondary])) === '[[76.2,22.22,11.18],[100,32.5,18],[150,57.5,37.5]]' && XT.SIZES[200].notch && XT.SIZES[300].notch && XT.NOTCH.depth === 1 && XT.NOTCH.opening === 90);
+  truth('usual thickness (µm): 381, 525, 675, 725, 775; 525 µm as on the etching page', [76, 100, 150, 200, 300].map(k => XT.SIZES[k].t).join() === '381,525,675,725,775' && XT.SIZES[100].t === ET.WAFER);
+  { const g = XT.flatGeometry(100, 32.5); check('100 mm, 32.5 mm flat: chord from the half-angle', 100 * Math.sin(g.half * Math.PI / 180), 32.5, 1e-12); check('… cuts 2.71 mm into the circle', g.sag, 2.71, 0, 0.005); }
+  check('150 mm, 57.5 mm flat cuts 5.73 mm into the circle', XT.flatGeometry(150, 57.5).sag, 5.73, 0, 0.005);
+  truth('state: flats only where the wafer has them', st({}).hasFlats && st({}).secondary === 90 && st({ type: 'n' }).secondary === 180 && st({ wafer: '111' }).secondary === null && st({ wafer: '111', type: 'n' }).secondary === 45 && !st({ dia: '200' }).hasFlats && !st({ wafer: '110' }).hasFlats);
+  truth('state: (000) is not a plane; non-integer slider values are rounded', !st({ h: 0, k: 0, l: 0 }).valid && st({ h: 0, k: 0, l: 0 }).atomic > 0 && st({ h: 0.6, k: 1.4, l: 0.51 }).n.join() === '1,1,1');
+  truth('state: every index combination of the sliders on every wafer gives finite numbers', (() => { for (const w of ['100', '110', '111']) for (let h = -4; h <= 4; h++) for (let k = -4; k <= 4; k++) for (let l = -4; l <= 4; l++) { if (!h && !k && !l) continue; const s = st({ h, k, l, wafer: w }); if (![s.d, s.areal, s.tilt, s.cut.perArea, s.cosT].every(isFinite) || s.tilt < -1e-9 || s.tilt > 90 + 1e-9) return false; if (!s.tr.parallel && !(s.sec.alpha > 0 && s.sec.alpha < 180)) return false; } return true; })());
+  // tour
+  { const v = st({ h: 1, k: 0, l: 0 }); check('tour “The cubic cell”: 4.99 × 10²² cm⁻³', v.atomic / 1e22, 4.99, 0, 0.005); check('… bond 2.352 Å', v.bond, 2.352, 0, 5e-4); check('… a = 5.431 Å', XT.A_SI, 5.431, 0, 5e-4); }
+  truth('tour “Atoms per area”: asked on (100) with 6.78 × 10¹⁴, the answer (110) has the most', Math.abs(st({ h: 1, k: 0, l: 0 }).areal / 1e14 - 6.78) < 0.005 && st({ h: 1, k: 1, l: 0 }).fam === '110' && st({ h: 1, k: 1, l: 0 }).areal > st({}).areal);
+  { const g = XT.layerGaps([1, 1, 1]); check('… pairs 0.78 Å apart', g[1], 0.78, 0, 0.005); check('… 2.35 Å to the next pair', g[0], 2.35, 0, 0.005); }
+  { const goal = v => v.valid && v.wafer === '100' && Math.abs(v.tilt - 54.7356) < 0.01;
+    truth('tour “The 54.74° wall”: not solved at the start (110: 45°), solved by (111)', !goal({ ...st({ l: 0 }), wafer: '100' }) && Math.abs(st({ l: 0 }).tilt - 45) < 1e-9 && goal({ ...st({}), wafer: '100' }));
+    truth('… within the sliders only planes of the family {111} solve it', (() => { for (let h = -4; h <= 4; h++) for (let k = -4; k <= 4; k++) for (let l = -4; l <= 4; l++) { if (!h && !k && !l) continue; const s = st({ h, k, l }); if (goal({ ...s, wafer: '100' }) !== s.is111) return false; } return true; })());
+    check('… cos θ = 0.577', st({}).cosT, 0.577, 0, 5e-4); truth('… the trace of (111) is a <110> direction', XT.family(st({}).tr.dir) === '110'); }
+  { const v = st({ wafer: '111', l: -1 }); check('tour “How a wafer breaks”: {111} on a (111) wafer at 70.53°', v.tilt, 70.53, 0, 0.005); check('… traces 60° apart', v.ts.crossing, 60, 1e-9); check('… 90° on the (100) wafer of the question', st({}).ts.crossing, 90, 1e-12); }
+  { const goal = v => v.valid && v.wafer === '110' && v.is111 && Math.abs(v.tilt - 90) < 0.01;
+    truth('tour “Vertical walls”: not solved at the start ((111): 35.26°), solved by (1 −1 1)', !goal({ ...st({ wafer: '110' }), wafer: '110' }) && goal({ ...st({ wafer: '110', k: -1 }), wafer: '110' }) && goal({ ...st({ wafer: '110', h: -1 }), wafer: '110' }));
+    check('… n·N = 0', XT.dot([1, -1, 1], XT.WAFERS[110].N), 0, 0, 0); check('… traces cross at 70.53°', st({ wafer: '110' }).ts.crossing, 70.53, 0, 0.005); check('… the other two at 35.26°', XT.planeAngle([1, 1, 0], [1, 1, -1]), 35.26, 0, 0.005); }
+  truth('tour “Reading the flats”: asked on p-type (100) with flats of 32.5 and 18 mm at 90°; opposite flats are n-type (100)', st({}).secondary === 90 && st({}).size.primary === 32.5 && st({}).size.secondary === 18 && st({ type: 'n' }).secondary === 180);
+  { const goal = v => v.valid && Math.abs(v.d - 1.9202) < 0.001; let cnt = 0, all220 = true;
+    for (let h = -4; h <= 4; h++) for (let k = -4; k <= 4; k++) for (let l = -4; l <= 4; l++) { if (!h && !k && !l) continue; if (goal(st({ h, k, l }))) { cnt++; if (h * h + k * k + l * l !== 8) all220 = false; } }
+    truth('tour “Plane spacing”: not solved at the start, solved by (220), and only by the twelve {220} settings', !goal(st({})) && goal(st({ h: 2, k: 2, l: 0 })) && cnt === 12 && all220 && st({ h: 2, k: 2, l: 0 }).allowed);
+    check('… a/4 = 1.358 Å', a / 4, 1.358, 0, 5e-4); }
+  check('tour “Your turn”: (311) atoms per area (10¹⁴ cm⁻²)', st({ h: 3 }).areal / 1e14, 4.09, 0, 0.005); check('… bonds cut', st({ h: 3 }).cut.perArea / 1e14, 12.27, 0, 0.005);
+  // exercises
+  check('exercise 2: 8/a³ with a = 5.431 Å', 8 / 5.431e-8 ** 3 / 1e22, 4.99, 0, 0.005);
+  check('exercise 3: ratio 1.155', XT.arealDensity([1, 1, 1]) / XT.arealDensity([1, 0, 0]), 1.155, 0, 5e-4); check('exercise 3: double layer over (100): 2.31', 2 * XT.arealDensity([1, 1, 1]) / XT.arealDensity([1, 0, 0]), 2.31, 0, 0.005);
+  check('exercise 4: V-groove of a 100 µm window (µm)', 50 * Math.tan(XT.planeAngle([1, 0, 0], [1, 1, 1]) * Math.PI / 180), 70.7, 0, 0.05);
+  check('exercise 4: window for a 200 µm membrane in 525 µm (µm)', 200 + 2 * XT.SIZES[100].t / Math.tan(XT.planeAngle([1, 0, 0], [1, 1, 1]) * Math.PI / 180), 942, 0, 0.5);
+  check('exercise 6: 75 − √(75² − 28.75²) (mm)', 75 - Math.sqrt(75 * 75 - 28.75 * 28.75), XT.flatGeometry(150, 57.5).sag, 1e-12);
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -1576,7 +1709,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 29, 0, 0);
+    check('number of lessons with a tour', lessons.length, 30, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

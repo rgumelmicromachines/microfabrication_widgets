@@ -291,7 +291,7 @@
   }
   function richToHTML(s) {
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const KEEP = /(<\/?(?:b|i|em|strong|sub|sup|span class="hl"|span)>)/g;
+    const KEEP = /(<\/?(?:b|i|em|strong|sub|sup|span class="hl"|span class="ob"|span)>)/g;      // "ob": a barred digit of a Miller index
     return String(s).split(KEEP).map((part, i) => (i % 2 ? part
       : parseRich(part).map(r => (r.mode < 0 ? `<sub>${esc(r.t)}</sub>` : r.mode > 0 ? `<sup>${esc(r.t)}</sup>` : esc(r.t))).join(''))).join('');
   }
@@ -898,6 +898,7 @@
       { slug: 'pnjunction', title: 'Inside the pn junction' },
       { slug: 'vacuum', title: 'Vacuum technology' }] },
     { id: 'substrate', title: 'Substrate', pages: [
+      { slug: 'crystal', title: 'Silicon crystal & wafer flats' },
       { slug: 'segregation', title: 'Dopant segregation' }] },
     { id: 'litho', title: 'Lithography', pages: [
       { slug: 'adhesion', title: 'Substrate preparation & adhesion' },

@@ -40,6 +40,8 @@
     : !v.sec.groove ? 'no groove: the surface is {111} too'
     : v.sec.groove.kind === 'V' ? 'V-groove between two {111} planes'
     : 'trench with {111} walls at 90°');
+  // a tour question about the atoms per area is waiting for its answer: the bars of the other planes stay hidden
+  const asking = (v, w) => !!(v.quiz && w && w.mode === 'tour');
   const cosLine = v => `cos θ = |n·N| / (|n||N|) = ${Math.abs(X.dot(v.n, v.Wf.N))}/(${root(sumsq(v.n))}·${root(sumsq(v.Wf.N))})`;
 
   MFW.widget('#app', {
@@ -55,12 +57,13 @@
       wafer: { value: '100', label: 'Wafer surface', options: { 100: '(100)', 110: '(110)', 111: '(111)' } },
       type: { value: 'p', label: 'Doping type', options: { p: 'p-type', n: 'n-type' }, when: v => v.wafer !== '110' && !X.SIZES[v.dia].notch },
       dia: { value: '100', label: 'Wafer diameter', options: Object.fromEntries(Object.entries(X.SIZES).map(([k, s]) => [k, s.label + (s.notch ? ' (notch)' : '')])) },
+      quiz: { value: false, hidden: true },                                  // tour only: a question about the bars is open
     },
 
     derived: v => X.state(v),
 
-    draw(p, v) {
-      const PC = C.gold, TC = C.teal;                                        // the chosen plane; the {111} family
+    draw(p, v, w) {
+      const PC = C.gold, TC = C.teal, ask = asking(v, w);                                        // the chosen plane; the {111} family
       // ======================================================== 1 · cubic cell, oblique projection
       const OX = -5.0, OY = -1.3, S = 2.55, KX = 0.42, KZ = 0.27;
       const PR = q => [OX + S * (q[1] - KX * q[0]), OY + S * (q[2] - KZ * q[0])];
@@ -68,6 +71,8 @@
       p.text(`cubic cell, a = ${fmt.num(X.A_SI, 3)} Å, 8 atoms`, -6.9, 3.72, { size: 0.19, color: C.muted });
       T(p, v.valid ? `plane ${mc(v.n)}: spacing d = ${ang3(v.d)}` : '(0 0 0) is not a plane', -6.9, 3.44, { size: 0.19, color: v.valid ? PC : C.red, bold: true });
       if (v.valid) p.text(`X-ray reflection ${v.n.map(Math.abs).join(' ')}: ${v.allowed ? 'allowed' : 'forbidden in diamond'}`, -6.9, 3.16, { size: 0.19, color: C.text });
+      // the angle also here: a phone shows only this part of the figure while the indices are set
+      if (v.valid) p.text(v.tr.parallel ? `parallel to the ${v.Wf.name} wafer surface (θ = 0°)` : `θ = ${deg(v.tilt)} to the ${v.Wf.name} wafer surface`, -6.9, 2.88, { size: 0.19, color: C.text });
       // hidden edges (they are the three axes), then the visible ones
       const E = { color: C.grey, width: 1.5, noOcc: true };
       [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(q => seg([0, 0, 0], q, { ...E, dash: [0.06, 0.06] }));
@@ -188,6 +193,7 @@
       const bars = (y, lab, n, on) => {
         const a = X.arealDensity(n), b = X.bondsCut(n).min.perArea;
         T(p, lab, SX0, y - 0.13, { size: 0.19, color: on ? PC : C.text, bold: on });
+        if (ask && !on) { p.text('?', BX0 + 0.12, y - 0.035, { size: 0.24, color: C.muted, bold: true }); return; }
         p.box(BX0, y, BX0 + Math.max(0.02, a * BS), y + 0.19, { fill: AC, stroke: null, noOcc: true });
         p.text(fmt.num(a / 1e14, 2), BX0 + a * BS + 0.08, y + 0.095, { size: 0.17, color: C.text });
         p.box(BX0, y - 0.26, BX0 + b * BS, y - 0.07, { fill: BC, stroke: null, noOcc: true });
@@ -197,7 +203,7 @@
       if (v.valid && !v.fam) bars(-0.82 - 3 * 0.66, mc(v.prim.n), v.prim.n, true);
       else T(p, v.valid ? `${mc(v.n)} belongs to {${v.fam}}` : '', SX0, -0.82 - 3 * 0.66 - 0.03, { size: 0.18, color: PC });
       p.line(BX0, -0.56, BX0, -3.12, { color: C.axis, width: 1.5, noOcc: true });
-      p.text('{111}: fewest bonds to cut', SX0, -3.42, { size: 0.18, color: C.text });
+      p.text(ask ? 'the other planes: after your answer' : '{111}: fewest bonds to cut', SX0, -3.42, { size: 0.18, color: C.text });
       p.text('ideal surfaces, not reconstructed', SX0, -3.72, { size: 0.18, color: C.muted });
     },
 
@@ -220,7 +226,7 @@
     steps: [
       { name: 'The cubic cell', caption: 'Silicon: 8 atoms in a cube of 5.431 Å', set: { h: 1, k: 0, l: 0, wafer: '100', type: 'p', dia: '100' }, duration: 0.5,
         text: v => `Silicon has the <b>diamond structure</b>: a face-centred cubic lattice with two atoms at every lattice point, the second one a quarter of the cube diagonal away. Each atom is bound to four neighbours at ${ang3(v.bond)}. The cube with the edge a = ${fmt.num(X.A_SI, 3)} Å holds 8 atoms: 8 corners shared by 8 cells, 6 face centres shared by 2, and 4 inside. That makes 8/a³ = ${fmt.num(v.atomic / 1e22, 2)} × 10²² atoms per cm³. A plane is named by its <b>Miller indices</b> (hkl): it cuts the axes at a/h, a/k and a/l, and in a cubic crystal the direction [hkl] is its normal. The shaded plane is (1 0 0).` },
-      { name: 'Atoms per area', caption: v => `${mi(v.n)}: ${e14(v.areal)} atoms`, from: { h: 1, k: 0, l: 0, wafer: '100', type: 'p', dia: '100' }, set: { k: 1 }, duration: 2,
+      { name: 'Atoms per area', caption: v => `${mi(v.n)}: ${e14(v.areal)} atoms`, from: { h: 1, k: 0, l: 0, wafer: '100', type: 'p', dia: '100', quiz: true }, set: { k: 1, quiz: false }, duration: 2,
         ask: { q: 'The (100) plane carries 2 atoms on every square a × a, which is 6.78 × 10¹⁴ per cm². Which of the three low-index planes carries the most atoms per area on a single plane?',
           options: ['(100)', '(110)', '(111)'], correct: 1 },
         text: () => `(110): 4 atoms on a rectangle a × √2·a, ${e14(X.arealDensity([1, 1, 0]))}. A single (111) plane has ${e14(X.arealDensity([1, 1, 1]))}. The (111) planes come in pairs only ${fmt.num(X.layerGaps([1, 1, 1])[1], 2)} Å apart, held together by three bonds per atom; from one pair to the next there is a single bond per atom over ${fmt.num(X.layerGaps([1, 1, 1])[0], 2)} Å. The bars on the right count the bonds that must be cut to split the crystal along each plane: {111} needs the fewest, and silicon cleaves most easily there.` },

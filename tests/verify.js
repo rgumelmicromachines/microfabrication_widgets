@@ -1791,7 +1791,7 @@ section('Ellipsometry (McCrackin et al. 1963, eqs. 40–48; NIST SP 260-109, eqs
     check('exercise 4: 50 nm of oxide, Ψ (°)', pd('sio2', 50).psi, 22.8, 0, 0.05); check('… Δ (°)', pd('sio2', 50).delta, 95.8, 0, 0.05);
     check('exercise 4: 233 nm of oxide, Ψ (°)', pd('sio2', 233).psi, 23.1, 0, 0.05); check('… Δ (°)', pd('sio2', 233).delta, 264.6, 0, 0.05); }
   { const r = EL.reflect(1, [EL.NIST.nOxide, 0], [EL.NIST.nSi, EL.NIST.kSi], EL.NIST.certified[1], EL.NIST.lambda, 70);
-    check('exercise 5 and limitations: the NIST 98.9 nm film read with the constants of this page (nm)', EL.thicknessFrom(r.psi, r.delta, 'sio2', H, 70).d, 99.3, 0, 0.05); }
+    check('exercise 5 and limitations: a homogeneous 98.9 nm film with the NIST indices read with the constants of this page (nm)', EL.thicknessFrom(r.psi, r.delta, 'sio2', H, 70).d, 99.3, 0, 0.05); }
   check('exercise 6: Ψ = 26.0°, Δ = 89.5° is 60 nm of oxide (nm)', EL.thicknessFrom(26.0, 89.5, 'sio2', H, 70).d, 60, 0, 0.3);
   truth('exercise 6: further solutions 344, 628, 912 nm', [1, 2, 3].map(m => Math.round(60 + m * EL.period('sio2', H, 70))).join() === '344,628,912');
   // figure
@@ -1876,7 +1876,7 @@ section('MOS capacitor (exact Poisson–Boltzmann charge, Lindner 1962; depletio
     check('Hu Example 5–2: Q_ox/q (cm⁻²) – the book prints 9e10, the division gives 1.1e11', Qox / Qe, 1.1e11, 0.03);
     check('Hu Example 5–2: Φ_g − Φ_s of an n⁺ gate on 1e17 n-type (book −0.15 V)', dev('n', 1e17, 30, 'npoly').Vfb0, -0.15, 0, 0.01);
     const v = [10, 20, 30].map(t => dev('n', 1e17, t, 'npoly', 1.1e11).Vfb);
-    check('page task 2: V_FB at 10 nm (V)', v[0], -0.19, 0, 0.006); check('page task 2: V_FB at 20 nm (V)', v[1], -0.24, 0, 0.007); check('page task 2: V_FB at 30 nm (V)', v[2], -0.29, 0, 0.008);
+    check('page task 2: V_FB at 10 nm (V)', v[0], -0.20, 0, 0.005); check('page task 2: V_FB at 20 nm (V)', v[1], -0.25, 0, 0.005); check('page task 2: V_FB at 30 nm (V)', v[2], -0.30, 0, 0.005);
     check('oxide charge shifts V_FB by −Q_ox/C_ox (Hu 5.7.1)', v[2] - dev('n', 1e17, 30, 'npoly').Vfb, -1.1e11 * Qe / MOS.Cox(30), 1e-9);
     check('oxide charge shifts V_T by the same amount', dev('n', 1e17, 30, 'npoly', 1.1e11).VT - dev('n', 1e17, 30, 'npoly').VT, v[2] - dev('n', 1e17, 30, 'npoly').Vfb, 1e-9); }
   { const e = dev('p', 5e16, 10, 'npoly');   // page task 1 (data of Hu's Problem 5.8)
@@ -1913,6 +1913,40 @@ section('MOS capacitor (exact Poisson–Boltzmann charge, Lindner 1962; depletio
   // Lindner's y₁ solves y₁ − 1 = e^(y₁)·(n_i/N)²
   check('Lindner y₁: y₁ − 1 = e^(y₁)·λ⁻²', (d.b.y1 - 1) / (Math.exp(d.b.y1) * (MOS.ni / d.b.maj) ** 2), 1, 1e-9);
   check('Lindner eq. 7 is continuous at y₁', MOS.CsHF(d.b, (d.b.y1 + 1e-9) * MOS.Vt) / MOS.CsHF(d.b, (d.b.y1 - 1e-9) * MOS.Vt), 1, 1e-6);
+  // How good is Lindner's approximation? An independent small-signal solution: the equilibrium potential on a fine grid
+  // (dx = dψ/E), then the linearised Poisson equation δψ'' = (q/ε_s kT)·[maj·δψ + min·(δψ − δφ)] by finite differences,
+  // δψ = 1 at the surface, 0 in the bulk; C_s = ε_s·∫(q/ε_s kT)·maj·δψ dx plus the minority term where it answers.
+  //   'lf'     minority carriers in equilibrium (δφ = 0)                    → must return the model's low-frequency C_s
+  //   'frozen' minority carriers do not move at all                         → the picture of Lindner's derivation
+  //   'exact'  their number is fixed, but they rearrange within the layer   → the exact high-frequency theory
+  //            (δφ uniform, chosen so that ∫min·(δψ − δφ) dx = 0)
+  const smallSignal = (b, psi) => { const Vt = MOS.Vt, s = Math.sign(psi), x = [0], w = [Math.abs(psi) / Vt];
+    while (w[w.length - 1] > 1e-7) { const w0 = w[w.length - 1], dw = Math.min(0.02, 0.02 * w0);
+      x.push(x[x.length - 1] + dw * Vt / MOS.field(b, s * (w0 - dw / 2) * Vt)); w.push(w0 - dw); }
+    const nn = x.length, c = Qe / (SC.EPS_S * Vt), pm = b.s * s;                 // pm = +1: depletion / inversion side
+    const kMaj = w.map(u => c * b.maj * Math.exp(-pm * u)), kMin = w.map(u => c * (b.s > 0 ? b.n0 : b.p0) * Math.exp(pm * u));
+    const solve = (k, src, bc) => { const a = new Array(nn), g = new Array(nn), u = new Array(nn); a[0] = 0; g[0] = bc;   // Thomas algorithm
+      for (let i = 1; i < nn - 1; i++) { const hm = x[i] - x[i - 1], hp = x[i + 1] - x[i], hc = (hm + hp) / 2, lo = 1 / hm, up = 1 / hp, di = -(lo + up) - hc * k[i], den = di + lo * a[i - 1];
+        a[i] = -up / den; g[i] = (hc * (src ? src[i] : 0) - lo * g[i - 1]) / den; }
+      u[nn - 1] = 0; for (let i = nn - 2; i >= 0; i--) u[i] = a[i] * u[i + 1] + g[i]; return u; };
+    const int = f => { let t = 0; for (let i = 1; i < nn; i++) t += (f(i) + f(i - 1)) / 2 * (x[i] - x[i - 1]); return t; };
+    const kAll = kMaj.map((v, i) => v + kMin[i]), u = solve(kAll, null, 1), v = solve(kAll, kMin.map(t => -t), 0), uf = solve(kMaj, null, 1);
+    const dphi = -int(i => kMin[i] * u[i]) / int(i => kMin[i] * (v[i] - 1));
+    return { lf: SC.EPS_S * int(i => kAll[i] * u[i]), frozen: SC.EPS_S * int(i => kMaj[i] * uf[i]), exact: SC.EPS_S * int(i => kMaj[i] * (u[i] + dphi * v[i])) }; };
+  for (const ps of [-0.2, 0.4, 2 * d.phiF + 8 * MOS.Vt]) check(`small-signal solution returns the low-frequency C_s at ψ_s = ${ps.toFixed(2)} V`, smallSignal(d.b, ps).lf / MOS.CsLF(d.b, ps), 1, 2e-3);
+  { const b5 = MOS.body('p', 1e15); let worst = 0;                                 // N/n_i = 1.03e5, Lindner's example
+    for (let k = -4; k <= 16; k += 2) { const ps = 2 * b5.phiF + k * MOS.Vt, r = MOS.CsHF(b5, ps) / smallSignal(b5, ps).frozen - 1; if (r < worst) worst = r; }
+    check('Lindner eqs. 7–8 against the minority carriers frozen in place, N = 1e5·n_i: at most 1.2 % low, as he states (p. 830)', worst, -0.012, 0, 0.002); }
+  { const deep = (N, type) => { const b = MOS.body(type || 'p', N), ps = b.s * (2 * b.phiF + 14 * MOS.Vt); return MOS.CsHF(b, ps) / smallSignal(b, ps).exact; };
+    check('Lindner against the exact high-frequency C_s deep in inversion (ψ_s = 2φ_F + 14 kT/q): 6 % low at 1e14 cm⁻³', deep(1e14), 0.936, 0, 0.004);
+    check('… 4 % low at 1e16 cm⁻³', deep(1e16), 0.957, 0, 0.004); check('… 3 % low at 1e18 cm⁻³', deep(1e18), 0.967, 0, 0.004);
+    check('… and the same for an n-type body', deep(1e16, 'n'), deep(1e16), 1e-3);
+    check('up to threshold the three agree: Lindner / exact at ψ_s = 2φ_F', MOS.CsHF(d.b, 2 * d.phiF) / smallSignal(d.b, 2 * d.phiF).exact, 1, 2e-3);
+    const a5 = MOS.at(d, 5), ex = MOS.series(d.Cox, smallSignal(d.b, a5.psi).exact);
+    check('default device at +5 V: Lindner’s curve ends 6 % below C_ox ∥ ε_s/W_max', a5.CHF / d.CminHu, 0.941, 0, 0.004);
+    check('… the exact high-frequency capacitance 2.6 % below it', ex / d.CminHu, 0.974, 0, 0.004); }
+  { const r = MOS.dopingFromCmin(115e-9, 30e-9), b4 = MOS.body('p', r.N), ps = 2 * b4.phiF + 14 * MOS.Vt, cox = 115e-9;   // page task 4
+    check('page task 4: exact high-frequency minimum about 2 % below the simple one', MOS.series(cox, smallSignal(b4, ps).exact) / 30e-9, 0.978, 0, 0.004); }
 }
 
 section('Progress: points and achievements (engine, kept in the browser)');

@@ -34,8 +34,9 @@
                p-type  C_si = ε_si·λ^½·(1 − e^(−Y)) / (ℒ·(e^(−Y) − 1 + Y)^½)            for Y ≤ y₁
                        C_si = ε_si·λ^½·ℒ⁻¹·(y₁ − 1)^½ / (y₁ − e^(−(Y − y₁)/2))          for Y > y₁,  y₁ − 1 = e^(y₁)·λ⁻²
                (n-type: the mirror image). Below y₁ only the majority carriers and the ions answer; above y₁ the
-               capacitance is ε_si over the distance to the edge of the depleted region. Lindner gives the error of
-               the second branch as at most 1.2 % against a numerical integration (for λ = 10⁴).
+               capacitance is ε_si over the distance to the edge of the depleted region. Lindner compared the
+               space-charge thickness of this approximation with a numerical integration of his eq. (18) and gives,
+               "for λ = 10⁵, for instance", a largest error of C_si of 1.2 % on the low side (p. 830).
    In the notation used here: λ^½/ℒ = 1/(√2·L_D) with the Debye length L_D = √(ε_s kT/(q²N)) of the majority carriers.
 
    NOTATION: ψ_s is the surface potential (Hu: φ_s), φ_F = (kT/q)·ln(N/n_i) the bulk potential (Hu: φ_B), Φ_g and Φ_s
@@ -52,7 +53,11 @@
    - gates: E_F of N⁺ poly-Si at E_c and of P⁺ poly-Si at E_v (Hu), no depletion of the poly-Si gate (Hu, sec. 5.8),
      no quantum-mechanical thickness of the inversion and accumulation layers (Hu, sec. 5.9);
    - the high-frequency curve is Lindner's approximation, eqs. (7)–(8); the exact theory (redistribution of the
-     inversion charge) is not modelled. Deep depletion (Hu, Fig. 5–29: the bias itself swept too fast for the
+     inversion charge) is not modelled. A numerical solution of the linearised Poisson equation (tests/verify.js,
+     "smallSignal") reproduces Lindner's 1.2 % with the minority carriers held in place; against the exact theory,
+     in which the inversion charge keeps its amount but rearranges within its layer, his C_si is 3 % (10¹⁸ cm⁻³),
+     4 % (10¹⁶) and 6 % (10¹⁴) low deep in inversion. For the default device the curve ends 6 % below
+     C_ox ∥ ε_s/W_dmax, the exact solution 2.6 % below it. Deep depletion (Hu, Fig. 5–29: the bias itself swept too fast for the
      inversion layer to form) is not modelled either. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../semiconductor/model.js'));

@@ -27,7 +27,8 @@
          α = (tan²ψ − tan²P)/(tan²ψ + tan²P),  β = 2·tan ψ·tan P·cos Δ/(tan²ψ + tan²P)   (7), (8)
          the sign of Δ does not follow from α and β (eq. 10 and the sentence after it, p. 6)
          helium–neon laser, 632.82 nm ± 0.01 nm (p. 6); principal angle of incidence: Δ = 90° (p. 11)
-         total uncertainties of their instrument: δΔ = ±0.042°, δψ = ±0.039° (Table III, p. 12)
+         total uncertainties of their instrument: δΔ = ±0.042°, δψ = ±0.039° (Table III, p. 12), for
+         measurements near the principal angle, where δΔ and δψ are smallest (p. 11)
          thermal oxide (dry O₂, 1050 °C) on (100) Si at 632.8 nm, two-layer model: n_f = 1.461 ± 0.001,
          n_s = 3.875 ± 0.003 with k_s = 0.018 taken from the literature, interlayer 1.0 ± 0.3 nm of index 2.8;
          certified thickness (film + interlayer) 54.9 ± 0.5, 98.9 ± 0.5, 203.3 ± 0.6 nm (Table IV, p. 14);

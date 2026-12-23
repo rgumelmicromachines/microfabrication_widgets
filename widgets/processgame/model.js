@@ -15,8 +15,10 @@
    Lamp: 8.5 mW/cm² at 365 nm in the wafer plane of a 350 W mercury mask aligner (MicroChemicals GmbH, application
      note "Exposure of photoresists"). Proximity gap of a mask aligner 10–50 µm (SÜSS MicroTec, MJB4 brochure 02/2010).
    Exposure and development: model and parameters of the lesson "Development" (Dill parameters of AZ 1500 at 365 nm;
-     Mack rate parameters of AZ 1350J in AZ Developer 1:1, prebake 70 °C – a stand-in, because no set is published
-     for AZ 1500). The same rate parameters are used for every developer.
+     Mack rate parameters of AZ 1350J in AZ Developer 1:1 – a stand-in, because no set is published for AZ 1500).
+     C. A. Mack, J. Electrochem. Soc. 134 (1987) 148, Table I gives two sets: prebake 70 °C (r_max 55 nm/s, n 6,
+     m_TH 0.61, r_min 0.15 nm/s) and prebake 100 °C (21 nm/s, 5, 0.61, 2 nm/s); both are in the Development model.
+     The same rate parameters are used for every developer.
    Developer on aluminium: taken as 0 for AZ Developer ("optimised for minimal aluminium erosion", no rate published), 10 nm/min (0.26 N TMAH, Merck data sheet "AZ MIF Developers";
      MicroChemicals quotes 70 nm/min), 100 nm/min as reference rate for NaOH/KOH-based developers (quoted as
      "several 10 to over 100 nm/min").
@@ -41,12 +43,28 @@
    electrical line width after the isotropic etch. Pads enclose the 10 µm contact windows by 2 µm. Soda-lime mask,
    room 1.5 K warmer than at the first exposure, marks 60 mm apart. Test limit ±10 % of the target resistance.
 
-   RULES OF THE GAME (stated on the page)
-   - Soft bake: a film that holds more solvent than the measured film of the soft-bake lesson after 90 °C / 50 s
-     (the mildest bake in the manufacturer documents) sticks to the mask in contact printing and the pattern is lost.
+   ASSUMPTIONS AND RULES OF THE GAME (each stated on the page under "Model, rules & limitations")
+   - Rate parameters and soft bake: r_max, r_min and n are interpolated linearly between Mack's two prebake sets with
+     the hotplate temperature of the soft bake; below 70 °C and above 100 °C the nearer set is used. The bake time
+     does not enter, and Mack's prebake conditions are taken to stand for a hotplate bake at the same temperature.
+     A hotter bake therefore develops more slowly and loses more unexposed resist (dark erosion). The higher dark
+     erosion of an under-baked, solvent-rich film (MicroChemicals, "Softbake of photoresist films") is not modelled:
+     no rate is published for this resist.
+   - Sticking: in contact printing a film sticks to the mask, and the pattern is lost, when it holds more solvent
+     than the mildest bake in the manufacturer documents (90 °C / 50 s) would leave in a film of the same thickness
+     (slab model of the soft-bake lesson). The threshold is a rule of the game; the notes give no number.
    - PAC decomposed in the soft bake is lost for the exposure (pac option of the development model).
    - The developer attacks the aluminium sideways as fast as downwards; its attack and the etch are added up as one
-     isotropic etch radius. */
+     isotropic etch radius.
+   - Inspection in proximity printing: a test group finer than the limit of the lithography lesson,
+     1.5·√(λ(g + d/2)), counts as blurred, whatever the single-wavelength image model prints. The resistor lines
+     themselves always use the computed image.
+   - Scoring: the resistance part uses the mean deviation from the target over all dies; a die without a measured
+     resistance (short, open, no contact) counts as 20 %, as does a die that is further off. Full marks up to 5 %:
+     the film is about 5 % thinner at the edge, so the design point of the work order (5.0 µm resist line, 20 % more
+     etch than the centre needs) is 3.7 % off on average. A resist film outside the thickness window of the work
+     order costs 10 points (twice a strip and recoat, which would have corrected it).
+   - A resist cross-linked in the hard bake cannot be stripped: no strip and recoat, and no contact at the test. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     const W = n => require('../' + n + '/model.js');
@@ -78,7 +96,13 @@
     thick: [1.3, 1.6], tol: 0.10,                                           // resist thickness window (µm), test limit
   };
   const R_TARGET = RHO_AL * (ORDER.length * 1e-6) / (ORDER.wTarget * 1e-6 * ORDER.h0 * 1e-9);   // Ω
-  const S_DEV = DV.MACK.pb70;
+  const FULL = 0.05, NONE = 0.20, SPEC_COST = 10;                           // scoring: deviation with full marks / with none; points lost out of specification
+  /** Mack rate parameters for a soft bake at T (°C): r_max, r_min and n interpolated linearly between the two prebake
+      sets of the paper (70 and 100 °C); outside this range the nearer set is used. m_TH is the same in both. */
+  function devSet(T) {
+    const a = DV.MACK.pb70, b = DV.MACK.pb100, f = Math.min(1, Math.max(0, (T - a.T) / (b.T - a.T))), mix = k => (f <= 0 ? a[k] : f >= 1 ? b[k] : a[k] + f * (b[k] - a[k]));
+    return { name: `prebake ${Math.round(a.T + f * (b.T - a.T))} °C (interpolated)`, T: a.T + f * (b.T - a.T), rmax: mix('rmax'), n: mix('n'), mth: mix('mth'), rmin: mix('rmin') };
+  }
   const NX = 81, NZ = 32;
 
   /** Film thickness (µm) from the data-sheet spin curve: log–log interpolation, speeds limited to 1000–4000 rpm. */
@@ -91,7 +115,10 @@
   }
   /** Residual solvent (wt%) of a film of thickness d (µm) after a hotplate bake – soft-bake lesson, slab of thickness d. */
   const solvent = (T, t, d) => SB.W0 - SB.desorbable(T) * SB.slabFraction(SB.diffusivity(T), t, d * 1e-4);
-  const W_STICK = SB.solvent(90, 50);                                       // wt%: mildest documented bake, measured film
+  const STICK_BAKE = { T: 90, t: 50 };                                      // mildest bake in the manufacturer documents
+  /** Solvent content (wt%) above which a film of thickness d (µm) sticks to the mask: what the mildest documented bake
+      leaves in a film of the same thickness. */
+  const stickLimit = d => solvent(STICK_BAKE.T, STICK_BAKE.t, d);
   /** Etch rate of the aluminium etchant in nm/min. */
   const etchRate = key => ETCH[key].As * 6;
   /** Local film thickness (nm) at the radius r (mm). */
@@ -125,25 +152,30 @@
     const d = thickness(rc.resist, rc.rpm);
     const w = solvent(rc.sbT, rc.sbt, d), pac = SB.pacLeft(rc.sbT, rc.sbt);
     const gap = rc.mode === 'prox' ? rc.gap : 0, E = rc.dose;            // mJ/cm² at 365 nm, set on the aligner
+    const S = devSet(rc.sbT);
     const xs = []; for (let i = 0; i < NX; i++) xs.push(ORDER.line * i / (NX - 1));
     const I = LI.aerialImage({ mode: 'proximity', lambda: DV.DILL.lambda, hp: ORDER.line, xs, gap, resist: d, collimation: 2 });
-    const R = DV.develop2D({ I, E, d, S: S_DEV, X: ORDER.line, nz: NZ, pac });
+    const R = DV.develop2D({ I, E, d, S, X: ORDER.line, nz: NZ, pac });
     const foot = DV.footEdge(R, rc.tdev), cd = 2 * (ORDER.line - foot);
     const tOpen = Math.max(0, rc.tdev - R.T[NZ * NX]);                       // s the aluminium in the space sees the developer
-    return { d, w, pac, stick: rc.mode !== 'prox' && w > W_STICK + 1e-9, gap, E, tExp: E / LAMP, I, R, prof: DV.profile(R, rc.tdev), foot, cd,
-      notOpen: foot <= 0, gone: foot >= ORDER.line, dark: Math.min(d, S_DEV.rmin * rc.tdev), tOpen, alLoss: AL_DEV[rc.dev] * tOpen / 60 };
+    return { d, w, pac, S, inSpec: d >= ORDER.thick[0] - 1e-9 && d <= ORDER.thick[1] + 1e-9, wStick: stickLimit(d), proxLimit: LI.proximityLimit(DV.DILL.lambda, rc.gap, d), stick: rc.mode !== 'prox' && w > stickLimit(d) + 1e-9,
+      gap, E, tExp: E / LAMP, I, R, prof: DV.profile(R, rc.tdev), foot, cd,
+      notOpen: foot <= 0, gone: foot >= ORDER.line, dark: Math.min(d, S.rmin * rc.tdev), tOpen, alLoss: AL_DEV[rc.dev] * tOpen / 60 };
   }
   /** Resolution pattern on the mask: groups of equal lines and spaces of the given widths (µm), printed with the same
       resist, dose, gap and development as the resistor. For each group: width of the resist line at the film, whether
-      the spaces stayed closed, whether the lines were developed away. */
+      the spaces stayed closed, whether the lines were developed away. In proximity printing a test group whose line
+      width is below the limit of the lithography lesson, 1.5·√(λ(g + d/2)), is blurred: the image model (ideal grating,
+      one wavelength) would print it as a self-image, which a real aligner does not. The 5 µm group is the resistor
+      itself and always shows the computed image. */
   const RESO = [5, 3, 2, 1.5, 1];
   function resolution(rc, L) {
     return RESO.map(hp => {
-      if (hp === ORDER.line) return { hp, cd: L.cd, notOpen: L.notOpen, gone: L.gone || L.stick };   // the resistor lines themselves
+      if (hp === ORDER.line) return { hp, cd: L.cd, notOpen: L.notOpen, gone: L.gone || L.stick, blurred: false };   // the resistor lines themselves
       const n = 41, xs = []; for (let i = 0; i < n; i++) xs.push(hp * i / (n - 1));
       const I = LI.aerialImage({ mode: 'proximity', lambda: DV.DILL.lambda, hp, xs, gap: L.gap, resist: L.d, collimation: 2 });
-      const foot = DV.footEdge(DV.develop2D({ I, E: L.E, d: L.d, S: S_DEV, X: hp, nz: NZ, pac: L.pac }), rc.tdev);
-      return { hp, cd: 2 * (hp - foot), notOpen: foot <= 0, gone: foot >= hp || L.stick };
+      const foot = DV.footEdge(DV.develop2D({ I, E: L.E, d: L.d, S: L.S, X: hp, nz: NZ, pac: L.pac }), rc.tdev);
+      return { hp, cd: 2 * (hp - foot), notOpen: foot <= 0, gone: foot >= hp || L.stick, blurred: L.gap > 0 && hp < L.proxLimit };
     });
   }
   /** Cross-section area (µm²) and widths of an aluminium line of resist width cd (µm) in a film h (nm) after an
@@ -168,7 +200,7 @@
     const xlink = rc.hbT >= T_STRIP && rc.hbt > 0;
     const mp = AL.map(o, ORDER.enclosure);
     const count = { pass: 0, high: 0, low: 0, open: 0, short: 0, nocontact: 0 };
-    let sum = 0, sumDev = 0, nR = 0;
+    let sum = 0, sumDev = 0, nR = 0, sumAll = 0;
     const dies = mp.sites.map(s => {
       const h = filmAt(Math.hypot(s.x, s.y));
       let cls, R = NaN, sec = null;
@@ -183,27 +215,31 @@
           cls = xlink || !s.ok ? 'nocontact' : Math.abs(R / R_TARGET - 1) <= ORDER.tol ? 'pass' : R > R_TARGET ? 'high' : 'low';
         }
       }
-      if (isFinite(R) && cls !== 'nocontact') { sum += R; sumDev += Math.abs(R / R_TARGET - 1); nR++; }
+      if (isFinite(R) && cls !== 'nocontact') { const dv = Math.abs(R / R_TARGET - 1); sum += R; sumDev += dv; nR++; sumAll += Math.min(NONE, dv); }
+      else sumAll += NONE;                                                   // no measured resistance: counted as the deviation that earns nothing
       count[cls]++;
       return { x: s.x, y: s.y, dx: s.dx, dy: s.dy, h, cls, R, sec };
     });
     const centre = dies.find(d => d.x === 0 && d.y === 0);
     const tc0 = ORDER.h0 / rate * 60;                                          // s to clear the film at the centre
     return { L, o, mk, read, reso: resolution(rc, L), rate, rEtch, tc0, over: rc.tet / tc0 - 1, xlink, dies, count, n: dies.length, centre,
-      yield: count.pass / dies.length, Rmean: nR ? sum / nR : NaN, dev: nR ? sumDev / nR : NaN, nR,
+      yield: count.pass / dies.length, devAll: sumAll / dies.length, Rmean: nR ? sum / nR : NaN, dev: nR ? sumDev / nR : NaN, nR,
       Rs: RHO_AL / (ORDER.h0 * 1e-9), VI: RHO_AL / (ORDER.h0 * 1e-9) / FPP.K_INF, need: mp.need };
   }
-  /** Score out of 100: resistance 35, yield 30, documents 20, economy 15. */
+  /** Score out of 100: resistance 35 (from the mean deviation over all dies, res.devAll, in which a die without a
+      measured resistance counts as NONE), yield 30, documents 20, economy 15; a resist film outside the thickness
+      window of the work order costs SPEC_COST. */
   function score(res, grades, reworks, scraps) {
-    const acc = res.nR ? 35 * Math.min(1, Math.max(0, 1 - (res.dev - 0.02) / 0.18)) : 0;
+    const acc = 35 * Math.min(1, Math.max(0, 1 - (res.devAll - FULL) / (NONE - FULL)));
     const yld = 30 * res.yield;
     const doc = 20 * grades.filter(g => g.ok).length / grades.length;
     const eco = Math.max(0, 15 - 5 * reworks - 10 * scraps);
-    return { acc, yld, doc, eco, total: Math.round(acc + yld + doc + eco) };
+    const spec = res.L.inSpec ? 0 : -SPEC_COST;
+    return { acc, yld, doc, eco, spec, total: Math.max(0, Math.round(acc + yld + doc + eco + spec)) };
   }
   /** A new wafer on the aligner: how far off the mask sits before alignment (u1…u3 uniform in 0…1). */
   const newWafer = (u1, u2, u3) => ({ ox: +(6 * u1 - 3).toFixed(2), oy: +(6 * u2 - 3).toFixed(2), oth: Math.round(240 * u3 - 120) });
 
-  return { TDS, ETCH, ETCH_URL, LAMP, RHO_AL, AL_DEV, T_STRIP, ORDER, R_TARGET, S_DEV, W_STICK, NX, NZ, thickness, solvent, etchRate, filmAt,
+  return { TDS, ETCH, ETCH_URL, LAMP, RHO_AL, AL_DEV, T_STRIP, ORDER, R_TARGET, FULL, NONE, SPEC_COST, STICK_BAKE, devSet, stickLimit, NX, NZ, thickness, solvent, etchRate, filmAt,
     questions, grade, litho, lineSection, resolution, RESO, run, score, newWafer };
 }));

@@ -782,8 +782,10 @@ section('Cleanroom run (data-sheet values, chained lesson models, scoring)');
 {
   const G = W('processgame'), SP = W('spincoating'), DVm = W('development'), ALm = W('alignment');
   const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
-  const good = { resist: 'az1512', rpm: 3500, sbT: 100, sbt: 60, ax: 0, ay: 0, ath: 0, mode: 'contact', gap: 20, dose: 127.5, dev: 'azdev', tdev: 60, hbT: 110, hbt: 60, etT: 't40', tet: 75 };
+  const good = { resist: 'az1512', rpm: 3500, sbT: 90, sbt: 60, ax: 0, ay: 0, ath: 0, mode: 'contact', gap: 20, dose: 140, dev: 'azdev', tdev: 60, hbT: 110, hbt: 60, etT: 't40', tet: 75 };
   const wf = { ox: 0, oy: 0, oth: 0 }, run = (ch, w = wf) => G.run({ ...good, ...ch }, w);
+  const docs = rc => G.grade({ qThick: G.thickness(rc.resist, rc.rpm), qSbMin: 90, qSbMax: 110, qSensMin: 310, qSensMax: 450, qDev: 60, qHbMin: 100, qHbMax: 110, qRate: G.ETCH[rc.etT].As }, rc);
+  const total = (ch, w = wf, rew = 0, scr = 0) => G.score(run(ch, w), docs({ ...good, ...ch }), rew, scr);   // score with every document value right
   // digitised spin curve
   check('spin curve returns the digitised point (AZ 1512 HS, 3000 rpm, µm)', G.thickness('az1512', 3000), 1.52, 1e-12);
   check('spin curve returns the digitised point (AZ 1518, 4000 rpm, µm)', G.thickness('az1518', 4000), 1.84, 1e-12);
@@ -804,17 +806,61 @@ section('Cleanroom run (data-sheet values, chained lesson models, scoring)');
   check('page task 6: four-point probe V/I (mΩ)', 1000 * run({}).VI, 21.2, 0.005);
   // a careful run is on target
   { const r = run({}); check('careful run: mean resistance (Ω)', r.Rmean, G.R_TARGET, 0.02); check('careful run: all 69 dies pass', r.count.pass, 69, 0, 0);
-    check('resist model = Development lesson (resist line width, µm)', r.L.cd, 2 * (5 - DVm.footEdge(DVm.develop2D({ I: r.L.I, E: r.L.E, d: r.L.d, S: DVm.MACK.pb70, X: 5, nz: 32, pac: r.L.pac }), 60)), 1e-12);
+    check('resist model = Development lesson (resist line width, µm)', r.L.cd, 2 * (5 - DVm.footEdge(DVm.develop2D({ I: r.L.I, E: r.L.E, d: r.L.d, S: G.devSet(90), X: 5, nz: 32, pac: r.L.pac }), 60)), 1e-12);
     const sc = G.score(r, G.grade({ qThick: 1.4, qSbMin: 90, qSbMax: 110, qSensMin: 310, qSensMax: 450, qDev: 60, qHbMin: 100, qHbMax: 110, qRate: 80 }, good), 0, 0);
     check('careful run with every document value right scores 100', sc.total, 100, 0, 0);
-    check('one rework and one new wafer cost 15 points', G.score(r, [{ ok: true }], 1, 1).eco, 0, 0, 0); }
+    check('one rework and one new wafer cost 15 points', G.score(r, [{ ok: true }], 1, 1).eco, 0, 0, 0);
+    check('one strip and recoat costs 5 points', total({}, wf, 1, 0).total, 95, 0, 0);
+    check('one new wafer costs 10 points', total({}, wf, 0, 1).total, 90, 0, 0);
+    check('one wrong document value of nine costs 20/9 points', G.score(r, G.grade({ qThick: 1.4, qSbMin: 90, qSbMax: 110, qSensMin: 310, qSensMax: 450, qDev: 45, qHbMin: 100, qHbMax: 110, qRate: 80 }, good), 0, 0).doc, 20 * 8 / 9, 1e-9); }
+  // scoring: dead dies count, the design point gets full marks, the thickness window has a price
+  { const r = run({}, { ox: 1.6, oy: -2.1, oth: 70 }), sc = total({}, { ox: 1.6, oy: -2.1, oth: 70 });
+    check('unaligned mask: 20 of 69 dies pass', r.count.pass, 20, 0, 0);
+    check('… the 49 dead dies count as 20 % deviation each', r.devAll, (20 * r.dev + 49 * 0.2) / 69, 1e-12);
+    check('… resistance points', sc.acc, 35 * (0.2 - r.devAll) / 0.15, 1e-9);
+    check('… yield points', sc.yld, 30 * 20 / 69, 1e-9);
+    check('… total: no medal above bronze', sc.total, 56, 0, 0);
+    check('a wafer without a working die earns no resistance points', total({ dose: 34 }).acc, 0, 0, 1e-9);
+    check('a die further off than 20 % counts as 20 %', run({ tet: 130 }).devAll, 0.2, 1e-12);
+    // design point of the work order: 5.00 µm resist line, 20 % more etch than the centre needs
+    let s = 0; for (const d of r.dies) s += Math.abs(G.RHO_AL * 0.06 / (G.lineSection(5, d.h, 600).area * 1e-12) / G.R_TARGET - 1);
+    check('page: design point of the work order, mean deviation over the 69 dies (%)', 100 * s / 69, 3.7, 0, 0.05);
+    truth('design point lies inside the full-marks band', s / 69 < G.FULL);
+    { const dp = run({ dose: 212 }); check('run at the design point: resist line (µm)', dp.L.cd, 5.0, 0, 0.01); check('run at the design point scores 100', total({ dose: 212 }).total, 100, 0, 0); check('… with full resistance points', total({ dose: 212 }).acc, 35, 0, 0); }
+    check('full marks end at 5 %, none from 20 %', G.score({ devAll: 0.125, yield: 1, L: { inSpec: true } }, [{ ok: true }], 0, 0).acc, 17.5, 1e-9);
+    // thickness window of the work order
+    const thick = { resist: 'az1518', rpm: 2000, dose: 300, tdev: 120 };
+    truth('AZ 1518 at 2000 rpm (2.70 µm) with adapted dose and time: all 69 dies pass', run(thick).count.pass === 69 && !run(thick).L.inSpec);
+    check('… but the film is out of specification: 90 points', total(thick).total, 90, 0, 0);
+    check('… the cost is the declared one', total(thick).spec, -G.SPEC_COST, 0, 0);
+    truth('in specification costs nothing; the window is 1.3–1.6 µm', total({}).spec === 0 && run({ rpm: 4000 }).L.inSpec && !run({ rpm: 2500 }).L.inSpec && !run({ resist: 'az1505', rpm: 1000 }).L.inSpec);
+    check('the score never falls below 0', G.score({ devAll: 0.2, yield: 0, L: { inSpec: false } }, [{ ok: false }], 3, 0).total, 0, 0, 0); }
   // mistakes carry forward
   truth('underexposure → spaces not open → every die shorted', run({ dose: 34 }).count.short === 69);
   truth('etch stopped early → shorts at the centre first', (() => { const r = run({ tet: 60 }); return r.centre.cls === 'short' && r.count.pass > 0 && r.count.short > 0; })());
   truth('long overetch → resistance too high', run({ tet: 110 }).count.high === 69);
-  truth('underexposed but open → lines too wide → resistance too low on most dies', (() => { const r = run({ dose: 45 }); return r.count.low > 50 && r.count.short === 0 && r.count.high === 0; })());
+  truth('underexposed but open → lines too wide → resistance too low on most dies', (() => { const r = run({ dose: 50 }); return r.count.low > 50 && r.count.short === 0 && r.count.high === 0; })());
   truth('underbaked film sticks to the mask → opens', (() => { const r = run({ sbT: 80, sbt: 30 }); return r.L.stick && r.count.open === 69; })());
-  truth('the data-sheet bake (100 °C, 60 s) does not stick', !run({}).L.stick);
+  truth('a data-sheet bake (90 °C or 100 °C, 60 s) does not stick', !run({}).L.stick && !run({ sbT: 100 }).L.stick);
+  // sticking rule: compared with the mildest documented bake on a film of the same thickness
+  truth('sticking: 90 °C / 50 s never sticks, whatever the film thickness', ['az1505', 'az1512', 'az1518', 'az1529'].every(k => [1000, 2000, 3000, 4000].every(rpm => !G.litho({ ...good, resist: k, rpm, sbT: 90, sbt: 50 }).stick)));
+  truth('sticking: a shorter bake at 90 °C sticks, a longer or hotter one does not', run({ sbt: 45 }).L.stick && !run({ sbt: 90 }).L.stick && !run({ sbT: 110, sbt: 50 }).L.stick);
+  check('sticking limit of the 1.43 µm film: solvent after 90 °C / 50 s in that film (wt%)', run({}).L.wStick, G.solvent(90, 50, G.thickness('az1512', 3500)), 1e-12);
+  truth('a thicker film dries more slowly: its limit lies higher', G.stickLimit(2.7) > G.stickLimit(1.43) && G.stickLimit(1.43) > G.stickLimit(1.15));
+  truth('no sticking in proximity printing', !run({ sbT: 80, sbt: 30, mode: 'prox' }).L.stick);
+  // rate parameters follow the soft-bake temperature (Mack 1987, Table I: prebake 70 °C and 100 °C)
+  { const a = G.devSet(70), b = G.devSet(100), m = G.devSet(85);
+    truth('rate set at 70 °C and below = Mack pb70; at 100 °C and above = Mack pb100', ['rmax', 'rmin', 'n', 'mth'].every(k => a[k] === DVm.MACK.pb70[k] && G.devSet(60)[k] === a[k] && b[k] === DVm.MACK.pb100[k] && G.devSet(140)[k] === b[k]));
+    check('rate set at 85 °C: r_max halfway (µm/s)', m.rmax, (0.055 + 0.021) / 2, 1e-12);
+    check('rate set at 85 °C: r_min halfway (µm/s)', m.rmin, (0.00015 + 0.002) / 2, 1e-12);
+    check('rate set at 85 °C: n halfway', m.n, 5.5, 1e-12);
+    truth('hotter soft bake → wider resist line at the same dose and time (slower development)', run({ sbT: 95 }).L.cd > run({}).L.cd && run({}).L.cd > run({ sbT: 80, sbt: 300 }).L.cd - 0.1 && run({ sbT: 100, tdev: 90 }).L.cd > run({ tdev: 90 }).L.cd);
+    truth('hotter soft bake → more dark erosion', run({ sbT: 100 }).L.dark > run({}).L.dark && run({}).L.dark > run({ sbT: 70 }).L.dark);
+    check('dark erosion of the careful run: r_min(90 °C) · 60 s (µm)', run({}).L.dark, G.devSet(90).rmin * 60, 1e-12);
+    truth('page: 1.43 µm film baked at 100 °C or more is closed after 60 s at every dose', [100, 110, 140].every(T => [140, 250, 400].every(dose => run({ sbT: T, dose }).L.notOpen)));
+    check('page: baked at 100 °C, 140 mJ/cm², 90 s → 5 µm lines (µm)', run({ sbT: 100, tdev: 90 }).L.cd, 5.1, 0, 0.02);
+    check('soft bake 140 °C / 60 s with the careful recipe: every die shorted, 35 points', total({ sbT: 140 }).total, 35, 0, 0);
+    truth('soft bake 140 °C / 60 s destroys 18 % of the PAC and develops more slowly than 100 °C', Math.abs(run({ sbT: 140 }).L.pac - 0.82) < 0.005 && run({ sbT: 140, tdev: 90 }).L.cd > run({ sbT: 100, tdev: 90 }).L.cd); }
   truth('hot, long soft bake: PAC lost, resist no longer opens', (() => { const r = run({ sbT: 140, sbt: 300 }); return r.L.pac < 0.5 && r.L.notOpen; })());
   truth('hard bake at 150 °C or more → no contact on any die; 145 °C still strips', run({ hbT: 150 }).count.nocontact === 69 && run({ hbT: 145 }).count.nocontact === 0);
   truth('skipped hard bake changes nothing (stated on the page)', run({ hbt: 0 }).Rmean === run({}).Rmean);
@@ -828,7 +874,17 @@ section('Cleanroom run (data-sheet values, chained lesson models, scoring)');
     truth('inspection, good recipe: the 5 µm and 2 µm groups print within 20 %', [5, 2].every(k => !w(k).notOpen && !w(k).gone && Math.abs(w(k).cd - k) <= 0.2 * k));
     truth('inspection, far too little dose: every group stays closed', run({ dose: 20 }).reso.every(x => x.notOpen));
     truth('inspection, more dose: the fine lines get thinner', run({ dose: 300 }).reso.find(x => x.hp === 1.5).cd < w(1.5).cd);
-    check('inspection: the 5 µm group equals the resistor line (µm)', w(5).cd, run({}).L.cd, 0.02); }
+    check('inspection: the 5 µm group equals the resistor line (µm)', w(5).cd, run({}).L.cd, 0.02);
+    truth('inspection, hard contact: no group is blurred', g.every(x => !x.blurred));
+    const LIm = W('lithography'), px = gap => run({ mode: 'prox', gap }).reso, bl = (gap, k) => px(gap).find(x => x.hp === k).blurred;
+    check('page: proximity limit at 10 µm gap, 1.43 µm resist (µm)', run({ mode: 'prox', gap: 10 }).L.proxLimit, 3.0, 0, 0.05);
+    check('page: proximity limit at 20 µm gap (µm)', run({ mode: 'prox', gap: 20 }).L.proxLimit, 4.1, 0, 0.05);
+    check('page: proximity limit at 30 µm gap (µm)', run({ mode: 'prox', gap: 30 }).L.proxLimit, 5.0, 0, 0.05);
+    check('proximity limit = rule of the lithography lesson', run({ mode: 'prox', gap: 20 }).L.proxLimit, LIm.proximityLimit(0.365, 20, G.thickness('az1512', 3500)), 1e-12);
+    truth('inspection through a 20 µm gap: the 3 µm group and all finer ones are blurred, the 1 µm self-image included', [3, 2, 1.5, 1].every(k => bl(20, k)) && !bl(20, 5));
+    truth('inspection through a 10 µm gap: 3 µm still separate, 2 µm and finer blurred', !bl(10, 3) && [2, 1.5, 1].every(k => bl(10, k)));
+    truth('the resistor group is never marked blurred', [10, 20, 30].every(gap => !bl(gap, 5))); }
+  truth('cross-linked resist (hard bake at 150 °C): flagged for the run sheet, no die contacted, no resistance points', run({ hbT: 150 }).xlink && !run({ hbT: 149 }).xlink && !run({ hbT: 160, hbt: 0 }).xlink && total({ hbT: 150 }).acc < 1e-9);
   check('grading: etch-rate question follows the chosen temperature (Å/s)', G.questions({ ...good, etT: 't25' }).find(q => q.id === 'qRate').want, 30, 0, 0);
   { const w = G.newWafer(0, 1, 0.5); truth('new wafer: misalignment within ±3 µm and ±120 µrad', w.ox === -3 && w.oy === 3 && w.oth === 0); }
 }

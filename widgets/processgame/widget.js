@@ -16,19 +16,19 @@
     { name: 'Resist and spin coating', done: v => `${G.TDS.resists[v.resist].name}, ${fmt.num(v.rpm, 0)} rpm`,
       text: `The work order asks for ${O.thick[0]}–${O.thick[1]} µm of resist. Open the <a href="${G.TDS.url}" target="_blank" rel="noopener">AZ 1500 data sheet</a>, find the spin curve, and choose a resist and a spin speed that give this thickness.` },
     { name: 'Soft bake', done: v => `${fmt.num(v.sbT, 0)} °C, ${fmt.num(v.sbt, 0)} s on the hotplate`,
-      text: 'The film still holds solvent. For contact printing it has to be dry enough not to stick to the mask; a bake that is too hot or too long destroys photoactive compound. The data sheet gives a temperature range.' },
+      text: `The film still holds solvent. For contact printing it has to be dry enough not to stick to the mask: at least as dry as ${G.STICK_BAKE.T} °C for ${G.STICK_BAKE.t} s would leave this film. A hotter bake makes the resist develop more slowly, and a bake that is too hot or too long destroys photoactive compound. The data sheet gives a temperature range.` },
     { name: 'Alignment', done: v => `mask moved by (${sg(v.ax, 2)}, ${sg(v.ay, 2)}) µm, ${sg(v.ath, 0)} µrad`,
       text: `The mask is loaded and sits a few micrometres off. At each of the two marks the wafer shows the outline of a cross, left in the film by the layer below. The dark chrome cross of the mask is a little smaller and has to sit in the middle of that outline, with the same gap all round. Drag a cross with the mouse or a finger, use the arrow keys (Q and E rotate, Shift for larger steps), or the buttons. The pads overlap the contact windows by ${O.enclosure} µm. Mask and wafer are ${O.dT} K warmer than at the first exposure, so a small opposite Δx at the two marks cannot be removed.` },
     { name: 'Exposure', done: v => `${v.mode === 'prox' ? `proximity, gap ${fmt.num(v.gap, 0)} µm` : 'hard contact'}, ${fmt.num(v.dose, 0)} mJ/cm²`,
       text: `Set the dose; the aligner turns it into an exposure time at ${G.LAMP} mW/cm² (365 nm). The resist line should come out ${O.line} µm wide at the aluminium. The <a href="../development/index.html" target="_blank" rel="noopener">Development lesson</a> uses the same resist model: set your thickness and ${O.line} µm lines there to find the dose before you expose here.` },
     { name: 'Development', done: v => `${MFW_DEV.DEVELOPERS[v.dev].name}, ${fmt.num(v.tdev, 0)} s`,
-      text: 'There is aluminium under the resist, and alkaline developers attack aluminium. Choose the developer, then press Start and watch the pattern appear under the microscope. Stop and rinse when you judge the time right; the clock runs eight times faster than in the lab.' },
+      text: 'There is aluminium under the resist, and alkaline developers attack aluminium. Choose the developer, then press Start and watch the pattern appear under the microscope. Stop and rinse when you judge the time right: a resist that was baked hotter takes longer to open. The clock runs eight times faster than in the lab.' },
     { name: 'Hard bake', done: v => (v.hbt > 0 ? `${fmt.num(v.hbT, 0)} °C, ${fmt.num(v.hbt, 0)} s` : 'skipped'),
       text: 'A bake after development stabilises the resist for the etch. Too hot, and the resist cross-links so far that a solvent no longer strips it. Set the time to 0 s to skip the bake.' },
     { name: 'Aluminium etch', done: v => `${G.ETCH[v.etT].T} °C, ${fmt.num(v.tet, 1)} s`,
       text: `The etchant (phosphoric, nitric and acetic acid) removes aluminium in all directions at the same rate, so it also etches sideways under the resist. Its rate is in the <a href="${G.ETCH_URL}" target="_blank" rel="noopener">data of the etchant</a> (Type A). The film is ${O.h0} nm thick at the wafer centre and about 5 % thinner at the edge. The mask designer expects ${fmt.num(O.wTarget, 1)} µm of electrical line width after the etch. Press Start and watch the top view: the spaces change colour when the film is through. Every second after that narrows the lines.` },
-    { name: 'Strip and test', done: () => 'resist stripped, 69 dies probed',
-      text: 'The resist is stripped in a solvent and every die is probed: contact through both pads, then the resistance of the meander against the target.' },
+    { name: 'Strip and test', done: v => `${v.res.xlink ? 'resist cross-linked, not stripped' : 'resist stripped'}, ${v.res.n} dies probed`,
+      text: 'The wafer goes into the solvent that strips the resist, and every die is probed: contact through both pads, then the resistance of the meander against the target.' },
   ];
   const STATE = ['aluminium film, no resist', 'coated with resist', 'soft-baked', 'mask aligned', 'exposed', 'developed', 'hard-baked', 'etched', 'stripped and tested'];
   const CLS = { pass: 'within ±10 %', high: 'resistance too high', low: 'resistance too low', short: 'short circuit', open: 'open circuit', nocontact: 'no contact at the pads' };
@@ -58,7 +58,7 @@
   const widget = MFW.widget('#app', {
     title: 'Lithography run: aluminium meander resistor',
     alt: v => `Cleanroom run, ${v.st} of 8 stations done: ${STATE[v.st]}.${v.st >= 1 ? ` Resist ${um(v.res.L.d)}.` : ''}${v.st >= 5 ? ` Resist line ${cdText(v.res.L)}.` : ''}${v.st >= 7 ? ` After the etch: ${etchText(v.res, v.st)}.` : ''}${v.st >= 8 ? ` Test: ${v.res.count.pass} of ${v.res.n} dies pass, mean resistance ${ohm(v.res.Rmean)}, target ${ohm(G.R_TARGET)}.` : ''}`,
-    source: 'Every station uses the model of its lesson: soft bake (residual solvent, decomposition of the photoactive compound), contact and proximity image, exposure and development (Dill; Mack with the rate parameters of AZ 1350J in AZ Developer 1:1 as a stand-in for AZ 1500), linear overlay with thermal run-out, cosine law for the thickness of the evaporated film, isotropic etch front, four-point probe factor π/ln 2. Product data: Merck data sheet of the AZ 1500 series (spin curve read from the graph), MicroChemicals application notes, Transene data of aluminium etchant Type A, Williams et al. 2003. Resistances use the resistivity measured on a 430 nm sputtered aluminium film, 4.8 µΩ·cm (Corrêa et al. 2024); bulk aluminium has 2.65 µΩ·cm. The top view shows a simplified layout with a few turns; its detail, the pad offset and the alignment marks are to scale. The cross-section has an enlarged vertical scale.',
+    source: 'Every station uses the model of its lesson: soft bake (residual solvent, decomposition of the photoactive compound), contact and proximity image, exposure and development (Dill; Mack with the rate parameters of AZ 1350J in AZ Developer 1:1, interpolated between the prebake sets of 70 and 100 °C, as a stand-in for AZ 1500), linear overlay with thermal run-out, cosine law for the thickness of the evaporated film, isotropic etch front, four-point probe factor π/ln 2. Product data: Merck data sheet of the AZ 1500 series (spin curve read from the graph), MicroChemicals application notes, Transene data of aluminium etchant Type A, Williams et al. 2003. Resistances use the resistivity measured on a 430 nm sputtered aluminium film, 4.8 µΩ·cm (Corrêa et al. 2024); bulk aluminium has 2.65 µΩ·cm. The top view shows a simplified layout with a few turns; its detail, the pad offset and the alignment marks are to scale. The cross-section has an enlarged vertical scale.',
     freeText: v => (v.st === 5 && v.insp > 0.5 ? '<b>Inspection after development</b>' : v.st < 8 ? `<b>Station ${v.st + 1} of 8: ${STATIONS[v.st].name}</b>` : '<b>The wafer is tested</b>'),
 
     params: {
@@ -110,7 +110,7 @@
       // ======================================================== microscope: top view of one die (layout simplified)
       const TX0 = X0, TX1 = -2.25, TY0 = 1.0, TY1 = 3.05, cxv = (TX0 + TX1) / 2, cyv = (TY0 + TY1) / 2, upm = 0.36 / 7;
       p.text(target ? 'target: the finished resistor, top view' : 'microscope, wafer centre: top view of one resistor', X0, 3.62, { size: 0.2, color: C.greyA });
-      p.text(v.isLive ? (st === 5 ? `now: in the developer, ${fmt.num(v.tdev, 0)} s` : `now: in the etchant, ${fmt.num(v.tet, 0)} s`) : target ? `aluminium lines ${fmt.num(O.wTarget, 1)} µm wide on oxide, ${ohm(G.R_TARGET)}` : `now: ${STATE[st]}`, X0, 3.3, { size: 0.19, color: v.isLive ? C.red : C.text, bold: v.isLive });
+      p.text(v.isLive ? (st === 5 ? `now: in the developer, ${fmt.num(v.tdev, 0)} s` : `now: in the etchant, ${fmt.num(v.tet, 0)} s`) : target ? `aluminium lines ${fmt.num(O.wTarget, 1)} µm wide on oxide, ${ohm(G.R_TARGET)}` : `now: ${L.stick && st >= 4 && st < 8 ? 'no resist left, it stuck to the mask' : STATE[st]}`, X0, 3.3, { size: 0.19, color: v.isLive ? C.red : C.text, bold: v.isLive });
       const dxy = st >= 2 && !target ? [res.centre.dx * upm, res.centre.dy * upm] : [0, 0];
       p.rect(TX0, TY0, TX1 - TX0, TY1 - TY0, { fill: field, stroke: C.axis, width: 1.5, noOcc: true });
       p.clip(TX0, TY0, TX1, TY1, () => {
@@ -137,7 +137,7 @@
       // detail of three lines, to scale (20 µm wide)
       const DX0 = -1.95, DX1 = X1, DY0 = 1.45, DY1 = 3.05, ud = (DX1 - DX0) / 20, dc = (DX0 + DX1) / 2;
       p.rect(DX0, DY0, DX1 - DX0, DY1 - DY0, { fill: field, stroke: C.axis, width: 1.5, noOcc: true });
-      let detail = target ? `Al ${fmt.num(O.wTarget, 1)} µm` : st < 5 ? 'no pattern yet' : K.lost ? 'no resist left' : !K.open && st < 7 ? 'spaces not open' : '';
+      let detail = target ? `Al ${fmt.num(O.wTarget, 1)} µm` : K.lost ? 'no resist left' : st < 5 ? 'no pattern yet' : !K.open && st < 7 ? 'spaces not open' : '';
       if (lines) p.clip(DX0, DY0, DX1, DY1, () => {
         const isRes = lines === cRes, ok = sec && sec.cleared;
         const wOut = target ? O.wTarget + 0.5 : isRes ? L.cd : ok ? sec.bottom : 10, wIn = target ? O.wTarget - 0.5 : isRes ? L.cd : ok ? sec.top : 10;
@@ -233,8 +233,9 @@
         p.rect(gx0, gy0, gx1 - gx0, gy1 - gy0, { fill: cMetal, stroke: C.axis, width: 1.5, noOcc: true });
         let gx = gx0 + gap * ug, best = null;
         for (const g of res.reso) {
-          const wg = 7 * g.hp * ug, lost5 = K.lost || g.gone;
+          const wg = 7 * g.hp * ug, lost5 = K.lost || g.gone, blur = !lost5 && g.blurred;
           p.clip(gx0, gy0, gx1, gy1, () => {
+            if (blur) { p.rect(gx, gy0 + 0.15, wg, gy1 - gy0 - 0.3, { fill: MFW.mix(cRes, cMetal, 0.5), stroke: MAT.resist.stroke, width: 1, dash: [0.04, 0.04], noOcc: true }); return; }   // below the proximity limit: no separate lines
             if (!lost5 && g.notOpen) p.rect(gx, gy0 + 0.15, wg, gy1 - gy0 - 0.3, { fill: MFW.mix(cRes, cMetal, 0.5), stroke: null, noOcc: true });   // spaces closed: resist left between the lines
             for (let k = 0; k < 4; k++) {
               const xc = gx + (2 * k + 0.5) * g.hp * ug, wl = (lost5 ? g.hp : Math.min(g.cd, g.notOpen ? g.hp : 2 * g.hp)) * ug;
@@ -243,13 +244,13 @@
             }
           });
           p.text(`${fmt.num(g.hp, g.hp % 1 ? 1 : 0)} µm`, gx + wg / 2, gy0 - 0.2, { size: 0.18, align: 'center', color: C.text });
-          p.text(lost5 ? 'gone' : g.notOpen ? 'closed' : fmt.num(g.cd, 2), gx + wg / 2, gy0 - 0.46, { size: 0.16, align: 'center', color: lost5 || g.notOpen ? C.red : C.muted });
-          if (!lost5 && !g.notOpen && Math.abs(g.cd - g.hp) <= 0.2 * g.hp) best = g.hp;
+          p.text(lost5 ? 'gone' : blur ? 'blurred' : g.notOpen ? 'closed' : fmt.num(g.cd, 2), gx + wg / 2, gy0 - 0.46, { size: 0.16, align: 'center', color: lost5 || blur || g.notOpen ? C.red : C.muted });
+          if (!lost5 && !blur && !g.notOpen && Math.abs(g.cd - g.hp) <= 0.2 * g.hp) best = g.hp;
           gx += wg + gap * ug;
         }
         p.text(best === null ? 'No group is printed within 20 % of its width.' : `Smallest group printed within 20 % of its width: ${fmt.num(best, best % 1 ? 1 : 0)} µm.`, gx0, 0.45, { size: 0.19, color: C.text });
-        p.text('Spaces closed in the fine groups: too little dose or development.', gx0, 0.14, { size: 0.17, color: C.muted });
-        p.text('Fine lines thin or gone: too much of either.', gx0, -0.12, { size: 0.17, color: C.muted });
+        p.text(L.gap > 0 ? 'Closed: too little dose or development. Thin or gone: too much.' : 'Spaces closed in the fine groups: too little dose or development.', gx0, 0.14, { size: 0.17, color: C.muted });
+        p.text(L.gap > 0 ? `Blurred: finer than the proximity limit, ${um(L.proxLimit, 1)} at this gap.` : 'Fine lines thin or gone: too much of either.', gx0, -0.12, { size: 0.17, color: C.muted });
         view(0.25, -2.6, 1.9, 'left overlay mark', res.mk.left, [res.read.lx, res.read.ly]);
         view(2.7, -2.6, 1.9, 'right overlay mark', res.mk.right, [res.read.rx, res.read.ry]);
         p.text('The resist cross printed', 4.7, -1.0, { size: 0.17, color: C.muted });
@@ -294,10 +295,10 @@
       res.dies.forEach((dd, k) => glyph(cx + dd.x * mm, cy + dd.y * mm, st >= 8 && k < pr * res.n ? dd.cls : null));   // probed one after the other
       Object.keys(CLS).forEach((k, i) => {
         const y = -0.45 - i * 0.4;
-        glyph(4.5, y, k);
-        p.text(`${CLS[k]}${st >= 8 && pr >= 1 ? `: ${res.count[k]}` : ''}`, 4.78, y, { size: 0.17, color: C.text });
+        glyph(4.25, y, k);                                                    // the longest line, "no contact at pads: 69", has to end inside the figure
+        p.text(`${k === 'nocontact' ? 'no contact at pads' : CLS[k]}${st >= 8 && pr >= 1 ? `: ${res.count[k]}` : ''}`, 4.53, y, { size: 0.17, color: C.text });
       });
-      p.text(st >= 8 && pr >= 1 ? `mean ${ohm(res.Rmean)}, target ${ohm(G.R_TARGET)}` : st >= 8 ? 'probing …' : `target ${ohm(G.R_TARGET)}`, 4.35, -3.0, { size: 0.18, color: C.text });
+      p.text(st >= 8 && pr >= 1 ? `mean ${ohm(res.Rmean)}, target ${ohm(G.R_TARGET)}` : st >= 8 ? 'probing …' : `target ${ohm(G.R_TARGET)}`, 3.75, -3.0, { size: 0.18, color: C.text });
     },
 
     readout: v => {
@@ -307,7 +308,7 @@
         st >= 1 && ['resist thickness', 'd', um(L.d), undefined, { note: `order: ${O.thick[0]}–${O.thick[1]} µm`, warn: L.d < O.thick[0] - 1e-9 || L.d > O.thick[1] + 1e-9 }],
         st >= 4 && ['exposure', 'E', `${fmt.num(L.E, 0)} mJ/cm²`, undefined, { note: `${fmt.num(L.tExp, 1)} s at ${G.LAMP} mW/cm²` }],
         st >= 5 && ['microscope after development: resist line', '', cdText(L), undefined, { note: `mask ${O.line} µm`, warn: L.stick || L.notOpen || L.gone }],
-        st >= 5 && ['smallest lines resolved (inspection)', '', (() => { const ok = r.reso.filter(g => !g.gone && !g.notOpen && Math.abs(g.cd - g.hp) <= 0.2 * g.hp && !L.stick); return ok.length ? `${fmt.num(Math.min(...ok.map(g => g.hp)), 1)} µm` : 'none'; })()],
+        st >= 5 && ['smallest lines resolved (inspection)', '', (() => { const ok = r.reso.filter(g => !g.gone && !g.blurred && !g.notOpen && Math.abs(g.cd - g.hp) <= 0.2 * g.hp && !L.stick); return ok.length ? `${fmt.num(Math.min(...ok.map(g => g.hp)), 1)} µm` : 'none'; })()],
         st >= 7 && ['microscope after the etch', '', etchText(r, st), '', { warn: etchText(r, st) !== 'spaces clear' }],
         st >= 7 && ['etch time against the time to clear the centre', '', `${fmt.num(v.tet, 1)} s / ${fmt.num(r.tc0, 1)} s`],
         st >= 8 && v.pr >= 1 && ['sheet resistance, four-point probe', 'R<sub>s</sub>', `${fmt.num(r.Rs * 1000, 1)} mΩ/□`, undefined, { f: `(π/ln 2)·V/I, V/I = ${fmt.num(r.VI * 1000, 2)} mΩ` }],
@@ -393,6 +394,8 @@
     state.log.forEach(t => el('li', null, logList, t));
     logBox.hidden = !state.log.length;
   }
+  // after the etch, or once the resist is cross-linked, the wafer cannot be reworked: only a new wafer helps
+  const scrapOnly = v => v.st >= 7 || (v.st >= 6 && v.res.xlink);
   let syncedSt = -1;
   function sync() {
     const v = widget.values, st = v.st;
@@ -411,7 +414,7 @@
     runBtn.disabled = st >= 8;
     if (st < 8) scoreBox.hidden = true;
     againBtn.hidden = st === 0;
-    againBtn.textContent = st >= 7 ? 'Start a new wafer (−10 points)' : 'Strip and recoat (−5 points)';
+    againBtn.textContent = scrapOnly(v) ? 'Start a new wafer (−10 points)' : 'Strip and recoat (−5 points)';
     setSec.hidden = (st >= 7 || inspecting) && !SHOW_ALL;
     nudge.hidden = !(st === 2 || SHOW_ALL);
     textBox.innerHTML = inspecting ? 'Before the wafer goes on, look at it under the microscope. The mask also carries a resolution pattern: groups of lines and spaces from 5 µm down to 1 µm. It shows whether dose and development were right, and the two marks show the overlay that was reached. If something is wrong, this is the last cheap moment: strip the resist and coat again.' : st < 8 ? STATIONS[st].text : 'The map shows every die, and the report with your score is below the figure. If the result is off, decide which station caused it and run another wafer.';
@@ -419,7 +422,7 @@
     if (inspecting && !SHOW_ALL) qSec.hidden = true;
     peekBtn.set({ label: v.peek > 0.5 ? 'Show the wafer' : 'Show the target', pressed: v.peek > 0.5 });
     const done = Object.values(state.graded), right = done.filter(g => g.ok).length, eco = Math.max(0, 15 - 5 * state.reworks - 10 * state.scraps);
-    ptsBox.innerHTML = `<b>Points so far</b> documents: ${right} of ${done.length} checked values right (${fmt.num(20 * right / 9, 0)} of 20) · economy: ${eco} of 15 · resistance (35) and yield (30) are decided at the test`;
+    ptsBox.innerHTML = `<b>Points so far</b> documents: ${right} of ${done.length} checked values right (${fmt.num(20 * right / 9, 0)} of 20) · economy: ${eco} of 15${st >= 1 && !v.res.L.inSpec ? ` · resist thickness out of specification: −${G.SPEC_COST}` : ''} · resistance (35) and yield (30) are decided at the test`;
     ptsBox.hidden = st >= 8;
     againBtn.disabled = state.revealing || state.live !== null;
     if (st >= 8 && !state.revealing) renderReport(); else if (report) report.hidden = true;
@@ -429,11 +432,13 @@
     const L = res.L;
     if (st === 0) return L.d >= O.thick[0] - 1e-9 && L.d <= O.thick[1] + 1e-9 ? 'good' : 'warn';
     if (st === 2) return res.need <= O.enclosure - 0.5 ? 'good' : 'warn';
+    if (st === 3) return L.stick ? 'warn' : null;
     if (st === 4) return !L.stick && !L.notOpen && !L.gone && Math.abs(L.cd - O.line) <= 0.3 ? 'good' : 'warn';
+    if (st === 5) return res.xlink ? 'warn' : null;
     if (st === 6) return etchText(res, 7) === 'spaces clear' ? 'good' : 'warn';
     return null;
   }
-  const medal = n => (n >= 90 ? 'Gold lot' : n >= 75 ? 'Silver lot' : n >= 50 ? 'Bronze lot' : 'Engineering lot: not for sale');
+  const medal = (n, inSpec) => (n >= 90 && !inSpec ? 'Silver lot: resist out of specification' : n >= 90 ? 'Gold lot' : n >= 75 ? 'Silver lot' : n >= 50 ? 'Bronze lot' : 'Engineering lot: not for sale');
   function doRun(st) {
     const v = widget.values;
     gradeStation(st);
@@ -447,12 +452,13 @@
     if (vd) MFW.progress.sound(vd === 'good' ? 'point' : 'warn');
     msg.className = 'pg-msg' + (vd ? ' is-' + vd : '');
     msg.textContent = [
-      `Coated: ${um(L.d)} of resist. The order asks for ${O.thick[0]}–${O.thick[1]} µm${vd === 'good' ? ', in specification.' : ', out of specification.'}`,
+      `Coated: ${um(L.d)} of resist. The order asks for ${O.thick[0]}–${O.thick[1]} µm${vd === 'good' ? ', in specification.' : `, out of specification: that costs ${G.SPEC_COST} points at the test unless you strip and recoat.`}`,
       'Baked. There is nothing to see on the wafer; whether the bake was right shows later.',
       `Mask clamped. Largest error at a die ${um(after.res.need)}; the pads allow ${um(O.enclosure, 1)}. Verniers: left Δx ${sg(rd.lx)}, Δy ${sg(rd.ly)}; right Δx ${sg(rd.rx)}, Δy ${sg(rd.ry)} µm.`,
-      `Exposed with ${fmt.num(L.E, 0)} mJ/cm² (${fmt.num(L.tExp, 1)} s). The latent image is invisible on a real wafer; the cross-section shows it in yellow.`,
+      L.stick ? `Exposed with ${fmt.num(L.E, 0)} mJ/cm² (${fmt.num(L.tExp, 1)} s). When the mask was lifted, the resist stuck to it and came off the wafer: the pattern is lost. The film was too wet for contact printing (${fmt.num(L.w, 1)} wt% solvent; it sticks above ${fmt.num(L.wStick, 1)} wt%).`
+        : `Exposed with ${fmt.num(L.E, 0)} mJ/cm² (${fmt.num(L.tExp, 1)} s). The latent image is invisible on a real wafer; the cross-section shows it in yellow.`,
       `Developed for ${fmt.num(after.tdev, 0)} s. Microscope: ${L.stick || L.notOpen || L.gone ? cdText(L) : `resist lines ${um(L.cd)} wide, spaces open`}.`,
-      after.rc.hbt > 0 ? 'Hard-baked.' : 'Hard bake skipped.',
+      after.res.xlink ? `Hard-baked at ${fmt.num(after.rc.hbT, 0)} °C. The resist has cross-linked: a solvent no longer strips it, so this wafer cannot be stripped and recoated.` : after.rc.hbt > 0 ? 'Hard-baked.' : 'Hard bake skipped.',
       `Etched for ${fmt.num(after.tet, 0)} s. Microscope: ${etchText(after.res, 7)}.`,
       'Probing the dies …'][st];
     if (st === 7) reveal(); else sync();
@@ -472,7 +478,7 @@
       const t0 = performance.now(), dur = 1300;
       const step = now => {
         const u = Math.min(1, (now - t0) / dur), val = Math.round(sc.total * (1 - (1 - u) ** 3));
-        scoreBox.innerHTML = `<small>Score</small><b>${val}</b><span>of 100</span><em>${u >= 1 ? medal(sc.total) + (sc.total > best && best > 0 ? ' · new best' : best > sc.total ? ` · your best is ${best}` : '') : ''}</em>`;
+        scoreBox.innerHTML = `<small>Score</small><b>${val}</b><span>of 100</span><em>${u >= 1 ? medal(sc.total, after.res.L.inSpec) + (sc.total > best && best > 0 ? ' · new best' : best > sc.total ? ` · your best is ${best}` : '') : ''}</em>`;
         if (u < 1) requestAnimationFrame(step);
         else MFW.progress.emit({ type: 'game', score: sc.total, reworks: state.reworks, scraps: state.scraps, docs: gr.every(g => g.ok) });
       };
@@ -537,9 +543,9 @@
     else if (k === 'q' || k === 'e') { nudgeBy('ath', (k === 'q' ? 1 : -1) * (big ? 10 : 2), 0); e.preventDefault(); }
   });
   againBtn.addEventListener('click', () => {
-    const st = widget.values.st;
-    if (st >= 7) { state.scraps++; state.log.push('<b>New wafer</b> (−10 points)'); } else { state.reworks++; state.log.push('<b>Stripped and recoated</b> (−5 points)'); }
-    if (st >= 7) state.wafers++;                                              // a strip and recoat reuses the wafer
+    const scrap = scrapOnly(widget.values);
+    if (scrap) { state.scraps++; state.log.push('<b>New wafer</b> (−10 points)'); } else { state.reworks++; state.log.push('<b>Stripped and recoated</b> (−5 points)'); }
+    if (scrap) state.wafers++;                                                // a strip and recoat reuses the wafer
     const wf = G.newWafer(Math.random(), Math.random(), Math.random());
     state.checks = {}; msg.className = 'pg-msg';
     for (const g of Object.values(state.graded)) if (g.given !== undefined) state.last[g.id] = g.given;   // a new wafer is a new attempt: the fields open again, filled with the last answers
@@ -558,26 +564,27 @@
     report.innerHTML = `<h2>Run report: aluminium meander resistor</h2>
       <p class="pg-noprint"><label>Name (stays in this browser; printed on the report) <input id="pg-name" type="text" autocomplete="name" value="${name.replace(/"/g, '&quot;')}"></label></p>
       <p class="pg-printname"></p>
-      <p><b class="pg-total">Score: ${sc.total} of 100</b> &nbsp; resistance ${fmt.num(sc.acc, 0)}/35 · yield ${fmt.num(sc.yld, 0)}/30 · documents ${fmt.num(sc.doc, 0)}/20 · economy ${fmt.num(sc.eco, 0)}/15</p>
+      <p><b class="pg-total">Score: ${sc.total} of 100</b> &nbsp; resistance ${fmt.num(sc.acc, 0)}/35 · yield ${fmt.num(sc.yld, 0)}/30 · documents ${fmt.num(sc.doc, 0)}/20 · economy ${fmt.num(sc.eco, 0)}/15${sc.spec ? ` · resist thickness out of specification −${G.SPEC_COST}` : ''}</p>
       <table><tr><th>Result</th><th>Value</th><th>Note</th></tr>
         ${row('Mean resistance of the contacted dies', ohm(r.Rmean), `target ${ohm(G.R_TARGET)}, limit ±10 %`)}
-        ${row('Mean deviation from the target', isFinite(r.dev) ? `${fmt.num(100 * r.dev, 1)} %` : '–', 'full marks up to 2 %, none from 20 %')}
+        ${row('Mean deviation from the target, contacted dies', isFinite(r.dev) ? `${fmt.num(100 * r.dev, 1)} %` : '–', `${r.nR} of ${r.n} dies gave a resistance`)}
+        ${row(`Mean deviation over all ${r.n} dies (scored)`, `${fmt.num(100 * r.devAll, 1)} %`, `a die without a measured resistance counts as ${fmt.num(100 * G.NONE, 0)} %; full marks up to ${fmt.num(100 * G.FULL, 0)} %, none from ${fmt.num(100 * G.NONE, 0)} %`)}
         ${row('Dies within the limit', `${r.count.pass} of ${r.n}`, Object.keys(CLS).filter(k => k !== 'pass' && r.count[k]).map(k => `${CLS[k]}: ${r.count[k]}`).join('; ') || 'no failures')}
-        ${row('Wafers used', String(state.wafers), `${state.reworks} strip and recoat, ${state.scraps} new wafer after the etch`)}
+        ${row('Wafers used', String(state.wafers), `${state.reworks} strip and recoat, ${state.scraps} new wafer`)}
       </table>
       <table><tr><th>Station</th><th>Setting</th><th>Outcome</th></tr>
-        ${row('Resist and spin coating', STATIONS[0].done(v), `${um(r.L.d)}; order ${O.thick[0]}–${O.thick[1]} µm`)}
-        ${row('Soft bake', STATIONS[1].done(v), `${fmt.num(r.L.w, 1)} wt% solvent left${r.L.stick ? ' – stuck to the mask' : ''}; ${fmt.num(100 * (1 - r.L.pac), 1)} % of the PAC decomposed`)}
+        ${row('Resist and spin coating', STATIONS[0].done(v), `${um(r.L.d)}; order ${O.thick[0]}–${O.thick[1]} µm${r.L.inSpec ? '' : `: out of specification, −${G.SPEC_COST} points`}`)}
+        ${row('Soft bake', STATIONS[1].done(v), `${fmt.num(r.L.w, 1)} wt% solvent left (in contact this film sticks above ${fmt.num(r.L.wStick, 1)} wt%)${r.L.stick ? ': stuck to the mask' : ''}; ${fmt.num(100 * (1 - r.L.pac), 1)} % of the PAC decomposed`)}
         ${row('Alignment', STATIONS[2].done(v), `largest error at a die ${um(r.need)}; pads allow ${um(O.enclosure, 1)}`)}
         ${row('Exposure', STATIONS[3].done(v), `${fmt.num(r.L.tExp, 1)} s at ${G.LAMP} mW/cm², 365 nm`)}
-        ${row('Development', STATIONS[4].done(v), `resist line ${cdText(r.L)}; ${fmt.num(r.L.alLoss, 0)} nm of aluminium attacked in the spaces`)}
+        ${row('Development', STATIONS[4].done(v), `resist line ${cdText(r.L)}; ${r.L.stick ? '' : `${fmt.num(1000 * r.L.dark, 0)} nm of unexposed resist lost to the developer; `}${fmt.num(r.L.alLoss, 0)} nm of aluminium attacked in the spaces`)}
         ${row('Hard bake', STATIONS[5].done(v), r.xlink ? 'resist cross-linked: not stripped by the solvent' : rc.hbt > 0 ? 'resist strips in solvent' : 'no bake')}
         ${row('Aluminium etch', STATIONS[6].done(v), `${fmt.num(r.rate, 0)} nm/min; ${fmt.num(100 * Math.abs(r.over), 0)} % ${r.over >= 0 ? 'over' : 'under'} the time to clear the centre${r.centre.sec && r.centre.sec.cleared ? `; electrical line width ${um(r.centre.sec.wEff)}` : ''}`)}
       </table>
       <table><tr><th>Value from the documents</th><th>Your answer</th><th>Document</th></tr>
         ${gr.map(g => row(g.text, g.given === undefined ? '–' : `${g.given} ${g.unit}`, `${g.ok ? '✓' : '✗'} ${num3(g.want)} ${g.unit}`)).join('')}
       </table>
-      <p class="note">Development uses rate parameters of AZ 1350J as a stand-in for AZ 1500; resistances use a resistivity of 4.8 µΩ·cm measured on a sputtered aluminium film. ${new Date().toISOString().slice(0, 10)}</p>
+      <p class="note">Development uses rate parameters of AZ 1350J, interpolated to the soft-bake temperature, as a stand-in for AZ 1500; resistances use a resistivity of 4.8 µΩ·cm measured on a sputtered aluminium film. ${new Date().toISOString().slice(0, 10)}</p>
       <p class="pg-noprint"><button type="button" id="pg-print">Print or save as PDF</button> <button type="button" id="pg-save">Download as text</button></p>`;
     const nameEl = report.querySelector('#pg-name'), printName = report.querySelector('.pg-printname');
     const setName = () => { printName.textContent = nameEl.value ? `Name: ${nameEl.value}` : ''; };

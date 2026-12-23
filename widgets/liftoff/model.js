@@ -58,7 +58,7 @@
   }
   /** Is a sidewall free of deposit? Exact condition from the geometry. */
   const wallBare = (side, g) => (side < 0 ? g.th0 + g.psi : g.psi - g.th0) <= g.gamma + 1e-9;
-  /** Smallest undercut angle that keeps both sidewalls bare. */
+  /** Smallest undercut angle that keeps both sidewalls bare. A value of 90° or more means: no profile does. */
   const gammaClean = g => g.psi + Math.abs(g.th0);
 
   /** Everything the page shows for one geometry g = { h, w, gamma, t, psi, th0 }. */
@@ -68,28 +68,34 @@
     const xs = [], f = [];
     for (let i = 0; i < N; i++) { const x = x0 + (x1 - x0) * i / (N - 1); xs.push(x); f.push(onSubstrate(x, g)); }
     let fMax = 0; for (const y of f) fMax = Math.max(fMax, y);
-    // edges of the line at half of its own maximum, and the 10–90 % width of each edge
+    // edges of the line at half of its own maximum, and the 10–90 % width of each edge: the grid only brackets the
+    // outermost crossing, bisection on the flux function then finds it (an edge can be far narrower than a grid step)
     const cross = (level, fromLeft) => {
-      for (let k = 0; k < N - 1; k++) {
-        const i = fromLeft ? k : N - 1 - k, j = fromLeft ? i + 1 : i - 1;
-        if (f[i] >= level) return xs[i];
-        if (f[j] >= level) return xs[i] + (xs[j] - xs[i]) * (level - f[i]) / (f[j] - f[i]);
+      for (let k = 0; k < N; k++) {
+        const i = fromLeft ? k : N - 1 - k;
+        if (!(f[i] >= level)) continue;
+        if (k === 0) return xs[i];
+        let lo = xs[fromLeft ? i - 1 : i + 1], hi = xs[i];                    // f(lo) < level ≤ f(hi)
+        for (let n = 0; n < 60; n++) { const m = (lo + hi) / 2; if (onSubstrate(m, g) >= level) hi = m; else lo = m; }
+        return (lo + hi) / 2;
       }
       return NaN;
     };
     const closed = g.w + 2 * u <= 0 || !(fMax > 0);                         // the feet of a positive slope meet: nothing reaches the substrate
     const xL = closed ? g.w / 2 : cross(0.5 * fMax, true), xR = closed ? g.w / 2 : cross(0.5 * fMax, false);
     const blur = closed ? 0 : Math.max(cross(0.9 * fMax, true) - cross(0.1 * fMax, true), cross(0.1 * fMax, false) - cross(0.9 * fMax, false));
-    // sidewalls: profile, thinnest and thickest point of the deposit
+    // sidewalls: profile, thinnest and thickest point of the deposit. With a positive slope whose feet meet above the
+    // substrate the walls end where they cross, at the fraction sMeet of their length.
+    const sMeet = g.w + 2 * u < 0 ? g.w / (-2 * u) : 1;
     const walls = [-1, 1].map(side => {
       const pr = []; let mn = Infinity, mx = 0;
-      for (let i = 0; i <= 40; i++) { const s = 0.01 + 0.98 * i / 40, y = onWall(side, s, g); pr.push([s, y]); mn = Math.min(mn, y); mx = Math.max(mx, y); }
+      for (let i = 0; i <= 40; i++) { const s = (0.01 + 0.98 * i / 40) * sMeet, y = onWall(side, s, g); pr.push([s, y]); mn = Math.min(mn, y); mx = Math.max(mx, y); }
       const bare = wallBare(side, g);
       return { side, profile: pr, min: bare ? 0 : mn, max: bare ? 0 : mx, bare };
     });
     const coated = walls.filter(wl => !wl.bare);
     const buried = g.t * fMax >= g.h;                                        // the deposit in the opening reaches the resist surface
-    return { u, xs, f, fMax, xL, xR, cd: xR - xL, centre: (xL + xR) / 2 - g.w / 2, blur, walls,
+    return { u, sMeet, xs, f, fMax, xL, xR, cd: xR - xL, centre: (xL + xR) / 2 - g.w / 2, blur, walls,
       nCoated: coated.length, sideMax: coated.reduce((m, wl) => Math.max(m, wl.max), 0), sideMin: coated.reduce((m, wl) => Math.max(m, wl.min), 0),
       shift: -g.h * Math.tan(g.th0 * RAD), gClean: gammaClean(g), buried, closed, clean: coated.length === 0 && !buried && !closed, ratio: g.h / g.t };
   }

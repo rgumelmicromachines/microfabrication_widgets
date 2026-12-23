@@ -156,6 +156,17 @@ console.log('info  tour: KOH 80→60 °C slow-down', (ET.siRate('koh', 80, 0) / 
   n++; const ok = s.through && s.depth === 525 && !s.closed && 2 * s.bottom > 0; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  KOH 95 °C, 1 mm window, 8 h: etched through, opening at the back ${(2 * s.bottom).toFixed(0)} µm`); }
 { const s = ET.etchState({ etch: 'koh', mask: 'si3n4', tm: 100, W: 100, t: 480, T: 95, rate: 2 });
   n++; const ok = !s.through && s.depth < 525; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  KOH 100 µm window self-terminates, never through`); }
+{ // a V-groove that closes just below the wafer thickness breaks through later, by the slow recession of its {111} walls
+  const o = { etch: 'koh', mask: 'si3n4', tm: 100, W: 700, T: 95, rate: 2 }, s = ET.etchState({ ...o, t: 480 }), R111 = s.R / ET.ETCH.koh.ratio111;
+  check('KOH 95 °C, 700 µm window: the groove closes at 517 µm, below the wafer thickness', s.dClose, 517.4, 1e-3);
+  check('… closes after 213 min', s.tClose, 213.5, 1e-3);
+  check('… and breaks through after 286 min, not after 525 µm / R = 217 min', s.tThrough, 286.1, 1e-3);
+  check('break-through time solves (W/2 + R111·t/sin θ)·tan θ = 525 µm', (350 + R111 * s.tThrough / Math.sin(ET.ANGLE)) * Math.tan(ET.ANGLE), 525, 1e-12);
+  n++; const ok = !ET.etchState({ ...o, t: s.tThrough - 1 }).through && ET.etchState({ ...o, t: s.tThrough + 1 }).through && ET.etchState({ ...o, t: s.tThrough - 1 }).closed; if (!ok) fails++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'}  the flag "through" switches at the break-through time; before it the groove is closed`);
+  const w = ET.etchState({ ...o, W: 1000, T: 80, t: 480 }); check('wide window (floor arrives first): break-through after 525 µm / R', w.tThrough, 525 / w.R, 1e-12);
+  const c = ET.etchState({ ...o, W: 742, T: 85, t: 480 }), d = ET.etchState({ ...o, W: 743, T: 85, t: 480 });
+  check('break-through time is continuous where the groove closes exactly at the back side', d.tThrough, c.tThrough, 0.02); }
 check('page task: 360 µm at 1.1 µm/min (h)', 360 / ET.siRate('koh', 80, 0) / 60, 5.45, 0.01);
 check('page task: oxide for 5.45 h (µm)', 360 / ET.siRate('koh', 80, 0) * 7.7 / 1000, 2.52, 0.01);
 
@@ -267,7 +278,10 @@ section('Dry etching (geometric etch front, laser-interferometric end point)');
   check('fringe period for SiO₂ at 632.8 nm (nm)', s.period, 217.2, 1e-3);
   check('page task 1: bias (nm)', DE.state({ hf: 500, Rv: 50, Rl: 5, W: 1000, t: 12, Ssi: 20, Sr: 3, hr: 1000 }).B, 120, 1e-12);
   check('page task 1: Si recess (nm)', DE.state({ hf: 500, Rv: 50, Rl: 5, W: 1000, t: 12, Ssi: 20, Sr: 3, hr: 1000 }).recess, 5, 1e-12);
-  check('page task 2: fringes in 800 nm', DE.state({ ...o, hf: 800 }).fringes, 3.68, 0.01); }
+  check('page task 2: fringes in 800 nm', DE.state({ ...o, hf: 800 }).fringes, 3.68, 0.01);
+  check('a lateral rate above the vertical one is taken as R_v (the slider is held there)', DE.state({ ...o, Rl: 300 }).U, DE.state({ ...o, Rl: 100 }).U, 1e-12);
+  check('end point beyond the 40 min time slider: h_f 2000, R_v 20 (min)', DE.state({ ...o, hf: 2000, Rv: 20, Rl: 15 }).tc, 100, 1e-12);
+  check('the recess is etched in the mask opening only: floor of the film wider than d_m when undercut (nm)', 2 * DE.state({ ...o, Rl: 60, t: 16 }).floorHalf - o.W, 900, 0.01); }
 
 // ------------------------------------------------------------------ ion implantation
 section('Ion implantation (Gaussian, SRIM-2013 ranges)');
@@ -408,6 +422,16 @@ section('Lift-off (line-of-sight deposition into a resist opening)');
   check('page task 2: sidewall film (nm)', 300 * Math.sin(10 * d2r), 52, 0.005);
   truth('tour “Undercut”: solution clean, start coated', LO.state({ ...g0, gamma: 5 }).nCoated === 0 && LO.state({ ...g0, gamma: -8 }).nCoated === 2);
   truth('tour “Away from the wafer centre”: one wall coated at 12°', LO.state({ ...g0, gamma: 5, th0: 12 }).nCoated === 1 && !LO.state({ ...g0, gamma: 5, th0: 12 }).walls[0].bare);
+  // edge blur: exact for θ₀ = 0 and γ ≥ ψ, 2h·tan(asin(0.8·sin ψ)), whatever the width of the opening (it was a grid artefact)
+  { const exact = (h, psi) => 2 * h * Math.tan(Math.asin(0.8 * Math.sin(psi * d2r)));
+    check('edge blur at the default (µm)', LO.state(g0).blur, 0.0838, 1e-3);
+    for (const w of [4, 5.5, 7, 9.6]) check(`edge blur does not depend on the opening, w = ${w} µm`, LO.state({ ...g0, w }).blur, exact(1.5, 2), 1e-9);
+    check('edge blur, ψ = 1°, h = 0.5 µm, w = 10 µm (µm)', LO.state({ ...g0, h: 0.5, w: 10, psi: 1 }).blur, exact(0.5, 1), 1e-9);
+    check('… which is 14.0 nm', LO.state({ ...g0, h: 0.5, w: 10, psi: 1 }).blur * 1000, 14.0, 5e-3);
+    check('line width at half height stays the opening (bisection)', LO.state({ ...g0, w: 9.6 }).cd, 9.6, 1e-9); }
+  truth('no undercut angle below 90° keeps the walls bare for ψ = 90° (read-out: “never”)', LO.gammaClean({ psi: 90, th0: 0 }) >= 90 && LO.gammaClean({ psi: 90, th0: 20 }) >= 90 && LO.gammaClean({ psi: 60, th0: 20 }) < 90);
+  { const s = LO.state({ ...g0, gamma: -20, h: 5, w: 2 }); check('closed opening: the walls meet at the fraction w/(2|u|) of their length', s.sMeet, 2 / (2 * 5 * Math.tan(20 * d2r)), 1e-12);
+    truth('closed opening: no wall sample lies below the crossing, nothing reaches the substrate', s.closed && s.walls.every(wl => wl.profile.every(q => q[0] <= s.sMeet)) && s.fMax === 0 && LO.state(g0).sMeet === 1); }
   truth('tour “Thick films”: buried at h = 1.5, free at h = 3', LO.state({ ...g0, t: 1.6 }).buried && !LO.state({ ...g0, t: 1.6, h: 3 }).buried);
 }
 
@@ -427,6 +451,11 @@ section('Film stress (Stoney, thermal mismatch)');
   check('page task 3: Al from 400 °C (MPa)', ST.thermalStress(ST.FILMS.al, 400), 790, 0.002);
   check('page task 3: mean α_Si 25–400 °C (ppm/K)', ST.intAlphaSi(400, 25) / (25 - 400) * 1e6, 3.45, 0.002);
   check('tour: α_Si at 1000 °C ≈ 4.4 ppm/K', ST.alphaSi(1000) * 1e6, 4.43, 0.005);
+  // deposition temperature of a metal film ends at its melting point (PubChem element pages, quoting Jefferson Lab)
+  check('melting point of Al (°C)', ST.maxTdep('al'), 660.32, 1e-12); check('melting point of Au (°C)', ST.maxTdep('au'), 1064.18, 1e-12); check('melting point of Cr (°C)', ST.maxTdep('cr'), 1907, 1e-12);
+  n++; { const ok = ['sio2', 'si3n4', 'lsn'].every(k => ST.maxTdep(k) === Infinity) && ST.maxTdep('cr') > 1200 && ['al', 'cr', 'au'].every(k => ST.FILMS[k].Tdep < ST.maxTdep(k)); if (!ok) fails++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'}  no limit for the dielectrics, Cr melts above the slider range, default temperatures lie below the limits`); }
+  check('tour “Metals on silicon”: the solution (300 °C) lies below the Al limit and gives ≥ 300 MPa (MPa)', ST.state({ film: 'al', hf: 1, Tdep: 300, sigI: -74, D: '100' }).sig, 510.3, 1e-3);
 }
 
 // ------------------------------------------------------------------ semiconductor basics
@@ -827,6 +856,11 @@ section('Alignment and overlay (linear model, two marks, thermal run-out)');
   truth('vernier: 3.2 µm is off a ±2.5 µm scale', !AL.vernier(3.2).inRange);
   { // geometry: with the offset n·r the n-th bars of a 4.0 and a 3.5 µm scale coincide
     const nB = 3, off = nB * 0.5; check('vernier geometry: bar 3 of both scales coincides at +1.5 µm', nB * 3.5 + off, nB * 4.0, 1e-12); }
+  { // which bars line up: main bar m (pitch 4) on mask bar k (pitch 3.5, shifted by the offset). Offsets 3.5 µm apart
+    // give the same coincidences, so the pair nearest zero is the true reading only within ±1.75 µm
+    const pairs = off => { const out = []; for (let m = -5; m <= 5; m++) for (let k = -5; k <= 5; k++) if (Math.abs(4 * m - 3.5 * k - off) < 1e-9) out.push(0.5 * m); return out.join(','); };
+    n++; const ok = pairs(0.5) === '0.5' && pairs(1) === '1' && pairs(2) === '-1.5,2' && pairs(-1.5) === '-1.5,2' && pairs(2.5) === '-1,2.5' && pairs(-3) === '0.5' && pairs(1.5) === '-2,1.5'; if (!ok) fails++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'}  vernier: one pair up to ±1 µm; +2.0 and −1.5 µm look alike; −3.0 µm shows a false +0.5 µm (got ${pairs(2)} | ${pairs(-3)})`); }
   // enclosure
   { const mp = AL.map({ Tx: 0.6, Ty: 0.4, th: 25, M: AL.runout('soda', 2) }, 2); truth('tour “Enclosure”: 2 µm covers every die, 0.5 µm does not', mp.yield === 1 && mp.need <= 2 && mp.need > 1.6 && AL.map({ Tx: 0.6, Ty: 0.4, th: 25, M: AL.runout('soda', 2) }, 0.5).yield < 1); }
   check('number of die sites (10 mm grid, r ≤ 45 mm)', AL.sites().length, 69, 0, 0);

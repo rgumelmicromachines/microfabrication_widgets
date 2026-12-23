@@ -63,8 +63,11 @@
       const bottom = Math.max(0, top - depth / Math.tan(ANGLE));
       // the walls close when R·t = (W/2 + R111·t/sinθ)·tanθ  →  t* = (W/2)·tanθ / (R − R111·tanθ/sinθ)
       const tClose = half * Math.tan(ANGLE) / (R - R111 * Math.tan(ANGLE) / Math.sin(ANGLE));
+      // break-through: at the (100) rate if the floor reaches the back side before the walls meet; otherwise the closed
+      // groove deepens only as its {111} walls recede, (W/2 + R111·t/sinθ)·tanθ = WAFER
+      const tThrough = R * tClose >= WAFER ? WAFER / R : (WAFER / Math.tan(ANGLE) - half) * Math.sin(ANGLE) / R111;
       Object.assign(s, { depth, undercut: u, top, bottom, dmax, closed: R * t >= dmax && dmax < WAFER, tClose, dClose: R * tClose, angle: ANGLE * 180 / Math.PI,
-        through: R * t >= WAFER && dmax >= WAFER, tThrough: dmax >= WAFER ? WAFER / R : Infinity });
+        through: R * t >= WAFER && dmax >= WAFER, tThrough });
       s.profile = [[-top, 0], [-bottom, -depth], [bottom, -depth], [top, 0]];
     } else if (E.kind === 'iso') {
       const r = Math.min(R * t, WAFER);                   // every point of the opening etches equally in all directions

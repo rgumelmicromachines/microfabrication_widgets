@@ -8,6 +8,7 @@
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const hash = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const T0 = nowMs();
+  const T_END = 40, OVER_PCT = 30, OVER = OVER_PCT / 100;                                           // end of the time slider (min); overetch that "Run etch" aims for
 
   const widget = MFW.widget('#app', {
     title: 'Dry etching: anisotropy, bias and end point',
@@ -16,10 +17,18 @@
     source: 'Geometric etch-front model: a directional (ion-driven) vertical rate R_v plus an isotropic (radical-driven) rate R_l; anisotropy A = 1 − R_l/R_v, bias of the whole opening B = d_f − d_m = 2·R_l·t, complete isotropic etching gives B = 2h_f; the textbook defines the bias on one side, b = B/2, with A = 1 − b/d (J. D. Plummer, M. D. Deal, P. B. Griffin, <i>Silicon VLSI Technology</i>, Prentice Hall 2000, ch. 10). End point: normal-incidence reflectance of a He–Ne laser (632.8 nm) from the remaining SiO₂ on Si, thin-film interference with the optical constants of I. H. Malitson (1965) and M. A. Green (2008); one fringe per λ/2n = 217 nm. Etch rates and selectivities are free parameters with illustrative defaults – real values depend on gas, pressure, power and tool. The reactor drawing and the particle motion are schematic.',
     freeText: v => `Explore – set the two rate components and the etch time. With A = ${fmt.num(v.A, 2)} the opening widens by ${nmS(v.B)} after ${minS(v.t)}. Press <b>▶ Run etch</b> on the picture to watch the whole etch.`,
 
+    // the model takes R_l ≤ R_v (a lateral rate above the vertical one is not a case it describes): keep the slider there,
+    // also when R_v is lowered below R_l
+    onInput: (w, name) => {
+      if ((name !== 'Rl' && name !== 'Rv') || !(w.P.Rl > w.P.Rv)) return;
+      w.P.Rl = w.P.Rv; w.dirty = true; w._syncControls(true);
+      const c = w.controls && w.controls.Rl; if (c) c.inp.value = w.P.Rl;     // also the thumb that is being dragged
+    },
+
     params: {
       Rv: { value: 100, min: 20, max: 300, step: 5, label: 'Vertical (ion-driven) etch rate <i>R</i>_v', unit: 'nm/min', digits: 0 },
       Rl: { value: 15, min: 0, max: 300, step: 1, label: 'Lateral (chemical) etch rate <i>R</i>_l (≤ <i>R</i>_v)', unit: 'nm/min', digits: 0 },
-      t: { value: 12, min: 0, max: 40, step: 0.1, label: 'Etch time <i>t</i>', format: minS },
+      t: { value: 12, min: 0, max: T_END, step: 0.1, label: 'Etch time <i>t</i>', format: minS },
       hf: { value: 1000, min: 100, max: 2000, step: 10, label: 'SiO₂ film thickness <i>h</i>_f', format: nmS },
       W: { value: 2000, min: 500, max: 5000, step: 50, label: 'Mask opening <i>d</i>_m', format: nmS },
       Ssi: { value: 15, min: 2, max: 50, step: 1, label: 'Selectivity SiO₂ : Si', format: x => `${fmt.num(x, 0)} : 1`, group: 'Mask and substrate' },
@@ -88,7 +97,8 @@
         if (v.t > 0) {
           const ys = M.linspace(0, v.depth, 80), right = ys.map(y => [X(v.edge(y) ?? v.W / 2), yF - y * k]);   // top → bottom
           const left = right.map(([x, y]) => [2 * cxs - x, y]);                                                   // top → bottom
-          const rec = v.recess > 0 ? [[X(-v.floorHalf), yI - v.recess * k], [X(v.floorHalf), yI - v.recess * k]] : [];
+          // the recess is as wide as the mask opening, where the ions arrive; the foot of an undercut film leaves a step
+          const rec = v.recess > 0 ? [[X(-v.W / 2), yI], [X(-v.W / 2), yI - v.recess * k], [X(v.W / 2), yI - v.recess * k], [X(v.W / 2), yI]] : [];
           const outline = [...left, ...rec, ...right.slice().reverse()];
           p.polygon(outline, { fill: C.bg, stroke: null, noOcc: true });
           p.path(outline, { color: MAT.sio2.stroke, width: 1.5, noOcc: true });
@@ -169,7 +179,9 @@
       ['Si recess during overetch', '', nmS(v.recess)],
       ['resist left', '', v.resist > 0 ? nmS(v.resist) : 'none'],
       ['film etched per interference fringe', '', `${fmt.num(v.period, 0)} nm`, undefined, { note: `${minS(v.periodT)} per fringe, ${fmt.num(v.fringes, 1)} fringes in total` }],
-      v.maskGone && { warn: 'The resist is used up before the end of the etch – the film under the mask is attacked.' }]),
+      v.maskGone && { warn: 'The resist is used up before the end of the etch – the film under the mask is attacked.' },
+      v.tc > T_END ? { warn: `The end point (${minS(v.tc)}) lies beyond the ${T_END} min of the time slider: the film is not cleared in that time, and “Run etch” stops at ${T_END} min.` }
+        : (1 + OVER) * v.tc > T_END && { warn: `“Run etch” stops at the end of the time slider, ${T_END} min: that is ${fmt.num(100 * (T_END - v.tc) / v.tc, 0)} % overetch, not ${OVER_PCT} %.` }]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
     steps: [
@@ -204,11 +216,11 @@
 
   // ------------------------------------------------------------ "Run etch" / "Reset" buttons on the stage
   if (widget && widget.stage && typeof document !== 'undefined') widget.stageBar([
-    { icon: '▶', label: 'Run etch', title: 'Etch from the start to 30 % overetch', onClick: () => {
+    { icon: '▶', label: 'Run etch', title: `Etch from the start to ${OVER_PCT} % overetch, or to the end of the time slider (${T_END} min) if that comes first`, onClick: () => {
       if (widget.mode === 'tour') widget.setMode('explore');
       const v = widget.values;
       widget.set({ t: 0 });
-      widget.animate({ t: Math.min(40, 1.3 * v.tc) }, 7, 'linear');
+      widget.animate({ t: Math.min(T_END, (1 + OVER) * v.tc) }, 7, 'linear');
     } },
     { icon: '↺', label: 'Reset', title: 'Back to the start of the etch', onClick: () => { if (widget.mode === 'tour') widget.setMode('explore'); widget.set({ t: 0 }); } },
   ], { right: true });

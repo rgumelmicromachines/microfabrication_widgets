@@ -32,14 +32,18 @@
      1200 °C (R. J. Jaccodine, W. A. Schlegel, J. Appl. Phys. 37 (1966) 2429 – what thermal mismatch alone predicts, so
      σ_int = 0 is used); LPCVD Si₃N₄ at 750 °C ≈ +1 GPa (Ohring, Table 4-3); Si-rich low-stress SiNₓ at 850 °C ≈ +150 MPa
      (K. Sekimoto et al., Jpn. J. Appl. Phys. 20 (1981) L669; Vlassak & Nix: 120–150 MPa); evaporated metals: intrinsic
-     stress from Ohring, Table 9-2 (Al −74, Cr +850, Au +260 MPa). */
+     stress from Ohring, Table 9-2 (Al −74, Cr +850, Au +260 MPa).
+     Tm (°C): melting point of the metal, the upper limit for a deposition temperature – above it there is no solid film.
+     Al 660.32, Cr 1907, Au 1064.18 °C (PubChem element pages, National Institutes of Health, section "Melting Point",
+     which quote Jefferson Lab: 933.437 K / 660.323 °C, 2180 K / 1907 °C, 1337.33 K / 1064.18 °C; read 2026-12-23 at
+     pubchem.ncbi.nlm.nih.gov/element/13, /24 and /79). */
   const FILMS = {
     sio2: { name: 'thermal SiO₂', E: 73.1, nu: 0.17, a: 0.49, Tdep: 1000, measured: null, sigInt: 0 },
     si3n4: { name: 'LPCVD Si₃N₄', E: 222, nu: 0.28, a: 2.5, Tdep: 750, measured: 1000 },
     lsn: { name: 'low-stress SiNₓ', E: 222, nu: 0.28, a: 2.5, Tdep: 850, measured: 150 },
-    al: { name: 'evaporated Al', E: 70.3, nu: 0.345, a: 23.1, Tdep: 25, measured: null, sigInt: -74 },
-    cr: { name: 'evaporated Cr', E: 279.1, nu: 0.21, a: 4.9, Tdep: 25, measured: null, sigInt: 850 },
-    au: { name: 'evaporated Au', E: 78.0, nu: 0.44, a: 14.2, Tdep: 25, measured: null, sigInt: 260 },
+    al: { name: 'evaporated Al', E: 70.3, nu: 0.345, a: 23.1, Tdep: 25, measured: null, sigInt: -74, Tm: 660.32 },
+    cr: { name: 'evaporated Cr', E: 279.1, nu: 0.21, a: 4.9, Tdep: 25, measured: null, sigInt: 850, Tm: 1907 },
+    au: { name: 'evaporated Au', E: 78.0, nu: 0.44, a: 14.2, Tdep: 25, measured: null, sigInt: 260, Tm: 1064.18 },
   };
 
   /** Thermal expansion coefficient of Si (1/K) at T in °C (Okada & Tokumaru 1984). */
@@ -54,6 +58,8 @@
     for (let i = 1; i < n; i++) s += alphaSi(T1 + i * h) * (i % 2 ? 4 : 2);
     return s * h / 3;
   }
+  /** Highest deposition temperature (°C) that makes sense for a film: the melting point of a metal, no limit otherwise. */
+  const maxTdep = key => (FILMS[key].Tm === undefined ? Infinity : FILMS[key].Tm);
   const biax = f => f.E / (1 - f.nu);                                 // GPa
   /** Thermal-mismatch stress (MPa) at temperature T for a film deposited stress-free (thermally) at Tdep. */
   const thermalStress = (f, Tdep, T = T_ROOM) => biax(f) * 1e3 * (intAlphaSi(Tdep, T) - f.a * 1e-6 * (T - Tdep));
@@ -74,5 +80,5 @@
       Mf: biax(f), aMean: o.Tdep !== T_ROOM ? intAlphaSi(o.Tdep, T_ROOM) / (T_ROOM - o.Tdep) : alphaSi(T_ROOM) };
   }
 
-  return { C11, C12, M_SI, T_ROOM, WAFER, FILMS, alphaSi, intAlphaSi, biax, thermalStress, defaultIntrinsic, curvature, stressFrom, bow, state };
+  return { C11, C12, M_SI, T_ROOM, WAFER, FILMS, alphaSi, intAlphaSi, maxTdep, biax, thermalStress, defaultIntrinsic, curvature, stressFrom, bow, state };
 }));

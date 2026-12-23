@@ -39,12 +39,13 @@
         gold after 60 A·min; "At pH over 10, photo resist stability may be affected".
    [M]  MicroChemicals GmbH, application notes "Electro-plating: basics" and "Electro-plating of certain metals"
         (with "Photoresist processing in the micro-electroplating"): electro-chemical equivalent M/(z·F), 0.3 g/Ah
-        for Al³⁺ to 7.3 g/Ah for Au⁺; yield below 100 % from hydrogen formation; standard potentials Cu²⁺ +0.345 V,
-        Ni²⁺ −0.24 V, Au⁺ +1.7 V; ions in the three baths (Cu²⁺, Ni²⁺, Au⁺); seed layer and adhesion film; resist
+        for Al³⁺ to 7.3 g/Ah for Au⁺; yield below 100 % from hydrogen formation; standard potentials (its Table 7) Cu²⁺ +0.345 V,
+        Ni²⁺ −0.24 V, Au⁺ +1.7 V – tabulated values differ slightly between compilations; used for the sign only; ions in the three baths (Cu²⁺, Ni²⁺, Au⁺); seed layer and adhesion film; resist
         stability; current density that varies over the electrode with its shape. Statements and trends only.
-   [P]  T.-J. Cheng et al. (IBM), US patent 6,896,784 B2 (2005), Table 3: average copper thickness on a patterned
-        substrate plated in a paddle cell with a thief ring: dense area (centre) 5.06 µm, dense area (edge) 6.17 µm,
-        isolated area 6.63 µm; the pattern density was 35–41 % in the dense and 8 % in the isolated area.
+   [P]  T.-J. Cheng et al. (IBM), US patent 6,896,784 B2 (2005), Table 3, column "No Mesh": average copper thickness
+        on a patterned substrate plated with a thief ring and no mesh: dense area (centre) 5.06 µm, dense area (edge)
+        6.17 µm, isolated area 6.63 µm. The patent gives no pattern densities for this substrate (its first example,
+        Table 1, has 35–41 % of the area plated in the dense and 8 % in the isolated area).
 
    ASSUMPTIONS
    - The deposit has the density of the bulk metal. For gold the data sheet supports it (4.9 mg/cm² for 100 µin

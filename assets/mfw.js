@@ -40,7 +40,9 @@
 
   // ================================================================ palettes
   // Dark = Manim CE constants on a blue-black stage. Light = same roles, re-tuned for a white background
-  // (dark-on-light, every line colour >= 3:1 against the light stage). Keys are roles, not hues:
+  // (dark-on-light, every line colour >= 3:1 against the light stage; text, muted and the base step of each hue
+  // >= 4.5:1 on the stage in both themes, so they may carry text – the D and E steps, grey, axis and grid may not).
+  // Keys are roles, not hues:
   // 'white' means "strongest foreground", greyD/greyE mean "faint fills".
   const DARK = {
     bg: '#0B0E12', text: '#DDDDDD', white: '#FFFFFF', muted: '#8C8C8C', axis: '#6A6A6A', grid: '#1F252D',
@@ -59,7 +61,7 @@
     bg: '#FFFFFF', text: '#1D2228', white: '#000000', muted: '#5F6670', axis: '#8C949D', grid: '#E3E7EB',
     blueA: '#0B3954', blueB: '#0A4F75', blue: '#0072B2', blueD: '#2E8BC0', blueE: '#8CC3E0',
     tealA: '#0B4D3E', tealB: '#0A6551', teal: '#00846A', tealD: '#2A9C84', tealE: '#8FD0C0',
-    greenA: '#24501A', greenB: '#2F6B22', green: '#3B8526', greenD: '#5C9E48', greenE: '#A9D19A',
+    greenA: '#24501A', greenB: '#2F6B22', green: '#357D22', greenD: '#5C9E48', greenE: '#A9D19A',
     yellowA: '#4F3800', yellowB: '#6B4C00', yellow: '#8F6500', yellowD: '#A87A10', yellowE: '#E1C46A',
     goldA: '#5E3304', goldB: '#7F4507', gold: '#B35A00', goldD: '#C8731E', goldE: '#EFB47A',
     redA: '#6B1A14', redB: '#8F2219', red: '#C2372B', redD: '#D45549', redE: '#F0A69F',
@@ -81,7 +83,7 @@
     copper: { fill: '#8E4A2C', stroke: '#E58B5E', label: 'Cu' },
     resist: { fill: '#4B3A5C', stroke: '#9A72AC', label: 'resist' },
     chrome: { fill: '#A3A7AE', stroke: '#D0D3D8', label: 'Cr' },
-    ndoped: { fill: 'rgba(88,196,221,0.35)', stroke: '#58C4DD', label: 'n' },
+    ndoped: { fill: 'rgba(88,196,221,0.28)', stroke: '#58C4DD', label: 'n' },   // 0.28: labels in C.text keep 4.5:1 on it over Si
     pdoped: { fill: 'rgba(252,98,85,0.35)', stroke: '#FC6255', label: 'p' },
     glass: { fill: '#24343A', stroke: '#9CDCEB', label: 'glass' },
   };
@@ -274,9 +276,10 @@
   const UNIT = new RegExp(`^${UNIT_ATOM}(?:[·/]${UNIT_ATOM})*$`);
   const UNIT_WORDS = /^(?:min|mol|rad|bar|ppm|ppb|rpm|years?|days?)$/;
   const plainText = h => String(h).replace(/<[^>]*>/g, '');
+  const plainLabel = s => parseRich(plainText(s == null ? '' : s)).map(r => r.t).join('').replace(/\s+/g, ' ').trim();
   const wordCount = h => (plainText(h).match(/[A-Za-z]{3,}/g) || []).filter(x => !UNIT_WORDS.test(x)).length;
   function chars(rows) {
-    let h = '<table class="mfw-ctable"><thead><tr><th>Parameter</th><th>Symbol</th><th class="num">Value</th><th>Unit</th></tr></thead><tbody>';
+    let h = '<table class="mfw-ctable"><thead><tr><th scope="col">Parameter</th><th scope="col">Symbol</th><th scope="col" class="num">Value</th><th scope="col">Unit</th></tr></thead><tbody>';
     for (const r of rows) {
       if (!r) continue;
       if (!Array.isArray(r)) {
@@ -852,6 +855,8 @@
     free: 'Explore mode – every slider is yours. Change parameters and watch what happens.',
     locked: 'set by the tour', lockedHint: 'Sliders marked “set by the tour” follow the current step. Switch to <b>Explore</b> to set them yourself.',
     source: 'Sources & model notes',
+    motionOff: 'Pause animation', motionOn: 'Play animation', strip: 'Figure, wider than the screen: scroll it sideways with the arrow keys', charsScroll: 'Characteristics table: scroll it sideways with the arrow keys',
+    modes: 'Explore or challenges', stepOf: (i, n) => `Step ${i} of ${n}`, question: 'Question', task: 'Task', answers: n => `${n} answers`,
   };
   const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
   const NICE_SERIES = [];
@@ -1121,7 +1126,7 @@
     if (chip) {
       chip.hidden = !!st.off; chip.href = `${root}index.html#progress`;
       chip.innerHTML = `<span class="chip-rank">${escH(rk.name)}</span><b>${total}</b><span class="chip-pts">pts</span><span class="chip-bar"><i style="width:${Math.round(100 * rk.frac)}%"></i></span>`;
-      chip.setAttribute('aria-label', `Your progress: ${rk.name}, ${total} points, ${got} of ${ACHIEVEMENTS.length} badges`); chip.title = chip.getAttribute('aria-label');
+      chip.setAttribute('aria-label', `${rk.name} ${total} pts – your progress: ${got} of ${ACHIEVEMENTS.length} badges`); chip.title = `Your progress: ${rk.name}, ${total} points, ${got} of ${ACHIEVEMENTS.length} badges`;
     }
     document.querySelectorAll('a.tile').forEach(t => {
       const slug = (t.getAttribute('href') || '').replace(/\/index\.html$/, '').split('/').pop();
@@ -1209,12 +1214,12 @@
     }
     const menu = el('div', 'lesson-menu');
     const btn = el('button', 'lesson-btn', menu);
-    btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-haspopup', 'true');
+    btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'lesson-pop');
     btn.innerHTML = (cur ? `<span class="lesson-no">${cur.no}</span><span class="lesson-cur">${escH(cur.title)}</span>` : '<span class="lesson-cur">Lessons</span>')
       + `<span class="lesson-chev">${icon('down')}</span>`;
-    btn.setAttribute('aria-label', cur ? `${cur.module.game ? cur.module.title + ', ' + cur.label : cur.label}: ${cur.title}. Switch lesson` : 'Switch lesson');
+    btn.setAttribute('aria-label', cur ? `${cur.no} ${cur.title} – ${cur.module.game ? cur.module.title + ', ' + cur.label : cur.label}. Choose a lesson` : 'Lessons – choose a lesson');
     const pop = el('div', 'lesson-pop', menu);
-    pop.hidden = true;
+    pop.hidden = true; pop.id = 'lesson-pop';
     pop.innerHTML = MODULES.map(md => `<div class="lesson-group${md.game ? ' is-game' : ''}" role="presentation"${md.game ? ` data-module="${md.id}"` : ''}>${md.game ? icon('game') : `<span>${md.no}</span>`}${escH(md.title)}</div>`
       + md.pages.map(p => `<a href="${href(p)}"${p === cur ? ' aria-current="page"' : ''}><span class="lesson-no">${p.no}</span>`
         + `<span class="lesson-txt">${escH(p.title)}</span></a>`).join('')).join('')
@@ -1224,9 +1229,11 @@
     document.addEventListener('click', e => { if (!menu.contains(e.target)) close(); });
     menu.addEventListener('keydown', e => {
       const links = [...pop.querySelectorAll('a')], i = links.indexOf(document.activeElement);
-      if (e.key === 'Escape') { close(); btn.focus(); }
+      if (e.key === 'Escape') { if (!pop.hidden) { close(); btn.focus(); } }
       else if (!pop.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); links[(i + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length].focus(); }
+      else if (!pop.hidden && (e.key === 'Home' || e.key === 'End')) { e.preventDefault(); links[e.key === 'Home' ? 0 : links.length - 1].focus(); }
     });
+    menu.addEventListener('focusout', e => { if (!pop.hidden && e.relatedTarget && !menu.contains(e.relatedTarget)) close(); });
     const map = el('nav', 'course-map'); map.setAttribute('aria-label', 'Modules and lessons');
     const row = el('div', 'map-row', map);
     const mods = el('ol', 'map-modules', row);
@@ -1247,6 +1254,8 @@
       cur.module.pages.forEach(pg => { el('li', pg === cur ? 'is-current' : '', les).innerHTML = `<a href="${href(pg)}"${pg === cur ? ' aria-current="page"' : ''}><span>${pg.no}</span>${escH(pg.title)}</a>`; });
     }
     header.insertAdjacentElement('afterend', map);
+    // keyboard: a link at the cut edge of a scrolling row is brought into the row as a whole when it takes the focus
+    map.addEventListener('focusin', e => { const a = e.target.closest && e.target.closest('a'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     for (const row of map.querySelectorAll('ol')) { const c = row.querySelector('.is-current'); if (c) row.scrollLeft = Math.max(0, c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2); }
     // the mark: µ as an etched trench under a mask opening (assets/logo.svg); on the band it is a light tile
     const brand = header.querySelector('.brand');
@@ -1285,14 +1294,16 @@
       if (cur && config.feedbackLessonEntry) url += (url.includes('?') ? '&' : '?') + `usp=pp_url&entry.${config.feedbackLessonEntry}=${encodeURIComponent(`${cur.no} ${cur.title}`)}`;
       sug.href = url; sug.target = '_blank'; sug.rel = 'noopener';
       sug.title = 'Suggest a topic or report an error (opens a form in a new tab)';
-      sug.setAttribute('aria-label', sug.title);
+      sug.setAttribute('aria-label', 'Feedback: suggest a topic or report an error (opens a form in a new tab)');
       sug.innerHTML = `${icon('chat')}<span>Feedback</span>`;
       header.insertBefore(sug, header.querySelector('.theme-toggle'));
     }
     // footer: work-in-progress note and licence
     let foot = document.querySelector('.footer');
     if (!foot) {
-      foot = el('footer', 'footer', document.querySelector('main') || document.body);
+      foot = el('footer', 'footer');
+      const mainEl = document.querySelector('main');
+      if (mainEl) mainEl.insertAdjacentElement('afterend', foot); else document.body.appendChild(foot);
       foot.innerHTML = '<p>Work in progress: lessons are still being added and checked. Every model cites its sources and states its limitations.</p>';
     }
     if (!foot.querySelector('.licence-note')) {
@@ -1324,11 +1335,11 @@
       grid.replaceWith(frag);
     }
     const ch = !cur && document.querySelector('.contents-h');
-    if (ch && !document.getElementById('progress')) { const sec = el('section', 'progress'); sec.id = 'progress'; sec.setAttribute('aria-labelledby', 'progress-h'); const after = document.querySelector('main .article') || document.querySelector('.footer'); (after ? after.parentNode : ch.parentNode).insertBefore(sec, after); }
+    if (ch && !document.getElementById('progress')) { const sec = el('section', 'progress'); sec.id = 'progress'; sec.setAttribute('aria-labelledby', 'progress-h'); const after = document.querySelector('main .article') || document.querySelector('main .footer'); (after ? after.parentNode : document.querySelector('main') || ch.parentNode).insertBefore(sec, after); }
     progress.refresh();
   }
 
-  let startPage = null;
+  let startPage = null, printing = false;
   if (isBrowser) {
     applyPalette(currentTheme());
     const wire = () => {
@@ -1344,6 +1355,10 @@
     };
     // the first call is at the end of this file (startPage), once every declaration below exists
     startPage = wire;
+    // printing: the folded answers and notes are opened for the paper and closed again afterwards
+    let printOpened = [];
+    window.addEventListener('beforeprint', () => { printing = true; printOpened = [...document.querySelectorAll('main details:not([open])')]; printOpened.forEach(d => { d.open = true; }); });
+    window.addEventListener('afterprint', () => { printOpened.forEach(d => { d.open = false; }); printOpened = []; setTimeout(() => { printing = false; }, 300); });
     document.addEventListener('DOMContentLoaded', () => { wire(); progress.refresh(); });
   }
 
@@ -1459,7 +1474,7 @@
       this._resize();
       if (typeof ResizeObserver !== 'undefined') {
         this._ro = new ResizeObserver(() => this._resize()); this._ro.observe(this.stage);
-        this._roCol = new ResizeObserver(() => this._pin()); this._roCol.observe(this.figCol); this._roCol.observe(this.stageWrap);
+        this._roCol = new ResizeObserver(() => this._pin()); this._roCol.observe(this.figCol); this._roCol.observe(this.stageWrap); this._roCol.observe(this.stageScroll);
         if (this.charsEl) this._roCol.observe(this.charsEl);
       } else window.addEventListener('resize', () => this._resize());
       this._mqWide = window.matchMedia('(min-width: 1180px)');
@@ -1487,7 +1502,11 @@
       }
       // a slider is "held" from pointer down to pointer up, however long the hand rests (see _dragging)
       const release = () => { if (this._held) { this._held = false; this._inputT = now() - 230; } };
-      for (const ev of ['pointerup', 'pointercancel', 'mouseup', 'touchend', 'touchcancel', 'blur']) window.addEventListener(ev, release, true);
+      for (const ev of ['pointerup', 'pointercancel', 'mouseup', 'touchend', 'touchcancel']) window.addEventListener(ev, release, true);
+      // the window losing the focus ends a hold as well – only the window: in the capture phase this listener also
+      // sees the blur of any element (the task box that had the focus when the slider was pressed), which let a
+      // task complete under a held mouse button
+      window.addEventListener('blur', e => { if (e.target === window) release(); }, true);
       document.addEventListener('visibilitychange', release);
       widgets.add(this);
       this._raf = requestAnimationFrame(t => this._frame(t));
@@ -1587,6 +1606,7 @@
       this._capSrc = target.caption; this.caption(resolveText(target.caption, v), !opt.instant);
       this._resetHeights();
       this._textSrc = st.text; this._setExplain(resolveText(st.text, v));
+      if (!opt.instant) this._say(`${this.S.stepOf(i + 1, steps.length)}: ${st.name || ''}. ${resolveText(st.text, v)}`);
       if (st.enter) st.enter(this);
       return pr;
     }
@@ -1619,8 +1639,12 @@
         return g > 0 ? ` +${g} points` : '';
       };
       this._dockWant = null; this._dockApply();                            // controls lent to the last task go back before the box is emptied
-      this._goalFn = null; this._goalReached = null; box.innerHTML = '';
+      this._goalFn = null; this._goalReached = null; box.innerHTML = ''; box.removeAttribute('aria-labelledby');
       this._capHold(null);
+      // for screen readers: where we are, then the question, the task or the explanation; later the verdict
+      const head = `${S.stepOf(i + 1, (this.cfg.steps || []).length)}: ${st.name || ''}.`;
+      const say = t => { if (!opt.instant) this._say(t); };
+      const qId = `${this._uid}-q`;
       // a marked line says that the reader has to act here, and what the step is worth
       const need = (label, pts) => { const e = el('p', 'mfw-need', box); e.innerHTML = `<b>${label}</b>${this.slug && progress.on() ? `<span>${pts}</span>` : ''}`; return e; };
       if (st.ask) {
@@ -1631,13 +1655,20 @@
         Object.assign(start, st.from || {});
         // does the answer set the figure in motion? If the step ends where the question was asked, there is nothing to watch
         const moves = Object.keys(end).some(k => start[k] !== end[k]) || [...this._stepLayers].some(n => (before.layers[n] || 0) !== (target.layers[n] || 0));
-        el('p', 'mfw-q', box).innerHTML = richToHTML(resolveText(q.q, valuesIn(start)));   // the text belongs to the state of the question
+        const qEl = el('p', 'mfw-q', box); qEl.id = qId; box.setAttribute('aria-labelledby', qId);
+        qEl.innerHTML = richToHTML(resolveText(q.q, valuesIn(start)));   // the text belongs to the state of the question
         const needEl = need(S.needAsk, `${POINTS.right} points if right, ${POINTS.wrong} if not`);
         const opts = el('div', 'mfw-opts', box), verdict = el('p', 'mfw-verdict', box);
+        opts.setAttribute('role', 'group'); opts.setAttribute('aria-labelledby', qId);
         const btns = q.options.map(o => { const b = el('button', 'mfw-opt', opts); b.type = 'button'; b.innerHTML = richToHTML(o); return b; });
         const mark = (k, live) => {
           if (live) needEl.style.visibility = 'hidden'; else needEl.hidden = true;   // answered under the finger: hidden, not removed, so the options stay where they are
-          btns.forEach((b, j) => { b.disabled = true; b.classList.toggle('is-right', j === q.correct); b.classList.toggle('is-wrong', j === k && k !== q.correct); });
+          btns.forEach((b, j) => {
+            b.disabled = true; b.classList.toggle('is-right', j === q.correct); b.classList.toggle('is-wrong', j === k && k !== q.correct);
+            // the marks ✓ and ✗ are drawn by the style sheet: say them in words as well
+            if (j === q.correct) b.setAttribute('aria-label', `${b.textContent} (the right answer${j === k ? ', your answer' : ''})`);
+            else if (j === k) b.setAttribute('aria-label', `${b.textContent} (your answer, not right)`);
+          });
           if (k !== undefined) verdict.textContent = k === q.correct ? S.right : moves ? S.wrong : S.wrongStill;
         };
         // after the answer the figure shows what happens – slowly enough to follow, and again on request.
@@ -1649,7 +1680,7 @@
           rb.addEventListener('click', () => { if (this.step !== i) return; this.animate(start, 0.5).then(() => { if (this.step === i) reveal(false, null, SLOW); }); });
         }
         const replay = () => { if (rb) rb.style.visibility = ''; };
-        if (answered) { mark(was); caption(!opt.instant); explain(); solved(); const pr = reveal(opt.instant); replay(); if (st.enter) st.enter(this); return pr; }
+        if (answered) { mark(was); caption(!opt.instant); explain(); solved(); const pr = reveal(opt.instant); replay(); say(`${head} ${qEl.textContent} ${verdict.textContent} ${resolveText(st.text, this.values)}`); if (st.enter) st.enter(this); return pr; }
         hush(); this._capSrc = null; this.caption('', true);
         this._capHold(resolveText(target.caption, valuesIn(end)));        // room for the caption that comes with the answer
         this._stepLayers.forEach(n => this._fadeLayer(n, before.layers[n] || 0, 0.4));
@@ -1658,10 +1689,12 @@
           (this._answers || (this._answers = {}))[i] = k;
           const focused = document.activeElement === b;
           mark(k, true); verdict.textContent += award(k === q.correct ? 'right' : 'wrong'); caption(true); explain(); solved(); replay();
+          say(`${verdict.textContent} ${resolveText(st.text, this.values)}`);
           if (focused) box.focus({ preventScroll: true });                // the button is disabled now: keep the keyboard in the tour
           setTimeout(() => { if (this.step === i) reveal(false, null, SLOW); }, 500);   // a moment to look up from the buttons to the figure
           if (st.enter) st.enter(this);
         }));
+        say(`${head} ${S.question}: ${qEl.textContent} ${S.answers(btns.length)}.`);
         this._toTask();
         return pr;
       }
@@ -1672,7 +1705,8 @@
         const sliders = keys.filter(k => !this.controls[k].d.options && typeof this.controls[k].d.value !== 'boolean').length;
         const needText = !keys.length ? S.needGoal : sliders === keys.length ? (sliders === 1 ? S.needSlider : S.needGoal)
           : sliders === 0 ? (keys.length === 1 ? S.needSetting : S.needSettings) : S.needControls;
-        el('p', 'mfw-q', box).innerHTML = richToHTML(resolveText(st.task, valuesIn(end)));   // the text belongs to the state the task starts in
+        const qEl = el('p', 'mfw-q', box); qEl.id = qId; box.setAttribute('aria-labelledby', qId);
+        qEl.innerHTML = richToHTML(resolveText(st.task, valuesIn(end)));   // the text belongs to the state the task starts in
         const needEl = need(needText, `${POINTS.solved} points, ${POINTS.hint} with “${S.showMe}”`);
         const slot = el('div', 'mfw-taskctl', box);
         const row = el('div', 'mfw-taskrow', box), status = el('span', 'mfw-status', row, S.todo);
@@ -1708,14 +1742,17 @@
             const hinted = this._hinted.has(i), gain = award(hinted ? 'hint' : 'solved');
             const kept = this.slug && progress.on() ? (progress.load().steps[this.slug] || {})[i] : null;
             status.textContent += !hinted ? gain : gain ? `${gain} (${S.withHint})` : kept === 'hint' ? ` – ${S.hintKept} ${POINTS.hint} points` : '';
+            this._sayDue = false; say(`${status.textContent}. ${resolveText(st.text, this.values)}`);
           };
           this._goalFn = st.goal;
         } });
+        say(`${head} ${S.task}: ${qEl.textContent}`);
         if (st.enter) st.enter(this);
         this._toTask();
         return pr;
       }
       explain(); solved();
+      say(`${head} ${resolveText(st.text, this.values)}`);
       const pr = reveal(opt.instant);
       if (st.enter) st.enter(this);
       return pr;
@@ -1833,7 +1870,8 @@
         const set = s => {
           if (s.icon !== undefined) ic.textContent = s.icon;
           if (s.label !== undefined) tx.textContent = ' ' + s.label;
-          if (s.title !== undefined) { b.title = s.title; b.setAttribute('aria-label', s.title); }
+          if (s.title !== undefined) b.title = s.title;
+          if (tx.textContent.trim()) b.removeAttribute('aria-label'); else if (b.title) b.setAttribute('aria-label', b.title);   // icon only: the title names it
           if (s.pressed !== undefined) b.setAttribute('aria-pressed', String(s.pressed));
         };
         set(it);
@@ -1846,8 +1884,13 @@
       this.stop();
       this.mode = mode;
       this._applyMode();
-      if (mode === 'tour') this.goStep(this.step >= 0 ? this.step : 0);
-      else {
+      if (mode === 'tour') {
+        // layers that only Explore names (cfg.explore.show / hide) go back to their own state, as when the page is
+        // opened with #tour; the steps set the layers they name themselves
+        const ex = this.cfg.explore || {}, own = this.cfg.layers || {};
+        (ex.show || []).concat(ex.hide || []).forEach(n => { if (!this._stepLayers.has(n)) this._fadeLayer(n, n in own ? (own[n] ? 1 : 0) : 1, 0.5); });
+        this.goStep(this.step >= 0 ? this.step : 0);
+      } else {
         const ex = this.cfg.explore || {};
         (ex.show || []).forEach(n => this._fadeLayer(n, 1, 0.5));
         (ex.hide || []).forEach(n => this._fadeLayer(n, 0, 0.5));
@@ -1863,6 +1906,7 @@
     _buildDOM() {
       const r = this.root, cfg = this.cfg;
       r.innerHTML = '';
+      this._uid = `mfw${widgets.size + 1}`;                         // prefix of the ids this widget needs (tabs, panel, question)
       this.figCol = el('div', 'mfw-figcol', r);                    // figure plate (+ characteristics on wide screens)
       this.stageWrap = el('div', 'mfw-stagewrap', this.figCol);
       // on a phone the stage is drawn wider than the screen inside this strip and swiped sideways (see mfw.css)
@@ -1880,7 +1924,6 @@
       if (page) el('span', 'mfw-figno', cap, `Fig. ${page.no}`);
       this.slug = page ? page.slug : null;
       this.captionEl = el('span', 'mfw-captext', cap);
-      cap.setAttribute('aria-live', 'polite');
       if (this.hasTour) {
         for (const d of ['prev', 'next']) {
           const b = el('button', 'mfw-nav mfw-fsnav', bar);
@@ -1890,6 +1933,12 @@
       }
       // phones only (CSS): the figure is zoomed to a readable size by default; this switches to the whole figure
       el('span', 'mfw-swipe', bar, this.S.swipe).setAttribute('aria-hidden', 'true');
+      if (cfg.loop) {
+        this.motionBtn = el('button', 'mfw-full mfw-motion', bar);
+        this.motionBtn.type = 'button';
+        this.motionBtn.addEventListener('click', () => { store.set('mfw-motion', this._still ? 'on' : 'off'); widgets.forEach(w => w._applyMotion()); });
+      }
+      this._applyMotion();
       this.zoomBtn = el('button', 'mfw-full mfw-zoom', bar);
       this.zoomBtn.type = 'button';
       this.zoomBtn.addEventListener('click', () => { store.set('mfw-fit', this.stageWrap.classList.contains('is-fit') ? '0' : '1'); widgets.forEach(w => w._applyFit()); });
@@ -1898,22 +1947,36 @@
       this.fullBtn.type = 'button';
       this.fullBtn.addEventListener('click', () => this.fullscreen(!this.isFull));
       this._fullLabel();
-      this.panel = el('div', 'mfw-panel', r);
+      this.panel = this.panelBox = el('div', 'mfw-panel', r);
       if (cfg.panel === false) this.panel.style.display = 'none';
+      // one polite announcer for screen readers: the step, the verdict, and the key values once a slider rests
+      // (texts that change with every slider move are not live regions themselves – that floods a screen reader)
+      this.liveEl = el('div', 'mfw-sr', r);
+      this.liveEl.setAttribute('role', 'status'); this.liveEl.setAttribute('aria-live', 'polite'); this.liveEl.setAttribute('aria-atomic', 'true');
     }
     _buildControls() {
       const cfg = this.cfg, S = this.S;
       this.controls = {};
       if (this.hasTour) {
-        const tabs = el('div', 'mfw-tabs', this.panel);
-        tabs.setAttribute('role', 'tablist');
+        const tabs = el('div', 'mfw-tabs', this.panelBox), uid = this._uid;
+        tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', S.modes);
         this.tabBtns = {};
         for (const m of ['explore', 'tour']) {
           const b = el('button', 'mfw-tab', tabs, m === 'tour' ? S.tour : S.explore);
-          b.type = 'button'; b.setAttribute('role', 'tab');
+          b.type = 'button'; b.setAttribute('role', 'tab'); b.id = `${uid}-tab-${m}`; b.setAttribute('aria-controls', `${uid}-panel`);
           b.addEventListener('click', () => this.setMode(m));
           this.tabBtns[m] = b;
         }
+        // ← → Home End move between the tabs and select (the tablist is one tab stop)
+        tabs.addEventListener('keydown', e => {
+          const to = e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? (this.mode === 'tour' ? 'explore' : 'tour') : e.key === 'Home' ? 'explore' : e.key === 'End' ? 'tour' : null;
+          if (!to) return;
+          e.preventDefault(); this.setMode(to); this.tabBtns[to].focus();
+        });
+        // everything under the tabs is the panel of the selected tab; it takes no box of its own (mfw.css), so the
+        // controls stay grid items of .mfw-panel
+        this.panel = el('div', 'mfw-tabpanel', this.panelBox);
+        this.panel.id = `${uid}-panel`; this.panel.setAttribute('role', 'tabpanel');
         this.tourBox = el('div', 'mfw-tour', this.panel);
         const stepper = el('div', 'mfw-stepper', this.tourBox);
         this.prevBtn = el('button', 'mfw-nav', stepper); this.prevBtn.type = 'button';
@@ -1926,13 +1989,13 @@
           this.dotsEl = el('div', 'mfw-dots', this.tourBox);
           this.dots = cfg.steps.map((st, i) => {
             const b = el('button', 'mfw-dot', this.dotsEl, String(i + 1));
-            b.type = 'button'; b.title = st.name || ''; b.setAttribute('aria-label', `Step ${i + 1}: ${st.name || ''}`);
+            b.type = 'button'; b.title = plainLabel(st.name); b.setAttribute('aria-label', `Step ${i + 1}: ${plainLabel(st.name)}`);
             b.addEventListener('click', () => this.goStep(i));
             return b;
           });
           this.tourPtsEl = el('div', 'mfw-tourpts', this.tourBox);
           this.taskEl = el('div', 'mfw-task', this.tourBox);
-          this.taskEl.setAttribute('aria-live', 'polite');
+          this.taskEl.setAttribute('role', 'group');                       // named by its question or task (see _goInteractive)
           this.taskEl.tabIndex = -1;                                       // takes the focus after Next (see _toTask), not a tab stop
         } else {
         const row = el('div', 'mfw-transport', this.tourBox);
@@ -1951,7 +2014,6 @@
         }
       }
       this.explainEl = el('div', 'mfw-explain', this.panel);
-      this.explainEl.setAttribute('aria-live', 'polite');
       if (this.hasTour && !this.interactive) {
         this.stepsBox = el('details', 'mfw-stepsbox', this.panel);
         el('summary', null, this.stepsBox, `${S.steps} (${cfg.steps.length})`);
@@ -2016,7 +2078,7 @@
             Object.assign(inp, d.log
               ? { type: 'range', min: Math.log10(d.min), max: Math.log10(d.max), step: d.step || (Math.log10(d.max) - Math.log10(d.min)) / 300, value: toIn(d.value) }
               : { type: 'range', min: d.min, max: d.max, step: d.step || (d.max - d.min) / 200, value: d.value });
-            inp.setAttribute('aria-label', String(d.label || name).replace(/<[^>]*>/g, '').replace(/[_^{}]/g, ''));
+            inp.setAttribute('aria-label', plainLabel(d.label || name));
             inp.addEventListener('input', () => { const x = parseFloat(inp.value); this._userInput(name, d.log ? 10 ** x : x); });
             for (const ev of ['pointerdown', 'mousedown', 'touchstart']) inp.addEventListener(ev, () => { this._held = true; }, { passive: true });
           }
@@ -2032,7 +2094,7 @@
       if (!this.readoutEl) this.readoutEl = el('div', 'mfw-readout', this.panel);
       if (cfg.source) {
         const det = el('details', 'mfw-source', this.panel);
-        det.addEventListener('toggle', () => { if (det.open && this.slug) progress.emit({ type: 'source', slug: this.slug }); });
+        det.addEventListener('toggle', () => { if (det.open && this.slug && !printing) progress.emit({ type: 'source', slug: this.slug }); });
         el('summary', null, det, S.source);
         el('div', null, det).innerHTML = cfg.source;
       }
@@ -2040,7 +2102,10 @@
     _applyMode() {
       const tour = this.mode === 'tour';
       this.root.setAttribute('data-mode', this.mode);
-      if (this.tabBtns) for (const [m, b] of Object.entries(this.tabBtns)) b.setAttribute('aria-selected', String(m === this.mode));
+      if (this.tabBtns) for (const [m, b] of Object.entries(this.tabBtns)) {
+        b.setAttribute('aria-selected', String(m === this.mode)); b.tabIndex = m === this.mode ? 0 : -1;
+        if (m === this.mode) this.panel.setAttribute('aria-labelledby', b.id);
+      }
       if (this.tourBox) this.tourBox.hidden = !tour;
       if (this.stepsBox) this.stepsBox.hidden = !tour;
       if (this.lockHint) this.lockHint.hidden = !tour || this.interactive;
@@ -2163,6 +2228,56 @@
       const all = wide && plate + (ch ? ch + 22 : 0) <= room;
       this.figCol.classList.toggle('is-pinned', all);
       this.figCol.classList.toggle('is-pinned-stage', wide && !all && plate <= room);
+      this._scrollPad(); this._stripA11y();
+    }
+    /** The header band, and on a narrow screen the figure strip under it, stay at the top of the window. A control
+        that takes the keyboard focus must not end up under them (WCAG 2.4.11): tell the browser how much of the top
+        is taken, so that it scrolls a focused control (or the target of a link) below it. */
+    _scrollPad() {
+      const head = document.querySelector('.site-header'), sc = this.stageScroll;
+      let top = (head ? head.offsetHeight : 48) + 12;
+      if (!this.isFull && sc.offsetParent && getComputedStyle(sc).position === 'sticky') top = (parseFloat(getComputedStyle(sc).top) || 48) + sc.offsetHeight + 10;
+      if (top > window.innerHeight * 0.7) top = (head ? head.offsetHeight : 48) + 12;
+      if (this._pad !== top) { this._pad = top; document.documentElement.style.scrollPaddingTop = top + 'px'; }
+    }
+    /** On a phone the figure is wider than its strip and swiped sideways: the strip is then also a keyboard stop with a
+        name, so that the arrow keys scroll it (WCAG 2.1.1). Not a stop where the whole figure is in view. */
+    _stripA11y() {
+      const scroller = (e, label) => {
+        if (!e) return;
+        const over = e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible';
+        if (over === !!e._mfwScroll) return;
+        e._mfwScroll = over;
+        if (over) { e.tabIndex = 0; e.setAttribute('role', 'group'); e.setAttribute('aria-label', label); }
+        else { e.removeAttribute('tabindex'); e.removeAttribute('role'); e.removeAttribute('aria-label'); }
+      };
+      scroller(this.stageScroll, this.S.strip);
+      scroller(this.readoutEl, this.S.charsScroll);                 // the table of a narrow phone, when it has to scroll in its box
+    }
+    /** Figures that move by themselves (cfg.loop) can be stopped: with the button under the figure, and from the start
+        where the system asks for reduced motion. The choice holds for every lesson (localStorage, mfw-motion). */
+    _applyMotion() {
+      const pref = store.get('mfw-motion');
+      this._still = pref === 'off' || (pref !== 'on' && reduceMotion());
+      this.dirty = true;
+      if (!this.motionBtn) return;
+      const t = this._still ? this.S.motionOn : this.S.motionOff;
+      this.motionBtn.innerHTML = icon(this._still ? 'play' : 'pause') + `<span>${t}</span>`;
+      this.motionBtn.setAttribute('aria-label', t); this.motionBtn.title = t;
+    }
+    /** Says a text to screen readers (politely, the last one wins). */
+    _say(text) {
+      const t = plainLabel(text);
+      clearTimeout(this._sayT);
+      this._sayT = setTimeout(() => { if (this.liveEl.textContent === t) this.liveEl.textContent = ''; this.liveEl.textContent = t; }, 200);
+    }
+    /** The state in a sentence for the announcer: the key rows of the characteristics table (highlighted value,
+        warnings); without them, the alt text of the figure. */
+    _stateText() {
+      const cell = td => { const c = td.cloneNode(true); c.querySelectorAll('.mfw-cf, .mfw-cnote').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+      const rows = this.readoutEl ? [...this.readoutEl.querySelectorAll('tr')].filter(tr => tr.querySelector('.hl, .warn')) : [];
+      const txt = rows.slice(0, 3).map(tr => [...tr.cells].filter(td => !td.classList.contains('sym')).map(cell).filter(Boolean).join(' ')).join('. ');
+      return txt || (typeof this.cfg.alt === 'function' && this._v ? this.cfg.alt(this._v) : '');
     }
     _markStep(i) {
       const got = this.slug && progress.on() ? (progress.load().steps[this.slug] || {}) : null, all = this.cfg.steps || [];
@@ -2171,7 +2286,8 @@
         b.classList.toggle('is-done', this._solved.has(j));
         const open = !!got && !!(all[j].ask || all[j].goal) && !(j in got);
         b.classList.toggle('has-points', open);
-        b.title = (all[j].name || '') + (open ? ` – ${all[j].ask ? POINTS.right : POINTS.solved} points to collect` : '');
+        b.title = plainLabel(all[j].name) + (open ? ` – ${all[j].ask ? POINTS.right : POINTS.solved} points to collect` : '');
+        b.setAttribute('aria-label', `Step ${j + 1}: ${b.title}${this._solved.has(j) ? ' (done)' : ''}`);
       });
       (this.chips || []).forEach((b, j) => { b.setAttribute('aria-pressed', String(j === i)); b.classList.toggle('is-done', j < i); });
       const steps = this.cfg.steps || [];
@@ -2229,6 +2345,7 @@
       if (typeof value === 'number' && this.cfg.glide) this.animate({ [name]: value }, this.cfg.glide);
       else { this.tweens.delete(name); this.P[name] = value; this.dirty = true; this._syncControls(false); }
       this._editing = null;
+      this._sayDue = true;                                                     // announced once the control rests (_frame)
       if (this.cfg.onInput) this.cfg.onInput(this, name, value);
     }
     _syncControls(force) {
@@ -2236,7 +2353,7 @@
         const v = this.P[name];
         if (name === this._editing && !c.d.options && typeof c.d.value !== 'boolean') {   // the user is dragging it: only the value label
           const txt = (c.d.format ? c.d.format(v) : fmt.num(v, c.d.digits === undefined ? 2 : c.d.digits)) + (c.d.unit ? ' ' + c.d.unit : '');
-          if (c.val.textContent !== txt) c.val.textContent = txt;
+          if (c.val.textContent !== txt) { c.val.textContent = txt; c.inp.setAttribute('aria-valuetext', c.val.textContent); }
           continue;
         }
         if (name === this._editing) continue;
@@ -2245,7 +2362,7 @@
         else {
           if (document.activeElement !== c.inp && (force || this.tweens.has(name))) c.inp.value = c.d.log ? Math.log10(v) : v;
           const txt = (c.d.format ? c.d.format(v) : fmt.num(v, c.d.digits === undefined ? 2 : c.d.digits)) + (c.d.unit ? ' ' + c.d.unit : '');
-          if (c.val.textContent !== txt) c.val.textContent = txt;
+          if (c.val.textContent !== txt) { c.val.textContent = txt; c.inp.setAttribute('aria-valuetext', c.val.textContent); }   // what a screen reader says for the slider: the value with its unit
         }
       }
     }
@@ -2258,6 +2375,7 @@
       this.root.addEventListener('keydown', e => {
         const tag = (e.target.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'select' || tag === 'button' && e.key === ' ') return;
+        if (e.target === this.stageScroll || e.target === this.readoutEl || (e.target.closest && e.target.closest('[role="tablist"]'))) return;   // arrows scroll the strip / move between the tabs
         if (!this.hasTour || this.mode !== 'tour') return;
         if (e.key === ' ') { if (this.interactive) return; e.preventDefault(); this.playing ? this.stop() : this.play(); }
         else if (e.key === 'ArrowRight') { e.preventDefault(); this.next(); }
@@ -2280,6 +2398,7 @@
       if (this._lastW !== undefined && Math.abs(this._lastW - this.W) > 1) this._resetHeights();
       this._lastW = this.W;
       this.dirty = true;
+      this._stripA11y();
     }
     /** Finish all running animations and draw synchronously (tests, overlap audit). */
     renderNow() {
@@ -2306,7 +2425,8 @@
         this.dirty = true;
       }
       if (this._niceHeld && !this._dragging()) { this._niceHeld = false; this.dirty = true; }   // slider at rest: ranges settle
-      if (this.dirty || this.cfg.loop) this._draw();
+      if (this.dirty || (this.cfg.loop && !this._still)) this._draw();
+      if (this._sayDue && !this._dragging() && !this.tweens.size) { this._sayDue = false; const t = this._stateText(); if (t) this._say(t + (this._goalFn && this.mode === 'tour' ? `. ${this.S.todo}` : '')); }
       if (this._goalFn && this.mode === 'tour' && this._v && !this._dragging() && !this.tweens.size && this._goalFn(this._v)) { const g = this._goalReached; this._goalFn = null; if (g) g(); }
       this._raf = requestAnimationFrame(x => this._frame(x));
     }

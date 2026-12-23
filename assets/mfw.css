@@ -36,6 +36,8 @@
   color-scheme: dark;
 }
 
+/* the page gutter: band, course map and page share it, so they keep one left edge at every width (content at most 1600px) */
+:root { --page-x: max(clamp(16px, 3vw, 40px), calc(50% - 800px)); }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; scrollbar-color: var(--line-strong) var(--bg); }
@@ -72,7 +74,7 @@ p, li { text-wrap: pretty; }
 .site-header {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 14px; min-height: 48px;
-  padding: 0 clamp(16px, 3vw, 40px);
+  padding: 0 var(--page-x);
   background: var(--band); color: var(--band-text);
 }
 .site-header :focus-visible { outline-color: var(--band-text); }
@@ -163,7 +165,7 @@ p, li { text-wrap: pretty; }
 .lesson-pager-top .pager-next { margin-left: auto; }
 
 /* ---------------------------------------------------------------- page */
-.page { max-width: 1680px; margin: 0 auto; padding: 22px clamp(16px, 3vw, 40px) 56px; }
+.page { padding: 22px var(--page-x) 56px; }
 .page-head { margin: 0 0 18px; max-width: 80ch; }
 .page-head h1 { font-size: clamp(26px, 2.5vw, 36px); line-height: 1.15; font-weight: 700; font-stretch: 92%; margin: 0 0 6px; letter-spacing: -0.012em; }
 .lede { color: var(--text-2); margin: 0; max-width: 72ch; font-size: 18px; line-height: 1.5; }
@@ -205,7 +207,7 @@ p, li { text-wrap: pretty; }
   background: var(--stage); overflow: hidden; border: 1px solid var(--line-strong);
 }
 .mfw-stagescroll { display: contents; }
-.mfw .mfw-zoom, .mfw-swipe { display: none; }
+.mfw .mfw-full.mfw-zoom, .mfw-swipe { display: none; }
 .mfw-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .mfw-tex { position: absolute; white-space: nowrap; pointer-events: none; transition: opacity .45s ease; line-height: 1; }
 .mfw-tex .katex { font-size: 1em; }
@@ -228,11 +230,14 @@ p, li { text-wrap: pretty; }
 .mfw-stagebar-right { left: auto; right: 1.4%; }
 .mfw .mfw-stagebar button { font-size: max(12px, calc(var(--u) * 0.24)); padding: 0.25em 0.7em; background: color-mix(in srgb, var(--surface) 88%, transparent); }
 .mfw .mfw-stagebar button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-/* narrow screens: the buttons sit in a row below the figure instead of on it (moved there by Widget.stageBar) */
-.mfw-figbar:has(.mfw-stagebar.is-below) { flex-wrap: wrap; }
-.mfw-stagebar.is-below { position: static; flex: 0 0 100%; order: -1; }
+/* narrow screens: the buttons sit in a row below the figure instead of on it (moved there by Widget.stageBar, into
+   the strip of the stage, so they stay in view with the figure; "left: 0" holds the row still while the strip is swiped) */
+.mfw-stagebar.is-below { position: sticky; left: 0; top: auto; right: auto; padding-top: 8px; }
 .mfw-stagebar-right.is-below { justify-content: flex-end; }
 .mfw .mfw-stagebar.is-below button { font-size: 14px; padding: 0.35em 0.8em; }
+.mfw-stagewrap.is-full:has(.mfw-stagebar.is-below) { grid-template-rows: minmax(0, 1fr) auto auto; }
+.mfw-stagewrap.is-full .mfw-stagebar.is-below { justify-self: start; }
+.mfw-stagewrap.is-full .mfw-stagebar-right.is-below { justify-self: end; }
 .mfw-error { position: absolute; inset: auto 0 0 0; background: #3a0d0d; color: #ffb3b3; font: 13px/1.4 monospace; padding: 6px 10px; white-space: pre-wrap; }
 
 /* full-screen figure (projector, phone in landscape) */
@@ -260,7 +265,7 @@ body.mfw-noscroll { overflow: hidden; }
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 0; padding: 6px 12px; cursor: pointer;
   transition: border-color .15s ease-out, background-color .15s ease-out, color .15s ease-out;
 }
-.mfw button:hover { border-color: var(--text); }
+@media (hover: hover) { .mfw button:hover { border-color: var(--text); } }
 .mfw button:active { transform: scale(0.97); }
 .mfw select { padding: 5px 8px; }
 
@@ -313,7 +318,7 @@ body.mfw-noscroll { overflow: hidden; }
   width: 100%; display: flex; gap: 12px; align-items: baseline; text-align: left;
   background: transparent; border: 0; padding: 5px 6px; color: var(--text-2);
 }
-.mfw .mfw-chip:hover { background: var(--surface-2); }
+@media (hover: hover) { .mfw .mfw-chip:hover { background: var(--surface-2); } }
 .mfw .mfw-chip:active { transform: none; }
 .mfw-chip-n { flex: none; min-width: 1.6em; font-size: 14px; font-weight: 650; font-stretch: 82%; color: var(--muted); }
 .mfw .mfw-chip.is-done .mfw-chip-n { color: var(--accent); }
@@ -377,12 +382,17 @@ body.mfw-noscroll { overflow: hidden; }
 @container (min-width: 500px) {
   .mfw-panel .mfw-params, .mfw-panel .mfw-group-body { grid-template-columns: 1fr 1fr; }
 }
-/* narrow screens: the figure stays in view while the panel scrolls under it */
+/* narrow screens: the plate stays in view while the panel scrolls under it. Only the plate (and the buttons a figure
+   puts under it): the caption and the "Enlarge figure" row scroll away, which leaves the controls a third more room
+   on a phone. The two wrappers step out of the layout so that the strip of the stage can stick inside the widget. */
 @media (max-width: 1179px) and (min-height: 560px) {
-  .mfw-figcol { position: sticky; top: 48px; z-index: 5; }
-  .mfw-stagewrap { padding: 6px 0 8px; margin-top: -6px; border-bottom: 1px solid var(--line); }
+  .mfw-figcol:not(:has(.is-full)), .mfw-stagewrap:not(.is-full) { display: contents; }
+  .mfw-stagewrap:not(.is-full) .mfw-stagescroll {
+    display: block; position: sticky; top: 48px; z-index: 5; min-width: 0;
+    background: var(--bg); padding: 6px 0 8px; margin-top: -6px; border-bottom: 1px solid var(--line);
+  }
+  .mfw-stagewrap:not(.is-full) .mfw-figbar { margin-top: -10px; width: 100%; }
   .mfw-stage { width: min(100%, calc(42vh * var(--mfw-aspect, 1.7778))); width: min(100%, calc(42svh * var(--mfw-aspect, 1.7778))); }
-  .mfw-stagewrap.is-full { border-bottom: 0; margin-top: 0; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
@@ -410,6 +420,7 @@ body.mfw-noscroll { overflow: hidden; }
 @media (max-width: 700px) {
   .mfw-stagewrap:not(.is-fit):not(.is-full) .mfw-stagescroll {
     display: block; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
   }
   .mfw-stagewrap:not(.is-fit):not(.is-full) .mfw-stage {
     width: max(100%, min(720px, calc(52svh * var(--mfw-aspect, 1.7778)))); min-width: 0; margin: 0;
@@ -453,8 +464,23 @@ body.mfw-noscroll { overflow: hidden; }
 .footer p { margin: 0; max-width: 70ch; }
 .footer .licence-note { flex-basis: 100%; font-size: 14px; }
 .footer .licence-note a { color: inherit; }
-@media (max-width: 720px) {
+/* below 880px the module heading goes above its tiles: beside them it left room for one column only */
+@media (max-width: 880px) {
   .module { grid-template-columns: 1fr; }
+}
+/* phones: the contents as a list – miniature at the left, number, title and two lines of text beside it – so that a
+   module fits on one screen instead of one lesson */
+@media (max-width: 560px) {
+  .module { padding: 14px 0 6px; gap: 6px; }
+  .contents-h { flex-wrap: wrap; gap: 0 16px; }
+  .grid { gap: 0; }
+  .tile { grid-template-columns: 38% minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 3px 12px; padding: 12px 0; align-items: start; border-top: 1px solid var(--line); }
+  .grid > .tile:first-child { border-top: 0; }
+  .tile-thumb { grid-row: 1 / -1; }
+  .tile h2 { font-size: 16.5px; gap: 7px; }
+  .tile-no { min-width: 0; font-size: 14.5px; }
+  .tile p { font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .tile-prog { grid-column: 2; margin-top: 3px; }
 }
 
 /* ---------------------------------------------------------------- module colours
@@ -584,8 +610,8 @@ body[data-module] .lesson-pager { margin-top: 36px; }
 .mfw .mfw-dot.has-points { border-style: dashed; border-width: 2px; border-color: var(--mod); }
 
 /* ---------------------------------------------------------------- course map: modules, and the lessons of the current module, under the header band */
-.course-map { background: var(--surface-2); border-bottom: 1px solid var(--line-strong); padding: 0 clamp(16px, 3vw, 40px); }
-.course-map ol { list-style: none; margin: 0 auto; padding: 0; max-width: 1680px; display: flex; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.course-map { background: var(--surface-2); border-bottom: 1px solid var(--line-strong); padding: 0 var(--page-x); }
+.course-map ol { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
 .course-map ol::-webkit-scrollbar { display: none; }
 .course-map li { flex: none; }
 .course-map a { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; padding: 8px 14px 6px; border-bottom: 3px solid transparent; color: var(--text-2); text-decoration: none; font-size: 14.5px; font-stretch: 90%; }
@@ -593,7 +619,7 @@ body[data-module] .lesson-pager { margin-top: 36px; }
 .course-map a span { font-weight: 700; font-stretch: 82%; color: var(--mod); font-variant-numeric: tabular-nums; }
 .course-map li:first-child a { padding-left: 0; }
 .map-modules li.is-current a { color: var(--text); font-weight: 650; border-bottom-color: var(--mod); }
-.map-row { display: flex; align-items: stretch; max-width: 1680px; margin: 0 auto; }
+.map-row { display: flex; align-items: stretch; }
 .map-row .map-modules { flex: 1 1 auto; min-width: 0; max-width: none; margin: 0; }
 /* the game (cleanroom run): not a lesson module, so it stands apart at the right end, outside the scrolling row */
 .map-game {
@@ -641,3 +667,34 @@ body[data-module] .lesson-pager { margin-top: 36px; }
   .mfw-readout .par { width: 44%; }
 }
 .card a, .card code { overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------- keyboard: skip link (built by buildNav) */
+.skip-link { position: absolute; left: var(--page-x); top: 7px; z-index: 100; padding: 6px 12px; background: var(--surface); color: var(--link); border: 1px solid var(--line-strong); font-size: 15px; font-weight: 600; transform: translateY(-64px); }
+.skip-link:focus { transform: none; }
+main:focus { outline: none; }
+
+/* ---------------------------------------------------------------- touch: every control is a 44px target
+   Applies where the main pointer is a finger. Controls in the band keep their size and get a larger hit area;
+   controls in the page grow. A vertical swipe that starts on a slider scrolls the page, a sideways one moves it. */
+a, button, summary, select, input, label { touch-action: manipulation; }
+.mfw-param input[type=range] { touch-action: pan-y; }
+@media (pointer: coarse) {
+  .brand, .lesson-btn, .feedback-link, .progress-chip, .theme-toggle, .mfw .mfw-dot { position: relative; }
+  .brand::after, .lesson-btn::after, .feedback-link::after, .progress-chip::after, .theme-toggle::after, .mfw .mfw-dot::after { content: ""; position: absolute; inset: -7px -5px; }
+  .brand::after { inset: -11px -9px; }
+  .mfw .mfw-dot::after { inset: -6px -3px; }
+  .mfw .mfw-stagebar:not(.is-below) button { position: relative; }
+  .mfw .mfw-stagebar:not(.is-below) button::after { content: ""; position: absolute; inset: -8px -3px; }
+  .course-map a, .map-game { padding-top: 11px; padding-bottom: 8px; }
+  .map-lessons a { padding-top: 12px; padding-bottom: 8px; }
+  .lesson-pop a { min-height: 44px; }
+  .lesson-pager-top a { padding: 12px 0; margin: -12px 0; }
+  .mfw .mfw-full, .mfw .mfw-tab, .mfw-panel button:not(.mfw-dot):not(.mfw-chip), .mfw-panel select, .mfw .mfw-stagebar.is-below button, .progress-actions button { min-height: 44px; }
+  .mfw .mfw-chip { min-height: 44px; align-items: center; }
+  .mfw-panel input:not([type=range]):not([type=checkbox]):not([type=radio]) { min-height: 44px; }
+  .mfw-param { gap: 0; }
+  .mfw-param input[type=range] { height: 44px; }
+  .mfw-check { min-height: 44px; }
+  .mfw-group > summary, .mfw-source summary, .mfw-stepsbox > summary, .tasks summary { padding: 11px 0; }
+  .card-toggle { padding: 8px 0; }
+}

@@ -1171,6 +1171,14 @@
         btn.addEventListener('click', () => { open[kind] = body.hidden; store.set('mfw-cards', JSON.stringify(open)); set(open[kind]); });
       });
     }
+    // keyboard: one step past the band and the course map (some twenty links) to the page itself
+    const main = document.querySelector('main');
+    if (main && !document.querySelector('.skip-link')) {
+      if (!main.id) main.id = 'main';
+      main.tabIndex = -1;
+      const skip = el('a', 'skip-link'); skip.href = '#' + main.id; skip.textContent = cur ? 'Skip to the lesson' : 'Skip to the contents';
+      document.body.insertBefore(skip, document.body.firstChild);
+    }
     const menu = el('div', 'lesson-menu');
     const btn = el('button', 'lesson-btn', menu);
     btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-haspopup', 'true');
@@ -1677,15 +1685,16 @@
       this._playLabel();
     }
     /** Buttons on the figure (run, restart, pause …). items: [{ icon, label, title, onClick }]; o.right puts the bar in
-        the upper right corner. On a narrow screen the bar moves below the figure, so it never covers the drawing.
+        the upper right corner. On a narrow screen the bar moves below the figure, so it never covers the drawing:
+        into the strip that holds the stage, which stays in view while the panel scrolls (see mfw.css).
         Returns one handle per button: { el, set({ icon, label, title, pressed }) }. */
     stageBar(items, o = {}) {
       const bar = el('div', 'mfw-stagebar' + (o.right ? ' mfw-stagebar-right' : ''), this.stage);
-      const figbar = this.stageWrap.querySelector('.mfw-figbar'), mq = window.matchMedia('(max-width: 700px)');
+      const mq = window.matchMedia('(max-width: 700px)');
       const dock = () => {
-        const below = mq.matches && !!figbar;
+        const below = mq.matches;
         bar.classList.toggle('is-below', below);
-        (below ? figbar : this.stage).appendChild(bar);
+        (below ? this.stageScroll : this.stage).appendChild(bar);
       };
       if (mq.addEventListener) mq.addEventListener('change', dock); else mq.addListener(dock);
       dock();

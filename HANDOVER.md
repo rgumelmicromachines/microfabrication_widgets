@@ -6,13 +6,14 @@ the part that changes: read it first, and rewrite the dated sections when you fi
 
 Last updated: 2026-12-23, against `main` at commit 722f298 (pull request #62). Rewritten as a whole on that day:
 every statement below was checked against the code, `node tests/verify.js`, the texts of pull requests #45–#62 or a
-screenshot, and says so where it could not be checked ("not verified").
+screenshot, and says so where it could not be checked ("not verified"). The entries for #68 and for the accessibility pass, and open
+item 19, were added later on the same day.
 
 ## Where things stand
 
 - **33 lessons in 8 modules plus the cleanroom run** (counted from `MODULES`, with the three lessons added later on
   2026-12-23, at the end of the list below; the game is kept apart from the modules, at the right
-  end of the course map), all live from `main`. **1638 physics checks** in `tests/verify.js`, all passing. Every
+  end of the course map), all live from `main`. **1650 physics checks** in `tests/verify.js`, all passing. Every
   page passed `tools/audit.js` in the pull request that last changed it.
 - Numbering as it is now (the only source is `MODULES` in `assets/mfw.js`; the Lithography module was renumbered
   three times on 2026-12-23, so numbers in older notes, branch names and pull-request titles are often stale):
@@ -35,6 +36,64 @@ screenshot, and says so where it could not be checked ("not verified").
 
 What was built and changed, newest first:
 
+- **2026-12-23, accessibility pass** (branch `w8-a11y`; engine, style sheet and the contents page only, no lesson
+  text and no physics). Target WCAG 2.2 AA; what is guaranteed and how it was measured is in `DESIGN.md`,
+  "Accessibility". Measured before and after with Playwright scripts on the contents page, six lessons and the
+  cleanroom run in both themes (the scripts were scratch files and are not in the repository; the method is
+  described in `DESIGN.md`). What changed:
+  - **Focus never under the sticky figure** (2.4.11): on a phone a control that took the focus could lie wholly
+    under the pinned figure strip (tabs, sliders, the dots of a tour). The page now has `scroll-padding-top`, 60 px
+    for the band, set to the bottom of the strip by `Widget._scrollPad` on narrow screens. `scroll-margin-top` of the
+    module headings and of the progress section went down by the same 60 px. Links at the cut edge of the course
+    map's rows are scrolled into the row when focused.
+  - **Figures that move by themselves can be stopped** (2.2.2; `loop: true` in dry etching, electromigration,
+    pn junction, soft bake, spin coating, stress migration): a "Pause animation" button under the figure, the
+    choice kept in `localStorage` under `mfw-motion`; with `prefers-reduced-motion` they start stopped. The engine
+    simply stops redrawing a stopped figure, so the page's own clock runs on: spin coating has its own Pause on the
+    plate as well, and with reduced motion its run starts only after "Play animation".
+  - **Screen readers:** sliders say their value with its unit (`aria-valuetext`); one polite announcer per widget
+    (`.mfw-sr`, `Widget._say`) says the step, the question or task, the verdict, the status of a task and, once a
+    control rests, the key rows of the characteristics table. Caption, explanation and task box are no longer live
+    regions (they changed with every slider step). The task box is a group named by its question; right and chosen
+    answers say so in their names. Tabs follow the ARIA pattern (one stop, ← → Home End, a tabpanel: `this.panel` is
+    now `.mfw-tabpanel` with `display: contents` inside `.mfw-panel`, `this.panelBox`). The lesson menu is a
+    disclosure (no `aria-haspopup`), gets Home/End and closes when the focus leaves it. Names of the band's
+    controls and of the buttons on a figure begin with their visible text (2.5.3): `stageBar` no longer copies the
+    tooltip into `aria-label`. Step dots and slider names lose the `_` markup (`plainLabel`).
+  - **Contents page:** lesson tiles are `h4` under the module's `h3` (they were `h2` under an `h3`); the footer is
+    after `main` on every page, so it is the page's footer landmark.
+  - **Keyboard on a phone:** the swiped figure strip, and the characteristics table when it has to scroll, are named
+    tab stops that scroll with the arrow keys (only while they overflow).
+  - **Colours:** new token `--control` (borders of buttons, selects and fields: 3.5:1 on white, 3.9:1 on the dark ground, at
+    least 3.2:1 on bench grey; it was the strong rule at 2.5:1); Band Line raised to 0.44 / 0.38 alpha (3.4:1 and 3.3:1 on the band, was 2.6 and 2.2).
+    Figure palette: light `green` #3B8526 → #357D22 (4.6 → 5.1 on the stage; green labels on a near-white box fell
+    under 4.5), dark `MAT.ndoped` fill 0.35 → 0.28 alpha (labels in `C.text` on n-doped silicon 4.1 → 4.7). The
+    miniatures were not made anew (the change is not visible at their size).
+  - **Small things:** step names are no longer cut to two lines (at 320 px 27 names in 17 lessons lost their third
+    line; two lines stay reserved); pointer targets of at least 24 px everywhere (top pager, checkbox rows) and 44 px
+    with a finger for the skip link, the top pager, the folding headings and the step dots (12 px gap); printing
+    opens the folded answers and notes and breaks wide equations instead of cutting them; `th scope` in the
+    characteristics table; the caption of 5.7 step "Metals on silicon" (α_{Al}, α_{Si}).
+  - What it found and left: open item 19.
+- **2026-12-23, three engine faults found by a tester after #68** (fixed on the same branch, `assets/mfw.js` and
+  `mfw.css`):
+  - A task completed while the mouse button was still held on its slider, when the task box had the focus (after
+    Next or a step dot): the hold was ended by `blur` listened to on `window` in the capture phase, which also sees
+    the blur of any element. Now only the blur of the window itself ends a hold. Reproduced before and after with
+    a real mouse press held for 1.2 s inside the goal (CVD step 2, soft bake step 4).
+  - The enlarged view in Explore offered the tour's Back / Next; Next switched to Challenges step 1 and reset the
+    sliders without saying so. The two buttons are now shown only in Challenges.
+  - A layer named only in `cfg.explore.show` stayed visible after switching to Challenges with the tab, but not
+    when the page was opened with `#tour` (ellipsometry, layer `bare`; the other 20 pages with `explore.show` name
+    those layers in a step). `setMode('tour')` now puts such layers back to their state in `cfg.layers`.
+- **2026-12-23, engine fixes from playing the tours (#68).** A task completes when the slider is released, not while
+  it is held (`_held`, `_dragging`); on a one-column screen the controls a task needs are lent to the task box for
+  that step (`_dockApply`); on wide screens the plate alone stays pinned when the column with the table does not fit
+  the window (`_pin`, `is-pinned-stage`); pop-ups sit at the top over the header band, one at a time, closed by a
+  tap; the characteristics table splits a value into number and unit only for a bare number with a unit symbol,
+  values in words take one cell that may wrap; the enlarged figure on an upright phone takes the full height and is
+  swiped sideways; a step that needs an answer leaves the enlarged view and moves the focus to the task. This is
+  what open item 13 listed; the items were not re-tested one by one for this entry.
 - **2026-12-23, documentation and miniatures.** This file rewritten; counts and lists in `README.md`, `PRODUCT.md`
   and `DESIGN.md` brought in line with the code; 25 of the 31 pairs of miniatures made anew (states in
   `assets/thumbs/README.md`); description and link-preview tags in the head of the contents page.
@@ -279,6 +338,34 @@ Settings and housekeeping:
     valid format). Neither was tried. The contents page has a canonical link to https://learnmicrofab.eu/.
 18. `DESIGN.md`, "Open items": the site name and the µ mark are open decisions of the owner.
 
+Accessibility:
+
+19. Left by the accessibility pass of 2026-12-23 (measured, not fixed: the figures and the game belong to their
+    pages, and five of them were being edited by another session that day):
+    - **Canvas text under 4.5:1**, 26 colour pairs on 10 pages (of 61 644 texts measured where they are drawn, over
+      all pages, tour steps and control extremes, both themes). Text at reduced alpha: spin coating ("k = 80 … 100",
+      "standard speeds …", 1.6–3.0), swing ("after the bake", "analytical envelope …", 2.1–2.6). Text on a fill:
+      MOS capacitor (gold "E", "F" on the gate metal 2.2–2.4 and on the pale oxide 4.0), CVD (purple and gold on
+      silicon, 2.7–4.1), etching ("undercut …" gold on silicon 3.0), oxidation (white on the film-colour swatch
+      3.0), implant ("x", "j" on the dose colours 3.6–4.2), soft bake ("hotplate at 125 °C" on the hot plate, 3.5
+      dark), dry etching (purple "plasma" on its glow, 3.9 dark), electromigration ("−", "+" on the metal, 2.5
+      dark). The cure is per page: full alpha, `C.text` or the A/B step of the hue, or the label beside the fill.
+    - **Curves told apart by colour only**: at least one plot on 13 pages draws two or more solid curves of
+      different colours with no label on the curve (the key above the plot is matched by colour): pn junction,
+      MOS capacitor, segregation, soft bake (4 plots), swing, oxidation, CVD, conformality (2), plating, dry
+      etching, wet etching of metals, electromigration (2), four-point probe. Several pairs have almost the same
+      lightness (gold and red 1.04:1), so they also merge in greyscale. There is no engine switch for it: the
+      keys are drawn by each page. Cure per page: `dash` on the second curve, or `ax.labelCurve`.
+    - **Cleanroom run:** development and etch run on a live clock (8 and 10 process seconds per second) that the
+      reader stops with a button; it cannot be slowed or replaced by a typed time (WCAG 2.2.1 unless the timing is
+      held to be essential to the game), and the button's text changes every frame while it has the focus. The
+      border of the name field in the report (`#report input`) still uses the strong rule (2.5:1): switch it to
+      `var(--control)`. A typed value marked wrong is no longer focusable (the field is disabled); the mark and
+      the right value are in the field's label and in the report.
+    - **Not tested:** a real screen reader (NVDA, VoiceOver, TalkBack), speech input, Windows high-contrast
+      mode, Firefox and Safari. Everything above was measured in headless Chrome.
+    - `PRODUCT.md` still names WCAG 2.1 AA as the target; the pass worked to 2.2 AA.
+
 Dropped from the list of 2026-12-18 (old item 11), with the evidence:
 
 | Finding | Evidence that it is fixed |
@@ -415,4 +502,9 @@ of `softbake`.
   flicker in that order (the audit tool does).
 - The lesson count appears in `tests/verify.js` (progress section), `PRODUCT.md` and `DESIGN.md`, the check count in
   `PRODUCT.md` and at the top of this file; the contents page counts by itself.
-- What the browser keeps (localStorage): `mfw-theme`, `mfw-speed`, `mfw-cards`, `mfw-fit`, `mfw-progress`.
+- What the browser keeps (localStorage): `mfw-theme`, `mfw-speed`, `mfw-cards`, `mfw-fit`, `mfw-progress`,
+  `mfw-motion` (`off` or `on`: looping figures stopped or running, whatever the system setting says).
+- Engine, since the accessibility pass: `widget.panel` is the tabpanel (`.mfw-tabpanel`, `display: contents`) on
+  pages with a tour and `.mfw-panel` itself on pages without (the cleanroom run); `widget.panelBox` is always
+  `.mfw-panel`. Append controls to `widget.panel`, as before. `html` has `scroll-padding-top`, so `scrollIntoView`
+  and links to an id already clear the sticky band: do not add a `scroll-margin-top` of the band's height on top.

@@ -930,7 +930,8 @@
       { slug: 'stressmigration', title: 'Stress migration' }] },
     { id: 'char', title: 'Characterization', pages: [
       { slug: 'fourpoint', title: 'Four-point probe' },
-      { slug: 'interference', title: 'Film colour & reflectometry' }] },
+      { slug: 'interference', title: 'Film colour & reflectometry' },
+      { slug: 'ellipsometry', title: 'Ellipsometry' }] },
     { id: 'game', title: 'Cleanroom run', game: true, pages: [
       { slug: 'processgame', title: 'Lithography run' }] },
   ].filter(m => m.pages.length);

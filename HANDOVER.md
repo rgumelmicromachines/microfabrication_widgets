@@ -8,7 +8,7 @@ Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 30 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 1364 physics checks in
+- 31 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 1460 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (now 3.5), Image reversal (3.6), Negative resist (3.7), Alignment & overlay (3.8), Lift-off (5.4);
@@ -128,6 +128,19 @@ Last updated: 2026-12-23.
   Found on the way: the etching page uses a KOH (100):(111) ratio of 40 (after Seidel), below the 60–290 plotted in
   the MicroChemicals etching note (Fig. 121); both pages name their source. Not checked against the lecture slides,
   so nothing was added to the discrepancy log.
+- 2026-12-23: new lesson **8.3 Ellipsometry** (`widgets/ellipsometry`), chosen from the methods of the course lecture
+  on analytical methods because it has a compact formula, open primary sources and reuses the thin-film optics of the
+  site. Ψ and Δ of air / film / Si from McCrackin et al., *J. Res. NBS* 67A (1963) 363, eqs. 40–48 (sign convention
+  n − jk kept; their Table 6 is reproduced to 0.01° and pinned in `tests/verify.js`); the detector signal of a
+  rotating-analyser ellipsometer, the He–Ne wavelength, the uncertainties of Δ and ψ and the layer model of thermal
+  oxide from NIST SP 260-109 (1988; the PDF text has no spaces: read as page images). The J.A. Woollam FAQ supplies the
+  usual range of angles and the resolution of a reflectometer (read as extracted text). Optical constants are those of
+  the interference lesson (`widgets/interference/model.js` and `widgets/oxidation/model.js` are loaded first: add
+  `ellipsometry` to the pages to audit when either changes). The polariser is fixed at 45° and there is no compensator, so
+  the drawn signal hardly reacts to a very thin film although Δ does; the page says so. A hidden select `meas`
+  draws the tour's "measured" values. Discrepancies and additions for the lecture are in the local log. Open: a textbook
+  (Tompkins, Fujiwara, Azzam & Bashara) was not opened; fitting thickness and index together and a compensator are
+  not modelled.
 - **Nobody has tried the new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 
@@ -225,7 +238,8 @@ Last updated: 2026-12-23.
 | `widgets/lithography/model.js` | lithography, development, imagereversal, negative, processgame |
 | `widgets/development/model.js` (Dill, Mack, `sweep`) | development, swing (Dill A, B only), imagereversal, negative, processgame |
 | `widgets/imagereversal/model.js` (`measure`) | imagereversal, negative |
-| `widgets/oxidation/model.js` | oxidation, dryetch, interference, swing, processgame |
+| `widgets/oxidation/model.js` | oxidation, dryetch, interference, ellipsometry, swing, processgame |
+| `widgets/interference/model.js` (film indices) | interference, ellipsometry |
 | `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
 | softbake, alignment, pvd, dryetch, fourpoint | their own page and processgame |
 | `widgets/processgame/model.js` (`T_STRIP`) | processgame; `tests/verify.js` compares it with the removal limit of `hardbake` |

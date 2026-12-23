@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ellipsometry · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive ellipsometry of an oxide or nitride film on silicon: the angles Psi and Delta against film thickness, the polarisation ellipse, the signal of a rotating-analyser ellipsometer, the thickness period and the sensitivity near the Brewster angle.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=e93f87b2ff">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Characterization</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Ellipsometry</h1>
+    <p class="lede">An ellipsometer sends polarised light onto a wafer at a slant and measures how the reflection changes the polarisation. The two angles it reports, Ψ and Δ, give the thickness of a film that is a hundred times thinner than the wavelength.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key equations</h2>
+      <p>Light polarised in the plane of incidence (p) and across it (s) is reflected with the complex coefficients <span class="tex">R_p</span> and <span class="tex">R_s</span>. An ellipsometer measures their ratio,</p>
+      <div class="tex-display">\rho = \frac{R_p}{R_s} = \tan\Psi\; e^{\,j\Delta}, \qquad \tan\Psi = \frac{|R_p|}{|R_s|}, \qquad \Delta = \Delta_p - \Delta_s</div>
+      <p>For a film (index <span class="tex">n_2</span>, thickness <span class="tex">d</span>) between air (<span class="tex">n_1</span>) and a substrate (<span class="tex">n_3 = N - jK</span>), with the angle of incidence <span class="tex">\varphi_1</span> and <span class="tex">n_1\sin\varphi_1 = n_2\sin\varphi_2 = n_3\sin\varphi_3</span>:</p>
+      <div class="tex-display">R = \frac{r_{12} + r_{23}\,e^{D}}{1 + r_{12}\,r_{23}\,e^{D}}, \qquad D = -\,\frac{4\pi j}{\lambda}\; n_2\, d\cos\varphi_2</div>
+      <div class="tex-display">r_{12}^{\,p} = \frac{n_2\cos\varphi_1 - n_1\cos\varphi_2}{n_2\cos\varphi_1 + n_1\cos\varphi_2}, \qquad r_{12}^{\,s} = \frac{n_1\cos\varphi_1 - n_2\cos\varphi_2}{n_1\cos\varphi_1 + n_2\cos\varphi_2}</div>
+      <p>and the same for the interface 2–3 (McCrackin et al. 1963, eqs. 40–47). The factor <span class="tex">e^{D}</span> returns to its value when a transparent film grows by the <b>thickness period</b></p>
+      <div class="tex-display">D_{\text{period}} = \frac{\lambda}{2\,n_2\cos\varphi_2} = \frac{\lambda}{2\sqrt{n_2^{\,2} - \sin^2\varphi_1}}</div>
+      <p>so one pair (Ψ, Δ) stands for the thicknesses <span class="tex">d,\ d + D_{\text{period}},\ d + 2D_{\text{period}},\dots</span> A bare surface gives its own complex index directly (their eq. 48):</p>
+      <div class="tex-display">n_3 = n_1\tan\varphi_1\left[1 - \frac{4\rho\,\sin^2\varphi_1}{(\rho + 1)^2}\right]^{1/2}</div>
+      <p>The p reflection of a transparent surface vanishes at the Brewster angle, <span class="tex">\tan\varphi_B = n_2/n_1</span>. Silicon absorbs a little, so its <span class="tex">R_p</span> only passes through a deep minimum there.</p>
+      <h3>Rotating-analyser ellipsometer</h3>
+      <p>With the polariser at the azimuth <span class="tex">P</span> and the analyser turning through the angle <span class="tex">A</span>, the detector sees (NIST SP 260-109, eqs. 6–8)</p>
+      <div class="tex-display">I(A) = I_0\left(1 + \alpha\cos 2A + \beta\sin 2A\right), \qquad \alpha = \frac{\tan^2\Psi - \tan^2 P}{\tan^2\Psi + \tan^2 P}, \qquad \beta = \frac{2\tan\Psi\,\tan P\,\cos\Delta}{\tan^2\Psi + \tan^2 P}</div>
+      <p>For <span class="tex">P = 45^\circ</span> this is <span class="tex">\alpha = -\cos 2\Psi</span> and <span class="tex">\beta = \sin 2\Psi\cos\Delta</span>. The signal contains <span class="tex">\cos\Delta</span>, so Δ and 360° − Δ look the same.</p>
+      <table>
+        <tr><th>At 70°</th><th>632.8 nm (He–Ne)</th><th>546.1 nm (Hg)</th></tr>
+        <tr><td>SiO₂: index; period</td><td>1.457; 284 nm</td><td>1.460; 244 nm</td></tr>
+        <tr><td>Si₃N₄: index; period</td><td>2.010; 178 nm</td><td>2.024; 152 nm</td></tr>
+        <tr><td>Si: index</td><td>3.877 − 0.016j</td><td>4.094 − 0.029j</td></tr>
+        <tr><td>bare Si: Ψ; Δ</td><td>10.5°; 179.3°</td><td>12.1°; 179.0°</td></tr>
+      </table>
+      <p class="note">SiO₂: Malitson (1965). Si₃N₄: Philipp (1973), fit of Bååk (1982). Si: Green (2008), interpolated. NIST fitted 1.461 for thermal oxide and 3.875 − 0.018j for silicon at 632.8 nm.</p>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>Calculate the thickness period of SiO₂ at 632.8 nm for an angle of incidence of 70° and of 45°.
+          <details><summary>Answer</summary><span class="tex">\sin^2 70^\circ = 0.883</span>, <span class="tex">n_2^2 = 1.457^2 = 2.123</span>: <span class="tex">D = 632.8/(2\sqrt{1.240}) = 284\ \mathrm{nm}</span>. At 45°: <span class="tex">632.8/(2\sqrt{1.623}) = 248\ \mathrm{nm}</span>. A steeper beam crosses the film on a shorter path, as in the tilted wafer of the interference lesson.</details></li>
+        <li>On bare silicon the ellipsometer reads Ψ = 10.54° and Δ ≈ 180° at 70°. What is the refractive index of silicon?
+          <details><summary>Answer</summary><span class="tex">\rho = -\tan 10.54^\circ = -0.186</span>. Then <span class="tex">4\rho\sin^2\varphi_1/(\rho+1)^2 = -0.657/0.662 = -0.992</span> and <span class="tex">n_3 = \tan 70^\circ\cdot\sqrt{1.992} = 2.747\cdot 1.411 = 3.88</span>. The small difference of Δ from 180° (179.34°) gives the imaginary part, 0.016.</details></li>
+        <li>An oxide of 100 nm gives Ψ = 41.0° and Δ = 79.7°. Which Fourier coefficients does the rotating-analyser signal have with the polariser at 45°?
+          <details><summary>Answer</summary><span class="tex">\alpha = -\cos 82.0^\circ = -0.14</span>, <span class="tex">\beta = \sin 82.0^\circ\cdot\cos 79.7^\circ = 0.18</span>. The signal swings between <span class="tex">1 \pm \sqrt{\alpha^2+\beta^2} = 1 \pm 0.22</span>: the ellipse is broad, with an axis ratio of 0.80.</details></li>
+        <li>A signal has α = −0.70 and β = −0.07 (polariser at 45°). Which Ψ and Δ, and which oxide thicknesses below one period, fit it?
+          <details><summary>Answer</summary><span class="tex">\cos 2\Psi = 0.70</span> gives Ψ = 22.8°; <span class="tex">\cos\Delta = \beta/\sin 2\Psi = -0.07/0.714 = -0.098</span> gives Δ = 95.6° or 264.4°. The first is an oxide of 50 nm (Ψ = 22.8°, Δ = 95.8°), the second one of 233 nm (23.1°, 264.6°). Without a compensator the instrument cannot choose.</details></li>
+        <li>Near d = 0 the oxide changes Δ by 2.87° per nanometre (70°, 632.8 nm). NIST states ±0.042° for Δ on its instrument. Which thickness change does that correspond to, and why are the NIST oxide standards certified only to ±0.5 nm?
+          <details><summary>Answer</summary><span class="tex">0.042/2.87 = 0.015\ \mathrm{nm}</span>, a small fraction of an atomic layer, as an average over the light spot. The certified uncertainty is thirty times larger because the thickness comes from a model: NIST had to add a 1 nm interlayer of index 2.8 between silicon and oxide, and a one-layer model changed the result by 0.5–0.8 nm. With the fused-silica index of this page (1.457 instead of 1.461) the NIST film of 98.9 nm would be read as 99.3 nm.</details></li>
+        <li>An ellipsometer (He–Ne, 70°) reads Ψ = 26.0° and Δ = 89.5° on an oxidised wafer. List the possible oxide thicknesses up to 1 µm.
+          <details><summary>Answer</summary>The first solution is 60 nm (find it in Explore). Adding the period of 284 nm gives 344, 628 and 912 nm. The colour of the wafer, a second wavelength or a second angle picks one of them.</details></li>
+        <li>Calculate the Brewster angles of silicon and of SiO₂ at 632.8 nm. At 75° bare silicon gives Ψ = 1.17°. How much p-polarised light is reflected compared with s-polarised light?
+          <details><summary>Answer</summary><span class="tex">\arctan 3.877 = 75.5^\circ</span> and <span class="tex">\arctan 1.457 = 55.5^\circ</span>. <span class="tex">|R_p|^2/|R_s|^2 = \tan^2 1.17^\circ = 4.2\times10^{-4}</span>: the p beam carries 0.04 % of the intensity of the s beam.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>One homogeneous, isotropic, non-absorbing film with sharp and smooth interfaces on thick silicon, in air. Real samples have a transition layer at the silicon surface (NIST: 1.0 ± 0.3 nm of index 2.8 under thermal oxide), roughness, and a contamination film that grows by 0.1–0.2 nm per week in storage (NIST). Each has to be part of the layer model, or it ends up in the fitted thickness.</li>
+        <li>An ellipsometer does not measure a thickness. It measures Ψ and Δ and fits the parameters of an assumed layer model. If the index used for the film is wrong, the thickness is wrong: the fused-silica index of this page instead of the 1.461 that NIST fitted for thermal oxide shifts 100 nm by 0.4 nm.</li>
+        <li>The index of the film is taken as known. From one pair (Ψ, Δ) an instrument can fit thickness and index together for films that are not too thin (McCrackin et al.); the page does not do this.</li>
+        <li>One wavelength and one angle give the thickness only up to a multiple of the period. Spectroscopic and variable-angle instruments measure many pairs and remove the ambiguity; the page offers two wavelengths.</li>
+        <li>The instrument drawn is a rotating-analyser ellipsometer with a perfect polariser at 45°, a perfect analyser and monochromatic, collimated light. Without a compensator it cannot tell Δ from 360° − Δ and is least sensitive where Δ is near 0° or 180°, which is where a very thin film on silicon lies at 70°. NIST therefore measured near the principal angle, where Δ = 90°. Null ellipsometers and instruments with a compensator do not have this weakness.</li>
+        <li>Optical constants: fused silica for the oxide, stoichiometric CVD nitride, silicon from a table with 50 nm steps (interpolated linearly: 3.877 − 0.016j at 632.8 nm, against 3.875 − 0.018j in the NIST model). Deposited oxides and nitrides vary in index with composition and density.</li>
+        <li>The uncertainty of ±0.042° in Δ and ±0.039° in Ψ belongs to the NIST research instrument. An instrument maker quotes “better than 0.02° and 0.1°” for Ψ and Δ of typical ellipsometers (J.A. Woollam).</li>
+        <li>The plots and the polarisation ellipse are calculated. The drawing of the instrument is schematic: the angle of incidence is drawn true, the film thickness is not to scale, and the beam is drawn as a line.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>F. L. McCrackin, E. Passaglia, R. R. Stromberg, H. L. Steinberg, “Measurement of the thickness and refractive index of very thin films and the optical properties of surfaces by ellipsometry”, <i>J. Res. Natl. Bur. Stand.</i> 67A (1963) 363–377, <a href="https://nvlpubs.nist.gov/nistpubs/jres/67A/jresv67An4p363_A1b.pdf">nvlpubs.nist.gov</a> (eqs. 40–48; choice of the angle of incidence, p. 372; Table 6 is the check value of the model).</li>
+        <li>G. A. Candela, D. Chandler-Horowitz, J. F. Marchiando, D. B. Novotny, B. J. Belzer, M. C. Croarkin, “Preparation and certification of SRM-2530, ellipsometric parameters Δ and ψ and derived thickness and refractive index of a silicon dioxide layer on silicon”, NIST Special Publication 260-109 (1988), <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication260-109.pdf">nvlpubs.nist.gov</a> (eqs. 3–10: definition of Ψ and Δ, rotating-analyser signal; He–Ne wavelength; principal angle; Table III: uncertainties; Table IV: indices, interlayer and certified thicknesses).</li>
+        <li>J.A. Woollam Co., “Ellipsometry FAQ”, <a href="https://www.jawoollam.com/resources/ellipsometry-faq">jawoollam.com</a> (angles of 50°–75° near the Brewster angle, thickness period, resolution of reflectometers and ellipsometers; an instrument maker's page, read as extracted text).</li>
+        <li>I. H. Malitson, “Interspecimen comparison of the refractive index of fused silica”, <i>J. Opt. Soc. Am.</i> 55 (1965) 1205.</li>
+        <li>H. R. Philipp, “Optical properties of silicon nitride”, <i>J. Electrochem. Soc.</i> 120 (1973) 295; T. Bååk, “Silicon oxynitride; a material for GRIN optics”, <i>Appl. Opt.</i> 21 (1982) 1069 (Sellmeier fit).</li>
+        <li>M. A. Green, “Self-consistent optical parameters of intrinsic silicon at 300 K including temperature coefficients”, <i>Sol. Energy Mater. Sol. Cells</i> 92 (2008) 1305.</li>
+        <li>Related lesson: <a href="../interference/index.html">Film colour &amp; reflectometry</a> (the same film at normal incidence, measured by its reflectance).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=25fe67586f"></script>
+<script src="../oxidation/model.js?v=de9bcd22fc"></script>
+<script src="../interference/model.js?v=318eb2837a"></script>
+<script src="model.js?v=8f7a8bf1ff"></script>
+<script src="widget.js?v=be13fccdfb"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

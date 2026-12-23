@@ -8,7 +8,7 @@ Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 26 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 886 physics checks in
+- 27 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 992 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
@@ -73,6 +73,16 @@ Last updated: 2026-12-23.
   Table 3). The engine got one new material role, `MAT.copper`. Not checked against the lecture slides, so nothing
   was added to the discrepancy log. Open: a textbook source for the current efficiency of acid copper and for the
   current distribution over a wafer (Schlesinger & Paunovic, *Modern Electroplating*, was not opened).
+- 2026-12-23: new lesson **3.7 Hard bake, reflow & resist removal** (`widgets/hardbake`; Alignment & overlay is now 3.8).
+  The quantitative part is geometry: a line or cylinder melts into a circular segment or spherical cap on the same
+  footprint with the same volume (formulas as in Nussbaum et al., *Pure Appl. Opt.* 6 (1997) 617, opened from the
+  University of Neuchâtel repository). Temperatures come from the MicroChemicals notes on hard bake and removal and
+  from the AZ 1500 data sheet; they are ranges "from about …" without bake times, so the figure switches at the upper
+  end of the softening range and at the lower ends of the other ranges (150 °C for strippers, as in the cleanroom
+  run) and has no time axis. The degree of reflow φ is a free parameter with an interpolated shape. The game page
+  links to the lesson. Not checked against the lecture slides, so nothing was added to the discrepancy log. Open:
+  Popovic 1988 and Daly 1990 (the original reflow-lens papers) were not opened; no number for the volume lost in
+  the melt beyond Nussbaum's height ratio of 1.3–1.7.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 
@@ -97,7 +107,7 @@ Last updated: 2026-12-23.
 
 1. A human pass over Image reversal, Negative resist, Lift-off, Development and the game on the live site.
 2. Lift-off level of the cleanroom run (postponed; the three lessons it needs exist).
-3. Lessons not yet built from the application notes: resist removal (mostly qualitative), post-exposure bake as its own page (partly covered by 3.5 and 3.6).
+3. Lessons not yet built from the application notes: post-exposure bake as its own page (partly covered by 3.5 and 3.6). Resist removal is part of 3.7 since 2026-12-23.
 4. Evaporated aluminium, about 500 nm, room-temperature resistivity: nothing citable on the open web. Unread lead
    behind a paywall: *Thin Solid Films*, PII S0040609002004546 (e-beam Al on glass, 30–650 nm).
 5. Stated gaps that stay on the pages until a source turns up: no Mack parameters and no dark erosion for AZ 1500
@@ -173,6 +183,7 @@ Last updated: 2026-12-23.
 | `widgets/oxidation/model.js` | oxidation, dryetch, interference, processgame |
 | `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
 | softbake, alignment, pvd, dryetch, fourpoint | their own page and processgame |
+| `widgets/processgame/model.js` (`T_STRIP`) | processgame; `tests/verify.js` compares it with the removal limit of `hardbake` |
 | `widgets/dryetch/model.js` (etch front) | dryetch, metaletch, processgame |
 | `assets/mfw.js`, `assets/mfw.css` | every page: audit all of them after an engine change |
 

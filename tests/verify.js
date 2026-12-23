@@ -1144,6 +1144,89 @@ section('Electroplating (Faraday\'s law, NB Semiplate data sheets, overgrowth ov
     check('exercise 5: 18 min at 20 mA/cm² is 7.94 µm nominal', PL.thickness('cu', 20, 18), 7.94, 0, 0.005); }
 }
 
+section('Hard bake, reflow and removal (volume-conserving geometry, MicroChemicals notes, AZ 1500 data sheet, Nussbaum et al. 1997)');
+{
+  const HB = W('hardbake');
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const st = o => HB.state({ resist: 'az1500', T: 130, shape: 'line', w: 10, h: 2, phi: 1, ...o });
+  // geometry: conservation
+  for (const [w, h] of [[10, 2], [50, 2], [5, 1.5], [100, 0.5], [8, 6]]) {
+    const r = HB.reflow('line', w, h); check(`line ${w} × ${h} µm: segment area = w·h`, HB.segmentArea(r.a, r.s), w * h, 1e-9);
+    const c = HB.reflow('disc', w, h); check(`cylinder ${w} × ${h} µm: cap volume = πa²h`, HB.capVolume(c.a, c.s), Math.PI * w * w / 4 * h, 1e-9);
+    check(`cylinder ${w} × ${h} µm: h = s/2 + s³/(6a²) (Nussbaum eq. 11 with equality)`, c.s / 2 + c.s ** 3 / (6 * c.a * c.a), h, 1e-9);
+    check(`line ${w} × ${h} µm: sin θ = a/R`, Math.sin(r.theta * Math.PI / 180), r.a / r.R, 1e-9);
+    check(`cylinder ${w} × ${h} µm: sin θ = a/R (Nussbaum eq. 12)`, Math.sin(c.theta * Math.PI / 180), c.a / c.R, 1e-9); }
+  check('heightFor inverts reflow (line)', HB.heightFor('line', 10, HB.reflow('line', 10, 2).s), 2, 1e-9);
+  check('heightFor inverts reflow (cylinder)', HB.heightFor('disc', 50, HB.reflow('disc', 50, 5).s), 5, 1e-9);
+  // limiting cases
+  check('flat line: s → 1.5 h', HB.reflow('line', 1000, 0.5).ratio, 1.5, 1e-4);
+  check('flat cylinder: s → 2 h', HB.reflow('disc', 1000, 0.5).ratio, 2, 1e-4);
+  truth('flat film: radius grows without bound, contact angle → 0', HB.reflow('line', 1e4, 0.5).R > 1e7 && HB.reflow('disc', 1e4, 0.5).R > 1e7 && HB.reflow('line', 1e4, 0.5).theta < 0.02);
+  check('flat line: R ≈ w²/(12 h)', HB.reflow('line', 1000, 0.5).R, 1e6 / 6, 1e-4);
+  { const r = HB.reflow('line', 8, Math.PI); check('semicircle when h = πw/8: s = w/2', r.s, 4, 1e-8); check('… θ = 90°', r.theta, 90, 1e-7); check('… R = w/2', r.R, 4, 1e-8); }
+  { const r = HB.reflow('disc', 9, 3); check('hemisphere when h = w/3: s = w/2', r.s, 4.5, 1e-10); check('… θ = 90°', r.theta, 90, 1e-9); check('… R = w/2', r.R, 4.5, 1e-10); check('… 1.5 times the cylinder height', r.ratio, 1.5, 1e-10); }
+  truth('more resist than that: contact angle above 90°, flagged', st({ w: 5, h: 5 }).over && st({ shape: 'disc', w: 5, h: 5 }).over && !st({ shape: 'disc', w: 9, h: 3 }).over);
+  // interpolated profile: free parameter φ keeps area and volume
+  for (const phi of [0, 0.25, 0.5, 0.75, 1]) {
+    check(`interpolated line profile keeps the area, φ = ${phi}`, HB.outlineArea(HB.profile('line', 10, 2, phi, 720)), 20, 2e-4);
+    check(`interpolated cylinder profile keeps the volume, φ = ${phi}`, HB.outlineVolume(HB.profile('disc', 50, 5, phi, 720)), Math.PI * 625 * 5, 2e-4); }
+  check('φ = 1: apex of the outline = s', Math.max(...HB.profile('disc', 50, 5, 1).map(q => q[1])), HB.reflow('disc', 50, 5).s, 1e-9);
+  check('φ = 0: apex of the outline = h', Math.max(...HB.profile('line', 10, 2, 0).map(q => q[1])), 2, 1e-9);
+  check('apex at φ = 0.5 lies between h and s', st({ phi: 0.5 }).apex, Math.sqrt((4 + HB.reflow('line', 10, 2).s ** 2) / 2), 1e-12);
+  // sourced values
+  truth('softening ranges: AZ 1500 100–110, ECI 3000 110–120, 701 MiR / 5214 E 130–135 °C, negative none', JSON.stringify([HB.RESISTS.az1500.soften, HB.RESISTS.eci.soften, HB.RESISTS.mir.soften, HB.RESISTS.neg.soften]) === '[[100,110],[110,120],[130,135],null]');
+  truth('photoinitiator from about 120 °C, brittle from 120–130 °C, cross-linking from 130–140 °C', HB.T_PAC === 120 && HB.T_BRITTLE.join() === '120,130' && HB.T_XLINK.join() === '130,140');
+  truth('strippers at their limit from 150–160 °C (positive) and 130–140 °C (cross-linked negative)', HB.T_STRIP.join() === '150,160' && HB.T_STRIP_NEG.join() === '130,140');
+  truth('data sheet: hard bake 100–110 °C; water bake 80–100 °C; lenses melted at 150–200 °C', HB.T_HARDBAKE.join() === '100,110' && HB.T_WATER.join() === '80,100' && HB.T_LENS.join() === '150,200');
+  truth('removers: NMP to 80 °C, DMSO and AZ 100 Remover 60–80 °C, TechniStrip P1316 about 75 °C', HB.REMOVER_T.nmp === 80 && HB.REMOVER_T.dmso.join() === '60,80' && HB.REMOVER_T.az100.join() === '60,80' && HB.REMOVER_T.p1316 === 75);
+  truth('solvent table: acetone 56 °C / 246 hPa / −18 °C, NMP 203 / 0.32 / 86, DMSO 189 / 0.06 / 88', JSON.stringify(['acetone', 'nmp', 'dmso'].map(k => [HB.SOLVENTS[k].bp, HB.SOLVENTS[k].pv, HB.SOLVENTS[k].flash])) === '[[56,246,-18],[203,0.32,86],[189,0.06,88]]');
+  check('Cauchy constants reproduce the data-sheet index at 633 nm', HB.N_633, 1.63447, 0, 1e-5);
+  check('page: n = 1.634', HB.N_633, 1.634, 0, 5e-4);
+  check('Nussbaum: a contact angle of 10° is a lens of height Ø/23', 1 / (Math.tan(5 * Math.PI / 180) / 2), 23, 0.01);
+  truth('minimum contact angle 10°, lens 1.3–1.7 times the cylinder', HB.THETA_MIN === 10 && HB.GAMMA.join() === '1.3,1.7');
+  // temperature rules of the figure
+  truth('AZ 1500: as developed up to 110 °C, flows from 115 °C', !HB.flows('az1500', 100) && !HB.flows('az1500', 110) && HB.flows('az1500', 115));
+  truth('ECI 3000 flows above 120 °C, 701 MiR above 135 °C, negative resist never', !HB.flows('eci', 120) && HB.flows('eci', 125) && !HB.flows('mir', 135) && HB.flows('mir', 140) && !HB.flows('neg', 200));
+  truth('softening state: below / in / above', HB.softState('az1500', 95) === 'below' && HB.softState('az1500', 100) === 'in' && HB.softState('az1500', 110) === 'in' && HB.softState('az1500', 115) === 'above' && HB.softState('neg', 150) === 'none');
+  truth('removal, positive: level 0 below 130 °C, 1 from 130 °C, 2 from 150 °C (as in the cleanroom run)', HB.removal('az1500', 125) === 0 && HB.removal('az1500', 130) === 1 && HB.removal('az1500', 145) === 1 && HB.removal('az1500', 150) === 2 && W('processgame').T_STRIP === 150);
+  truth('removal, negative: level 2 from 130 °C', HB.removal('neg', 125) === 0 && HB.removal('neg', 130) === 2);
+  truth('below the softening range φ has no effect', st({ T: 110, phi: 1 }).phiEff === 0 && !st({ T: 110 }).done && st({ T: 115 }).done);
+  // tour
+  { const v = st({});
+    check('tour “Above the softening range”: apex (µm)', v.s, 2.83, 0, 0.005); check('… 1.4 times the developed height', v.ratio, 1.41, 0, 0.005);
+    check('… contact angle (°)', v.theta, 59, 0, 0.5); check('… radius (µm)', v.R, 5.84, 0, 0.005);
+    truth('… the question is asked at 110 °C with the line as developed', !st({ T: 110, phi: 0 }).flows); }
+  { const goal = v => v.done && v.theta < 15;
+    truth('tour “Wide structures”: not solved at the start, solved by w = 50 µm', !goal(st({})) && goal(st({ w: 50 })));
+    check('… contact angle at 50 µm (°)', st({ w: 50 }).theta, 13.65, 0, 0.01);
+    truth('… the angle passes 15° between 45 and 46 µm', !goal(st({ w: 45 })) && goal(st({ w: 46 }))); }
+  truth('tour “Hotter still”: level 1 at 130 °C, level 2 at 160 °C', st({}).level === 1 && st({ T: 160 }).level === 2);
+  { const goal = v => v.T >= 120 && !v.flows && v.level === 0, v0 = st({ T: 160 });
+    truth('tour “A mask for dry etching”: not solved at the start, solved by AZ 701 MiR at 125 °C', !goal({ ...v0, T: 160 }) && goal({ ...st({ resist: 'mir', T: 125 }), T: 125 }));
+    truth('… AZ 1500 cannot solve it; ECI 3000 only at 120 °C', ![120, 125, 130].some(T => goal({ ...st({ T }), T })) && goal({ ...st({ resist: 'eci', T: 120 }), T: 120 }) && !goal({ ...st({ resist: 'eci', T: 125 }), T: 125 })); }
+  { const v = st({ shape: 'disc', w: 50, h: 5 });
+    check('tour “Reflow on purpose”: lens height (µm)', v.s, 9.54, 0, 0.005); check('… 1.9 times the cylinder', v.ratio, 1.91, 0, 0.005);
+    check('… the line of step 2 became 1.4 times higher', st({}).ratio, 1.4, 0, 0.02); }
+  { const goal = v => v.done && Math.abs(v.f - 100) <= 5, s0 = st({ shape: 'disc', w: 50, h: 5 });
+    truth('tour “A microlens”: not solved at the start, solved by h = 2.6 µm', !goal(s0) && goal(st({ shape: 'disc', w: 50, h: 2.6 })));
+    check('… focal length at h = 2.6 µm (µm)', st({ shape: 'disc', w: 50, h: 2.6 }).f, 100.1, 0, 0.05);
+    truth('… solved for h = 2.5 to 2.7 µm only', [2.5, 2.6, 2.7].every(h => goal(st({ shape: 'disc', w: 50, h }))) && !goal(st({ shape: 'disc', w: 50, h: 2.4 })) && !goal(st({ shape: 'disc', w: 50, h: 2.8 }))); }
+  check('tour “Your turn”: hemisphere from a 20 µm cylinder at h = w/3', HB.reflow('disc', 20, 20 / 3).theta, 90, 1e-9);
+  truth('tour “Your turn”: highest bake that leaves ECI 3000 in shape is 120 °C', !HB.flows('eci', 120) && HB.flows('eci', 125));
+  // exercises
+  check('exercise 1: g(60°) = 0.205', (Math.PI / 3 - Math.sin(Math.PI / 3) * 0.5) / (4 * 0.75), 0.205, 0, 0.0005);
+  check('exercise 1: θ (°)', HB.reflow('line', 10, 2).theta, 59.0, 0, 0.05);
+  check('exercise 2: 5 µm line (°)', HB.reflow('line', 5, 1.5).theta, 77.6, 0, 0.05); check('exercise 2: 50 µm line (°)', HB.reflow('line', 50, 1.5).theta, 10.3, 0, 0.05);
+  check('exercise 2: flat estimate 2·atan(1.5h/a) (°)', 2 * Math.atan(2.25 / 25) * 180 / Math.PI, 10.3, 0, 0.05);
+  { const r = HB.reflow('disc', 50, 5); check('exercise 3: s (µm)', r.s, 9.54, 0, 0.005); check('exercise 3: R (µm)', r.R, 37.5, 0, 0.05); check('exercise 3: f (µm)', r.f, 59, 0, 0.5); }
+  { const R = 300 * (HB.N_633 - 1), s = HB.sagFor(100, R); check('exercise 4: R (µm)', R, 190, 0, 0.5); check('exercise 4: s (µm)', s, 6.68, 0, 0.005);
+    check('exercise 4: h (µm)', HB.heightFor('disc', 100, s), 3.36, 0, 0.005); check('exercise 4: contact angle (°)', 2 * Math.atan(s / 50) * 180 / Math.PI, 15, 0, 0.5);
+    check('exercise 4: the page gives 300 µm back', HB.reflow('disc', 100, HB.heightFor('disc', 100, s)).f, 300, 1e-9); }
+  { const Vc = Math.PI * 625 * 5; check('exercise 5: cylinder volume (µm³)', Vc, 9820, 0.001); check('exercise 5: lens of 7.5 µm (µm³)', HB.capVolume(25, 7.5), 7580, 0.001);
+    check('exercise 5: 77 %', HB.capVolume(25, 7.5) / Vc, 0.77, 0, 0.005); check('exercise 5: factor 1.3 → 66 %', HB.capVolume(25, 6.5) / Vc, 0.66, 0, 0.005); check('exercise 5: factor 1.7 → 88 %', HB.capVolume(25, 8.5) / Vc, 0.88, 0, 0.005); }
+  truth('exercise 6: at 150 °C AZ 1500 has flowed and strippers are at their limit; at 110 °C neither', st({ T: 150 }).flows && st({ T: 150 }).level === 2 && !st({ T: 110 }).flows && st({ T: 110 }).level === 0);
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -1165,7 +1248,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 26, 0, 0);
+    check('number of lessons with a tour', lessons.length, 27, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

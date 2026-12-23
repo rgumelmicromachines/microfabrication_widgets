@@ -7,6 +7,7 @@ colors:
   surface-2: "#f3f5f7"
   hairline: "#d3d9df"
   rule-strong: "#9aa4ae"
+  control-line: "#7f8a97"
   ink: "#14181d"
   ink-2: "#343c45"
   muted: "#5a646f"
@@ -18,13 +19,14 @@ colors:
   band: "#1d3f73"
   band-text: "#ffffff"
   band-muted: "#c5d2e6"
-  band-line: "rgba(255, 255, 255, 0.34)"
+  band-line: "rgba(255, 255, 255, 0.44)"
   selection: "rgba(36, 82, 184, 0.18)"
   ground-dark: "#0d1116"
   surface-dark: "#12171e"
   surface-2-dark: "#19202a"
   hairline-dark: "#29313c"
   rule-strong-dark: "#4a5562"
+  control-line-dark: "#66727f"
   ink-dark: "#e6e9ed"
   ink-2-dark: "#bcc4cd"
   muted-dark: "#8e98a4"
@@ -37,7 +39,7 @@ colors:
   band-dark: "#142a4d"
   band-text-dark: "#eef2f7"
   band-muted-dark: "#aebcd2"
-  band-line-dark: "rgba(255, 255, 255, 0.24)"
+  band-line-dark: "rgba(255, 255, 255, 0.38)"
   selection-dark: "rgba(143, 178, 240, 0.28)"
 typography:
   headline:
@@ -173,17 +175,18 @@ A monochrome ink-on-white document with a single oxide-blue accent; the figure p
 - **Ground / Surface** (ground, surface): page and control background; identical in light, separated in dark.
 - **Bench Grey** (surface-2): hover fill on menu rows and step rows, `kbd` background.
 - **Hairline** (hairline): row dividers, section rules, the pager frame, the "Enlarge figure" border.
-- **Strong Rule** (rule-strong): control borders, the figure-plate border, module separators, the footer rule, thumbnail borders.
+- **Strong Rule** (rule-strong): the figure-plate border, module separators, the footer rule, thumbnail borders.
+- **Control Line** (control-line, `--control`): the 1px border of every control in the page (buttons, selects, fields, the skip link). At least 3:1 against ground, surface and bench grey in both themes (WCAG 1.4.11); the strong rule is too light for that (2.5:1).
 - **Ink** (ink): headings, body text, the 2px top rule of article sections, characteristics table and contents heading.
 - **Ink 2** (ink-2): paragraph text inside sections, the lede, parameter labels.
 - **Muted** (muted): step counter, chip numbers, speed label, lock hints, notes, footer.
 - **Danger** (danger): warning values in the characteristics table only.
 
 ### Band
-- **Band / Band Text / Band Muted / Band Line**: the sticky 48px header. Band Line is the 1px border of band controls and the fill of the lesson number inside the lesson button.
+- **Band / Band Text / Band Muted / Band Line**: the sticky 48px header. Band Line is the 1px border of band controls (at least 3:1 on the band) and the fill of the lesson number inside the lesson button.
 
 ### Figure palettes (canvas, defined in assets/mfw.js)
-The canvas does not read CSS. It draws through palette roles `C.*` (LIGHT and DARK: bg, text, white = strongest foreground, muted, axis, grid, and blue/teal/green/yellow/gold/red/maroon/purple/grey families with A-E steps) and material roles `MFW.MAT.*` (si, sio2, si3n4, poly, metal, gold, copper, resist, chrome, ndoped, pdoped, glass, each with fill, stroke and label). The light palette is tuned so every line colour holds at least 3:1 against the white stage; the dark palette uses the same roles on the blue-black stage. Materials keep the same identity on every page: Si grey, SiO₂ blue, resist violet, n blue, p red.
+The canvas does not read CSS. It draws through palette roles `C.*` (LIGHT and DARK: bg, text, white = strongest foreground, muted, axis, grid, and blue/teal/green/yellow/gold/red/maroon/purple/grey families with A-E steps) and material roles `MFW.MAT.*` (si, sio2, si3n4, poly, metal, gold, copper, resist, chrome, ndoped, pdoped, glass, each with fill, stroke and label). The light palette is tuned so every line colour holds at least 3:1 against the white stage; the dark palette uses the same roles on the blue-black stage. `text`, `muted` and the base step of each of the eight hue families hold 4.5:1 on the stage in both themes and may carry text; the D and E steps, `grey`, `axis` and `grid` may not (see Accessibility). Materials keep the same identity on every page: Si grey, SiO₂ blue, resist violet, n blue, p red.
 
 ### Named Rules
 **The Roles-Only Rule.** No literal colour anywhere in page CSS or figure code: CSS uses the custom properties, canvases use `C.*` and `MFW.MAT.*`. A literal colour breaks the other theme.
@@ -237,15 +240,16 @@ Square corners everywhere (radius 0): buttons, selects, tabs, tags, menu, figure
 ## Components
 
 ### Buttons
-- **Shape:** square (0px), 1px strong-rule border, surface fill, 15px text, 6px 12px padding.
+- **Shape:** square (0px), 1px control-line border, surface fill, 15px text, 6px 12px padding.
 - **Hover / Active:** border darkens to ink in 0.15s ease-out; press scales to 0.97 (removed under reduced motion).
 - **Play:** filled oxide blue with ground-coloured text, semibold, minimum 96px, play/pause icon; hover mixes 12 % ink into the blue.
 - **Back / Next:** standard buttons with chevron icons; disabled at 40 % opacity with a hairline border.
-- **Enlarge figure:** quiet button under the plate (hairline border, ink-2 text, 14px, condensed), icon plus visible label at every width, including phones; becomes "Close" in full-screen view.
+- **Enlarge figure:** quiet button under the plate (control-line border, transparent fill, ink-2 text, 14px, condensed), icon plus visible label at every width, including phones; becomes "Close" in full-screen view.
+- **Pause animation:** the same quiet button, only under a figure that moves by itself (`loop: true` in the widget): it stops the redraw of that figure and of every other one (remembered in `localStorage` under `mfw-motion`); where the system asks for reduced motion the figures start stopped and the button reads "Play animation". Icon only below 700px.
 - **Theme toggle:** 34px square in the band, band-line border, sun/moon icon.
 
 ### Tabs
-- Two equal tabs ("Explore", "Challenges") over a strong rule; semibold condensed muted text; selected tab ink with a 3px bottom bar in the module colour.
+- Two equal tabs ("Explore", "Challenges") over a strong rule; semibold condensed muted text; selected tab ink with a 3px bottom bar in the module colour. One tab stop; ← → Home End move between the tabs and select; everything under them is one tabpanel (`.mfw-tabpanel`, `display: contents`).
 
 ### Inputs / Fields
 - **Range sliders:** native range input, full width, 22px tall, accent oxide blue. The label sits left and the live value right-aligned in oxide blue, semibold, in a fixed 7.5em x 1.4em box so the value never reflows the row.
@@ -256,7 +260,7 @@ Square corners everywhere (radius 0): buttons, selects, tabs, tags, menu, figure
 
 ### Navigation
 - **Header band:** sticky, 48px, oxide-blue band. Wordmark (700, width 88 %) plus muted "Interactive"; the home link carries an aria-label. On lesson pages the lesson button shows the number tag and the current title ("4.2 Ion implantation") with a chevron.
-- **Lesson menu:** square popover (min 290px, max min(92vw, 380px)), grouped by module with a number-and-title group head ("4 Doping"); rows show the number tag and title; current lesson in Oxide Blue Wash, semibold; ends with "Contents – all lessons". Opens with a 0.14s fade-and-drop; arrow keys move, Escape closes.
+- **Lesson menu:** square popover (min 290px, max min(92vw, 380px)), grouped by module with a number-and-title group head ("4 Doping"); rows show the number tag and title; current lesson in Oxide Blue Wash, semibold; ends with "Contents – all lessons". Opens with a 0.14s fade-and-drop; arrow keys, Home and End move, Escape closes and returns the focus to the button, and it closes when the focus leaves it.
 - **Skip link:** the first tab stop of every page ("Skip to the lesson" / "Skip to the contents"), built by `buildNav`, visible only when focused; it jumps past the band and the course map to `main`.
 - **Pager:** "Previous · 4.1 Doping" / "Next · ..." in muted condensed small text over the link-blue title.
 - **Footer:** strong rule above, muted 15px note and the licence line.
@@ -266,7 +270,7 @@ Square corners everywhere (radius 0): buttons, selects, tabs, tags, menu, figure
 The canvas sits in a square-cornered plate with a 1px strong-rule border on the stage colour, sized to its aspect ratio (16:9 by default). Below it, never on it, a caption line starts with "Fig. m.p" in oxide blue; the caption line is always reserved (min 1.45em) and fades over 0.2s when it changes. Full-screen view fixes the plate and caption on the ground colour and adds Back / Next beside the caption. It shows neither questions nor controls, so a step that needs an answer or a task leaves it and brings the task into view. On a phone held upright the enlarged figure takes the full height and is swiped sideways (fitted to the width it would be smaller than the strip of the page); held sideways it shows the whole figure. Labels inside the figure are placed by the engine's sticky placement helpers and audited for overlaps and movement. Figure text is sized in scene units (the frame is 14.22 units wide); the engine draws every size through `Painter.fs`, which adds `config.textBoost` (0.04 units below 0.18, tapering to nothing at 0.30), so a typical 0.18-unit label comes out at about 12 px on a 1280 px laptop screen. Keep labels at 0.17 units or more; measure with `p.measure`, which applies the same boost. On a phone (below 700 px) the plate is drawn 720 px wide in a sideways-swiped strip, with "swipe ⇆" and a "Whole figure" switch under it (the switch exists only at these widths); a phone held sideways gets the full width. A figure that needs an on-plate switch uses the stage bar: small square buttons in a top corner on a translucent surface, the pressed one outlined in oxide blue.
 
 ### Tour panel (signature)
-Order, top to bottom: tabs; stepper (Back | "Step n / N" over the step name, clamped to two lines with two lines always reserved | Next); Play and speed; a 2px hold bar that fills linearly while a step is held for reading; the explanation (16.5px, reserved height, emphasised terms in oxide blue); the collapsible "All steps (N)" list with numbered rows (done steps' numbers in oxide blue, current row in Oxide Blue Wash); the characteristics table; the lock hint; the sliders; "Sources & model notes". In Explore the sliders are the task: they follow the short intro directly and the characteristics table moves below them. On a one-column screen (below 1180px) the controls a task needs (those of its `solution`) are lent to the task box for that step, under the task text and its tag, so the text and the slider are seen together; they return to their place when the step is left. The tag names the kind of control (“move the slider”, “change the setting”, “set the controls”). A task completes when the slider is released, not while it is held. Answering a question moves nothing above or beside the answers: the tag is hidden in place, the verdict line and the “Watch again” button (shown only when the answer sets the figure in motion) have their room from the start, and the caption line is reserved for the caption that comes with the answer. In the tour the table keeps its place above the sliders and reserves only the height the current step needs over the free sliders' extremes.
+Order, top to bottom: tabs; stepper (Back | "Step n / N" over the step name, with two lines always reserved; a name that needs a third line, at 320px or with enlarged text spacing, is shown whole, never cut | Next); Play and speed; a 2px hold bar that fills linearly while a step is held for reading; the explanation (16.5px, reserved height, emphasised terms in oxide blue); the collapsible "All steps (N)" list with numbered rows (done steps' numbers in oxide blue, current row in Oxide Blue Wash); the characteristics table; the lock hint; the sliders; "Sources & model notes". In Explore the sliders are the task: they follow the short intro directly and the characteristics table moves below them. On a one-column screen (below 1180px) the controls a task needs (those of its `solution`) are lent to the task box for that step, under the task text and its tag, so the text and the slider are seen together; they return to their place when the step is left. The tag names the kind of control (“move the slider”, “change the setting”, “set the controls”). A task completes when the slider is released, not while it is held. Answering a question moves nothing above or beside the answers: the tag is hidden in place, the verdict line and the “Watch again” button (shown only when the answer sets the figure in motion) have their room from the start, and the caption line is reserved for the caption that comes with the answer. In the tour the table keeps its place above the sliders and reserves only the height the current step needs over the free sliders' extremes.
 
 ### Characteristics table (signature)
 Built by `MFW.chars(rows)`: columns Parameter · Symbol · Value · Unit under a condensed muted head row; "Characteristics" head (700, condensed) over a 2px ink rule; rows divided by hairlines and closed by a 1px ink rule. Formulas or conditions sit small and muted under the parameter, comments after the unit; one key value per table in oxide blue bold, warnings in danger as full-width rows. Values right-aligned with tabular figures. A value is split into number and unit only when it is a bare number followed by a unit symbol; a value in words (“not within 100 h”, “2.3 % of the dose”) takes one cell that may wrap. Under the figure the table is at most 780px wide; on narrow screens it sits in the panel. In the tour its height is reserved for the current step over the free sliders' extremes and options, so it never moves the sliders below it; in Explore it sits below the sliders.
@@ -300,6 +304,30 @@ It is not used for body text, links, sliders, buttons or anything inside a figur
 
 Points, ranks and badges are a layer the reader can switch off. A new badge, a finished tour and a new rank are announced by a pop-up at the top of the window, over the header band, one at a time (the one element with a shadow, because it floats over the page; there it covers neither the figure nor the answers and sliders, and a click or tap closes it) and by a short synthesised chime; a point gives a soft tick and a flash of the header chip. Sound can be switched off in the progress panel. Where the reader has to act, a filled tag in the module colour says so (“Your turn”, “Your input”) together with what the step is worth; never use a coloured side stripe for this. Badges are round medallions filled with the colour of their family (a module, the cleanroom run, or oxide blue for the general ones) and carry a mark of letters or digits; a badge not yet earned is a dashed outline. No emoji, no glyph icons.
 
+## Accessibility
+
+Target: WCAG 2.2 level AA, as far as a static site can meet it. Measured on 2026-12-23 with Playwright scripts in Chrome (no person with a screen reader has tested it: see Open items) on the contents page, six lessons of different kinds (soft bake, pn junction, crystal, alignment, plating, ellipsometry) and the cleanroom run, in both themes; the canvas text and the curve styles on all 34 pages.
+
+What is guaranteed, and how it was measured:
+
+- **Keyboard (2.1.1, 2.1.2, 2.4.3).** Every control is reached with Tab in reading order and leaves the page at the end (1303 tab stops over 32 page/width/theme combinations, no trap): skip link, band, course map, top pager, buttons on and under the figure, tabs, controls, folding cards, pager. The lesson menu, the tabs and the tour follow the keys named under Components; ← → step through a tour from any place in the widget that does not need the arrows itself (sliders, selects, tabs, a scrolling strip). The canvas is never a tab stop. On a phone the swiped figure strip (and the characteristics table, if it has to scroll) is a named tab stop that scrolls with the arrow keys; where the whole figure is in view it is no stop.
+- **Focus (2.4.7, 2.4.11, 1.4.11).** A 2px outline in Focus Blue on every focusable element, at least 3:1 against what it lies on (band text inside the band; inside the lesson menu and the figure strip the outline is drawn inwards). Nothing that takes the focus is covered by the sticky band or the sticky figure strip: `scroll-padding-top` on the page is 60px, and on a narrow lesson page the widget sets it to the bottom of the strip (`Widget._scrollPad`). Links in the scrolling rows of the course map are brought into the row as a whole when focused.
+- **Names, roles, states (1.3.1, 2.5.3, 4.1.2).** One h1 per page and no skipped level (contents: h2 Contents, h3 module, h4 lesson tile); landmarks header, nav (each labelled), main, footer (after main); `lang="en"`; unique titles. Every control has a name that begins with its visible text (the band's lesson button, feedback link and points chip; buttons on the figure are named by their label and described by their tooltip). Sliders expose the shown value with its unit as `aria-valuetext`. The canvas has `role="img"` and an alt text computed from the live values (`alt: v => …` in every widget). Folding cards are a button with `aria-expanded` and `aria-controls` inside the h2. The characteristics table has column headers with `scope`.
+- **Status messages (4.1.3).** Each widget has one polite, atomic announcer (`.mfw-sr`, `Widget._say`): the step with its question, task or explanation when the step changes; the verdict and the explanation after an answer; the status when a task is solved; and the key rows of the characteristics table (highlighted value, warnings; without them the alt text) once a control rests: on release of a dragged slider, about half a second after a key press. The caption, the explanation, the task box and the table are not live regions, because they change with every slider step. Pop-ups for badges are `role="status"`. After an answer the right and the chosen option say so in their names (the ✓ and ✗ are drawn by the style sheet).
+- **Contrast (1.4.3, 1.4.11).** All text of the shell and the panel, in every state the scripts reach (menu open, cards open, a question, a wrong answer, a task, a solved task): at least 4.5:1, large text 3:1, computed from the rendered styles in both themes; no failure. Borders of controls at least 3:1 (Control Line, Band Line). Text on the canvas is measured where it is drawn (`fillText` wrapped, the pixels under the text read first; 61 600 texts over all pages, every tour step and the extremes of every control): see Open items for the pairs that fail.
+- **Motion and time (2.2.1, 2.2.2, 2.3.1).** With `prefers-reduced-motion` nothing moves by itself: tour transitions and layer fades are instant, looping figures are not redrawn until the reader asks, pop-ups and the menu appear without animation, page switches do not crossfade. Looping figures have "Pause animation" for everyone. Nothing flashes. Pop-ups close after 6.5 s; what they say stays in the progress panel. The lessons have no time limit; the game's development and etch clocks are the one timed action (Open items).
+- **Reflow, zoom and spacing (1.4.4, 1.4.10, 1.4.12).** No horizontal page scroll at 320px and at 200 % and 400 % zoom (640 × 450 and 320 × 256 px); the figure strip is the one two-dimensional region. With the text-spacing overrides of 1.4.12 no text is cut. Truncated on purpose, with the full text elsewhere: lesson titles in the top pager on a phone (whole in the bottom pager and in the link's name) and the two-line teaser of a tile in the phone list.
+- **Targets (2.5.8).** Every pointer target is at least 24 × 24px at every width; with a finger (`pointer: coarse`) 44px, the step dots by a 12px gap and a larger hit area.
+- **Print.** A printed lesson has every card open, the folded answers and source notes opened for the paper (`beforeprint`) and wide equations broken at their relations instead of cut; the game prints its report alone.
+
+Rules that follow for new work:
+
+- A control's `aria-label`, if it has one, starts with its visible text. Prefer no `aria-label` and a `title` for the longer wording.
+- Never make a text that follows the sliders a live region; say it through `Widget._say`.
+- Text on the canvas: `C.text`, `C.muted` or the base step of a hue, on the stage or on a light material fill. Not the D/E steps, not text at reduced alpha, not `C.text` on a saturated or mid-grey fill (measure with the method above).
+- Two curves in one plot differ by more than colour: a dash, a marker or a label on the curve (`ax.labelCurve`).
+- Anything sticky at the top must be counted in `scroll-padding-top`.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -322,5 +350,6 @@ Points, ranks and badges are a layer the reader can switch off. A new badge, a f
 ## Open items
 
 Recorded as not yet done in the build:
+- Accessibility, measured on 2026-12-23 and not fixed (the figures belong to the lessons; the list with ratios is in `HANDOVER.md`, open item 19): canvas text below 4.5:1 on 10 pages (text on a coloured fill or drawn at reduced alpha); plots on 13 pages whose curves differ by colour only; the game's live clocks cannot be slowed; no test with a real screen reader or by a person who depends on one.
 - The characteristics table has its four columns (Parameter · Symbol · Value · Unit, `MFW.chars`); a conditions line above the table, once intended, does not exist.
 - The site name and the µ mark shown on phones are open decisions and should not be treated as fixed identity.

@@ -8,6 +8,7 @@
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const hash = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const T0 = nowMs();
+  const DASH_U = [0.2, 0.1];                                                                        // the undercut curve: long dashes, so that it differs from the depth curve by more than its colour
   const T_END = 40, OVER_PCT = 30, OVER = OVER_PCT / 100;                                           // end of the time slider (min); overetch that "Run etch" aims for
 
   const widget = MFW.widget('#app', {
@@ -55,7 +56,7 @@
       p.text('RF-powered electrode, 13.56 MHz', X0 + 0.45, yWaf - 0.22, { size: 0.15, color: C.greyA });
       // glowing plasma and the dark sheath above the wafer
       p.box(X0 + 0.3, yPl0, X1 - 0.3, yPl1, { fill: C.purple, fillAlpha: 0.22, stroke: null, noOcc: true });
-      p.text('plasma', X0 + 0.45, yPl1 - 0.18, { size: 0.2, color: C.purple });
+      p.text('plasma', X0 + 0.45, yPl1 - 0.18, { size: 0.2, color: C.purpleA });               // the A step: the base hue is below 4.5:1 on its own glow
       p.text('sheath', X1 - 0.45, (ySh + yPl0) / 2 + 0.06, { size: 0.18, align: 'right', color: C.muted });
       // ions: fall slowly in the plasma, accelerate straight down through the sheath (number ∝ directional rate)
       const nIon = Math.round(4 + 18 * (v.Rv - v.Rl) / 300), nRad = Math.round(3 + 22 * v.Rl / 300);
@@ -157,15 +158,15 @@
       const st = tt => DR.state({ ...v, t: tt });
       a2.hline(v.hf, { color: MAT.sio2.stroke, width: 1.5 });
       a2.plot(tt => { const s = st(tt); return s.depth + s.recess; }, { color: C.yellow, width: 3.5, samples: 200 });
-      a2.plot(tt => st(tt).U, { color: C.teal, width: 3, samples: 200 });
+      a2.plot(tt => st(tt).U, { color: C.teal, width: 3, dash: DASH_U, samples: 200 });
       a2.vline(v.t, { color: C.yellow, width: 2, dash: null });
       // legend as one row above the plot (the lines run diagonally – no corner of the plot stays free)
       let lx = a2.x;
-      [['depth (film + Si)', C.yellow, null], ['undercut U', C.teal, null], ['film h_f', MAT.sio2.stroke, [0.08, 0.08]]].forEach(([lab, colr, dash]) => {
+      [['depth (film + Si)', C.yellow, null], ['undercut U', C.teal, DASH_U], ['film h_f', MAT.sio2.stroke, [0.08, 0.08]]].forEach(([lab, colr, dash]) => {
         const ly = a2.y + a2.h + 0.2;
-        p.line(lx, ly, lx + 0.35, ly, { color: colr, width: 3, dash, noOcc: true });
-        p.text(lab, lx + 0.45, ly, { size: 0.17, color: colr });
-        lx += 0.45 + p.measure(lab.replace(/_/g, ''), 0.17) + 0.35;
+        p.line(lx, ly, lx + 0.5, ly, { color: colr, width: 3, dash, noOcc: true });
+        p.text(lab, lx + 0.6, ly, { size: 0.17, color: colr });
+        lx += 0.6 + p.measure(lab.replace(/_/g, ''), 0.17) + 0.3;
       });
     },
 

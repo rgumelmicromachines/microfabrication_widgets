@@ -23,7 +23,7 @@
     { name: 'Exposure', done: v => `${v.mode === 'prox' ? `proximity, gap ${fmt.num(v.gap, 0)} µm` : 'hard contact'}, ${fmt.num(v.dose, 0)} mJ/cm²`,
       text: `Set the dose; the aligner turns it into an exposure time at ${G.LAMP} mW/cm² (365 nm). The resist line should come out ${O.line} µm wide at the aluminium. The <a href="../development/index.html" target="_blank" rel="noopener">Development lesson</a> uses the same resist model: set your thickness and ${O.line} µm lines there to find the dose before you expose here.` },
     { name: 'Development', done: v => `${MFW_DEV.DEVELOPERS[v.dev].name}, ${fmt.num(v.tdev, 0)} s`,
-      text: 'There is aluminium under the resist, and alkaline developers attack aluminium. Choose the developer, then press Start and watch the pattern appear under the microscope. Stop and rinse when you judge the time right: a resist that lost photoactive compound in a hot soft bake takes longer to open. The clock runs eight times faster than in the lab.' },
+      text: 'There is aluminium under the resist, and alkaline developers attack aluminium. Choose the developer, then press Start and watch the pattern appear under the microscope. Stop and rinse when you judge the time right: a resist that lost photoactive compound in a hot soft bake takes longer to open. The clock runs eight times faster than in the lab; “Clock speed” under the buttons slows it.' },
     { name: 'Hard bake', done: v => (v.hbt > 0 ? `${fmt.num(v.hbT, 0)} °C, ${fmt.num(v.hbt, 0)} s` : 'skipped'),
       text: 'A bake after development stabilises the resist for the etch. Too hot, and the resist cross-links so far that a solvent no longer strips it. Set the time to 0 s to skip the bake.' },
     { name: 'Aluminium etch', done: v => `${G.ETCH[v.etT].T} °C, ${fmt.num(v.tet, 1)} s`,
@@ -353,8 +353,22 @@
   // run
   const actions = el('div', 'pg-actions'); setSec.after(actions);
   const runBtn = el('button', 'pg-run', actions); runBtn.type = 'button';
+  // the button's name stays the same while a clock runs: the running time is a separate part that screen readers skip
+  const runLab = el('span', null, runBtn), runClock = el('span', 'pg-runclock', runBtn); runClock.setAttribute('aria-hidden', 'true');
+  const setRun = t => { if (runLab.textContent !== t) runLab.textContent = t; };
+  const stopLabel = st => (st === 4 ? 'Stop and rinse' : 'Stop the etch');
   const againBtn = el('button', 'pg-again', actions); againBtn.type = 'button';
   const msg = el('p', 'pg-msg', null); msg.setAttribute('aria-live', 'polite'); actions.after(msg);
+  // how fast the clocks of development and etch run on the screen (kept in localStorage). The process is the same at
+  // every setting: only the seconds of process time that pass per second of real time are scaled
+  const CLOCK_KEY = 'mfw-game-clock', CLOCKS = [[1, 'normal'], [0.5, 'half speed'], [0.25, 'quarter speed'], [0.1, 'a tenth of the speed']];
+  let clockF = 1;
+  try { const s = +localStorage.getItem(CLOCK_KEY); if (CLOCKS.some(c => c[0] === s)) clockF = s; } catch (e) { /* no storage: normal speed */ }
+  const clockRow = el('label', 'pg-clockopt', null, '<span>Clock speed</span>'); actions.after(clockRow);
+  clockRow.title = 'How fast the clock of development and etch runs on the screen. The process and the score are the same at every speed.';
+  const clockSel = el('select', null, clockRow);
+  CLOCKS.forEach(([f, t]) => { const o = el('option', null, clockSel, t); o.value = String(f); o.selected = f === clockF; });
+  clockSel.addEventListener('change', () => { clockF = +clockSel.value; try { localStorage.setItem(CLOCK_KEY, String(clockF)); } catch (e) { /* not kept */ } });
   const ptsBox = el('p', 'pg-points'); msg.after(ptsBox);
   const logBox = el('div', 'pg-log'); msg.after(logBox);
   el('h3', 'mfw-chars-h', logBox, 'Run sheet');
@@ -413,7 +427,9 @@
       if (i === st) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     });
     const inspecting = st === 5 && v.insp > 0.5;
-    runBtn.textContent = inspecting ? 'Accept the wafer and go on' : st >= 8 ? (state.revealing ? 'Probing …' : 'Tested') : st === 7 ? 'Strip the resist and test' : st === 4 && !SHOW_ALL ? 'Start the development' : st === 6 && !SHOW_ALL ? 'Start the etch' : `Run station ${st + 1}: ${STATIONS[st].name.toLowerCase()}`;
+    setRun(state.live !== null ? stopLabel(state.live) : inspecting ? 'Accept the wafer and go on' : st >= 8 ? (state.revealing ? 'Probing …' : 'Tested') : st === 7 ? 'Strip the resist and test' : st === 4 && !SHOW_ALL ? 'Start the development' : st === 6 && !SHOW_ALL ? 'Start the etch' : `Run station ${st + 1}: ${STATIONS[st].name.toLowerCase()}`);
+    if (state.live === null) runClock.textContent = '';
+    clockRow.hidden = !((st === 4 || st === 6) && !inspecting) || SHOW_ALL;
     runBtn.disabled = st >= 8;
     if (st < 8) scoreBox.hidden = true;
     againBtn.hidden = st === 0;
@@ -491,15 +507,20 @@
   // development and etch run live: Start puts the liquid on the wafer, Stop takes it off
   let liveRaf = null;
   function startLive(st) {
-    const key = st === 4 ? 'tdev' : 'tet', max = widget.cfg.params[key].max, speed = st === 4 ? 8 : 10;
+    const key = st === 4 ? 'tdev' : 'tet', max = widget.cfg.params[key].max, speed = st === 4 ? 8 : 10, every = st === 4 ? 10 : 20;
     state.live = st;
     widget.set({ live: 1, [key]: 0 });
     againBtn.disabled = true;
-    let last = performance.now();
+    setRun(stopLabel(st)); runClock.textContent = ' · 0 s';
+    // the time is summed unrounded (a slow clock adds less than the 0.1 s the tool counts in at every frame)
+    let last = performance.now(), val = 0, shown = '', said = 0;
     const tick = now => {
-      const val = Math.min(max, widget.P[key] + (now - last) / 1000 * speed); last = now;
+      val = Math.min(max, val + (now - last) / 1000 * speed * clockF); last = now;
       widget.set({ [key]: +val.toFixed(1) });
-      runBtn.textContent = `${st === 4 ? 'Stop and rinse' : 'Stop the etch'} · ${fmt.num(val, 0)} s`;
+      const t = ` · ${fmt.num(val, 0)} s`;
+      if (t !== shown) { shown = t; runClock.textContent = t; }
+      // screen readers hear the clock at every `every` seconds of process time
+      if (Math.floor(val / every) > said) { said = Math.floor(val / every); if (widget._say) widget._say(`${said * every} seconds in the ${st === 4 ? 'developer' : 'etchant'}`); }
       if (val >= max) { stopLive(); return; }
       liveRaf = requestAnimationFrame(tick);
     };

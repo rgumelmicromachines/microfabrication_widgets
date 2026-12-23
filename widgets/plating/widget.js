@@ -97,7 +97,16 @@
           });
         });
       });
-      if (a1.inRange(v.j, v.R)) p.circle(a1.X(v.j), a1.Y(v.R), 0.12, { fill: null, stroke: C.text, width: 2.5 });
+      // each line carries the symbol of its metal at the optimum (Cu and Ni almost coincide, and colour alone is no cue):
+      // the points and the ring of the chosen state are reserved first, the chosen metal is placed first
+      const ring = a1.inRange(v.j, v.R);
+      Object.keys(PL.METALS).forEach(m => { const Q = PL.METALS[m], x = a1.X(Q.jOpt), y = a1.Y(PL.rate(m, Q.jOpt)); p.reserve(x - 0.09, y - 0.09, x + 0.09, y + 0.09, 'dot'); });
+      if (ring) p.reserve(a1.X(v.j) - 0.14, a1.Y(v.R) - 0.14, a1.X(v.j) + 0.14, a1.Y(v.R) + 0.14, 'dot');
+      Object.keys(PL.METALS).sort((a, b) => (b === v.metal) - (a === v.metal)).forEach(m => {
+        const Q = PL.METALS[m], y = PL.rate(m, Q.jOpt);
+        a1.labelCurve(Q.sym, () => y, { from: Q.jOpt, to: Q.jOpt, at: [0], gap: 0.2, below: m === 'ni', extra: a1.around(Q.jOpt, y, 0.3), color: C.text, size: 0.18, bold: true, key: `sym-${m}` });
+      });
+      if (ring) p.circle(a1.X(v.j), a1.Y(v.R), 0.12, { fill: null, stroke: C.text, width: 2.5 });
       p.text(`${S.sym}, ${jS(v.j)}, η = ${fmt.num(v.eta, 0)} %: ${rateS(v.R)}`, a1.x, a1.y + a1.h + 0.75, { size: 0.19, color: C.text, bold: true });
       // the chosen state and the key, in three rows above the plot (left of the buttons in the top right corner)
       const ky1 = a1.y + a1.h + 0.48, ky2 = a1.y + a1.h + 0.21;

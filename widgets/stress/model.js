@@ -36,8 +36,7 @@
      Tm (°C): melting point of the metal, the upper limit for a deposition temperature – above it there is no solid film.
      Al 660.32, Cr 1907, Au 1064.18 °C (PubChem element pages, National Institutes of Health, section "Melting Point",
      which quote Jefferson Lab: 933.437 K / 660.323 °C, 2180 K / 1907 °C, 1337.33 K / 1064.18 °C; read 2026-12-23 at
-     pubchem.ncbi.nlm.nih.gov/element/13, /24 and /79). The aluminium and gold values are the freezing points that
-     define the temperature scale ITS-90. */
+     pubchem.ncbi.nlm.nih.gov/element/13, /24 and /79). */
   const FILMS = {
     sio2: { name: 'thermal SiO₂', E: 73.1, nu: 0.17, a: 0.49, Tdep: 1000, measured: null, sigInt: 0 },
     si3n4: { name: 'LPCVD Si₃N₄', E: 222, nu: 0.28, a: 2.5, Tdep: 750, measured: 1000 },

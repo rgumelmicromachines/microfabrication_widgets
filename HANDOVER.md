@@ -10,22 +10,23 @@ screenshot, and says so where it could not be checked ("not verified").
 
 ## Where things stand
 
-- **32 lessons in 8 modules plus the cleanroom run** (31 pages; the game is kept apart from the modules, at the right
-  end of the course map), all live from `main`. **1378 physics checks** in `tests/verify.js`, all passing. Every
+- **33 lessons in 8 modules plus the cleanroom run** (counted from `MODULES`, with the three lessons added later on
+  2026-12-23, at the end of the list below; the game is kept apart from the modules, at the right
+  end of the course map), all live from `main`. **1638 physics checks** in `tests/verify.js`, all passing. Every
   page passed `tools/audit.js` in the pull request that last changed it.
 - Numbering as it is now (the only source is `MODULES` in `assets/mfw.js`; the Lithography module was renumbered
   three times on 2026-12-23, so numbers in older notes, branch names and pull-request titles are often stale):
 
   | Module | Lessons |
   |---|---|
-  | 1 Fundamentals | 1.1 `semiconductor`, 1.2 `pnjunction`, 1.3 `vacuum` |
+  | 1 Fundamentals | 1.1 `semiconductor`, 1.2 `pnjunction`, 1.3 `moscap`, 1.4 `vacuum` |
   | 2 Substrate | 2.1 `crystal`, 2.2 `segregation` |
   | 3 Lithography | 3.1 `adhesion`, 3.2 `spincoating`, 3.3 `softbake`, 3.4 `lithography`, 3.5 `development`, 3.6 `swing`, 3.7 `imagereversal`, 3.8 `negative`, 3.9 `hardbake`, 3.10 `alignment` |
   | 4 Doping | 4.1 `diffusion`, 4.2 `implant` |
-  | 5 Thin films | 5.1 `oxidation`, 5.2 `cvd`, 5.3 `pvd`, 5.4 `liftoff`, 5.5 `plating`, 5.6 `stress` |
+  | 5 Thin films | 5.1 `oxidation`, 5.2 `cvd`, 5.3 `conformality`, 5.4 `pvd`, 5.5 `liftoff`, 5.6 `plating`, 5.7 `stress` |
   | 6 Etching | 6.1 `etching`, 6.2 `dryetch`, 6.3 `metaletch` |
   | 7 Interconnects | 7.1 `electromigration`, 7.2 `stressmigration` |
-  | 8 Characterization | 8.1 `fourpoint`, 8.2 `interference` |
+  | 8 Characterization | 8.1 `fourpoint`, 8.2 `interference`, 8.3 `ellipsometry` |
   | Cleanroom run | L1 `processgame` |
 
 - When this was written, three more branches were open in worktrees without a commit of their own (`w6-engine`,
@@ -126,6 +127,21 @@ What was built and changed, newest first:
   41 (1962) 803, eqs. 1, 5–8), depletion approximation, flat-band and threshold voltage, work functions and oxide
   charge from Hu (2010) ch. 5, whose Examples 5-1 to 5-3 are reproduced within 0.03 V (the page uses the site's
   silicon constants). Not yet fact-checked independently.
+
+- 2026-12-23, later: new lesson **5.3 Conformality: ALD & CVD** (`widgets/conformality`; Evaporation & sputtering is
+  now 5.4, Lift-off 5.5, Electroplating 5.6, Film stress 5.7): one gas diffusing down a trench (Knudsen diffusion,
+  sticking probability s, α = ¾·s·(L/w)²), once with a self-limiting surface reaction (one ALD pulse: saturation,
+  growth per cycle, exposure against aspect ratio) and once without (steady growth: step coverage). Reaction–diffusion
+  model as in Arts et al. (J. Vac. Sci. Technol. A 37 (2019) 030908, eqs. 1–3), kinetic formulas, Gordon's
+  sharp-front estimate and the TMA numbers from Ylilammi et al. (J. Appl. Phys. 123 (2018) 205301), step coverage in
+  CVD from Abelson & Girolami (J. Vac. Sci. Technol. A 38 (2020) 030802). The model reproduces Arts' slope relation
+  within 3 % and their penetration depths (216 and 545 µm against "about 220 and 550 µm"). Open points: Gordon et al.
+  (2003), Yanguas-Gil & Elam (2012) and the review of Cremers et al. (Appl. Phys. Rev. 6 (2019) 021302) were not
+  opened (the open copy of the review refused automated access); the end-wall boundary condition and the steady
+  (CVD) profile are derived on the page's own account from the cited equations; q = 5 × 10¹⁸ m⁻² is the value in
+  Ylilammi's figure captions, not derived from a film density; no CVD sticking probabilities of real processes
+  (TEOS, silane) are given, because no source for them was opened. The lectures' step-coverage figures per sticking
+  coefficient are logged in the discrepancy log. Not yet fact-checked independently.
 
 ## Decisions of the owner (do not re-open without asking)
 

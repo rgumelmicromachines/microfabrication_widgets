@@ -1949,6 +1949,80 @@ section('MOS capacitor (exact Poisson–Boltzmann charge, Lindner 1962; depletio
     check('page task 4: exact high-frequency minimum about 2 % below the simple one', MOS.series(cox, smallSignal(b4, ps).exact) / 30e-9, 0.978, 0, 0.004); }
 }
 
+section('Conformality (Ylilammi et al. 2018; Arts et al. 2019, eqs. 1–3; Abelson & Girolami 2020)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const CF = W('conformality'), s0 = CF.S_TMA, hp = CF.hitsPerSite(1);
+  // sourced values
+  truth('Ylilammi Table I: c = 0.00572, gpc = 105.6 pm; q = 5e18 m⁻²; Arts Table I: TMA (0.5–2)e-3, H₂O (0.8–2)e-4', s0 === 5.72e-3 && CF.GPC === 0.1056 && CF.Q_SAT === 5e18 && CF.T_DEP === 573.15 && JSON.stringify([CF.S_TMA_220, CF.S_H2O_220]) === '[[0.0005,0.002],[0.00008,0.0002]]' && CF.ARTS_SLOPE === 13.9);
+  truth('CODATA: N_A = 6.02214076e23, R = 8.314462618; 1 mTorr = 0.1333224 Pa', CF.NA === 6.02214076e23 && CF.R === 8.314462618 && CF.MTORR === 0.1333224);
+  check('molar mass of Al(CH₃)₃ (g/mol)', CF.M_TMA * 1e3, 72.09, 0, 0.005);
+  check('molar mass of H₂O (g/mol)', CF.M_H2O * 1e3, 18.015, 0, 0.001);
+  // kinetic theory, written out independently
+  check('mean speed of TMA at 300 °C (m/s)', CF.vMean(573.15, CF.M_TMA), Math.sqrt(8 * 8.314462618 * 573.15 / (Math.PI * 0.07208511)), 1e-6);
+  check('wall collision rate Q = v/(4kT) per pascal', CF.wallRate(573.15, CF.M_TMA), CF.vMean(573.15, CF.M_TMA) / 4 * 6.02214076e23 / (8.314462618 * 573.15), 1e-12);
+  check('table: Q for TMA at 300 °C (1e22 m⁻² s⁻¹ Pa⁻¹)', CF.wallRate(573.15, CF.M_TMA) / 1e22, 1.296, 0, 0.0005);
+  check('Knudsen diffusion D = ⅔·v·w [Ylilammi eqs. 4–5 with h = 2w]', CF.dKnudsen(1e-7, 573.15, CF.M_TMA), 2 / 3 * CF.vMean(573.15, CF.M_TMA) * 1e-7, 1e-12);
+  check('α = ¼·L²·(S/V)·(v/D)·s with S/V = 2/w, D = ⅔·v·w  [Arts sec. II B]', CF.alpha(100, 1e-3), 0.25 * 100 * 100 * 2 * (3 / 2) * 1e-3, 1e-12);
+  check('end wall: κ = (¼·v·s)·L/D', CF.kappa(100, 1e-3), 0.25 * 1e-3 * 100 * 1.5, 1e-12);
+  // the published numbers the model has to reproduce
+  { const d = mt => CF.gordonDepth(CF.wallRate(493.15, CF.M_TMA) * mt * CF.MTORR / CF.Q_SAT) * 0.5;
+    check('Arts sec. III: 190 mTorr·s of TMA in a 500 nm gap at 220 °C reach about 220 µm', d(190), 220, 0.03);
+    check('… and 1200 mTorr·s about 550 µm', d(1200), 550, 0.03);
+    check('exercise 3: 216 µm', d(190), 216, 0, 0.5); check('exercise 3: 545 µm', d(1200), 545, 0, 0.5);
+    check('exercise 3: Q at 493 K (1e22)', CF.wallRate(493.15, CF.M_TMA) / 1e22, 1.397, 0, 0.0005);
+    check('exercise 3: wall collisions per site', CF.wallRate(493.15, CF.M_TMA) * 190 * CF.MTORR / CF.Q_SAT, 7.08e4, 0.002);
+    check('exercise 3: 190 mTorr·s in Pa·s', 190 * CF.MTORR, 25.3, 0, 0.05); check('note: 1 Pa·s in mTorr·s', 1 / CF.MTORR, 7.50, 0, 0.005); }
+  check('Gordon: depth and hits are inverse', CF.gordonDepth(CF.gordonHits(437)), 437, 1e-12);
+  check('Gordon [Ylilammi eq. 45]: x_p/H = (√(1 + ¾·C·t) − 1)/0.375 with C·t = hits/2', CF.gordonDepth(5000), (Math.sqrt(1 + 0.75 * 2500) - 1) / 0.375, 1e-12);
+  for (const s of [1e-2, 1e-3, 1e-4]) { const AR = 2000, p = CF.pulse(AR, s, s * CF.gordonHits(1000), { n: 800 });
+    check(`Arts eq. 3: slope of the front at θ = ½ for s = ${s} (per width)`, p.slope / AR, Math.sqrt(s / 13.9), 0.03);
+    check(`… and the front sits where Gordon's estimate puts it (widths)`, p.half * AR, 1000, 0.04); }
+  check('Abelson & Girolami: AR 40, β = 1e-4 → step coverage about 90 %', CF.stepCoverage(40, 1e-4), 0.9, 0.06);
+  check('… β = 1e-5 → about 99 %', CF.stepCoverage(40, 1e-5), 0.99, 0.006);
+  check('Abelson & Girolami: inner area 21× the opening at AR 10', CF.areaRatio(10), 21, 0, 0); check('… 41× at AR 20', CF.areaRatio(20), 41, 0, 0);
+  // limiting cases
+  { const p = CF.pulse(5, 1e-6, 1.3); check('shallow trench, slow reaction: the wall follows the flat surface 1 − e^(−u)', p.thetaBottom, 1 - Math.exp(-1.3), 1e-4); check('… and so does the top', p.thetaTop, 1 - Math.exp(-1.3), 1e-12); }
+  { const r = CF.integrate(100, 1e-3, 1e-9, { n: 400 }); let e = 0; for (let i = 0; i <= 400; i++) e = Math.max(e, Math.abs(r.gas[i] - CF.cvdProfile(100, 1e-3, i / 400)));
+    check('bare walls: the numerical gas profile is the closed form of the steady case', e, 0, 0, 1e-5); }
+  check('steady case, small α: 1 − SC = ⅜·s·AR·(AR + 1)', 1 - CF.stepCoverage(20, 1e-5), 0.375 * 1e-5 * 20 * 21, 2e-3);
+  check('steady case, closed form at AR 100, s = 1e-3', CF.stepCoverage(100, 1e-3), 1 / (Math.cosh(Math.sqrt(7.5)) + 0.0375 / Math.sqrt(7.5) * Math.sinh(Math.sqrt(7.5))), 1e-12);
+  truth('steady case: no overflow and no step at large α', CF.stepCoverage(2000, 1) >= 0 && CF.stepCoverage(2000, 1) < 1e-100 && Math.abs(CF.cvdProfile(2000, 1, 0) - 1) < 1e-12);
+  check('stickingFor inverts the step coverage', CF.stepCoverage(40, CF.stickingFor(40, 0.9)), 0.9, 1e-9);
+  { const a = CF.pulse(100, s0, CF.dose(s0, 0.5)), b = CF.pulse(100, s0, CF.dose(s0, 0.5), { n: 400, dth: 0.03 });
+    check('grid and step size: half-coverage depth converged', a.half, b.half, 0.01); check('… coverage at the bottom', a.thetaBottom, b.thetaBottom, 0.03); }
+  truth('more exposure, more coverage; deeper trench, less', CF.pulse(100, s0, 20).thetaBottom > CF.pulse(100, s0, 10).thetaBottom && CF.pulse(200, s0, 20).thetaBottom < CF.pulse(100, s0, 20).thetaBottom);
+  { const h = CF.history(300, s0); truth('history of the bottom rises monotonically to saturation', h.theta.every((x, i) => i === 0 || x >= h.theta[i - 1] - 1e-12) && h.theta[h.theta.length - 1] > 0.999);
+    check('history and pulse agree (AR 300, 13 Pa·s)', CF.historyAt(h, CF.dose(s0, 13)), CF.pulse(300, s0, CF.dose(s0, 13)).thetaBottom, 0.03); }
+  // exercises
+  check('exercise 1: collisions per site and Pa·s', hp, 2592, 0, 0.5);
+  check('exercise 1: 99 % on a flat surface (Pa·s)', Math.log(100) / (s0 * hp), 0.31, 0, 0.005);
+  check('exercise 2: cycles for 30 nm', 30 / CF.GPC, 284, 0, 0.5); check('exercise 2: minutes', 284 * 8.2 / 60, 39, 0, 0.5); check('exercise 2: nm per minute', 30 / (284 * 8.2 / 60), 0.77, 0, 0.005);
+  check('exercise 4: sharp-front exposure for AR 1000 (Pa·s)', CF.gordonExposure(1000), 145, 0, 0.5);
+  check('exercise 4: over the flat surface', CF.gordonExposure(1000) / (Math.log(100) / (s0 * hp)), 470, 0.01);
+  check('exercise 4: the model reaches 95 % at the bottom after (Pa·s)', CF.doseFor(CF.history(1000, s0), 0.95) / (s0 * hp), 147, 0, 1);
+  check('exercise 5: 615·s = 0.1', 0.1 / (0.375 * 40 * 41), 1.6e-4, 0.02); check('exercise 5: full formula', CF.stickingFor(40, 0.9), 1.8e-4, 0.02);
+  check('exercise 6: front width for TMA (widths)', Math.sqrt(13.9 / s0), 49, 0, 0.5); check('exercise 6: for water', Math.sqrt(13.9 / 1e-4), 373, 0, 0.5);
+  check('limitations: 500 cycles add (nm)', 500 * CF.GPC, 53, 0, 0.5);
+  // tour
+  { const at = (AR, E) => CF.pulse(AR, s0, CF.dose(s0, E));
+    const a = at(100, 0.5);
+    check('tour 1: flat top after 0.5 Pa·s', a.thetaTop, 0.999, 0, 0.0005); truth('tour 1: the coverage ends about halfway down (half coverage 52 widths)', Math.abs(a.half * 100 - 52) < 1 && a.thetaBottom < 0.1);
+    truth('tour 2: after 5 Pa·s the top is unchanged and the wall is covered to the bottom', at(100, 5).thetaBottom > 0.999 && at(100, 5).thetaTop > 0.999);
+    check('tour 3: 190 cycles (nm)', 190 * CF.GPC, 20.06, 0, 0.005); truth('tour 3: 180 and 200 cycles miss 20 ± 0.6 nm; the start (500) does too', Math.abs(180 * CF.GPC - 20) > 0.6 && Math.abs(200 * CF.GPC - 20) > 0.6 && Math.abs(500 * CF.GPC - 20) > 0.6);
+    check('tour 3: one cycle of 0.1 + 4 + 0.1 + 4 s; 500 cycles in minutes', 500 * 8.2 / 60, 68, 0, 0.5);
+    truth('tour 4: 2 Pa·s just covers AR 100 (1.5 Pa·s does not)', at(100, 2).thetaBottom > 0.995 && at(100, 1.5).thetaBottom < 0.9);
+    truth('tour 4: AR 1000 is covered after 180 Pa·s and not after 20', at(1000, 180).thetaBottom > 0.99 && at(1000, 20).thetaBottom < 0.01);
+    check('tour 4: sharp-front estimates 1.5 and 145 Pa·s', CF.gordonExposure(100), 1.5, 0, 0.05); check('tour 4: ratio of the two, "about 100 times"', CF.gordonExposure(1000) / CF.gordonExposure(100), 100, 0.06);
+    check('tour 4: the model itself (95 % at the bottom) gives a ratio of', CF.doseFor(CF.history(1000, s0), 0.95) / CF.doseFor(CF.history(100, s0), 0.95), 100, 0.12);
+    truth('tour 5: AR 300 starts below the goal at 2 Pa·s; 15 Pa·s reaches it; 12 Pa·s does not', at(300, 2).thetaBottom < 0.95 && at(300, 15).thetaBottom >= 0.95 && at(300, 12).thetaBottom < 0.95);
+    check('tour 5: sharp-front estimate for AR 300 (Pa·s)', CF.gordonExposure(300), 13.2, 0, 0.1);
+    check('tour 6: step coverage without self-limitation, AR 100, TMA', CF.stepCoverage(100, s0), 0.0028, 0, 0.0001); check('tour 6: α', CF.alpha(100, s0), 42.9, 0, 0.05);
+    const sc = CF.stepCoverage(40, 1.5e-4);
+    truth('tour 7: s = 1.5e-4 gives 90–93 % at AR 40; the start (TMA) does not', sc >= 0.9 && sc <= 0.93 && CF.stepCoverage(40, s0) < 0.5);
+    truth('"Your turn": AR 2000 can be coated within the slider (95 % below 1000 Pa·s)', CF.doseFor(CF.history(2000, s0), 0.95) / (s0 * hp) < 1000); }
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -1970,7 +2044,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 32, 0, 0);
+    check('number of lessons with a tour', lessons.length, 33, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

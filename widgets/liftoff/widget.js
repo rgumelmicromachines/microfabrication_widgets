@@ -127,7 +127,7 @@
       ['sidewalls', '', v.nCoated === 0 ? 'bare' : `${v.nCoated} coated`, undefined, { hl: true, note: v.gClean < 90 ? `bare from γ ≥ ${deg(v.gClean)}` : 'never bare: no profile shadows them', f: 'γ ≥ ψ + |θ₀|' }],
       ['thickest sidewall deposit', '', v.nCoated ? nm(v.t * v.sideMax) : '0 nm', undefined, { note: v.nCoated ? `${pct(v.sideMax)} of t` : '' }],
       ['line width on the substrate (at half height)', '', v.closed ? 'no line' : um(v.cd)],
-      ['shift of the line centre', 'Δx', um(v.S.centre), undefined, { note: `far edge: −h·tan θ₀ = ${um(v.shift)}` }],
+      ['shift of the line centre', 'Δx', um(Math.abs(v.S.centre) < 1e-6 ? 0 : v.S.centre), undefined, { note: `far edge: −h·tan θ₀ = ${um(v.shift)}` }],
       ['edge blur (10–90 %)', '', um(v.blur)],
       ['thickness at the middle of the line', '', pct(v.fMax), undefined, { note: 'of t' }],
       ['undercut at the substrate', 'u', um(v.u), undefined, { f: 'h·tan γ' }],

@@ -167,6 +167,9 @@ console.log('info  tour: KOH 80→60 °C slow-down', (ET.siRate('koh', 80, 0) / 
   const w = ET.etchState({ ...o, W: 1000, T: 80, t: 480 }); check('wide window (floor arrives first): break-through after 525 µm / R', w.tThrough, 525 / w.R, 1e-12);
   const c = ET.etchState({ ...o, W: 742, T: 85, t: 480 }), d = ET.etchState({ ...o, W: 743, T: 85, t: 480 });
   check('break-through time is continuous where the groove closes exactly at the back side', d.tThrough, c.tThrough, 0.02); }
+{ const s = ET.etchState({ etch: 'tmah', mask: 'sio2', tm: 100, W: 100, t: 90, T: 80, rate: 2 }), sel = s.R * 1000 / s.mr;
+  n++; const ok = sel > 2000 && sel < 9000 && Math.abs(s.maskLeft - 91) < 0.5; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  tour “TMAH”: SiO₂ etches several thousand times slower than Si (${sel.toFixed(0)}:1), 100 nm of oxide keeps ${s.maskLeft.toFixed(1)} nm after 90 min`); }
+{ const s = ET.etchState({ etch: 'koh', mask: 'sio2', tm: 800, W: 100, t: 90, T: 80, rate: 2 }); check('tour “Mask selectivity”: 800 nm of oxide keeps 107 nm after 90 min of KOH', s.maskLeft, 107, 1e-9); }
 check('page task: 360 µm at 1.1 µm/min (h)', 360 / ET.siRate('koh', 80, 0) / 60, 5.45, 0.01);
 check('page task: oxide for 5.45 h (µm)', 360 / ET.siRate('koh', 80, 0) * 7.7 / 1000, 2.52, 0.01);
 
@@ -1055,7 +1058,8 @@ section('Wet etching of metals (isotropic undercut, Transene data sheet, William
   truth('no oxide number for copper etchant: loss is null, not 0', ME.state({ ...base, sys: 'cu', t: 30 }).thin.subLoss === null);
   // tour
   { const s = st({ u: 0, t: 167 });
-    truth('tour “Undercut”: after 167 s the uniform 500 nm film is clear and the top is 1 µm narrower', s.clearAll && Math.abs(s.top - 4000) < 5 && Math.abs(s.tc - 166.7) < 0.05); }
+    truth('tour “Undercut”: after 167 s the uniform 500 nm film is clear and the top is 1 µm narrower', s.clearAll && Math.abs(s.top - 4000) < 5 && Math.abs(s.tc - 166.7) < 0.05);
+    check('tour “Undercut”: r = R·t = 501 nm after 167 s', s.r, 501, 1e-9); }
   { const R35 = ME.alRate(35), ok = T => ME.alRate(T) >= 340 && ME.alRate(T) <= 380;
     truth('tour “Temperature”: goal (rate 340–380 nm/min) false at 25 °C, reached at 35 °C', !ok(25) && ok(35) && !ok(34) && !ok(37));
     check('tour “Temperature”: 35 °C gives 350 nm/min', R35, 350, 0.002);
@@ -1448,8 +1452,8 @@ section('Electroplating (Faraday\'s law, NB Semiplate data sheets, overgrowth ov
     check('tour 4: 7 % from the molar volume', 1 - (58.6934 / 8.902) / (63.546 / 8.96), 0.07, 0, 0.005); }
   { const s = st({ metal: 'au', j: 1.5, t: 21, hr: 5 }); truth('tour 5: solution 1.5 mA/cm², 21 min gives 2 µm ± 0.1', s.dense.H >= 1.9 && s.dense.H <= 2.1 && s.inRange);
     truth('tour 5: the start (5 min) does not meet the goal', st({ metal: 'au', j: 1.5, t: 5, hr: 5 }).dense.H < 1.9); }
-  { const a = st({ hr: 5, t: 11.5 }), b = st({ hr: 5, t: 23 });
-    truth('tour 6: the 5 µm mould is just full after 11.5 min', a.dense.over && a.dense.r < 0.1 && Math.abs(a.dense.tFill - 11.34) < 0.01);
+  { const a = st({ hr: 5, t: 11 }), b = st({ hr: 5, t: 23 });
+    truth('tour 6: the question is asked with the 5 µm mould almost full (11 min: 4.85 µm, nothing over the resist; full at 11.34 min)', !a.dense.over && Math.abs(a.dense.height - 4.85) < 0.005 && Math.abs(a.dense.tFill - 11.34) < 0.01);
     truth('tour 6: at 23 min a cap wider than the opening and lower than 10 µm', b.dense.over && b.dense.capW > 16 && b.dense.height < 10 && b.dense.height > 8); }
   { const a = st({ hr: 5, t: 11, c: 0.3 }), b = st({ hr: 7, t: 11.5, c: 0.3 });
     truth('tour 7: the start fails (dense area below 5 µm, isolated feature over the resist)', a.dense.H < 5 && a.iso.over);

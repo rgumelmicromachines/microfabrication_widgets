@@ -266,7 +266,7 @@
       // inside the dry-film band (the liquid film top never goes below it); hidden while the puddle edge
       // is still sweeping through the label
       if (vol <= 0 || rEnd >= 0.8)
-        p.text(`dry film t = ${um(v.t)}`, xd + 0.12, SYs + 0.4 * v.t * kf, { size: 0.18, color: C.yellow, bold: true });
+        p.text(`dry film t = ${um(v.t)}`, xd + 0.12, SYs + 0.4 * v.t * kf, { size: 0.18, color: C.yellowA, bold: true });   // A step: the liquid resist can lie behind this label
       const sb = w.nice('sb', [0.5, 1, 2, 5, 10, 20], 0.35 / kf);
       p.line(SXe + 0.45, SYs, SXe + 0.45, SYs + sb * kf, { color: C.white, width: 3 });
       p.text(um(sb), SXe + 0.45, SYs + sb * kf + 0.06, { size: 0.17, color: C.text, align: 'center', baseline: 'bottom' });
@@ -301,11 +301,12 @@
       p.layer('bake', () => ax.plot(x => S.BAKE * S.thickness(x, v.p, v.k), { color: C.gold, width: 2.5, dash: [0.1, 0.07] }));
       ax.plot(x => S.thickness(x, v.p, v.k), { color: C.yellow, width: 4 });
       ax.dot(v.rpm, v.t, { r: 0.1 });
+      // the two bands: a pale swatch (the hue mixed into the plate), the label in the full hue – text is never drawn at reduced alpha
       ax.legend([
         { label: `spin curve, p = ${fmt.num(v.p, 1)} %, k = ${fmt.num(v.k, 0)}`, color: C.yellow, width: 4 },
-        { label: 'k = 80 … 100', color: C.yellow, width: 9, alpha: 0.35 * p.vis('band') },
+        { label: 'k = 80 … 100', color: mix(C.bg, C.yellow, 0.35), textColor: C.yellow, width: 9, alpha: p.vis('band') },
         { label: 'after soft bake (illustrative −25 %)', color: C.gold, dash: [0.1, 0.07], alpha: p.vis('bake') },
-        { label: `standard speeds ${S.STD_RPM[0]}–${S.STD_RPM[1]} rpm`, color: C.green, width: 9, alpha: 0.5 * p.vis('window') },
+        { label: `standard speeds ${S.STD_RPM[0]}–${S.STD_RPM[1]} rpm`, color: mix(C.bg, C.green, 0.5), textColor: C.green, width: 9, alpha: p.vis('window') },
       ], { corner: 'tr', size: 0.17 });
     },
 

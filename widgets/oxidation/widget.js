@@ -48,7 +48,10 @@
       const af = Math.asin(0.45 / R), wafer = [];                          // wafer outline with the primary flat at the bottom
       for (let i = 0; i <= 90; i++) { const a = -Math.PI / 2 + af + (2 * Math.PI - 2 * af) * i / 90; wafer.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
       p.polygon(wafer, { fill: wc, stroke: C.greyB, width: 2 });
-      p.text(`${thk(v.x)} SiO₂`, cx, cy, { size: 0.3, align: 'center', color: (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? MFW.DARK.bg : MFW.DARK.white });   // on the colour of the film itself: the darkest and the lightest palette entry
+      // on the colour of the film itself: the strongest foreground of the light or of the dark palette (black or white),
+      // whichever has the higher contrast (WCAG relative luminance) – at least 4.5:1 on any colour
+      const lin = u => (u / 255 <= 0.03928 ? u / 255 / 12.92 : ((u / 255 + 0.055) / 1.055) ** 2.4), lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      p.text(`${thk(v.x)} SiO₂`, cx, cy, { size: 0.3, align: 'center', color: (lum + 0.05) ** 2 > 1.05 * 0.05 ? MFW.LIGHT.white : MFW.DARK.white });
       p.text('colour seen at normal incidence', cx, cy - R - 0.25, { size: 0.21, align: 'center', color: C.muted });
 
       // ---------------------------------------------------------- cross-section (auto zoom in 1–2–5 steps: the oxide
@@ -87,12 +90,12 @@
       const ax = p.axes({ x: 0.55, y: -2.7, w: 6.0, h: 5.4, xr: [1 / 60, 100], yr: [0.001, 10], xlog: true, ylog: true, grid: true, size: 0.24,
         xticks: [1 / 60, 10 / 60, 1, 10, 100], xfmt: tickT, yticks: [0.001, 0.01, 0.1, 1, 10], yfmt: tickX,
         xlabel: 'oxidation time t  (log scale)', ylabel: 'oxide thickness  (log scale)', ylabelOffset: 1.2 }).draw();
-      const DASH_LIN = [0.12, 0.09], DASH_PAR = [0.03, 0.07], DASH_TGT = [0.08, 0.08];
+      const DASH_LIN = [0.12, 0.09], DASH_PAR = [0.03, 0.07], DASH_TGT = [0.08, 0.08], DASH_CMP = [0.2, 0.06, 0.04, 0.06];   // only the curve of the chosen ambient is solid
       p.layer('limits', () => {
         ax.plot(t => v.BA * (t + v.tau), { color: C.teal, width: 2.5, dash: DASH_LIN });
         ax.plot(t => Math.sqrt(v.B * (t + v.tau)), { color: C.purple, width: 2.5, dash: DASH_PAR });
       });
-      p.layer('compare', () => ax.plot(t => OX.thickness(v.other, t, v.otherTau), { color: C.grey, width: 3 }));
+      p.layer('compare', () => ax.plot(t => OX.thickness(v.other, t, v.otherTau), { color: C.grey, width: 3, dash: DASH_CMP }));
       ax.plot(t => OX.thickness(v, t, v.tau), { color: C.yellow, width: 4.5 });
       p.layer('target', () => {
         ax.hline(v.target, { color: C.gold, dash: DASH_TGT });
@@ -105,7 +108,7 @@
           color: C.yellow, width: 4 },
         { label: 'linear (B/A)(t+τ)', color: C.teal, dash: DASH_LIN, alpha: p.vis('limits') },
         { label: 'parabolic √(B(t+τ))', color: C.purple, dash: DASH_PAR, alpha: p.vis('limits') },
-        { label: `${v.amb === 'dry' ? 'wet' : 'dry'}, for comparison`, color: C.grey, textColor: C.greyA, alpha: p.vis('compare') },
+        { label: `${v.amb === 'dry' ? 'wet' : 'dry'}, for comparison`, color: C.grey, dash: DASH_CMP, textColor: C.greyA, alpha: p.vis('compare') },
         { label: `target ${thk(v.target)}`, color: C.gold, dash: DASH_TGT, alpha: p.vis('target') },
       ], { corner: 'br', size: 0.19 });
       if (p.vis('target') > 0.01 && v.tTarget > 0 && v.tTarget <= 100) {

@@ -21,6 +21,9 @@
     threshold: `surface ${mino(v)} as dense as the doping`,
     inversion: `a sheet of ${mino(v)} at the surface`,
   })[v.a.regime];
+  // a tour question is waiting for its answer (tour only): 'vfb' hides the flat-band voltage, 'ahead' the part of the
+  // curves beyond the gate voltage
+  const quizOf = (v, w) => (w && w.mode === 'tour' ? v.quiz : 'none');
   const regimeColor = v => ({ accumulation: v.type === 'n' ? C.blue : C.red, flatband: C.text, depletion: C.teal, threshold: C.gold, inversion: v.type === 'n' ? C.red : C.blue })[v.a.regime];
 
   // ---------------------------------------------------------- layout (scene units, 4:3 frame: x ±7.11, y ±5.33)
@@ -58,6 +61,7 @@
       gate: { value: 'npoly', label: 'Gate', options: { npoly: 'n⁺ poly-Si (4.05 V)', ppoly: 'p⁺ poly-Si (5.17 V)', al: 'Aluminium (4.1 V)' } },
       Nox: { value: 0, min: 0, max: 10, step: 0.1, label: 'Fixed oxide charge <i>Q</i>_{ox}/q', format: noxFmt },
       approx: { value: true, label: 'Show the depletion approximation (dashed)' },
+      quiz: { value: 'none', hidden: true, options: { none: 'none', vfb: 'flat-band voltage hidden', ahead: 'curves beyond the gate voltage hidden' } },
     },
 
     derived: v => {
@@ -69,10 +73,13 @@
       const d = v.d, a = v.a, b = d.b, s = b.s, cv = curvesOf(d, v);
       const acc = s * a.psi < 0;
       const colMaj = v.type === 'n' ? C.blue : C.red, colMin = v.type === 'n' ? C.red : C.blue;
+      const quiz = quizOf(v, w);
 
       // ---------------------------------------------------------- heading: the regime
       p.text(REGIME[a.regime], XG0, 5.02, { size: 0.32, bold: true, color: regimeColor(v) });
       p.text(`V_G = ${volt(v.VG)}:  ψ_s = ${volt(a.psi)},  V_{ox} = ${volt(a.Vox)}`, XG0, 4.66, { size: T_LAB, color: C.text });
+      // the two voltages of the device, also where a phone shows only this half of the figure
+      p.text(`V_{FB} = ${volt(d.Vfb)},  V_T = ${volt(d.VT)}`, XS1, 5.02, { size: T_LAB, color: C.greyA, align: 'right', alpha: quiz === 'vfb' ? 0.001 : 1 });
 
       // ---------------------------------------------------------- band diagram: electron energy, body E_F = 0
       const Ecb = MOS.Eg / 2 + s * b.phiF, Evb = Ecb - MOS.Eg, Eib = s * b.phiF;      // bulk band edges above E_F (eV)
@@ -186,8 +193,8 @@
       // ---------------------------------------------------------- C–V curve
       const inV = V => V > VMIN + 0.02 && V < VMAX - 0.02;
       const marks = ax => {
-        if (inV(d.Vfb)) ax.vline(d.Vfb, { color: C.greyB, width: 1.3, dash: [0.03, 0.06] });
-        if (inV(d.VT)) ax.vline(d.VT, { color: C.greyB, width: 1.3, dash: [0.03, 0.06] });
+        if (inV(d.Vfb) && quiz !== 'vfb') ax.vline(d.Vfb, { color: C.greyB, width: 1.3, dash: [0.03, 0.06] });
+        if (inV(d.VT) && quiz !== 'vfb') ax.vline(d.VT, { color: C.greyB, width: 1.3, dash: [0.03, 0.06] });
         ax.vline(v.VG, { color: C.yellow, width: 1.6, dash: null });
       };
       const CY0 = 0.95, CH = 2.95;
@@ -197,16 +204,20 @@
         for (const k of list.slice().reverse()) { x -= p.measure(k.label, T_KEY); p.alpha(k.a === undefined ? 1 : k.a, () => { p.text(k.label, x, y, { size: T_KEY, color: C.text }); p.line(x - 0.5, y, x - 0.12, y, { color: k.color, width: 2.6, dash: k.dash, noOcc: true }); }); x -= 0.5 + 0.3; } };
       keyRow(5.02, [{ label: 'depletion approx.', color: C.greyB, dash: DASH, a: v.approx ? 1 : 0.001 }]);
       keyRow(4.68, [{ label: 'low frequency', color: C.teal }, { label: 'high frequency', color: C.purple }]);
-      p.clip(axC.x, axC.y, axC.x + axC.w, axC.y + axC.h, () => {
-        marks(axC);
+      // while a question about the rest of the curve is open, the curves end at the gate voltage
+      const upTo = ax => (quiz === 'ahead' ? Math.min(ax.x + ax.w, Math.max(ax.x, ax.X(v.VG))) : ax.x + ax.w);
+      const veil = (ax, f) => { if (quiz === 'ahead' && ax.x + ax.w - upTo(ax) > 2.2) p.text('after your answer', (upTo(ax) + ax.x + ax.w) / 2, ax.y + ax.h * f, { size: T_KEY, color: C.muted, align: 'center', bg: true }); };
+      p.clip(axC.x, axC.y, axC.x + axC.w, axC.y + axC.h, () => marks(axC));
+      p.clip(axC.x, axC.y, upTo(axC), axC.y + axC.h, () => {
         if (v.approx) { axC.curve(cv.V, cv.CdepLF, { color: C.greyB, width: 1.8, dash: DASH }); axC.curve(cv.V, cv.CdepHF, { color: C.greyB, width: 1.8, dash: DASH }); }
         axC.curve(cv.V, cv.CLF, { color: C.teal, width: 3 });
         axC.curve(cv.V, cv.CHF, { color: C.purple, width: 3 });
       });
+      veil(axC, 0.68);
       axC.dot(v.VG, a.CLF / d.Cox, { color: C.teal, r: 0.08 });
       axC.dot(v.VG, a.CHF / d.Cox, { color: C.purple, r: 0.08 });
       // V_FB and V_T above the plot, each on the outer side of its line so that they cannot meet
-      const top = CY0 + CH + 0.17, lab = (V, t, side) => { if (inV(V)) p.text(t, axC.X(V) + side * 0.05, top, { size: T_LAB, color: C.greyA, align: side < 0 ? 'right' : 'left' }); };
+      const top = CY0 + CH + 0.17, lab = (V, t, side) => { if (inV(V) && quiz !== 'vfb') p.text(t, axC.X(V) + side * 0.05, top, { size: T_LAB, color: C.greyA, align: side < 0 ? 'right' : 'left' }); };
       lab(d.Vfb, 'V_{FB}', -s); lab(d.VT, 'V_T', s);
 
       // ---------------------------------------------------------- surface potential
@@ -218,20 +229,23 @@
         marks(axS);
         axS.hline(0, { color: C.axis, width: 1.3, dash: null });
         axS.hline(s * 2 * b.phiF, { color: C.gold, width: 1.5, dash: [0.03, 0.06] });
+      });
+      p.clip(axS.x, axS.y, upTo(axS), axS.y + axS.h, () => {
         if (v.approx) axS.curve(cv.V, cv.psiDep, { color: C.greyB, width: 1.8, dash: DASH });
         axS.curve(cv.V, cv.psi, { color: C.green, width: 3 });
       });
+      veil(axS, 0.38);
       axS.dot(v.VG, a.psi, { color: C.green, r: 0.08 });
       // 2φ_F: key in the title row
       { const t = `${s > 0 ? '' : '−'}2φ_F = ${volt(s * 2 * b.phiF)}`, y = SY0 + SH + 0.3, x = PX + PW - p.measure(t, T_KEY);
         p.text(t, x, y, { size: T_KEY, color: C.text }); p.line(x - 0.5, y, x - 0.12, y, { color: C.gold, width: 2, dash: [0.03, 0.06], noOcc: true }); }
     },
 
-    readout: v => {
-      const d = v.d, a = v.a, off = V => (V < VMIN || V > VMAX ? { note: 'beyond the slider' } : {});
+    readout: (v, w) => {
+      const d = v.d, a = v.a, hideFb = quizOf(v, w) === 'vfb', off = V => (V < VMIN || V > VMAX ? { note: 'beyond the slider' } : {});
       return MFW.chars([
         ['regime', '', `${REGIME[a.regime]}: ${regimeText(v)}`, undefined, { hl: true }],
-        ['flat-band voltage', 'V<sub>FB</sub>', volt(d.Vfb), undefined, { f: `Φ<sub>g</sub> − Φ<sub>s</sub> − Q<sub>ox</sub>/C<sub>ox</sub> = ${fmt.num(d.g.phi, 2)} − ${fmt.num(d.b.phiS, 2)} − ${fmt.num(d.Qox / d.Cox, 2)} V`, ...off(d.Vfb) }],
+        hideFb ? ['flat-band voltage', 'V<sub>FB</sub>', '?', undefined, { note: 'predict it first' }] : ['flat-band voltage', 'V<sub>FB</sub>', volt(d.Vfb), undefined, { f: `Φ<sub>g</sub> − Φ<sub>s</sub> − Q<sub>ox</sub>/C<sub>ox</sub> = ${fmt.num(d.g.phi, 2)} − ${fmt.num(d.b.phiS, 2)} − ${fmt.num(d.Qox / d.Cox, 2)} V`, ...off(d.Vfb) }],
         ['threshold voltage', 'V<sub>T</sub>', volt(d.VT), undefined, { f: `V<sub>FB</sub> ${d.b.s > 0 ? '+' : '−'} 2φ<sub>F</sub> ${d.b.s > 0 ? '+' : '−'} √(2ε<sub>s</sub>qN·2φ<sub>F</sub>)/C<sub>ox</sub>; 2φ<sub>F</sub> = ${fmt.num(2 * d.phiF, 2)} V`, ...off(d.VT) }],
         ['surface potential', 'ψ<sub>s</sub>', volt(a.psi), undefined, { f: `depletion approximation: ${volt(a.psiDep)}` }],
         ['oxide capacitance', 'C<sub>ox</sub>', cap(d.Cox), undefined, { f: 'ε<sub>ox</sub>/t<sub>ox</sub>' }],
@@ -246,22 +260,22 @@
     steps: [
       { name: 'Three layers', caption: 'Gate, oxide, silicon: the gate voltage bends the bands', set: { VG: 0, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0, approx: true }, duration: 1,
         text: v => `A gate on ${nm(v.tox)} of SiO₂ on p-type silicon with ${conc(v.N)}. No current flows through the oxide, so the Fermi level in the silicon stays flat and the gate voltage only shifts the gate's Fermi level against it, by qV<sub>G</sub>. The left panel shows the band edges to scale, and below them where the charge sits. Even at V<sub>G</sub> = 0 the bands are bent by ${volt(v.a.psi)}: the n⁺ poly-Si gate has a smaller work function than the p-type body, and the difference acts like a built-in gate voltage.` },
-      { name: 'Flat band', caption: v => `V_{FB} = Φ_g − Φ_s = ${volt(v.d.Vfb)}`, from: { VG: 0, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0 }, set: { VG: -0.92 }, duration: 2,
+      { name: 'Flat band', caption: v => `V_{FB} = Φ_g − Φ_s = ${volt(v.d.Vfb)}`, from: { VG: 0, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0, quiz: 'vfb' }, set: { VG: -0.92, quiz: 'none' }, duration: 2,
         ask: { q: 'The work function of the n⁺ gate is 4.05 V, that of this p-type body 4.97 V. Which gate voltage makes the bands in the silicon flat?',
           options: ['+0.92 V', '0 V', '−0.92 V'], correct: 2 },
         text: v => `At V<sub>G</sub> = Φ<sub>g</sub> − Φ<sub>s</sub> = ${volt(v.d.Vfb)} the two vacuum levels line up: no field in the oxide, no charge in the silicon, flat bands. A gate voltage away from this flat-band voltage divides into band bending and oxide voltage, V<sub>G</sub> − V<sub>FB</sub> = ψ<sub>s</sub> + V<sub>ox</sub>.` },
-      { name: 'Depletion', caption: 'The depletion layer adds a second capacitor in series', from: { VG: -0.92, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0 }, set: { VG: -0.3 }, duration: 2.5,
+      { name: 'Depletion', caption: 'The depletion layer adds a second capacitor in series', from: { VG: -0.92, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0, quiz: 'ahead' }, set: { VG: -0.3, quiz: 'none' }, duration: 2.5,
         ask: { q: 'Below V<sub>FB</sub> holes pile up at the surface and the capacitance is close to that of the oxide, C<sub>ox</sub>. The gate voltage is now raised above V<sub>FB</sub>, which pushes the holes away from the surface. What happens to the capacitance?',
           options: ['It stays at C_{ox}: the oxide has not changed', 'It falls: the charge now changes at the far edge of a depleted layer', 'It rises: the bare acceptor ions add charge'], correct: 1 },
         text: v => `The holes leave a layer of bare acceptor ions, ${um(v.a.Wdep)} deep in the depletion approximation. A small change of V<sub>G</sub> now moves the edge of this layer, so the charge changes ${um(v.a.Wdep)} below the surface: a capacitor ε<sub>s</sub>/W in series with the oxide. The total falls to ${fmt.num(v.a.CLF / v.d.Cox, 2)} C<sub>ox</sub> and keeps falling as the layer widens. The dashed curves are this approximation; the solid ones solve Poisson's equation with the carriers included, which rounds the corner at V<sub>FB</sub>.` },
-      { name: 'Threshold', caption: v => `ψ_s = 2φ_F = ${volt(2 * v.d.phiF)} at V_T = ${volt(v.d.VT)}`, set: { VG: -0.3, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0 }, duration: 1,
+      { name: 'Threshold', caption: v => (Math.abs(v.VG - v.d.VT) <= 0.02 ? `ψ_s = 2φ_F = ${volt(2 * v.d.phiF)} at V_T = ${volt(v.d.VT)}` : `V_G = ${volt(v.VG)}: ψ_s = ${volt(v.a.psi)}, 2φ_F = ${volt(2 * v.d.phiF)}`), set: { VG: -0.3, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0 }, duration: 1,
         task: 'Raise the <b>Gate voltage</b> until the surface potential ψ<sub>s</sub> reaches 2φ<sub>F</sub> (the dotted line in the lower plot): the regime then reads “Threshold” (V<sub>T</sub> ± 0.02 V).',
         goal: v => Math.abs(v.VG - v.d.VT) <= 0.02, solution: { VG: 0.08 },
         text: v => `At ψ<sub>s</sub> = 2φ<sub>F</sub> = ${volt(2 * v.d.phiF)} the bands at the surface are bent so far that E<sub>F</sub> lies as close to E<sub>c</sub> there as it lies to E<sub>v</sub> in the bulk: the surface holds as many electrons per volume as the bulk holds holes (${conc(v.a.ns)} here). The surface is inverted. The gate voltage that does this is the threshold voltage, V<sub>T</sub> = V<sub>FB</sub> + 2φ<sub>F</sub> + √(2ε<sub>s</sub>qN<sub>A</sub>·2φ<sub>F</sub>)/C<sub>ox</sub> = ${volt(v.d.VT)}: flat band, plus the band bending, plus the oxide voltage that balances the ions of a layer W<sub>max</sub> = ${um(v.d.Wmax)} deep.` },
-      { name: 'Two C–V curves', caption: 'Low frequency: back to C_{ox}. High frequency: stays at C_{min}', from: { VG: 0.08, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0 }, set: { VG: 2 }, duration: 2.5,
+      { name: 'Two C–V curves', caption: 'Low frequency: back to C_{ox}. High frequency: stays at C_{min}', from: { VG: 0.08, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0, quiz: 'ahead' }, set: { VG: 2, quiz: 'none' }, duration: 2.5,
         ask: { q: 'Beyond V<sub>T</sub> every extra volt on the gate is balanced by more electrons at the surface, and ψ<sub>s</sub> hardly grows. In a capacitor these electrons come from thermal generation, which takes far longer than one period of a 1 MHz signal. What does a C–V meter at 1 MHz read beyond V<sub>T</sub>?',
           options: ['C_{ox}: the electron sheet lies right at the oxide', 'About the minimum: only the edge of the depletion layer follows the signal', 'Zero: nothing can follow'], correct: 1 },
-        text: v => `The bias is held long enough for the electron sheet to form (${sheet(v.a.Qmin)} here), but the 1 MHz signal is too fast for it: the electrons cannot be generated and removed in time. Only the holes at the edge of the depletion layer follow, so the high-frequency capacitance stays at C<sub>min</sub> = ${fmt.num(v.a.CHF / v.d.Cox, 2)} C<sub>ox</sub>. Measured slowly enough (or in a transistor, whose source supplies the electrons), the sheet follows and the capacitance returns to ${fmt.num(v.a.CLF / v.d.Cox, 2)} C<sub>ox</sub>. The two curves differ only in inversion.` },
+        text: v => `The bias is held long enough for the electron sheet to form (${sheet(Math.abs(v.a.Qmin))} here), but the 1 MHz signal is too fast for it: the electrons cannot be generated and removed in time. Only the holes at the edge of the depletion layer follow, so the high-frequency capacitance stays at C<sub>min</sub> = ${fmt.num(v.a.CHF / v.d.Cox, 2)} C<sub>ox</sub>. Measured slowly enough (or in a transistor, whose source supplies the electrons), the sheet follows and the capacitance returns to ${fmt.num(v.a.CLF / v.d.Cox, 2)} C<sub>ox</sub>. The two curves differ only in inversion.` },
       { name: 'Oxide thickness', caption: v => `t_{ox} = ${nm(v.tox)}: V_T = ${volt(v.d.VT)}`, set: { VG: 2, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0 }, duration: 1,
         task: 'The oxidation step sets t<sub>ox</sub>. Change the <b>Oxide thickness</b> until the threshold voltage is 0.50 V (± 0.03 V; see V<sub>T</sub> in the readout).',
         goal: v => Math.abs(v.d.VT - 0.5) <= 0.03, solution: { tox: 50 },

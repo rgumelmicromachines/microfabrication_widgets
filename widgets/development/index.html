@@ -83,8 +83,8 @@
         <li>Attack on aluminium: about 10 nm/min for 0.26 N TMAH in the Merck data sheet and about 70 nm/min on the MicroChemicals product page; both bounds are shown. For NaOH- and KOH-based developers only “several 10 nm/min to over 100 nm/min, depending on the dilution” is quoted; the page uses 100 nm/min as a reference rate. AZ Developer is described as optimised for minimal attack on aluminium, without a number; the page takes it as zero. The recess is drawn for the higher rate.</li>
         <li>The substrate reflects nothing: no standing waves and no extra dose from the reflection. Silicon reflects roughly 30 % and a metal film more than 90 % of the exposure light (MicroChemicals), so real profiles on aluminium show standing waves and need less dose.</li>
         <li>The dose is the dose at 365 nm. A mercury lamp also exposes the resist at 405 and 436 nm, where the Dill parameters differ.</li>
-        <li>The image at the mask edge is the scalar contact/proximity image of the lithography lesson, evaluated in the middle of the resist and taken as constant through its thickness apart from absorption.</li>
-        <li>The front is computed on a grid of 41 × 33 points with a first-order method; widths are good to a few per cent of the line width. The contrast is the slope of the calculated curve at the dose to clear, which is steeper than a straight-line fit through measured points.</li>
+        <li>The image at the mask edge is the scalar contact/proximity image of the lithography lesson, evaluated in the middle of the resist and taken as constant through its thickness apart from absorption. With narrow lines and a gap the image of a periodic mask can be reversed (Talbot effect, see the lithography lesson): more light arrives under the chrome than in the space. The page then says so and gives no line width.</li>
+        <li>The front is computed with a first-order method on a grid of columns 0.025 µm wide (at least 41 across half a period) and 33 rows through the film. With columns four times narrower the resist line of the default state comes out 0.02 µm narrower; the widths are good to about that. The dose at which the resist first opens at the substrate is found by bisection, and the line-width curve is sampled more densely where it is steep. The contrast is the slope of the calculated curve at the dose to clear, which is steeper than a straight-line fit through measured points.</li>
         <li>The cross-section is to scale. The mask is drawn above it only to show where the chrome edges are.</li>
       </ul>
     </article>
@@ -103,10 +103,10 @@
   </section>
 </main>
 
-<script src="../../assets/mfw.js?v=53b623237e"></script>
-<script src="../lithography/model.js?v=694ee77c66"></script>
+<script src="../../assets/mfw.js?v=5749d200f3"></script>
+<script src="../lithography/model.js?v=18128d6866"></script>
 <script src="model.js?v=2a4b316caf"></script>
-<script src="widget.js?v=f5a9a6a402"></script>
+<script src="widget.js?v=615464cf9e"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

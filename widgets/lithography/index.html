@@ -69,7 +69,8 @@
       <ul>
         <li>Scalar diffraction of an infinitely thin, ideal chrome mask with equal lines and spaces (Kirchhoff approximation). Polarisation, mask 3-D effects and lens aberrations are ignored – these matter at high NA.</li>
         <li>Projection imaging uses Abbe's method: the image is the average over points of a circular source of radius σ·NA. Dimensions are given at the wafer.</li>
-        <li>Proximity printing propagates the field through air over <span class="tex">s + d/2</span> (the middle of the resist), averaged over the illumination cone. Refraction and absorption in the resist, standing waves and the substrate reflection are ignored.</li>
+        <li>Proximity printing propagates the field through air over <span class="tex">s + d/2</span> (the middle of the resist), averaged over the illumination cone. Refraction and absorption in the resist, standing waves and the substrate reflection are ignored. The curve is this mid-plane image. For the verdict the same image is also calculated at the depths <span class="tex">d/6</span> and <span class="tex">5d/6</span>, and “printed” is reported only if all three planes show one clean opening per period. For lines well below <span class="tex">b_{min}</span> the bright and dark places change with depth, so the resist cannot develop through; the page then says so and draws the two other planes as thin curves.</li>
+        <li>The sketch of the exposure tool on the left is schematic: the mask–resist gap and the cone angle of the lens are not drawn to scale.</li>
         <li>The resist is a sharp threshold: positive resist clears wherever the dose exceeds the dose-to-clear <span class="tex">E_0</span>. Real resists have finite contrast, so the walls are sloped.</li>
         <li>Defocus is applied with the vacuum wavelength; inside a resist of refractive index <span class="tex">n</span> the depth of focus is roughly <span class="tex">n</span> times larger (a depth in the resist acts like about 1/n of that distance in air).</li>
         <li>Illumination is monochromatic. For an ideal periodic grating, proximity printing shows the Talbot effect: the image contrast drops and recovers (partly reversed) with the gap, with a period of <span class="tex">2p^2/\lambda</span>. Broadband mercury light and finite mask patterns weaken this in practice.</li>
@@ -89,9 +90,9 @@
   </section>
 </main>
 
-<script src="../../assets/mfw.js?v=53b623237e"></script>
-<script src="model.js?v=694ee77c66"></script>
-<script src="widget.js?v=5daa91a1aa"></script>
+<script src="../../assets/mfw.js?v=5749d200f3"></script>
+<script src="model.js?v=18128d6866"></script>
+<script src="widget.js?v=068ce3038e"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

@@ -1094,6 +1094,122 @@ section('Wet etching of metals (isotropic undercut, Transene data sheet, William
   check('exercise 4: 30 nm Cr on Au at 110 nm/min (s)', 30 / 110 * 60, 16, 0.05);
 }
 
+// ------------------------------------------------------------------ substrate preparation & adhesion
+section('Substrate preparation & adhesion (sessile drop, Young, work of adhesion, under-etching)');
+{
+  const AD = W('adhesion'), rad = Math.PI / 180;
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  // sourced values
+  check('surface tension of water at 20 °C, Vargaftik Table 1 (mN/m)', AD.GAMMA, 72.75, 1e-12);
+  truth('Vargaftik Table 1: 72.75, 71.99, 71.20 mN/m at 20, 25, 30 °C, ± 0.36', JSON.stringify(AD.SIGMA_TABLE) === '[{"T":20,"s":72.75},{"T":25,"s":71.99},{"T":30,"s":71.2}]' && AD.SIGMA_UNC === 0.36);
+  truth('Vargaftik eq. (1): B = 235.8 mN/m, b = −0.625, µ = 1.256, T_c = 647.15 K', AD.SIGMA_EQ.B === 235.8 && AD.SIGMA_EQ.b === -0.625 && AD.SIGMA_EQ.mu === 1.256 && AD.SIGMA_EQ.Tc === 647.15);
+  AD.SIGMA_TABLE.forEach(q => check(`eq. (1) reproduces the table at ${q.T} °C (the paper lists a difference of at most 0.01)`, AD.sigmaWater(q.T), q.s, 0, 0.02));
+  check('eq. (1) vanishes at the critical temperature', AD.sigmaWater(647.15 - 273.15), 0, 0, 1e-12);
+  check('density of water at 20 °C, NIST WebBook (kg/m³)', AD.RHO, 998.21, 1e-12);
+  check('standard acceleration of gravity (m/s²)', AD.G, 9.80665, 1e-12);
+  check('capillary length of water √(γ/ρg) (mm)', AD.LC, 1000 * Math.sqrt(0.07275 / (998.21 * 9.80665)), 1e-12);
+  check('capillary length, as printed on the page (mm)', AD.LC, 2.73, 0.002);
+  truth('measured angles: 38.9° bare Si; 77.2°, 77.8°, 81.7° after HMDS vapour', JSON.stringify(AD.MEASURED.map(q => [q.theta, q.primed, q.src])) === '[[38.9,false,"U"],[77.2,true,"U"],[77.8,true,"D"],[81.7,true,"D"]]');
+  check('Dallas report: mean of the five places on the primed wafer (°)', AD.UTD_PRIMED.reduce((a, b) => a + b, 0) / 5, 77.2, 0, 0.05);
+  check('Dallas report: range over the five places (°)', Math.max(...AD.UTD_PRIMED) - Math.min(...AD.UTD_PRIMED), 5.0, 0, 1e-9);
+  truth('windows: 45–60° (MicroChemicals), 65–80° (Dallas), 65–75° (EPFL); glass 97.6° (DTU); hydrophobic above 90°', AD.WINDOW_M.join() === '45,60' && AD.WINDOW_U.join() === '65,80' && AD.WINDOW_E.join() === '65,75' && AD.GLASS_PRIMED === 97.6 && AD.HYDROPHOBIC === 90);
+  truth('classes: 89° hydrophilic, 91° hydrophobic', AD.wetClass(89) === 'hydrophilic' && AD.wetClass(91) === 'hydrophobic');
+  // drop geometry
+  { let worst = 0;
+    for (const V of [1, 2.5, 5, 10]) for (let th = 10; th <= 110; th += 5) { const c = AD.cap(V, th); worst = Math.max(worst, Math.abs(AD.capVolume(c.a, c.h) / V - 1)); }
+    check('volume conservation: π·h·(3a² + h²)/6 = V over the slider ranges (worst relative error)', worst, 0, 0, 1e-12); }
+  { const c = AD.cap(5, 90);
+    check('θ = 90°: a hemisphere, a = h', c.a / c.h, 1, 1e-12);
+    check('θ = 90°: a = R_s', c.a / c.Rs, 1, 1e-12);
+    check('θ = 90°: V = 2π·a³/3', 2 * Math.PI * c.a ** 3 / 3, 5, 1e-12); }
+  { const c = AD.cap(5, 1);
+    check('θ → 0: thin-drop relation θ = 4V/(π·a³) of Bonn et al., at 1° (°)', AD.thinAngle(5, c.a), 1, 2e-4);
+    check('θ → 0: h/a → θ/2', c.h / c.a, 0.5 * rad, 1e-4);
+    check('θ → 0: flat lens, V = π·a²·h/2', Math.PI * c.a ** 2 * c.h / 2, 5, 1e-4); }
+  { const c = AD.cap(5, 180 - 1e-4); check('θ → 180°: a full sphere, V = 4π·R_s³/3', 4 * Math.PI * c.Rs ** 3 / 3, 5, 1e-9); }
+  { const c = AD.cap(3, 64);
+    check('height: h = a·tan(θ/2)', c.h, c.a * Math.tan(32 * rad), 1e-12);
+    check('angle back from the shape of the drop (°)', AD.angleFromShape(c.a, c.h), 64, 1e-12);
+    check('angle back from volume and base radius (°)', AD.angleFromBase(3, c.a), 64, 1e-9); }
+  truth('the base shrinks and the height grows as the angle rises (10° … 110°, 5 µL)', (() => { for (let th = 10; th < 110; th++) { const p = AD.cap(5, th), q = AD.cap(5, th + 1); if (!(q.a < p.a && q.h > p.h)) return false; } return true; })());
+  check('size scales with V^(1/3)', AD.cap(8, 50).a / AD.cap(1, 50).a, 2, 1e-12);
+  // Young's equation and work of adhesion
+  check('Young: γ_SV − γ_SL = γ·cos θ gives the angle back (°)', AD.youngAngle(50 + AD.wettingTension(63), 50), 63, 1e-12);
+  truth('Young: complete wetting for γ_SV − γ_SL ≥ γ, complete drying for ≤ −γ', AD.youngAngle(200, 100) === 0 && AD.youngAngle(100, 200) === 180);
+  check('work of adhesion at θ = 0: 2γ', AD.workAdhesion(0), 2 * 72.75, 1e-12);
+  check('work of adhesion at θ = 90°: γ', AD.workAdhesion(90), 72.75, 1e-12);
+  check('work of adhesion at θ = 180°: 0', AD.workAdhesion(180), 0, 0, 1e-12);
+  check('Dupré with Young: W = γ_SV + γ − γ_SL', 80 + 72.75 - (80 - AD.wettingTension(40)), AD.workAdhesion(40), 1e-12);
+  check('spreading coefficient S = W − 2γ', AD.spreading(40), AD.workAdhesion(40) - 2 * 72.75, 1e-12);
+  // under-etching along the interface
+  check('k = 1: the quarter circle of the isotropic etch (nm)', AD.undercut(300, 500, 1), 400, 1e-12);
+  check('undercut at the interface: k·d (nm)', AD.undercut(0, 500, 4), 2000, 1e-12);
+  check('undercut at the etched depth: 0', AD.undercut(500, 500, 4), 0, 0, 1e-9);
+  { let worst = 0;
+    for (const k of [1, 1.5, 3, 10]) for (const y of [0, 50, 200, 350, 480, 499]) worst = Math.max(worst, Math.abs(AD.undercut(y, 500, k) - AD.undercutEnvelope(y, 500, k)));
+    check('closed form = envelope of the circles around the interface points (worst difference, nm)', worst, 0, 0, 0.01); }
+  { const k = 3, d = 500, yT = d * Math.sqrt(1 - 1 / 9);
+    check('slope meets the circle without a step at the tangent point (nm)', AD.undercut(yT - 1e-6, d, k), AD.undercut(yT + 1e-6, d, k), 1e-6);
+    check('tangent point lies on the circle at d/k from the edge (nm)', AD.undercut(yT, d, k), d / k, 1e-9);
+    check('the slope makes the angle asin(1/k) with the interface (°)', Math.atan2(100, AD.undercut(0, d, k) - AD.undercut(100, d, k)) / rad, Math.asin(1 / 3) / rad, 1e-9); }
+  { const e = AD.etch({ k: 2.5, d: 400, W: 3000 });
+    check('contact width W − 2·k·d (nm)', e.contact, 1000, 1e-12);
+    check('etched depth at lift-off W/(2k) (nm)', e.dLift, 600, 1e-12);
+    truth('lift-off exactly when 2·k·d ≥ W', !e.lifted && AD.etch({ k: 2.5, d: 600, W: 3000 }).lifted && !AD.etch({ k: 2.5, d: 590, W: 3000 }).lifted);
+    truth('film clear from d = 500 nm on', !AD.etch({ k: 1, d: 490, W: 3000 }).clear && AD.etch({ k: 1, d: 500, W: 3000 }).clear); }
+  // schematic and figure ranges
+  truth('schematic: no site drawn silylated at 10°, all at 110°, rising in between', AD.drawnShare(10) === 0 && Math.abs(AD.drawnShare(110) - 1) < 1e-12 && AD.drawnShare(39) < AD.drawnShare(77));
+  truth('figure: the widest drop (10 µL, 10°) fits the panel of 6.35 units at 0.72 units/mm', 2 * AD.cap(10, 10).a * 0.72 < 6.35);
+  truth('figure: the highest drop (10 µL, 110°) stays below the status line', AD.cap(10, 110).h * 0.72 < 1.85);
+  truth('figure: W stays inside the axis 0–160 mJ/m²', AD.workAdhesion(0) < 160 && AD.workAdhesion(120) > 0);
+  // exercises on the page
+  { const c = AD.cap(5, 38.9), c2 = AD.cap(5, 77.2), cc = Math.cos(38.9 * rad);
+    check('task 1: 2 − 3cos θ + cos³θ at 38.9°', 2 - 3 * cc + cc ** 3, 0.137, 0.005);
+    check('task 1: R_s at 38.9° (mm)', c.Rs, 3.27, 0.002);
+    check('task 1: base at 38.9° (mm)', 2 * c.a, 4.11, 0.002);
+    check('task 1: height at 38.9° (mm)', c.h, 0.73, 0.01);
+    check('task 1: R_s at 77.2° (mm)', c2.Rs, 1.53, 0.005);
+    check('task 1: base at 77.2° (mm)', 2 * c2.a, 2.97, 0.002);
+    check('task 1: height at 77.2° (mm)', c2.h, 1.19, 0.005);
+    check('task 2: base radius at 38.9° (mm)', c.a, 2.05, 0.003);
+    check('task 2: (a/ℓ_c)² for the 5 µL drop', (c.a / AD.LC) ** 2, 0.57, 0.01);
+    check('task 2: base radius of a 1 µL drop (mm)', AD.cap(1, 38.9).a, 1.20, 0.004);
+    check('task 2: … which is 2.05/5^(1/3)', AD.cap(1, 38.9).a, c.a / Math.cbrt(5), 1e-12);
+    check('task 2: (a/ℓ_c)² for the 1 µL drop', (AD.cap(1, 38.9).a / AD.LC) ** 2, 0.19, 0.03); }
+  check('task 3: W at 38.9° (mJ/m²)', AD.workAdhesion(38.9), 129, 0.004);
+  check('task 3: W at 77.2° (mJ/m²)', AD.workAdhesion(77.2), 89, 0.004);
+  check('task 3: γ·cos θ at 38.9° (mN/m)', AD.wettingTension(38.9), 56.6, 0.001);
+  check('task 3: γ·cos θ at 77.2° (mN/m)', AD.wettingTension(77.2), 16.1, 0.003);
+  check('task 4: flat-drop estimate for 2 µL on a 5 mm base (rad)', AD.thinAngle(2, 2.5) * rad, 0.163, 0.002);
+  check('task 4: … in degrees', AD.thinAngle(2, 2.5), 9.3, 0.006);
+  check('task 4: the exact cap gives the same 9.3°', AD.angleFromBase(2, 2.5), 9.3, 0.006);
+  check('task 5: contact with ideal adhesion (µm)', AD.etch({ k: 1, d: 600, W: 4000 }).contact / 1000, 2.8, 1e-12);
+  check('task 5: contact with k = 3 (µm)', AD.etch({ k: 3, d: 600, W: 4000 }).contact / 1000, 0.4, 1e-9);
+  check('task 5: lift-off depth with k = 3 (nm)', AD.etch({ k: 3, d: 600, W: 4000 }).dLift, 667, 0.001);
+  check('task 5: … which is 33 % over-etch', AD.etch({ k: 3, d: 667, W: 4000 }).over, 0.33, 0.02);
+  // tour
+  { const st = o => AD.state({ theta: 39, V: 5, k: 1, d: 0, W: 5000, ...o });
+    check('tour “A drop of water”: 5 µL at 39° is 4.10 mm wide', 2 * st({}).a, 4.10, 0.001);
+    check('tour “After priming”: 0.73 mm high at 39°', st({}).h, 0.73, 0.006);
+    check('tour “After priming”: at 77° the base is about three quarters', st({ theta: 77 }).a / st({}).a, 0.75, 0.04);
+    truth('… and neither unchanged nor about half', st({ theta: 77 }).a / st({}).a < 0.9 && st({ theta: 77 }).a / st({}).a > 0.6);
+    const goal3 = v => v.V === 2 && Math.abs(2 * v.a - 2.7) <= 0.03;
+    truth('tour “Reading the angle”: not solved at the start (5 µL, 77°), solved by 2 µL and 51°', !goal3({ V: 5, ...st({ theta: 77 }) }) && goal3({ V: 2, ...st({ V: 2, theta: 51 }) }));
+    truth('… 51° and 52° solve it, 50° and 53° do not', goal3({ V: 2, ...st({ V: 2, theta: 52 }) }) && !goal3({ V: 2, ...st({ V: 2, theta: 50 }) }) && !goal3({ V: 2, ...st({ V: 2, theta: 53 }) }));
+    truth('… and 51° lies in the 45–60° window named in the text', st({ theta: 51 }).inM && !st({ theta: 77 }).inM && st({ theta: 77 }).inU);
+    check('tour “How strongly water is held”: 129 mJ/m² at 39°', st({}).Wad, 129, 0.004);
+    check('… falls by about 30 % at 77°', 1 - st({ theta: 77 }).Wad / st({}).Wad, 0.30, 0.05);
+    check('… 2γ = 146 mJ/m² for complete wetting', 2 * AD.GAMMA, 146, 0.004);
+    const e1 = st({ d: 500 }).e, e4 = st({ d: 500, k: 4 }).e;
+    check('tour “Poor adhesion”: 0.5 µm under each edge and 4 µm of contact with k = 1', e1.contact / 1000, 4, 1e-12);
+    check('… 1 µm of contact with k = 4', e4.contact / 1000, 1, 1e-12);
+    check('… the undercut is four times the etched depth', e4.u / 500, 4, 1e-12);
+    const goal6 = (v, Wum) => Wum === 3 && v.d >= 500 && !v.e.lifted && v.e.contact >= 1000 - 1e-6;
+    truth('tour “Keeping a narrow line”: lifted at the start (3 µm, k = 4), solved by k = 2', st({ W: 3000, d: 500, k: 4 }).e.lifted && !goal6({ d: 500, ...st({ W: 3000, d: 500, k: 4 }) }, 3) && goal6({ d: 500, ...st({ W: 3000, d: 500, k: 2 }) }, 3));
+    truth('… k = 2.5 is not enough', !goal6({ d: 500, ...st({ W: 3000, d: 500, k: 2.5 }) }, 3));
+    check('tour “Your turn”: a 2 µm line with k = 3 lifts off at 333 nm', st({ W: 2000, k: 3 }).e.dLift, 333, 0.002); }
+}
+
 // ------------------------------------------------------------------ electroplating
 section('Electroplating (Faraday\'s law, NB Semiplate data sheets, overgrowth over the resist)');
 {
@@ -1280,7 +1396,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 27, 0, 0);
+    check('number of lessons with a tour', lessons.length, 28, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

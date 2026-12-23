@@ -305,8 +305,13 @@ body.mfw-noscroll { overflow: hidden; }
 .mfw .mfw-opt.is-wrong { opacity: 1; border-color: var(--danger); color: var(--danger); }
 .mfw .mfw-opt.is-wrong::before { content: "✗ "; }
 .mfw-verdict { margin: 0; min-height: 1.4em; font-size: 15px; font-weight: 600; color: var(--text-2); }
-.mfw-taskrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.mfw-status { font-size: 15px; color: var(--muted); }
+.mfw-taskrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; }
+.mfw-status { font-size: 15px; line-height: 1.35; color: var(--muted); }
+/* the controls a task needs, lent to the task box on a narrow screen (Widget._dockApply) */
+.mfw-taskctl { display: grid; gap: 12px; min-width: 0; }
+.mfw-taskctl:empty { display: none; }
+.mfw-task:focus { outline: none; }
+.mfw-task:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .mfw-status.is-done { color: var(--accent); font-weight: 650; }
 .mfw-holdtrack { height: 2px; background: var(--line); overflow: hidden; }
 .mfw-holdbar { height: 100%; width: 0; background: var(--accent); }
@@ -378,6 +383,13 @@ body.mfw-noscroll { overflow: hidden; }
 @media (min-width: 1180px) {
   .mfw { grid-template-columns: minmax(0, 1fr) clamp(350px, 30vw, 600px); }
   .mfw-figcol.is-pinned { position: sticky; top: 66px; }
+  /* the column is taller than the window: the plate and its caption stay, the table scrolls away under them */
+  .mfw-figcol.is-pinned-stage { align-self: stretch; }
+  .mfw-figcol.is-pinned-stage > .mfw-stagewrap:not(.is-full) { position: sticky; top: 66px; z-index: 4; }
+  .mfw-figcol.is-pinned-stage > .mfw-stagewrap:not(.is-full)::before,
+  .mfw-figcol.is-pinned-stage > .mfw-stagewrap:not(.is-full)::after { content: ""; position: absolute; left: 0; right: 0; background: var(--bg); }
+  .mfw-figcol.is-pinned-stage > .mfw-stagewrap:not(.is-full)::before { bottom: 100%; height: 18px; }
+  .mfw-figcol.is-pinned-stage > .mfw-stagewrap:not(.is-full)::after { top: 100%; height: 10px; border-bottom: 1px solid var(--line); }
   .mfw-panel .mfw-params { grid-template-columns: 1fr; }
 }
 /* a wide panel takes the sliders in two columns */
@@ -433,6 +445,22 @@ body.mfw-noscroll { overflow: hidden; }
   .mfw-stagewrap:not(.is-full) .mfw-figbar { flex-wrap: wrap; justify-content: flex-end; gap: 8px 10px; }
   .mfw-stagewrap:not(.is-full) .mfw-caption { flex: 1 1 100%; order: 2; }
   .mfw-stagewrap:not(.is-fit):not(.is-full) .mfw-swipe { margin-right: auto; }
+}
+/* the enlarged view on a phone held upright: fitted to the width the figure would be smaller than the strip of the
+   page (358 px against 720 px). It takes the full height instead and is swiped sideways; turning the phone shows it whole. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .mfw-stagewrap.is-full { padding: 8px 0; justify-items: stretch; }
+  .mfw-stagewrap.is-full .mfw-stagescroll {
+    display: block; height: 100%; min-height: 0; min-width: 0; overflow-x: auto; overflow-y: hidden;
+    overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  }
+  .mfw-stagewrap.is-full .mfw-stage { width: auto; height: 100%; min-width: 0; margin: 0; }
+  .mfw-stagewrap.is-full .mfw-stagescroll:has(.mfw-stagebar.is-below) .mfw-stage { height: calc(100% - 52px); }
+  .mfw-stagewrap.is-full:has(.mfw-stagebar.is-below) { grid-template-rows: minmax(0, 1fr) auto; }
+  .mfw-stagewrap.is-full .mfw-stagebar.is-below { box-sizing: border-box; height: 52px; padding: 8px 12px 0; }
+  .mfw-stagewrap.is-full .mfw-figbar { width: 100%; padding: 0 12px; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 10px; }
+  .mfw-stagewrap.is-full .mfw-caption { flex: 1 1 100%; order: 2; }
+  .mfw-stagewrap.is-full .mfw-swipe { display: inline; flex: none; margin-right: auto; font-size: 14px; color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) {
   .mfw-tex, .mfw-caption { transition: none; }
@@ -550,17 +578,21 @@ body[data-module] .lesson-pager { margin-top: 36px; }
 .chip-bar i { display: block; height: 100%; background: #f7d96f; }
 .badge { flex: none; position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 2px dashed var(--line-strong); color: var(--muted); font-size: 14px; font-weight: 700; font-stretch: 80%; font-variant-numeric: tabular-nums; line-height: 1; }
 .badge.is-on { border: 2px solid var(--mod); background: var(--mod); color: var(--on-mod); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--on-mod) 35%, transparent); }
-.mfw-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 90; display: grid; gap: 8px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
-.mfw-toast { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--text); border-top: 4px solid var(--m-all); font-size: 15px; line-height: 1.35; animation: mfw-toast-in .25s ease-out; }
-.mfw-toast > div { display: grid; gap: 2px; }
-.mfw-toast b { font-weight: 700; font-stretch: 92%; }
+/* pop-ups (badge, finished lesson, new rank): one at a time at the top of the window, over the header band – there
+   they cover neither the figure nor the answers and sliders; low enough to end above the pinned figure (66px).
+   A click or tap closes one. */
+.mfw-toasts { position: fixed; left: 0; right: 0; top: 3px; z-index: 90; display: grid; justify-items: center; padding: 0 12px; pointer-events: none; }
+.mfw-toast { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 12px; box-sizing: border-box; max-width: min(720px, 100%); min-height: 57px; padding: 5px 16px 5px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--text); border-top: 4px solid var(--m-all); font-size: 15px; line-height: 1.3; animation: mfw-toast-in .25s ease-out; }
+.mfw-toast > div { min-width: 0; }
+.mfw-toast b { font-weight: 700; font-stretch: 92%; margin-right: 6px; }
 .mfw-toast span { color: var(--text-2); }
 .mfw-toast .badge span { color: inherit; }
 .mfw-toast { box-shadow: 0 6px 24px -6px rgba(0, 0, 0, 0.35); transition: opacity .35s ease-out, transform .35s ease-out; }
-.mfw-toast b { font-size: 16.5px; }
-.mfw-toast .badge { width: 52px; height: 52px; font-size: 15px; animation: mfw-badge-in .6s cubic-bezier(.16, 1, .3, 1) both .12s; }
-.mfw-toast.is-leaving { opacity: 0; transform: translateY(8px); }
-@keyframes mfw-toast-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.mfw-toast b { font-size: 16px; }
+.mfw-toast .badge { width: 40px; height: 40px; font-size: 13px; animation: mfw-badge-in .6s cubic-bezier(.16, 1, .3, 1) both .12s; }
+.mfw-toast.is-leaving { opacity: 0; transform: translateY(-8px); }
+@media (max-width: 640px) { .mfw-toasts { top: 2px; padding: 0 8px; } .mfw-toast { font-size: 14px; line-height: 1.25; padding: 4px 12px 4px 10px; gap: 10px; } .mfw-toast b { font-size: 15px; } }
+@keyframes mfw-toast-in { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes mfw-badge-in { from { transform: scale(0.4) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes mfw-chip-bump { 0% { background: transparent; } 30% { background: rgba(247, 217, 111, 0.35); } 100% { background: transparent; } }
 .progress-chip.is-bump { animation: mfw-chip-bump .9s ease-out; }
@@ -691,7 +723,7 @@ a, button, summary, select, input, label { touch-action: manipulation; }
   .map-lessons a { padding-top: 12px; padding-bottom: 8px; }
   .lesson-pop a { min-height: 44px; }
   .lesson-pager-top a { padding: 12px 0; margin: -12px 0; }
-  .mfw .mfw-full, .mfw .mfw-tab, .mfw-panel button:not(.mfw-dot):not(.mfw-chip), .mfw-panel select, .mfw .mfw-stagebar.is-below button, .progress-actions button { min-height: 44px; }
+  .mfw .mfw-full, .mfw .mfw-fsnav, .mfw .mfw-tab, .mfw-panel button:not(.mfw-dot):not(.mfw-chip), .mfw-panel select, .mfw .mfw-stagebar.is-below button, .progress-actions button { min-height: 44px; }
   .mfw .mfw-chip { min-height: 44px; align-items: center; }
   .mfw-panel input:not([type=range]):not([type=checkbox]):not([type=radio]) { min-height: 44px; }
   .mfw-param { gap: 0; }

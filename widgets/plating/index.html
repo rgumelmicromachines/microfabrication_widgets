@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electroplating · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive electroplating through a resist mould: Faraday's law, current density and current efficiency, deposition rates of copper, nickel and gold baths, filling of the mould and overgrowth over the resist.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=15eb159c32">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Thin films</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Electroplating through a resist mould</h1>
+    <p class="lede">A current deposits metal from a bath onto the seed layer in the openings of a resist. The figure shows how the charge sets the thickness, how fast copper, nickel and gold baths plate, and what happens when the metal grows past the top of the resist.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key relations</h2>
+      <h3>Faraday's law</h3>
+      <p>One mole of a metal whose ion carries <span class="tex">z</span> charges needs the charge <span class="tex">zF</span>. With the molar mass <span class="tex">M</span>, the density <span class="tex">\rho</span> and the current density <span class="tex">j</span>, the thickness after the time <span class="tex">t</span> is</p>
+      <div class="tex-display">h = \eta\,\frac{M}{zF\rho}\,j\,t, \qquad R = \frac{h}{t} = \eta\,\frac{M}{zF\rho}\,j, \qquad F = 96\,485\ \mathrm{C/mol}</div>
+      <p>The current efficiency <span class="tex">\eta</span> is the share of the current that deposits metal. The rest runs a second reaction at the cathode, mostly <span class="tex">2\,\mathrm{H^+} + 2e^- \rightarrow \mathrm{H_2}</span>. The current that the rectifier must deliver follows from the area that is plated, not from the area of the wafer:</p>
+      <div class="tex-display">I = j\,A_\text{open}</div>
+      <h3>Three baths</h3>
+      <table>
+        <tr><th>Metal, ion</th><th><span class="tex">M</span> (g/mol)</th><th><span class="tex">\rho</span> (g/cm³)</th><th>Rate per mA/cm² at <span class="tex">\eta = 1</span></th><th>Current density of the data sheet</th><th>Rate at the optimum, <span class="tex">\eta = 1</span></th></tr>
+        <tr><td>Cu from Cu²⁺ (acid sulphate bath, 24 °C)</td><td>63.546</td><td>8.960</td><td>0.0221 µm/min</td><td>20 mA/cm² (10–40)</td><td>0.441 µm/min</td></tr>
+        <tr><td>Ni from Ni²⁺ (sulphamate bath, 52 °C)</td><td>58.6934</td><td>8.902</td><td>0.0205 µm/min</td><td>10 mA/cm² (1–80)</td><td>0.205 µm/min</td></tr>
+        <tr><td>Au from Au⁺ (sulphite bath, 30 °C)</td><td>196.9666</td><td>19.32</td><td>0.0634 µm/min</td><td>1.5 mA/cm² (1–6)</td><td>0.095 µm/min</td></tr>
+      </table>
+      <p class="note">Molar masses: IUPAC standard atomic weights. Densities of the bulk metals: NIST. Current densities and temperatures: data sheets of three wafer-plating baths (NB Semiplate Cu 100, Ni 100, Au 100); the nickel sheet gives 1 A/dm² and 0.1–8.0 A/dm². The rates are Faraday's law, not data-sheet values. The rate table of the nickel sheet corresponds to <span class="tex">\eta</span> = 92–95 %; the copper sheet gives no rate.</p>
+      <h3>Filling the mould and growing over it</h3>
+      <p>In an opening of width <span class="tex">w</span> in a resist of thickness <span class="tex">h_r</span> the metal rises to <span class="tex">H = R\,t</span> until <span class="tex">t_\text{fill} = h_r/R</span>. After that it also grows sideways. If every part of the free surface grows equally and the charge through the opening is unchanged, the metal reaches the distance <span class="tex">r</span> over the resist on each side and above it:</p>
+      <div class="tex-display">w\,r + \frac{\pi}{2}\,r^2 = w\,(H - h_r) \quad\Rightarrow\quad r = \frac{-w + \sqrt{w^2 + 2\pi w\,(H - h_r)}}{\pi}</div>
+      <p>The metal is then <span class="tex">h_r + r</span> high and <span class="tex">w + 2r</span> wide at the resist surface.</p>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>Copper is plated at 20 mA/cm² with <span class="tex">\eta = 1</span>. What is the rate, and how long do 10 µm take? What charge per area is that?
+          <details><summary>Answer</summary><span class="tex">\frac{M}{zF\rho} = \frac{63.546}{2 \cdot 96\,485 \cdot 8.960} = 3.675\times10^{-5}\ \mathrm{cm^3/C}</span>. Times 0.020 A/cm²: <span class="tex">7.35\times10^{-7}\ \mathrm{cm/s} = 0.441\ \mathrm{\mu m/min}</span>. 10 µm take 22.7 min, a charge of <span class="tex">0.020 \cdot 22.7 \cdot 60 = 27.2\ \mathrm{C/cm^2}</span>. Check it in Explore mode with a resist thicker than 10 µm.</details></li>
+        <li>On a 100 mm wafer the openings of the resist make up 20 % of the area. What current gives 20 mA/cm²? What happens if the current is worked out for the whole wafer area?
+          <details><summary>Answer</summary>Wafer area <span class="tex">\pi \cdot (5\ \mathrm{cm})^2 = 78.5\ \mathrm{cm^2}</span>, open area 15.7 cm², so <span class="tex">I = 0.020 \cdot 15.7 = 0.31\ \mathrm{A}</span>. With the whole area the current would be 1.57 A, which is 100 mA/cm² in the openings: five times too fast and far outside the 10–40 mA/cm² of the data sheet.</details></li>
+        <li>The rate table of the nickel data sheet lists 12 at 1.1 A/dm² for 2.5 µm. Read the entry as minutes. Which current efficiency does it correspond to?
+          <details><summary>Answer</summary>1.1 A/dm² is 11 mA/cm². Faraday's law gives <span class="tex">0.0205 \cdot 11 = 0.2255\ \mathrm{\mu m/min}</span>, or 2.71 µm in 12 min. The table's 2.5 µm are <span class="tex">2.5/2.71 = 92\ \%</span> of that. The other rows give 92 to 95 %; the table's numbers are rounded.</details></li>
+        <li>How much gold is in a 2 µm layer on the same wafer (20 % open), and how much charge deposits it from Au⁺?
+          <details><summary>Answer</summary>Mass <span class="tex">19.32\ \mathrm{g/cm^3} \cdot 2\times10^{-4}\ \mathrm{cm} \cdot 15.7\ \mathrm{cm^2} = 60.7\ \mathrm{mg}</span>. Charge <span class="tex">m\,F/M = 0.0607 \cdot 96\,485/196.97 = 29.7\ \mathrm{C}</span>, about 0.5 A·min. At 1.5 mA/cm² the current is 23.6 mA and the plating takes 21 min. The data sheet's rule of 7.5 g per 60 A·min gives 62 mg for the same charge.</details></li>
+        <li>Copper is plated to a nominal thickness of 8 µm in a 5 µm resist with 10 µm openings and 10 µm of resist between them. How far does the metal reach over the resist, how high is it, and how much of the gap is left?
+          <details><summary>Answer</summary><span class="tex">r = \frac{-10 + \sqrt{100 + 2\pi \cdot 10 \cdot 3}}{\pi} = 2.22\ \mathrm{\mu m}</span>. The metal is <span class="tex">5 + 2.22 = 7.22\ \mathrm{\mu m}</span> high, not 8 µm, and 14.4 µm wide at the resist surface. Between two neighbours <span class="tex">10 - 2 \cdot 2.22 = 5.6\ \mathrm{\mu m}</span> remain. Set <i>t</i> = 18 min at 20 mA/cm² in Explore mode (7.94 µm nominal).</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>The current efficiency <span class="tex">\eta</span> is one number that you set. In a real bath it depends on the current density, the pH, the temperature and the age of the bath. Sourced figures: the nickel data sheet's rate table corresponds to 92–95 %, and its text says that a low pH lowers the efficiency; the gold data sheet's replenishment rule counts all of the current as gold; the copper data sheet gives no figure.</li>
+        <li>The deposit is given the density of the bulk metal. The gold data sheet supports this (4.9 mg/cm² for 2.54 µm is 19.3 g/cm³). For copper and nickel it is an assumption; deposits with pores or built-in additives are lighter.</li>
+        <li>The current density is taken as even over the metal surface in one opening, and the supply of ions never limits the rate. Real openings plate faster at their rim or in their middle depending on the bath, its stirring and its additives, and too high a current density gives rough or burnt deposits.</li>
+        <li>The shape of the overgrowth is an assumption: equal growth on every part of the free surface, with the charge through the opening unchanged. It gives a flat top with rounded shoulders. Real caps depend on the additives and on the electric field at the resist edge, which is higher at edges and tips (MicroChemicals).</li>
+        <li>The extra current <span class="tex">c</span> at an isolated feature is a free parameter. Its direction and the size of one example come from a measurement on a patterned substrate in a paddle cell: 5.06 µm of copper in the dense centre, 6.17 µm at the edge of the dense area and 6.63 µm in an isolated area (US patent 6,896,784, Table 3). No value for a particular tool, wafer or mask is implied. Cells with a current thief, shields or a different flow change it.</li>
+        <li>The seed layer is drawn 0.2 µm thick, an illustrative value. Its sheet resistance lowers the current far from the contact at the wafer edge; this is not modelled. Under the seed layer a few nanometres of titanium or chromium usually improve the adhesion (MicroChemicals).</li>
+        <li>The resist has vertical sidewalls and is not changed by the bath. Real resists can swell, so that metal creeps under them, and non-cross-linked positive resists are attacked from a pH of about 10 (MicroChemicals); the gold bath runs at pH 9.35.</li>
+        <li>Stress, grain structure, hardness and brightness of the deposit are not modelled.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>NIST, “CODATA recommended values of the fundamental physical constants: 2022”, Faraday constant, <a href="https://physics.nist.gov/cgi-bin/cuu/Value?f">physics.nist.gov</a> (read December 2026).</li>
+        <li>IUPAC Commission on Isotopic Abundances and Atomic Weights, “Standard atomic weights” (2024), <a href="https://www.ciaaw.org/atomic-weights.htm">ciaaw.org</a> (read December 2026).</li>
+        <li>NIST, “X-ray mass attenuation coefficients”, Table 1: material constants for elemental media (densities), <a href="https://physics.nist.gov/PhysRefData/XrayMassCoef/tab1.html">physics.nist.gov</a> (read December 2026).</li>
+        <li>NB Technologies GmbH, technical data sheets “NB Semiplate Cu 100” (Rev 1.4, 2016), “NB Semiplate Ni 100” (Rev 1.5, 2016) and “NB Semiplate Au 100” (Rev 2.2, 2023), from <a href="https://www.microchemicals.com/">microchemicals.com</a> (read December 2026).</li>
+        <li>MicroChemicals GmbH, “Electro-plating: basics”, application note (electro-chemical equivalent, yield, standard potentials, growth of the layer, throwing power).</li>
+        <li>MicroChemicals GmbH, “Electro-plating of certain metals” with “Photoresist processing in the micro-electroplating”, application note (baths for gold, nickel and copper, seed and adhesion layers, stability and profile of the resist mask).</li>
+        <li>T.-J. Cheng, T. M. Fowler, A. P. Giri, A. Nenadic, B. Samuel, K. K. H. Wong, “Method for controlling local current to achieve uniform plating thickness”, US patent 6,896,784 B2 (2005), Table 3.</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=1223190fc1"></script>
+<script src="model.js?v=86791f05f9"></script>
+<script src="widget.js?v=f8842ee9f4"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

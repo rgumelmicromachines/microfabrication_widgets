@@ -1062,6 +1062,88 @@ section('Wet etching of metals (isotropic undercut, Transene data sheet, William
   check('exercise 4: 30 nm Cr on Au at 110 nm/min (s)', 30 / 110 * 60, 16, 0.05);
 }
 
+// ------------------------------------------------------------------ electroplating
+section('Electroplating (Faraday\'s law, NB Semiplate data sheets, overgrowth over the resist)');
+{
+  const PL = W('plating');
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  // sourced values
+  check('Faraday constant, CODATA 2022 (C/mol)', PL.F, 96485.33212, 1e-12);
+  truth('IUPAC 2024 atomic weights: Cu 63.546, Ni 58.6934, Au 196.966570', PL.METALS.cu.M === 63.546 && PL.METALS.ni.M === 58.6934 && PL.METALS.au.M === 196.966570);
+  truth('NIST densities: Cu 8.960, Ni 8.902, Au 19.32 g/cm³', PL.METALS.cu.rho === 8.96 && PL.METALS.ni.rho === 8.902 && PL.METALS.au.rho === 19.32);
+  truth('ions: Cu²⁺, Ni²⁺, Au⁺', PL.METALS.cu.z === 2 && PL.METALS.ni.z === 2 && PL.METALS.au.z === 1);
+  truth('Cu data sheet: 20 mA/cm², 10–40, 24 °C', JSON.stringify([PL.METALS.cu.jOpt, PL.METALS.cu.jMin, PL.METALS.cu.jMax, PL.METALS.cu.T]) === '[20,10,40,24]');
+  truth('Ni data sheet: 1 A/dm², 0.1–8.0 A/dm², 52 °C', JSON.stringify([PL.METALS.ni.jOpt, PL.METALS.ni.jMin, PL.METALS.ni.jMax, PL.METALS.ni.T]) === '[10,1,80,52]');
+  truth('Au data sheet: 1.5 mA/cm², 1–6, 30 °C', JSON.stringify([PL.METALS.au.jOpt, PL.METALS.au.jMin, PL.METALS.au.jMax, PL.METALS.au.T]) === '[1.5,1,6,30]');
+  truth('Ni rate table, column 2.5 µm', JSON.stringify(PL.NI_TABLE.rows) === '[[1.1,12],[2.2,6],[3.2,4],[4.3,3],[5.4,2.4],[10.8,1.2]]' && PL.NI_TABLE.um === 2.5);
+  truth('patent Table 3: 5.06, 6.17, 6.63 µm', PL.PATTERN.denseCentre === 5.06 && PL.PATTERN.denseEdge === 6.17 && PL.PATTERN.isolated === 6.63);
+  check('patent: isolated area +31 %', PL.PATTERN.isolated / PL.PATTERN.denseCentre - 1, 0.31, 0, 0.005);
+  check('patent: edge of the dense area +22 %', PL.PATTERN.denseEdge / PL.PATTERN.denseCentre - 1, 0.22, 0, 0.005);
+  // Faraday's law
+  check('K(Cu) = M/(zFρ) (cm³/C)', PL.K('cu'), 63.546 / (2 * 96485.33212 * 8.96), 1e-12);
+  check('K(Cu) as printed in exercise 1', PL.K('cu'), 3.675e-5, 2e-4);
+  check('Cu: rate per mA/cm² (µm/min)', PL.rate('cu', 1), 0.0221, 0.003);
+  check('Ni: rate per mA/cm²', PL.rate('ni', 1), 0.0205, 0.003);
+  check('Au: rate per mA/cm²', PL.rate('au', 1), 0.0634, 0.003);
+  check('Cu at 20 mA/cm² (µm/min)', PL.rate('cu', 20), 0.441, 0.001);
+  check('Ni at 10 mA/cm²', PL.rate('ni', 10), 0.205, 0.001);
+  check('Au at 1.5 mA/cm²', PL.rate('au', 1.5), 0.095, 0.002);
+  check('rate in cm/s: 7.35e-7 for Cu at 20 mA/cm²', PL.rate('cu', 20) * 1e-4 / 60, 7.35e-7, 0.001);
+  check('thickness ∝ current density', PL.thickness('cu', 40, 10) / PL.thickness('cu', 20, 10), 2, 1e-12);
+  check('thickness ∝ time', PL.thickness('ni', 7, 30) / PL.thickness('ni', 7, 10), 3, 1e-12);
+  check('thickness ∝ efficiency', PL.thickness('ni', 7, 30, 0.9) / PL.thickness('ni', 7, 30), 0.9, 1e-12);
+  check('mass check: ρ·h equals M·q/(zF) (mg/cm²)', PL.massPerArea('cu', PL.thickness('cu', 20, 10)), 1000 * 63.546 * PL.charge(20, 10) / (2 * PL.F), 1e-12);
+  check('application note: 7.3 g/Ah for Au⁺', PL.equivalent('au'), 7.3, 0.01);
+  check('application note: 0.3 g/Ah for Al³⁺', 3600 * 26.98 / (3 * PL.F), 0.3, 0.12);
+  check('Au per charge is almost three times Cu', PL.rate('au', 1) / PL.rate('cu', 1), 2.87, 0.01);
+  check('molar volume Cu 7.09 cm³', 63.546 / 8.96, 7.09, 0.001); check('molar volume Ni 6.59 cm³', 58.6934 / 8.902, 6.59, 0.001);
+  // what the data sheets imply
+  { const e = PL.niTableEta(); truth('Ni rate table = 92–95 % of the Faraday value in every row', e.every(x => x > 0.92 && x < 0.955));
+    check('Ni table, first row (page exercise 3: 92 %)', e[0], 0.92, 0, 0.005); }
+  check('Au data sheet: deposit weight 4.9 mg/cm² for 100 µin = bulk density', PL.massPerArea('au', 2.54), 4.9, 0.005);
+  check('Au data sheet: 7.5 g per 60 A·min = Faraday value for Au⁺ within 2 %', PL.auRefillEta(), 1.02, 0, 0.005);
+  // overgrowth
+  truth('inside the mould: height = nominal thickness, no cap', (() => { const f = PL.fill(4, 5, 10); return f.height === 4 && f.r === 0 && !f.over && f.capW === 10; })());
+  truth('area (charge) is conserved over the resist', [[6, 5, 10], [20, 5, 2], [40, 10, 30], [5.001, 5, 10]].every(([H, hr, w]) => Math.abs(PL.fill(H, hr, w).area - w * H) < 1e-9 * w * H));
+  truth('the cap is lower than a column of the same charge', PL.fill(10, 5, 10).height < 10);
+  truth('height is continuous at the resist top', Math.abs(PL.fill(5 + 1e-7, 5, 10).height - 5) < 1e-6);
+  truth('a narrow opening spreads more for the same excess', PL.fill(8, 5, 2).r < PL.fill(8, 5, 10).r && PL.fill(8, 5, 2).height < PL.fill(8, 5, 10).height);
+  truth('trend: the isolated feature fills first', (() => { const s = PL.state({ metal: 'cu', j: 20, t: 15, eta: 1, hr: 10, w: 10, c: 0.3 }); return s.iso.tFill < s.dense.tFill && s.iso.height > s.dense.height; })());
+  // tour
+  const st = o => PL.state({ metal: 'cu', j: 20, t: 10, eta: 1, hr: 10, w: 10, c: 0, ...o });
+  check('tour 1: Cu, 20 mA/cm², 10 min (µm)', st({}).dense.height, 4.41, 0.002);
+  check('tour 2: 40 mA/cm² → 8.8 µm', st({ j: 40 }).dense.H, 8.8, 0.005);
+  check('tour 2: 17.6 µm would be four times', 4 * st({}).dense.H, 17.6, 0.005);
+  { const s = st({ t: 11.5 }); truth('tour 3: solution 20 mA/cm², 11.5 min gives 5 µm ± 0.1 inside the range', s.inRange && s.dense.H >= 4.9 && s.dense.H <= 5.1); check('tour 3/4: 5.07 µm', s.dense.H, 5.07, 0, 0.005);
+    truth('tour 3: the start (3 min) does not meet the goal', st({ t: 3 }).dense.H < 4.9); }
+  { const s = st({ metal: 'ni', eta: 0.94, t: 11.5 }); check('tour 4: nickel 13 % thinner than copper', 1 - s.dense.H / st({ t: 11.5 }).dense.H, 0.13, 0, 0.005);
+    check('tour 4: 7 % from the molar volume', 1 - (58.6934 / 8.902) / (63.546 / 8.96), 0.07, 0, 0.005); }
+  { const s = st({ metal: 'au', j: 1.5, t: 21, hr: 5 }); truth('tour 5: solution 1.5 mA/cm², 21 min gives 2 µm ± 0.1', s.dense.H >= 1.9 && s.dense.H <= 2.1 && s.inRange);
+    truth('tour 5: the start (5 min) does not meet the goal', st({ metal: 'au', j: 1.5, t: 5, hr: 5 }).dense.H < 1.9); }
+  { const a = st({ hr: 5, t: 11.5 }), b = st({ hr: 5, t: 23 });
+    truth('tour 6: the 5 µm mould is just full after 11.5 min', a.dense.over && a.dense.r < 0.1 && Math.abs(a.dense.tFill - 11.34) < 0.01);
+    truth('tour 6: at 23 min a cap wider than the opening and lower than 10 µm', b.dense.over && b.dense.capW > 16 && b.dense.height < 10 && b.dense.height > 8); }
+  { const a = st({ hr: 5, t: 11, c: 0.3 }), b = st({ hr: 7, t: 11.5, c: 0.3 });
+    truth('tour 7: the start fails (dense area below 5 µm, isolated feature over the resist)', a.dense.H < 5 && a.iso.over);
+    truth('tour 7: solution h_r = 7 µm, 11.5 min', b.dense.H >= 5 && !b.iso.over && !b.dense.over); check('tour 7: isolated feature 6.59 µm', b.iso.height, 6.59, 0, 0.005); }
+  { const s = st({ metal: 'ni', eta: 0.94, t: 0 }); check('tour 8: 12 µm of Ni at 20 mA/cm², 94 % (min)', 12 / s.R, 31.1, 0.005); }
+  // page exercises
+  check('exercise 1: 10 µm of Cu at 20 mA/cm² (min)', 10 / PL.rate('cu', 20), 22.7, 0.002);
+  check('exercise 1: charge (C/cm²)', PL.charge(20, 10 / PL.rate('cu', 20)), 27.2, 0.002);
+  check('exercise 2: wafer area (cm²)', Math.PI * 25, 78.5, 0.001);
+  check('exercise 2: current for 20 % open area (A)', PL.current(20, 100, 0.2), 0.31, 0.02);
+  check('exercise 2: whole wafer area (A)', PL.current(20, 100, 1), 1.57, 0.002);
+  check('exercise 3: Faraday rate at 11 mA/cm² (µm/min)', PL.rate('ni', 11), 0.2255, 0.001);
+  check('exercise 3: 2.71 µm in 12 min', PL.thickness('ni', 11, 12), 2.71, 0.002);
+  { const m = 19.32 * 2e-4 * Math.PI * 25 * 0.2;                                // g of gold
+    check('exercise 4: mass (mg)', 1000 * m, 60.7, 0.001); check('exercise 4: charge (C)', m * PL.F / 196.96657, 29.7, 0.002);
+    check('exercise 4: about 0.5 A·min', m * PL.F / 196.96657 / 60, 0.5, 0.02); check('exercise 4: current at 1.5 mA/cm² (mA)', 1000 * PL.current(1.5, 100, 0.2), 23.6, 0.002);
+    check('exercise 4: 21 min', 2 / PL.rate('au', 1.5), 21, 0.005); check('exercise 4: rule of the data sheet (mg)', 1000 * 7.5 / 3600 * (m * PL.F / 196.96657), 62, 0.005); }
+  { const f = PL.fill(8, 5, 10); check('exercise 5: r (µm)', f.r, 2.22, 0, 0.005); check('exercise 5: height', f.height, 7.22, 0, 0.005);
+    check('exercise 5: width at the resist surface', f.capW, 14.4, 0, 0.05); check('exercise 5: gap left', 10 - 2 * f.r, 5.6, 0, 0.05);
+    check('exercise 5: 18 min at 20 mA/cm² is 7.94 µm nominal', PL.thickness('cu', 20, 18), 7.94, 0, 0.005); }
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -1083,7 +1165,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 25, 0, 0);
+    check('number of lessons with a tour', lessons.length, 26, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

@@ -8,7 +8,7 @@ Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 25 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 664 physics checks in
+- 26 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 775 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
@@ -63,6 +63,16 @@ Last updated: 2026-12-23.
   have one measured rate each (Williams et al. 2003, Tables V–VII, read as page images: the PDF's tables are
   pictures). The thickness variation ±u is a free parameter. Not checked against the lecture slides, so nothing was
   added to the discrepancy log.
+- 2026-12-23: new lesson **5.5 Electroplating** (`widgets/plating`; Film stress is now 5.6). Faraday's law with the
+  CODATA Faraday constant, IUPAC atomic weights and NIST bulk densities; current densities from the data sheets of
+  three wafer-plating baths (NB Semiplate Cu 100, Ni 100, Au 100, PDFs on microchemicals.com). The current efficiency
+  is a slider: the nickel sheet's rate table (entries without a unit, read as minutes) corresponds to 92–95 %, the
+  gold sheet's replenishment rule to 102 %, the copper sheet gives none. Assumed, and said so on the page: bulk
+  density of the deposit, the shape of the overgrowth (equal growth on the free surface, charge conserved), and a
+  free parameter c for the extra current at an isolated feature (one measured example: US patent 6,896,784,
+  Table 3). The engine got one new material role, `MAT.copper`. Not checked against the lecture slides, so nothing
+  was added to the discrepancy log. Open: a textbook source for the current efficiency of acid copper and for the
+  current distribution over a wafer (Schlesinger & Paunovic, *Modern Electroplating*, was not opened).
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 

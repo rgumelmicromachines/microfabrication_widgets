@@ -84,6 +84,8 @@
       ebrTime: { value: DEFAULTS.ebrTime, min: 2, max: 20, step: 0.5, label: 'EBR rinse time', format: secS, group: 'Spin recipe – speeds, times, EBR', when: v => v.ebr },
       dryRpm: { value: DEFAULTS.dryRpm, min: 500, max: 5000, step: 50, label: 'Spin-dry speed (usually below the coating speed)', format: rpmS, group: 'Spin recipe – speeds, times, EBR', when: v => v.ebr },
       dryTime: { value: DEFAULTS.dryTime, min: 5, max: 60, step: 1, label: 'Spin-dry time', format: secS, group: 'Spin recipe – speeds, times, EBR', when: v => v.ebr },
+      // tour only: true until the prediction about twice the speed is answered, so that the readout does not print its answer
+      quiz: { value: false, hidden: true },
     },
     layers: { window: false, bake: false, bead: false, band: false },
     explore: { show: ['window', 'bake', 'bead', 'band'] },
@@ -307,8 +309,8 @@
       ], { corner: 'tr', size: 0.17 });
     },
 
-    readout: v => {
-      const Rr = recipeOf(v), parts = ['dispense 3 s'];
+    readout: (v, w) => {
+      const Rr = recipeOf(v), parts = ['dispense 3 s'], asking = !!(v.quiz && w && w.mode === 'tour');
       if (Rr.hasSpread) parts.push(`${rpmS(v.spreadRpm)} ${secS(v.spreadTime)}`);
       parts.push(`<b>${rpmS(v.rpm)} ${secS(v.spinTime)}</b>`);
       if (v.ebr) parts.push(`EBR ${rpmS(v.ebrRpm)} ${secS(v.ebrTime)}`, `dry ${rpmS(v.dryRpm)} ${secS(v.dryTime)}`);
@@ -319,17 +321,17 @@
         ['final thickness', 't', um(v.t), undefined, { hl: true, f: 'k·p²/√w', note: `${fmt.num(v.tA, 0)} Å` }],
         ['range for k = 80 … 100', '', `${um(v.tLo)} … ${um(v.tHi)}`, ''],
         ['after soft bake (illustrative −25 %)', '', um(v.tBaked)],
-        ['at double the speed', '', um(v.t / Math.SQRT2), undefined, { note: '÷ √2' }],
+        ['at double the speed', '', asking ? '?' : um(v.t / Math.SQRT2), undefined, { note: asking ? 'predict it first' : '÷ √2' }],
         ['edge bead, typically', '', `≈ ${um(v.bead)}`, undefined, { note: v.ebr ? 'above the film; removed by EBR' : 'above the film' }]]);
     },
 
     steps: [
-      { name: 'A coating run', caption: 'Dispense, spread, spin up, spin off, edge bead removal, stop', set: { ...DEFAULTS, p: 20, k: 90 }, duration: 0.5, enter: () => restart(), hold: 26,
+      { name: 'A coating run', caption: 'Dispense, spread, spin up, spin off, edge bead removal, stop', set: { ...DEFAULTS, p: 20, k: 90, quiz: true }, duration: 0.5, enter: () => restart(), hold: 26,
         text: v => `Watch one run of the spin coater. A puddle of resist is dropped on the wafer, which is held by a vacuum chuck. A short spin at about 500 rpm spreads it over the whole wafer, then the chuck accelerates to the final speed – here ${rpmS(v.rpm)} – for some tens of seconds (${secS(v.spinTime)} in this run). Most of the resist flies off into the bowl; what stays dries into a film of ${um(v.t)}. At the end the wafer slows down, a second nozzle rinses the edge with solvent (edge bead removal), and the wafer spins for a while longer to dry it – usually below the coating speed; the film has set by then, so its thickness hardly changes.` },
       { name: 'Thinning during the spin', caption: 'Fast at first, then the solvent evaporation takes over', enter: () => restart(), hold: 26,
         text: 'At the start of the high-speed spin the liquid layer is thick and thins quickly – centrifugal flow throws the excess off the edge. As it gets thinner the flow slows down, and evaporation of the solvent raises the viscosity until the film no longer moves. Most of the thinning happens in the first seconds of the high-speed spin; later the film mainly dries.' },
       // interactive tour from here on: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
-      { name: 'Faster spin, thinner film', caption: 't ∝ 1/√w: twice the speed gives √2 thinner, not half', from: { rpm: 4000, p: 20, k: 90 }, set: { rpm: 8000, p: 20, k: 90 }, duration: 1, enter: () => restart(),
+      { name: 'Faster spin, thinner film', caption: 't ∝ 1/√w: twice the speed gives √2 thinner, not half', from: { rpm: 4000, p: 20, k: 90, quiz: true }, set: { rpm: 8000, p: 20, k: 90, quiz: false }, duration: 1, enter: () => restart(),
         ask: { q: 'A coating spin at 4000 rpm leaves a film of 1.8 µm. The same resist is now spun at twice the speed, 8000 rpm. How thick is the film?',
           options: ['Half as thick: 0.9 µm', 'Thinner by √2: about 1.27 µm', 'A quarter as thick: 0.45 µm'], correct: 1 },
         text: v => `The empirical spin curve is t = k·p²/√w with w = rpm/1000. Doubling the speed from 4000 to 8000 rpm thins the film only by √2, to ${um(S.thickness(8000, v.p, v.k))}. Spin speed is the <b>fine</b> adjustment of thickness.` },

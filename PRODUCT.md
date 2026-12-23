@@ -39,4 +39,4 @@ Every number is traced to the original literature and every model states its lim
 4. Course-neutral and shareable across institutions.
 
 ## Accessibility & Inclusion
-WCAG 2.1 AA (the level EU public-sector web rules, EN 301 549, refer to): contrast, keyboard operation, text alternatives for figures, no meaning by colour alone, usable at 200 % zoom.
+WCAG 2.2 AA (the level EU public-sector web rules, EN 301 549, refer to): contrast, keyboard operation, text alternatives for figures, no meaning by colour alone, usable at 200 % zoom.

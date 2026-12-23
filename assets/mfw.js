@@ -78,6 +78,7 @@
     poly: { fill: '#5A2E3A', stroke: '#C55F73', label: 'poly-Si' },
     metal: { fill: '#8C8C8C', stroke: '#DDDDDD', label: 'metal' },
     gold: { fill: '#8A6230', stroke: '#F0AC5F', label: 'Au' },
+    copper: { fill: '#8E4A2C', stroke: '#E58B5E', label: 'Cu' },
     resist: { fill: '#4B3A5C', stroke: '#9A72AC', label: 'resist' },
     chrome: { fill: '#A3A7AE', stroke: '#D0D3D8', label: 'Cr' },
     ndoped: { fill: 'rgba(88,196,221,0.35)', stroke: '#58C4DD', label: 'n' },
@@ -91,6 +92,7 @@
     poly: { fill: '#E9C6D2', stroke: '#99335C', label: 'poly-Si' },
     metal: { fill: '#A9A9AE', stroke: '#4C4C52', label: 'metal' },
     gold: { fill: '#E3C58F', stroke: '#B35A00', label: 'Au' },
+    copper: { fill: '#E0A283', stroke: '#9C4318', label: 'Cu' },
     resist: { fill: '#D9C7EA', stroke: '#7446A0', label: 'resist' },
     chrome: { fill: '#3A3A3E', stroke: '#222226', label: 'Cr' },
     ndoped: { fill: 'rgba(0,114,178,0.22)', stroke: '#0072B2', label: 'n' },
@@ -913,6 +915,7 @@
       { slug: 'cvd', title: 'CVD growth rate' },
       { slug: 'pvd', title: 'Evaporation & sputtering' },
       { slug: 'liftoff', title: 'Lift-off' },
+      { slug: 'plating', title: 'Electroplating' },
       { slug: 'stress', title: 'Film stress & wafer bow' }] },
     { id: 'etch', title: 'Etching', pages: [
       { slug: 'etching', title: 'Etching silicon' },

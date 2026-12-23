@@ -8,7 +8,7 @@ Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 28 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 992 physics checks in
+- 29 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 992 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (now 3.5), Image reversal (3.6), Negative resist (3.7), Alignment & overlay (3.8), Lift-off (5.4);
@@ -96,6 +96,23 @@ Last updated: 2026-12-23.
   nothing was added to the discrepancy log. Open: a paper with contact angles on a cleaned (piranha or RCA) oxide
   and after a dehydration bake alone; the three web sources for measured angles are cleanroom pages, not journals.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
+- 2026-12-23: new lesson **3.5 Standing waves & the swing curve** (`widgets/swing`; Image reversal, Negative resist
+  and Alignment moved to 3.6–3.8). The four older lithography pages said "no reflection, no standing waves"; they
+  now link to it. Exact field in the stack air / top coating / resist / oxide or bottom coating / Si or Al at normal
+  incidence (amplitudes from the continuity of E and H, checked against the Airy formula of the interference lesson
+  and against energy conservation). Resist: n and κ of unbleached AZ 1500 at 365, 405 and 435 nm from the table in
+  the MicroChemicals note on optical parameters (the table is a picture: read it as a page image). Silicon at
+  365 nm is Aspnes & Studna's point at 364.7 nm, because the Green table of the oxidation model starts at 400 nm;
+  aluminium is Rakić 1995 (both read in the refractiveindex.info data files). Checks against Mack's columns on
+  lithoguru.com: |ρ| = 0.63∠169° on silicon and 0.93∠138° on aluminium, minimum of the example bottom coating
+  (1.8 − 0.2i) at 170 nm. Swing ratio 4√(R₁R₂)·e^(−αD) from Mack's 1999 column, which quotes Brunner 1991 (not
+  opened). Free parameter: the diffusion length σ of the post-exposure bake. Assumed: no bleaching (the α slider
+  stands for it), g- and h-line 30 % each beside the 40 % of the i-line, an ideal top coating. Not computed: dose to
+  clear and line width (the page plots absorbed energy). Not checked against the lecture slides, so nothing was
+  added to the discrepancy log. Found on the way: the Development page quotes "silicon reflects roughly 30 %"
+  from the MicroChemicals exposure note; the optical constants give 59 % in air and 40 % under resist at 365 nm
+  (the new page says so; the Development page was left as it is).
+- **Nobody has tried the new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 
 ## Decisions of the owner (do not re-open without asking)
@@ -190,9 +207,9 @@ Last updated: 2026-12-23.
 | Model | Loaded by |
 |---|---|
 | `widgets/lithography/model.js` | lithography, development, imagereversal, negative, processgame |
-| `widgets/development/model.js` (Dill, Mack, `sweep`) | development, imagereversal, negative, processgame |
+| `widgets/development/model.js` (Dill, Mack, `sweep`) | development, swing (Dill A, B only), imagereversal, negative, processgame |
 | `widgets/imagereversal/model.js` (`measure`) | imagereversal, negative |
-| `widgets/oxidation/model.js` | oxidation, dryetch, interference, processgame |
+| `widgets/oxidation/model.js` | oxidation, dryetch, interference, swing, processgame |
 | `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
 | softbake, alignment, pvd, dryetch, fourpoint | their own page and processgame |
 | `widgets/processgame/model.js` (`T_STRIP`) | processgame; `tests/verify.js` compares it with the removal limit of `hardbake` |

@@ -1210,6 +1210,186 @@ section('Substrate preparation & adhesion (sessile drop, Young, work of adhesion
     check('tour “Your turn”: a 2 µm line with k = 3 lifts off at 333 nm', st({ W: 2000, k: 3 }).e.dLift, 333, 0.002); }
 }
 
+// ------------------------------------------------------------------ standing waves and the swing curve
+section('Standing waves and the swing curve (thin-film optics of the resist stack; Mack 1986–2006, MicroChemicals)');
+{
+  const SW = W('swing'), DEV0 = W('development');
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const base = { sub: 'si', du: 0, D: 1000, alpha: 1.23, tarc: false, spec: 'i' };
+  const cdiv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  const r2 = (N1, N2) => { const r = cdiv([N1[0] - N2[0], N1[1] - N2[1]], [N1[0] + N2[0], N1[1] + N2[1]]); return r[0] * r[0] + r[1] * r[1]; };
+  // ---- sourced values
+  check('resist AZ 1500 unbleached at 365 nm: n (MicroChemicals table)', SW.RESIST.i.n, 1.7123, 0, 1e-12);
+  check('resist κ at 365 nm (MicroChemicals table)', SW.RESIST.i.k, 0.0358, 0, 1e-12);
+  check('resist n, κ at 405 nm', SW.RESIST.h.n + SW.RESIST.h.k, 1.6906 + 0.0336, 0, 1e-12);
+  check('resist n, κ at 435 nm', SW.RESIST.g.n + SW.RESIST.g.k, 1.6948 + 0.0227, 0, 1e-12);
+  check('bleached resist at 365 nm: n, κ', SW.RESIST.i.nB + SW.RESIST.i.kB, 1.6994 + 0.0058, 0, 1e-12);
+  check('unbleached absorption A + B at 365 nm (1/µm, Dill parameters of the development lesson)', SW.ALPHA0, DEV0.DILL.A + DEV0.DILL.B, 0, 1e-12);
+  check('  = 1.231 /µm', SW.ALPHA0, 1.231, 0, 5e-4);
+  check('4πκ/λ of the tabulated κ agrees with A + B', SW.alphaOf(SW.RESIST.i.k, 365), SW.ALPHA0, 0.002);
+  check('4πκ/λ of the bleached κ agrees with B within the rounding of κ (1/µm)', SW.alphaOf(SW.RESIST.i.kB, 365), SW.ALPHA_BLEACHED, 0, 0.02);
+  check('index changes by less than 1 % on bleaching (page)', (SW.RESIST.i.n - SW.RESIST.i.nB) / SW.RESIST.i.n < 0.01 ? 1 : 0, 1, 0);
+  check('silicon at 364.7 nm: n (Aspnes & Studna 1983)', SW.SI_365[0], 6.522, 0, 1e-12);
+  check('silicon at 364.7 nm: k', SW.SI_365[1], 2.705, 0, 1e-12);
+  // Green 2008 lists 6.026 + 2.966i at 360 nm and 6.891 + 2.171i at 370 nm; the mean of the two gives the same reflectivity under resist
+  check('R of resist/silicon: Aspnes point against Green 2008 interpolated to 365 nm', r2([1.7123, 0.0358], [(6.026 + 6.891) / 2, (2.966 + 2.171) / 2]), r2([1.7123, 0.0358], SW.SI_365), 0.03);
+  check('silicon at 405 nm comes from the oxidation model (Green 2008)', SW.nkSi(405)[0], OX.nkSi(405)[0], 0, 1e-12);
+  check('aluminium at 364.66 nm: n (Rakić 1995)', SW.nkAl(364.66)[0], 0.39877, 1e-9);
+  check('aluminium at 364.66 nm: k', SW.nkAl(364.66)[1], 4.3957, 1e-9);
+  check('page table: aluminium at 365 nm, n and k', SW.nkAl(365)[0] + SW.nkAl(365)[1], 0.400 + 4.400, 0, 0.001);
+  check('aluminium at 413.28 nm: n, k', SW.nkAl(413.28)[0] + SW.nkAl(413.28)[1], 0.52135 + 5.0008, 1e-9);
+  check('aluminium at 442.80 nm: n, k', SW.nkAl(442.8)[0] + SW.nkAl(442.8)[1], 0.6079 + 5.3676, 1e-9);
+  check('page table: aluminium at 405 nm, n', SW.nkAl(405)[0], 0.500, 0, 0.001);
+  check('page table: aluminium at 435 nm, k', SW.nkAl(435)[1], 5.271, 0, 0.001);
+  check('page table: SiO₂ at 365 nm', OX.nSiO2(365), 1.4745, 0, 1e-4);
+  check('page table: silicon at 435 nm, n', SW.nkSi(435)[0], 4.97, 0, 0.005);
+  check('bottom coating index of the example (Mack 1997)', SW.BARC_N[0] + SW.BARC_N[1], 2.0, 0, 1e-12);
+  check('line weights add up to 1, i-line 40 % (MicroChemicals)', SW.LINES.i.w + SW.LINES.h.w + SW.LINES.g.w + SW.LINES.i.w, 1.4, 0, 1e-12);
+  // ---- comparison with the numbers in Mack's columns
+  const si = SW.solveLine(base), al = SW.solveLine({ ...base, sub: 'al' });
+  check('|ρ| of resist on silicon at the i-line (Mack 1997: about 0.63)', Math.sqrt(si.R2), 0.63, 0, 0.01);
+  check('  0.63² = 0.40 (page, limitations)', 0.63 ** 2, si.R2, 0, 0.006);
+  check('  silicon in air at 365 nm reflects 59 % (page, limitations)', ((6.522 - 1) ** 2 + 2.705 ** 2) / ((6.522 + 1) ** 2 + 2.705 ** 2), 0.59, 0, 0.005);
+  check('phase of ρ, resist on silicon (Mack 1997: 169°)', Math.abs(si.phase2), 169, 0, 1);
+  check('|ρ| of resist on aluminium (Mack 1997: 0.93)', Math.sqrt(al.R2), 0.93, 0, 0.005);
+  check('phase of ρ, resist on aluminium (Mack 1997: 138°)', Math.abs(al.phase2), 138, 0, 1);
+  { let best = [1, 0];
+    for (let du = 130; du <= 220; du++) { const q = SW.solveLine({ ...base, sub: 'barc', du }); if (q.R2 < best[0]) best = [q.R2, du]; }
+    check('bottom coating 1.8 + 0.2i on silicon: second minimum of R₂ (nm; Mack 1997: "about 170 nm")', best[1], 170, 0, 5);
+    check('  R₂ there', best[0], 0.019, 0, 0.002);
+    let first = [1, 0];
+    for (let du = 40; du <= 120; du++) { const q = SW.solveLine({ ...base, sub: 'barc', du }); if (q.R2 < first[0]) first = [q.R2, du]; }
+    check('  distance of the two minima ≈ λ/2n = 101 nm (Mack: "about 102 nm")', best[1] - first[1], 101, 0, 12); }
+  // ---- limiting cases
+  check('period λ/2n at the i-line (nm)', SW.PERIOD, 365 / (2 * 1.7123), 1e-12);
+  check('  = 106.6 nm (exercise 1); MicroChemicals: 114 nm for n = 1.6', SW.PERIOD, 106.6, 0, 0.05);
+  check('  n = 1.6 gives 114 nm', 365 / (2 * 1.6), 114, 0, 0.1);
+  check('  periods in a 1 µm film (exercise 1)', 1000 / SW.PERIOD, 9.4, 0, 0.05);
+  check('  periods of the h- and g-line (tour, readout): 120 nm', SW.solveLine(base, 'h').period, 120, 0, 0.5);
+  check('  and 128 nm', SW.solveLine(base, 'g').period, 128, 0, 0.5);
+  { // period of the computed standing wave: distance of neighbouring maxima of I(z)
+    const nz = 4000, pr = SW.profile(base, nz), pk = [];
+    for (let m = 1; m < nz; m++) if (pr[m] > pr[m - 1] && pr[m] >= pr[m + 1]) pk.push(m * base.D / nz);
+    check('computed standing wave: spacing of the maxima (nm)', (pk[pk.length - 1] - pk[0]) / (pk.length - 1), SW.PERIOD, 0.003);
+    check('  nine maxima in 1 µm', pk.length, 9, 0, 0);
+    truth('  the intensity has a minimum next to the silicon', pr[nz] < pr[nz - Math.round(nz * SW.PERIOD / 2 / base.D)]); }
+  { // period of the swing curve: distance of neighbouring minima of R(D)
+    const Ds = []; for (let D = 900; D <= 1300; D += 0.5) Ds.push(D);
+    const sw = SW.sweep(base, Ds), mins = [];
+    for (let j = 1; j < Ds.length - 1; j++) if (sw.R[j] < sw.R[j - 1] && sw.R[j] <= sw.R[j + 1]) mins.push(Ds[j]);
+    check('swing curve: spacing of the reflectivity minima (nm)', (mins[mins.length - 1] - mins[0]) / (mins.length - 1), SW.PERIOD, 0.005);
+    check('  a minimum at 1010 nm (tour)', mins[1], 1010, 0, 1.5);
+    check('  the next at 1117 nm (tour solution)', mins[2], 1117, 0, 1.5); }
+  for (const o of [base, { ...base, sub: 'al', alpha: 0.3 }, { ...base, sub: 'ox', du: 80, tarc: true }, { ...base, sub: 'barc', du: 170, D: 640 }]) for (const line of ['i', 'h', 'g']) {
+    const q = SW.solveLine(o, line), st = q.st, F = q.F;
+    // energy conservation: reflected + absorbed in every layer + transmitted into the substrate = 1
+    let Aall = 0; st.layers.forEach((L, j) => { Aall += SW.flux(F, st.layers, j, 0) - SW.flux(F, st.layers, j, L.d); });
+    check(`energy conservation R + A + T = 1 (${o.sub}, ${line}-line)`, q.R + Aall + q.T, 1, 0, 1e-9);
+    check('  flux is continuous across the top of the resist', SW.flux(F, st.layers, st.ir, 0), st.ir ? SW.flux(F, st.layers, st.ir - 1, st.layers[st.ir - 1].d) : 1 - q.R, 0, 1e-9);
+  }
+  { // absorbed fraction = α·∫ I dz
+    const nz = 4000, pr = SW.profile(base, nz); let s = 0;
+    for (let m = 0; m < nz; m++) s += (pr[m] + pr[m + 1]) / 2 * base.D / nz;
+    check('absorbed fraction equals α·∫I(z)dz', s * base.alpha / 1000, SW.solve(base).A, 1e-5); }
+  { // no absorption, no reflection anywhere: an index-matched substrate
+    const F = SW.fields([1, 0], [{ N: [1.7, 0], d: 800 }], [1.7, 0], 365);
+    check('index-matched substrate: R is the single-surface value for every thickness', F.R, ((1.7 - 1) / 2.7) ** 2, 1e-12);
+    check('  and the intensity in the film is uniform', SW.intensity(F, [{ N: [1.7, 0], d: 800 }], 0, 123) / SW.intensity(F, [{ N: [1.7, 0], d: 800 }], 0, 456), 1, 1e-12); }
+  { // one film against the Airy formula of the interference lesson (SiO₂ on Si at 550 nm, normal incidence)
+    const TF = W('interference'), F = SW.fields([1, 0], [{ N: [OX.nSiO2(550), 0], d: 300 }], OX.nkSi(550), 550);
+    check('single film: same reflectance as the Airy formula of the interference lesson', F.R, TF.reflectance('sio2', 300, 550, 0), 1e-10); }
+  { // no reflection → no swing: perfect top coating or a non-reflecting substrate
+    const noSub = { ...base, sub: 'barc', du: 170 }, top = { ...base, tarc: true };
+    check('top coating: R₁ seen from inside the resist', SW.solveLine(top).R1, 0, 0, 2e-4);
+    check('top coating: swing of the absorbed energy', SW.onePeriod(top).swingA, 0, 0, 0.015);
+    truth('top coating leaves the standing wave: modulation above the substrate unchanged', Math.abs(SW.nearSubstrate(top).mod - SW.nearSubstrate(base).mod) < 0.005);
+    check('bottom coating 170 nm: swing ratio (tour: 3.6 % at 1117 nm)', SW.solveLine({ ...noSub, D: 1117 }).S, 0.036, 0, 0.001);
+    check('  modulation above the substrate (tour: 28 %)', SW.nearSubstrate({ ...noSub, D: 1117 }).mod, 0.28, 0, 0.01);
+    check('  bottom coating 100 nm: R₂ (tour: 11 %)', SW.solveLine({ ...base, sub: 'barc', du: 100 }).R2, 0.11, 0, 0.005);
+    const F = SW.fields([1.7123, 0], [], [1.7123, 0], 365);
+    check('no interface, no reflection', F.R, 0, 0, 1e-15); }
+  // ---- swing ratio
+  check('R₁ of the resist surface (exercise 2; κ of the resist neglected by hand)', si.R1, ((1.7123 - 1) / (1.7123 + 1)) ** 2, 0.003);
+  check('  = 0.069', si.R1, 0.069, 0, 5e-4);
+  check('R₂ resist on silicon (exercise 2, tour: 40 %)', si.R2, 0.40, 0, 0.005);
+  check('  by hand: 30.5/75.1', ((1.7123 - 6.522) ** 2 + 2.705 ** 2) / ((1.7123 + 6.522) ** 2 + 2.705 ** 2), 30.5 / 75.1, 0.005);
+  check('R₂ resist on aluminium (exercise 3, tour: 86 %)', al.R2, 0.86, 0, 0.005);
+  check('swing ratio, 1 µm on silicon (exercise 2)', si.S, 0.19, 0, 0.005);
+  check('  formula 4√(R₁R₂)·e^(−αD)', si.S, 4 * Math.sqrt(si.R1 * si.R2) * Math.exp(-1.23), 1e-12);
+  check('swing ratio, 1 µm on aluminium (exercise 3)', al.S, 0.28, 0, 0.006);
+  check('swing ratio, bleached resist on silicon (exercise 3: 0.53 by hand with the rounded reflectivities)', SW.solveLine({ ...base, alpha: 0.22 }).S, 0.53, 0, 0.008);
+  check('computed swing of the absorbed energy at 1 µm on silicon (exercise 2: 20 %)', SW.onePeriod(base).swingA, 0.20, 0, 0.006);
+  check('  on aluminium (exercise 3: 29 %)', SW.onePeriod({ ...base, sub: 'al' }).swingA, 0.29, 0, 0.006);
+  check('  bleached on silicon (exercise 3: 54 %)', SW.onePeriod({ ...base, alpha: 0.22 }).swingA, 0.54, 0, 0.006);
+  { let worst = 0;
+    for (const sub of ['si', 'al']) for (let D = 500; D <= 1500; D += 50) { const o = { ...base, sub, D }; worst = Math.max(worst, Math.abs(SW.onePeriod(o, 32).swingA / SW.solveLine(o).S - 1)); }
+    truth(`analytical swing ratio within 5 % of the computed swing, unbleached resist, 0.5–1.5 µm, Si and Al (worst ${(100 * worst).toFixed(1)} %)`, worst < 0.05); }
+  truth('the swing grows with the substrate reflectivity and falls with absorption and thickness',
+    SW.onePeriod({ ...base, sub: 'al' }).swingA > SW.onePeriod(base).swingA && SW.onePeriod({ ...base, alpha: 2 }).swingA < SW.onePeriod(base).swingA
+    && SW.onePeriod({ ...base, D: 1400 }).swingA < SW.onePeriod(base).swingA && SW.onePeriod({ ...base, alpha: 0.22 }).swingA > SW.onePeriod(base).swingA);
+  { // dose swing in the range of the measured curve of the manufacturer's note (page, limitations)
+    const Ds = []; for (let D = 780; D <= 980; D++) Ds.push(D);
+    const sw = SW.sweep(base, Ds); let lo = 9, hi = 0;
+    for (let j = 0; j < Ds.length; j++) { const d = sw.Abar[j] / sw.A[j]; lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    check('dose for the same absorbed energy, 0.78–0.98 µm on silicon: ±12 % (page)', (hi - lo) / (hi + lo), 0.12, 0, 0.006);
+    check('  measured dose to clear in the note, read from the graph: ±18 %', (89 - 62) / (89 + 62), 0.18, 0, 0.005); }
+  { // without interference: mean of the exact result over one period
+    const q = SW.solve(base); let Am = 0; const N = 96;
+    for (let j = 0; j < N; j++) Am += SW.solve({ ...base, D: base.D + SW.PERIOD * ((j + 0.5) / N - 0.5) }).A / N;
+    check('absorbed fraction without interference ≈ mean of the exact one over a period', q.Abar, Am, 0.01); }
+  // ---- Mack's approximate intensity against the exact one
+  { let dev = 0; for (let m = 0; m <= 200; m++) dev = Math.max(dev, Math.abs(SW.mackIntensity(base, 5 * m) - SW.profile(base, 200)[m]));
+    check('Mack 1986, eq. (2), against the exact intensity on silicon (largest difference, I/I₀)', dev, 0, 0, 0.005); }
+  // ---- coatings, oxide, bake
+  check('ideal top coating: index √n (exercise 4)', SW.TARC.n, 1.31, 0, 0.005);
+  check('  thickness λ/4n (nm)', SW.TARC.d, 70, 0, 0.5);
+  check('quarter wave of SiO₂ at 365 nm (exercise 4, tour: 62 nm)', 365 / (4 * OX.nSiO2(365)), 62, 0, 0.5);
+  { const Rat = (du, D) => SW.solve({ ...base, sub: 'ox', du, D }).R;
+    truth('62 nm of oxide turn the minimum at 1010 nm into a maximum; 124 nm bring it back',
+      Rat(0, 1010) < 0.01 && Rat(62, 1010) > Rat(62, 1010 + SW.PERIOD / 2) + 0.15 && Rat(124, 1010) < 0.01); }
+  check('damping by diffusion, σ = 40 nm (tour: 0.062)', SW.damping(40, SW.PERIOD), 0.062, 0, 0.001);
+  check('  formula exp(−2(πσ/Λ)²)', SW.damping(40, SW.PERIOD), Math.exp(-2 * (Math.PI * 40 / SW.PERIOD) ** 2), 1e-12);
+  check('diffusion length for one tenth (exercise 5, nm)', SW.PERIOD * Math.sqrt(Math.log(10) / (2 * Math.PI ** 2)), 36, 0, 0.5);
+  check('  0.34 Λ', Math.sqrt(Math.log(10) / (2 * Math.PI ** 2)), 0.34, 0, 0.005);
+  check('  the same bake at a pitch of 700 nm: first harmonic keeps 95 % (exercise 5)', SW.damping(36, 700), 0.95, 0, 0.005);
+  { // the convolution damps a pure cosine by the analytical factor and conserves the mean
+    const n = 2001, dz = 0.5, ys = Float64Array.from({ length: n }, (_, m) => 1 + 0.5 * Math.cos(2 * Math.PI * m * dz / 100));
+    const out = SW.diffuse(ys, dz, 30);
+    check('Gaussian convolution of a cosine of period 100 nm, σ = 30 nm: amplitude', (out[1000] - out[1100]) / 2 * 2, 2 * 0.5 * SW.damping(30, 100), 0.01);
+    let m0 = 0, m1 = 0; for (let m = 0; m < n; m++) { m0 += ys[m]; m1 += out[m]; }
+    check('  the mean is conserved (mirror boundaries)', m1 / m0, 1, 1e-3);
+    check('  σ = 0 changes nothing', SW.diffuse(ys, dz, 0)[777], ys[777], 1e-15); }
+  { const nz = 280, o = { ...base, D: 1117 }, pr = SW.profile(o, nz), ps = SW.diffuse(pr, o.D / nz, 40), nP = Math.round(SW.PERIOD / (o.D / nz));
+    check('modulation above the substrate after a bake with σ = 40 nm (tour: 5 %)', SW.modulation(ps, nz - nP, nz), 0.05, 0, 0.01);
+    let a = 0, b = 0; for (let m = 0; m <= nz; m++) { a += pr[m]; b += ps[m]; }
+    check('  the bake does not change the absorbed energy', b / a, 1, 0.005); }
+  // ---- broadband
+  truth('three lines together: smaller swing at 1 µm on silicon than the i-line alone', SW.onePeriod({ ...base, spec: 'ghi' }).swingA < 0.6 * SW.onePeriod(base).swingA);
+  check('  absorption of the h-line follows the slider in the ratio of the table (1/µm)', SW.solveLine(base, 'h').alpha, 1.23 * (0.0336 / 405) / (0.0358 / 365), 1e-9);
+  check('  weighted sum of the three lines', SW.solve({ ...base, spec: 'ghi' }).A, 0.4 * SW.solveLine(base, 'i').A + 0.3 * SW.solveLine(base, 'h').A + 0.3 * SW.solveLine(base, 'g').A, 1e-12);
+  // ---- tour numbers
+  const T = o => { const s = SW.solve(o); return { ...s, near: SW.nearSubstrate(o, s), S: s.i.S, R2: s.i.R2 }; };
+  check('tour 2: modulation above silicon (89 %)', T(base).near.mod, 0.89, 0, 0.005);
+  check('tour 2: node/antinode ratio on silicon (6 %)', T(base).near.ratio, 0.06, 0, 0.005);
+  check('tour 2: on aluminium (0.9 %)', T({ ...base, sub: 'al' }).near.ratio, 0.009, 0, 0.0005);
+  check('tour 2: highest intensity on silicon (1.4 I₀)', Math.max(...SW.profile(base, 250)), 1.4, 0, 0.05);
+  truth('tour 2: aluminium gives the higher maximum and the deeper node', Math.max(...SW.profile({ ...base, sub: 'al' }, 250)) > 1.6 && T({ ...base, sub: 'al' }).near.mod > 0.97);
+  check('tour 3: 1010 nm reflects less than 1 %', T({ ...base, D: 1010 }).R, 0.007, 0, 0.002);
+  check('tour 3: and absorbs 82 %', T({ ...base, D: 1010 }).A, 0.817, 0, 0.002);
+  check('tour 3: 1063 nm absorbs about 69 %', T({ ...base, D: 1063 }).A, 0.69, 0, 0.005);
+  check('tour 3: and reflects 17 %', T({ ...base, D: 1063 }).R, 0.17, 0, 0.005);
+  check('tour 3: dose ratio of the two films', 0.817 / T({ ...base, D: 1063 }).A, 1.18, 0, 0.005);
+  { const goal = D => D >= 1100 && D <= 1300 && SW.solve({ ...base, D }).R < 0.03; let ok = [];
+    for (let D = 1100; D <= 1300; D++) if (goal(D)) ok.push(D);
+    truth(`tour 4: the solution 1117 nm reflects less than 3 %; the task has two windows (${ok[0]}–… nm, ${ok.length} values)`, goal(1117) && !goal(1063) && !goal(1170) && ok.length > 20 && ok.length < 60);
+    let mx = 0; for (let D = 1064; D <= 1117; D++) mx = Math.max(mx, Math.abs(SW.solve({ ...base, D: D + 5 }).A - SW.solve({ ...base, D: D - 5 }).A) / SW.solve({ ...base, D }).A);
+    check('tour 4: steepest change of the absorbed energy over 10 nm (5 %)', mx, 0.05, 0, 0.005); }
+  check('tour 5: swing ratio at 1117 nm, α = 1.23 /µm (17 %)', T({ ...base, D: 1117 }).S, 0.17, 0, 0.005);
+  check('tour 5: with α = 0.22 /µm (52 %)', T({ ...base, D: 1117, alpha: 0.22 }).S, 0.52, 0, 0.005);
+  { const goal = du => du <= 200 && SW.solveLine({ ...base, D: 1117, sub: 'barc', du }).R2 < 0.03;
+    truth('tour 6: 170 nm of bottom coating meets the goal, 100 nm and bare silicon do not', goal(170) && !goal(100) && !goal(0) && !goal(140)); }
+}
+
 // ------------------------------------------------------------------ electroplating
 section('Electroplating (Faraday\'s law, NB Semiplate data sheets, overgrowth over the resist)');
 {
@@ -1396,7 +1576,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 28, 0, 0);
+    check('number of lessons with a tour', lessons.length, 29, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

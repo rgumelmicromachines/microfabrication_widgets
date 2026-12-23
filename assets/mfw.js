@@ -905,6 +905,7 @@
       { slug: 'softbake', title: 'Soft bake' },
       { slug: 'lithography', title: 'Lithography resolution' },
       { slug: 'development', title: 'Development' },
+      { slug: 'swing', title: 'Standing waves & swing curve' },
       { slug: 'imagereversal', title: 'Image reversal' },
       { slug: 'negative', title: 'Negative resist' },
       { slug: 'hardbake', title: 'Hard bake, reflow & removal' },

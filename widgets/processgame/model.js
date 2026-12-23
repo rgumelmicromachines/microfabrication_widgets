@@ -18,6 +18,7 @@
      Mack rate parameters of AZ 1350J in AZ Developer 1:1 – a stand-in, because no set is published for AZ 1500).
      C. A. Mack, J. Electrochem. Soc. 134 (1987) 148, Table I gives two sets: prebake 70 °C (r_max 55 nm/s, n 6,
      m_TH 0.61, r_min 0.15 nm/s) and prebake 100 °C (21 nm/s, 5, 0.61, 2 nm/s); both are in the Development model.
+     How the soft bake chooses between them: see ASSUMPTIONS below.
      The same rate parameters are used for every developer.
    Developer on aluminium: taken as 0 for AZ Developer ("optimised for minimal aluminium erosion", no rate published), 10 nm/min (0.26 N TMAH, Merck data sheet "AZ MIF Developers";
      MicroChemicals quotes 70 nm/min), 100 nm/min as reference rate for NaOH/KOH-based developers (quoted as
@@ -44,16 +45,30 @@
    room 1.5 K warmer than at the first exposure, marks 60 mm apart. Test limit ±10 % of the target resistance.
 
    ASSUMPTIONS AND RULES OF THE GAME (each stated on the page under "Model, rules & limitations")
-   - Rate parameters and soft bake: r_max, r_min and n are interpolated linearly between Mack's two prebake sets with
-     the hotplate temperature of the soft bake; below 70 °C and above 100 °C the nearer set is used. The bake time
-     does not enter, and Mack's prebake conditions are taken to stand for a hotplate bake at the same temperature.
-     A hotter bake therefore develops more slowly and loses more unexposed resist (dark erosion). The higher dark
-     erosion of an under-baked, solvent-rich film (MicroChemicals, "Softbake of photoresist films") is not modelled:
-     no rate is published for this resist.
+   - Rate parameters and soft bake: the soft bake acts on the development through the fraction x of the photoactive
+     compound (PAC) it decomposes, x = 1 − exp(−K_T·t) with the kinetics of the soft-bake lesson (Kodak 820, Mack &
+     Carback 1985 – itself a stand-in). Mack explains the change between his two sets qualitatively with this
+     decomposition (p. 149: "rmax and n decreased with increasing prebake temperature, rmin increased, and mTH was unaffected").
+     Each set is placed at the PAC loss of its own prebake, and r_max, r_min and n are interpolated linearly in x
+     between them; below the loss of the 70 °C set and above that of the 100 °C set the nearer set is used (no data
+     beyond). Temperature and time of the bake both enter.
+   - BAKE TIME OF MACK'S SETS (assumed): the paper gives only "Prebake at 70 °C" and "Prebake at 100 °C" for the data
+     of Dill et al. (IEEE Trans. Electron Devices ED-22 (1975) 445), without time or kind of bake; the paper of
+     Dill et al. could not be opened. One hour at temperature is assumed (ANCHOR_T), the only prebake duration the
+     paper names ("a 95 °C 1 h convection oven prebake", p. 149, for another resist); the warm-up of an oven is
+     neglected. This puts the sets at a PAC loss of 0.6 % (70 °C) and 21 % (100 °C). A hotplate bake inside the
+     data-sheet range (90–110 °C, 60–90 s) loses 0.1–1.7 % and therefore develops with the 70 °C set or close to it;
+     140 °C / 60 s loses 18 %, 130 °C / 300 s 33 %. A shorter assumed time would move every hot bake towards the
+     100 °C set.
+   - No double counting: Mack's m is the PAC relative to what is left after the prebake, so each set already holds
+     the effect of its bake. The game therefore passes no extra PAC loss to the development model (pac = 1 there).
+     The lower absorption of a film that has lost PAC (Dill's A is proportional to the PAC content) is neglected.
+   - The higher dark erosion of an under-baked, solvent-rich film (MicroChemicals, "Softbake of photoresist films")
+     is not modelled: no rate is published for this resist.
    - Sticking: in contact printing a film sticks to the mask, and the pattern is lost, when it holds more solvent
-     than the mildest bake in the manufacturer documents (90 °C / 50 s) would leave in a film of the same thickness
-     (slab model of the soft-bake lesson). The threshold is a rule of the game; the notes give no number.
-   - PAC decomposed in the soft bake is lost for the exposure (pac option of the development model).
+     than a bake of 90 °C for 50 s would leave in a film of the same thickness (slab model of the soft-bake lesson).
+     The threshold is chosen for the game: the low end of the data sheet's temperature range and a time just below
+     one minute. No document gives a number.
    - The developer attacks the aluminium sideways as fast as downwards; its attack and the etch are added up as one
      isotropic etch radius.
    - Inspection in proximity printing: a test group finer than the limit of the lithography lesson,
@@ -97,11 +112,17 @@
   };
   const R_TARGET = RHO_AL * (ORDER.length * 1e-6) / (ORDER.wTarget * 1e-6 * ORDER.h0 * 1e-9);   // Ω
   const FULL = 0.05, NONE = 0.20, SPEC_COST = 10;                           // scoring: deviation with full marks / with none; points lost out of specification
-  /** Mack rate parameters for a soft bake at T (°C): r_max, r_min and n interpolated linearly between the two prebake
-      sets of the paper (70 and 100 °C); outside this range the nearer set is used. m_TH is the same in both. */
-  function devSet(T) {
-    const a = DV.MACK.pb70, b = DV.MACK.pb100, f = Math.min(1, Math.max(0, (T - a.T) / (b.T - a.T))), mix = k => (f <= 0 ? a[k] : f >= 1 ? b[k] : a[k] + f * (b[k] - a[k]));
-    return { name: `prebake ${Math.round(a.T + f * (b.T - a.T))} °C (interpolated)`, T: a.T + f * (b.T - a.T), rmax: mix('rmax'), n: mix('n'), mth: mix('mth'), rmin: mix('rmin') };
+  const ANCHOR_T = 3600;                                                    // s at temperature: bake time assumed for Mack's two prebake sets (see ASSUMPTIONS)
+  /** Fraction of the PAC decomposed by a bake of t seconds at T (°C) – kinetics of the soft-bake lesson. */
+  const pacLoss = (T, t) => 1 - SB.pacLeft(T, t);
+  const X70 = pacLoss(DV.MACK.pb70.T, ANCHOR_T), X100 = pacLoss(DV.MACK.pb100.T, ANCHOR_T);   // PAC loss the two sets are anchored at
+  /** Mack rate parameters for a soft bake of t seconds at T (°C). The bake enters through the fraction x of the PAC it
+      decomposes: r_max, r_min and n are interpolated linearly in x between the two sets of the paper, each placed at
+      the PAC loss of its own prebake (X70, X100); outside that range the nearer set is used. m_TH is the same in both.
+      f: position between the sets (0 = the 70 °C set, 1 = the 100 °C set). */
+  function devSet(T, t) {
+    const a = DV.MACK.pb70, b = DV.MACK.pb100, x = pacLoss(T, t), f = Math.min(1, Math.max(0, (x - X70) / (X100 - X70))), mix = k => (f <= 0 ? a[k] : f >= 1 ? b[k] : a[k] + f * (b[k] - a[k]));
+    return { name: f <= 0 ? a.name : f >= 1 ? b.name : `between the prebake sets (${Math.round(100 * f)} %)`, x, f, rmax: mix('rmax'), n: mix('n'), mth: mix('mth'), rmin: mix('rmin') };
   }
   const NX = 81, NZ = 32;
 
@@ -115,9 +136,9 @@
   }
   /** Residual solvent (wt%) of a film of thickness d (µm) after a hotplate bake – soft-bake lesson, slab of thickness d. */
   const solvent = (T, t, d) => SB.W0 - SB.desorbable(T) * SB.slabFraction(SB.diffusivity(T), t, d * 1e-4);
-  const STICK_BAKE = { T: 90, t: 50 };                                      // mildest bake in the manufacturer documents
-  /** Solvent content (wt%) above which a film of thickness d (µm) sticks to the mask: what the mildest documented bake
-      leaves in a film of the same thickness. */
+  const STICK_BAKE = { T: 90, t: 50 };                                      // threshold bake of the sticking rule, chosen for the game
+  /** Solvent content (wt%) above which a film of thickness d (µm) sticks to the mask: what the threshold bake
+      (STICK_BAKE, chosen for the game) leaves in a film of the same thickness. */
   const stickLimit = d => solvent(STICK_BAKE.T, STICK_BAKE.t, d);
   /** Etch rate of the aluminium etchant in nm/min. */
   const etchRate = key => ETCH[key].As * 6;
@@ -152,10 +173,10 @@
     const d = thickness(rc.resist, rc.rpm);
     const w = solvent(rc.sbT, rc.sbt, d), pac = SB.pacLeft(rc.sbT, rc.sbt);
     const gap = rc.mode === 'prox' ? rc.gap : 0, E = rc.dose;            // mJ/cm² at 365 nm, set on the aligner
-    const S = devSet(rc.sbT);
+    const S = devSet(rc.sbT, rc.sbt);
     const xs = []; for (let i = 0; i < NX; i++) xs.push(ORDER.line * i / (NX - 1));
     const I = LI.aerialImage({ mode: 'proximity', lambda: DV.DILL.lambda, hp: ORDER.line, xs, gap, resist: d, collimation: 2 });
-    const R = DV.develop2D({ I, E, d, S, X: ORDER.line, nz: NZ, pac });
+    const R = DV.develop2D({ I, E, d, S, X: ORDER.line, nz: NZ });
     const foot = DV.footEdge(R, rc.tdev), cd = 2 * (ORDER.line - foot);
     const tOpen = Math.max(0, rc.tdev - R.T[NZ * NX]);                       // s the aluminium in the space sees the developer
     return { d, w, pac, S, inSpec: d >= ORDER.thick[0] - 1e-9 && d <= ORDER.thick[1] + 1e-9, wStick: stickLimit(d), proxLimit: LI.proximityLimit(DV.DILL.lambda, rc.gap, d), stick: rc.mode !== 'prox' && w > stickLimit(d) + 1e-9,
@@ -174,7 +195,7 @@
       if (hp === ORDER.line) return { hp, cd: L.cd, notOpen: L.notOpen, gone: L.gone || L.stick, blurred: false };   // the resistor lines themselves
       const n = 41, xs = []; for (let i = 0; i < n; i++) xs.push(hp * i / (n - 1));
       const I = LI.aerialImage({ mode: 'proximity', lambda: DV.DILL.lambda, hp, xs, gap: L.gap, resist: L.d, collimation: 2 });
-      const foot = DV.footEdge(DV.develop2D({ I, E: L.E, d: L.d, S: L.S, X: hp, nz: NZ, pac: L.pac }), rc.tdev);
+      const foot = DV.footEdge(DV.develop2D({ I, E: L.E, d: L.d, S: L.S, X: hp, nz: NZ }), rc.tdev);
       return { hp, cd: 2 * (hp - foot), notOpen: foot <= 0, gone: foot >= hp || L.stick, blurred: L.gap > 0 && hp < L.proxLimit };
     });
   }
@@ -240,6 +261,6 @@
   /** A new wafer on the aligner: how far off the mask sits before alignment (u1…u3 uniform in 0…1). */
   const newWafer = (u1, u2, u3) => ({ ox: +(6 * u1 - 3).toFixed(2), oy: +(6 * u2 - 3).toFixed(2), oth: Math.round(240 * u3 - 120) });
 
-  return { TDS, ETCH, ETCH_URL, LAMP, RHO_AL, AL_DEV, T_STRIP, ORDER, R_TARGET, FULL, NONE, SPEC_COST, STICK_BAKE, devSet, stickLimit, NX, NZ, thickness, solvent, etchRate, filmAt,
+  return { TDS, ETCH, ETCH_URL, LAMP, RHO_AL, AL_DEV, T_STRIP, ORDER, R_TARGET, FULL, NONE, SPEC_COST, STICK_BAKE, ANCHOR_T, X70, X100, pacLoss, devSet, stickLimit, NX, NZ, thickness, solvent, etchRate, filmAt,
     questions, grade, litho, lineSection, resolution, RESO, run, score, newWafer };
 }));

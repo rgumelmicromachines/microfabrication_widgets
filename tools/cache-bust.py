@@ -23,7 +23,7 @@ def main():
             target = (html.parent / m.group('path')).resolve()
             if not target.is_file():
                 raise SystemExit(f'{html.relative_to(ROOT)}: missing {m.group("path")}')
-            digest = hashlib.sha1(target.read_bytes()).hexdigest()[:10]
+            digest = hashlib.sha1(target.read_bytes().replace(b'\r\n', b'\n')).hexdigest()[:10]   # line endings must not change the stamp (a Windows checkout may hold CRLF)
             return f'{m.group("attr")}="{m.group("path")}?v={digest}"'
 
         new = REF.sub(stamp, text)

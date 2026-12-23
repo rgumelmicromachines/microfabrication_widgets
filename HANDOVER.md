@@ -4,132 +4,117 @@ State of the site and of the work, for whoever continues (person or model). The 
 structure and the engine API are in `README.md`; design decisions are in `DESIGN.md` and `PRODUCT.md`. This file is
 the part that changes: read it first, and rewrite the dated sections when you finish a working day.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-23, against `main` at commit 722f298 (pull request #62). Rewritten as a whole on that day:
+every statement below was checked against the code, `node tests/verify.js`, the texts of pull requests #45–#62 or a
+screenshot, and says so where it could not be checked ("not verified").
 
 ## Where things stand
 
-- 30 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 1364 physics checks in
-  `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
-- Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
-  - lessons Development (now 3.5), Image reversal (3.6), Negative resist (3.7), Alignment & overlay (3.8), Lift-off (5.4);
-  - the cleanroom run (level L1): an AZ 1500 lithography run for an aluminium meander resistor, scored out of 100;
-  - points, ranks and badges across the site (`MFW.progress` in `assets/mfw.js`), course map navigation, folding
-    cards, module colours, the µ mark;
-  - a wording pass over the 18 older lessons and a check of their claims against the application notes;
-  - sources re-opened: soda-lime expansion (now 9.0 × 10⁻⁶ /K, a certified standard glass), the 1981 design-rule
-    paper, the notes on alignment marks; the game uses a measured thin-film resistivity (4.8 µΩ·cm, sputtered film).
-- 2026-12-10: the game was renamed from "Process game" to **Cleanroom run** (owner's choice; the word "game" stays
-  in the phone label, the icon and the badges). A factual audit of all 24 pages recomputed every exercise answer and
-  tour number from the models (all correct) and compared constants with sources that could be opened. It led to
-  about 40 corrections of wording, attribution and stated accuracy, no change of a model constant; what it could
-  not settle went to a source hunt on 2026-12-11 (see below); what is left is under "Open items" 7–10.
-- 2026-12-11, sources opened and applied: vacuum outgassing now follows the CERN Accelerator School lecture
-  (Chiggiato, eq. 13 and Table 3; owner's decision), which makes unbaked steel and aluminium equal and moved the
-  tour's target to 10⁻⁵ Pa; soft bake keeps the plateaus printed in Gardiner's Fig. 2 with one mean starting value
-  (27.6 wt%; the paper's three series start at 26.6 / 28.3 / 27.9); Mack 1987 Table I, Mack & Carback 1985 Table I
-  and Black 1969 were read in full and match; Morin & Maita's eq. 3 is np, the page uses its square root; P in
-  SiO₂ at 20 keV re-read (27.5 nm). The PDFs are on lithoguru.com (Mack's papers), arXiv and the publishers.
-- 2026-12-14: new lesson **1.2 Inside the pn junction** (`widgets/pnjunction`; Vacuum is now 1.3). It solves
-  Poisson's equation with Boltzmann carriers exactly (first integral at the junction, RK4 outwards; Shockley 1949) and
-  draws the depletion approximation (Hu 2010, ch. 4) dashed beside it; the cross-section shows ions and carriers on a
-  fixed screen lattice. Pitfall found while building it: for doping ratios above about 50 the exact field has a thin
-  peak at the abrupt step (majority carriers of the heavy side spill over by a few Debye lengths), so exact and
-  approximate charge differ by 15 % (ratio 50) to 40 % (ratio 100) and more – real physics of the idealised step, stated on the page.
-  The lesson pages also got a slim previous/next row above the title (owner's request).
-- 2026-12-14, later: **larger figure text on every page** (owner found it hard to read). The engine draws every canvas
-  text size through `Painter.fs` (`config.textBoost` in `assets/mfw.js`): +0.04 scene units below 0.18, tapering to
-  nothing at 0.30, so a typical label is about 12 px instead of 10 px on a 1280 px screen. Labels, keys and captions
-  that collided or ran off the frame were re-laid out on 18 pages (two-row keys, shorter captions, more `p.place`
-  candidates, keys moved above plots).
-- 2026-12-14, then: **phones.** At 375 px a figure label was about 5 px. Below 700 px width the figure is now drawn
-  720 px wide (less on a short screen: at most about half the screen height) in a strip that is swiped sideways
-  (`.mfw-stagescroll` in `assets/mfw.css`); a "Whole figure" button under it switches back to the fitted figure and
-  the choice is remembered (`mfw-fit` in localStorage). A phone held sideways uses the full width. The audits at
-  375 px therefore test the zoomed figure. The cleanroom run catches a finger on the figure at the alignment station
-  (drag the cross) and scrolls the strip to the marks there.
-- 2026-12-17/18, behaviour audit: every control of every page swept over its range, 150 random states per page,
-  every tour step, seven reviewers judging the physics of what moves (`sweep.js` of that session, not in the repo).
-  No model constant was wrong. Fixed: tour reveals now keep the state of the question (`stepState` merges `from`;
-  seven questions on lift-off, image reversal and negative resist had revealed another state), `fmt.sig` rounds to
-  the asked digits, implant profile under a thin resist mask (was deeper than in the window), stress-migration
-  warning on the cold side, immortal lines drawn as such, SiO₂ drawn in the nitride colour, wafer bow drawn
-  logarithmically, dry-etch figure anchored to the wafer, lithography verdict counts openings, vacuum tour
-  questions (bake under vacuum), game: no sticking in proximity, lost pattern with film left is a short, selects
-  locked while a clock runs. What was found and left is open item 11.
-- 2026-12-23: new lesson **6.3 Wet etching of metals** (`widgets/metaletch`), which backs the etch station of the cleanroom
-  run. It reuses the etch front of `widgets/dryetch/model.js` in its isotropic limit. Aluminium follows an Arrhenius
-  law through the two data-sheet points of Transene's etchant Type A (0.53 eV, two points only; the page says so and
-  draws the Type F points and Williams' 530 nm/min at 50 °C beside it, where the law gives 880). Cr, Au, Cu and Ti
-  have one measured rate each (Williams et al. 2003, Tables V–VII, read as page images: the PDF's tables are
-  pictures). The thickness variation ±u is a free parameter. Not checked against the lecture slides, so nothing was
-  added to the discrepancy log.
-- 2026-12-23: new lesson **5.5 Electroplating** (`widgets/plating`; Film stress is now 5.6). Faraday's law with the
-  CODATA Faraday constant, IUPAC atomic weights and NIST bulk densities; current densities from the data sheets of
-  three wafer-plating baths (NB Semiplate Cu 100, Ni 100, Au 100, PDFs on microchemicals.com). The current efficiency
-  is a slider: the nickel sheet's rate table (entries without a unit, read as minutes) corresponds to 92–95 %, the
-  gold sheet's replenishment rule to 102 %, the copper sheet gives none. Assumed, and said so on the page: bulk
-  density of the deposit, the shape of the overgrowth (equal growth on the free surface, charge conserved), and a
-  free parameter c for the extra current at an isolated feature (one measured example: US patent 6,896,784,
-  Table 3). The engine got one new material role, `MAT.copper`. Not checked against the lecture slides, so nothing
-  was added to the discrepancy log. Open: a textbook source for the current efficiency of acid copper and for the
-  current distribution over a wafer (Schlesinger & Paunovic, *Modern Electroplating*, was not opened).
-- 2026-12-23: new lesson **3.7 Hard bake, reflow & resist removal** (`widgets/hardbake`; Alignment & overlay is now 3.8).
-  The quantitative part is geometry: a line or cylinder melts into a circular segment or spherical cap on the same
-  footprint with the same volume (formulas as in Nussbaum et al., *Pure Appl. Opt.* 6 (1997) 617, opened from the
-  University of Neuchâtel repository). Temperatures come from the MicroChemicals notes on hard bake and removal and
-  from the AZ 1500 data sheet; they are ranges "from about …" without bake times, so the figure switches at the upper
-  end of the softening range and at the lower ends of the other ranges (150 °C for strippers, as in the cleanroom
-  run) and has no time axis. The degree of reflow φ is a free parameter with an interpolated shape. The game page
-  links to the lesson. Not checked against the lecture slides, so nothing was added to the discrepancy log. Open:
-  Popovic 1988 and Daly 1990 (the original reflow-lens papers) were not opened; no number for the volume lost in
-  the melt beyond Nussbaum's height ratio of 1.3–1.7.
-- 2026-12-23: new lesson **3.1 Substrate preparation & resist adhesion** (`widgets/adhesion`; every later lithography
-  lesson moved up by one, Spin coating is 3.2). A water drop drawn to scale as a spherical cap, Young's equation and
-  the work of adhesion of water (Bonn et al. 2009 and Kaplan et al. 2013, both read as PDFs; surface tension from
-  Vargaftik 1983, read as page images from srd.nist.gov). **The contact angle is the slider**: no opened source gives
-  it as a function of bake, priming time, waiting time or humidity. Measured angles are marked on the plot: bare
-  silicon 38.9° and vapour-primed 77.2° (cleanroom report of UT Dallas, tables are images), 77.8° and 81.7° (DTU
-  LabAdviser). Two target windows are shown and they disagree: 45–60° (MicroChemicals) and 65–80° (Dallas); the page
-  says so. The surface chemistry is a schematic. The wet-etch panel has one free parameter k (etch speed along the
-  resist/film interface over that through the film); nothing ties k to the angle. De Gennes' 1985 review could not be
-  opened (paywall); the 2009 review by Bonn et al. takes its place. Not checked against the lecture slides, so
-  nothing was added to the discrepancy log. Open: a paper with contact angles on a cleaned (piranha or RCA) oxide
-  and after a dehydration bake alone; the three web sources for measured angles are cleanroom pages, not journals.
-- **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
-- 2026-12-23: new lesson **3.5 Standing waves & the swing curve** (`widgets/swing`; Image reversal, Negative resist
-  and Alignment moved to 3.6–3.8). The four older lithography pages said "no reflection, no standing waves"; they
-  now link to it. Exact field in the stack air / top coating / resist / oxide or bottom coating / Si or Al at normal
-  incidence (amplitudes from the continuity of E and H, checked against the Airy formula of the interference lesson
-  and against energy conservation). Resist: n and κ of unbleached AZ 1500 at 365, 405 and 435 nm from the table in
-  the MicroChemicals note on optical parameters (the table is a picture: read it as a page image). Silicon at
-  365 nm is Aspnes & Studna's point at 364.7 nm, because the Green table of the oxidation model starts at 400 nm;
-  aluminium is Rakić 1995 (both read in the refractiveindex.info data files). Checks against Mack's columns on
-  lithoguru.com: |ρ| = 0.63∠169° on silicon and 0.93∠138° on aluminium, minimum of the example bottom coating
-  (1.8 − 0.2i) at 170 nm. Swing ratio 4√(R₁R₂)·e^(−αD) from Mack's 1999 column, which quotes Brunner 1991 (not
-  opened). Free parameter: the diffusion length σ of the post-exposure bake. Assumed: no bleaching (the α slider
-  stands for it), g- and h-line 30 % each beside the 40 % of the i-line, an ideal top coating. Not computed: dose to
-  clear and line width (the page plots absorbed energy). Not checked against the lecture slides, so nothing was
-  added to the discrepancy log. Found on the way: the Development page quotes "silicon reflects roughly 30 %"
-  from the MicroChemicals exposure note; the optical constants give 59 % in air and 40 % under resist at 365 nm
-  (the new page says so; the Development page was left as it is).
-- 2026-12-23: new lesson **2.1 Silicon crystal: planes, directions & wafer flats** (`widgets/crystal`; Dopant
-  segregation is now 2.2). Pure geometry of the diamond-cubic cell with one constant, the CODATA 2022 lattice
-  parameter (NIST page read; the NIST value of d(220) is a check). The model counts atoms and cut bonds per area for
-  any (hkl), gives the reflection rule from the structure factor, the traces of the {111} planes on (100), (110) and
-  (111) wafers and the groove they bound. Flats: the arrangement is Fig. 16 of the MicroChemicals wafer note (a
-  picture, read as a page image); lengths are from a supplier's drawing (TopLine) and one EPFL wafer specification,
-  because SEMI M1 is paywalled. Only 76.2, 100 and 150 mm are offered: for 50.8 and 125 mm the TopLine drawing and a
-  dealer's page (universitywafer.com) disagree. Assumed and said so on the page: the {110} flat of the (111) wafer,
-  the position of the notch, no flats on the (110) wafer. Cleavage on {111}: Hoshi et al., arXiv:cond-mat/0409142.
-  Oxidation factor 1.68: a TU Wien thesis that quotes Plummer (Plummer itself not opened). Not from an opened source,
-  therefore not on the page: Seidel's back-bond argument for the slow {111} etch. The engine got one line: page texts
-  keep `<span class="ob">` (a barred digit of a Miller index; `.ob` in `mfw.css`); on the canvas the bar is drawn by
-  the lesson's own helper, because the figure font has no combining marks. The etching page links to the lesson.
-  Found on the way: the etching page uses a KOH (100):(111) ratio of 40 (after Seidel), below the 60–290 plotted in
-  the MicroChemicals etching note (Fig. 121); both pages name their source. Not checked against the lecture slides,
-  so nothing was added to the discrepancy log.
-- **Nobody has tried the new lessons by hand.** They were checked by the automated audits and by screenshots
-  only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
+- **30 lessons in 8 modules plus the cleanroom run** (31 pages; the game is kept apart from the modules, at the right
+  end of the course map), all live from `main`. **1378 physics checks** in `tests/verify.js`, all passing. Every
+  page passed `tools/audit.js` in the pull request that last changed it.
+- Numbering as it is now (the only source is `MODULES` in `assets/mfw.js`; the Lithography module was renumbered
+  three times on 2026-12-23, so numbers in older notes, branch names and pull-request titles are often stale):
+
+  | Module | Lessons |
+  |---|---|
+  | 1 Fundamentals | 1.1 `semiconductor`, 1.2 `pnjunction`, 1.3 `vacuum` |
+  | 2 Substrate | 2.1 `crystal`, 2.2 `segregation` |
+  | 3 Lithography | 3.1 `adhesion`, 3.2 `spincoating`, 3.3 `softbake`, 3.4 `lithography`, 3.5 `development`, 3.6 `swing`, 3.7 `imagereversal`, 3.8 `negative`, 3.9 `hardbake`, 3.10 `alignment` |
+  | 4 Doping | 4.1 `diffusion`, 4.2 `implant` |
+  | 5 Thin films | 5.1 `oxidation`, 5.2 `cvd`, 5.3 `pvd`, 5.4 `liftoff`, 5.5 `plating`, 5.6 `stress` |
+  | 6 Etching | 6.1 `etching`, 6.2 `dryetch`, 6.3 `metaletch` |
+  | 7 Interconnects | 7.1 `electromigration`, 7.2 `stressmigration` |
+  | 8 Characterization | 8.1 `fourpoint`, 8.2 `interference` |
+  | Cleanroom run | L1 `processgame` |
+
+- When this was written, three more branches were open in worktrees without a commit of their own (`w6-engine`,
+  `w6-analyt`, `w6-mos`). What came of them is not described here: look at
+  `gh pr list --state merged` for anything after #62.
+
+What was built and changed, newest first:
+
+- **2026-12-23, documentation and miniatures.** This file rewritten; counts and lists in `README.md`, `PRODUCT.md`
+  and `DESIGN.md` brought in line with the code; 25 of the 31 pairs of miniatures made anew (states in
+  `assets/thumbs/README.md`); description and link-preview tags in the head of the contents page.
+- **2026-12-23, tours played by hand (#61).** A working session clicked through 29 lesson tours and the contents page
+  in the real, non-instant flow at 1280 × 900 and at 390 × 844 with touch, once with wrong answers and the sliders,
+  once with right answers and "Show me". 19 fixes on 15 pages: answers that were visible before the question (hard
+  bake, spin coating, implant), questions asked in the wrong state (development, alignment, plating), a "Your turn"
+  step that undid the task just solved (PVD, wet etching of metals), texts that disagreed with the number beside
+  them (CVD, lithography, etching, electromigration, wet etching of metals, lift-off, pn junction). Four faults of
+  the engine were found and left: open item 13. Which of the 30 lessons was not played is not verified.
+- **2026-12-23, six new lessons**, each with a tour of 7 or 8 steps and its checks in `tests/verify.js`. None was
+  compared with the lecture slides, so nothing was added to the discrepancy log. Three independent fact-checks
+  followed (#56, #59, #62): every cited source re-opened, the models recomputed with separate code.
+  - **2.1 Silicon crystal: planes, directions & wafer flats** (`widgets/crystal`, #60, #62). Geometry of the
+    diamond-cubic cell from one constant, the CODATA 2022 lattice parameter: atoms and cut bonds per area for any
+    (hkl), the reflection rule, the traces of the {111} planes on (100), (110) and (111) wafers and the groove they
+    bound. Flat positions from a figure in the MicroChemicals wafer note, angles and lengths from a supplier's
+    drawing and one EPFL wafer specification (SEMI M1 is not freely available and was not read). Only 76.2, 100 and
+    150 mm wafers are offered. The engine got one addition for it: page texts keep `<span class="ob">` (a barred
+    Miller index; `.ob` in `mfw.css`); on the canvas the lesson's own helper draws the bar.
+  - **3.1 Substrate preparation & resist adhesion** (`widgets/adhesion`, #57, #59). A water drop to scale, Young's
+    equation and the work of adhesion. **The contact angle is the slider.** Measured angles on the plot come from
+    cleanroom web pages (UT Dallas, DTU LabAdviser), and the two target windows shown disagree (45–60° and 65–80°);
+    the page says so. The fact-check found that the Dallas report does give the angle against priming time (nine
+    settings); the page now quotes it. The wet-etch panel has a free parameter k.
+  - **3.6 Standing waves & the swing curve** (`widgets/swing`, #58, #59). Exact field in the stack air / top coating
+    / resist / oxide or bottom coating / Si or Al at normal incidence; checked against Mack's published reflection
+    coefficients (0.63∠169° on Si, 0.93∠138° on Al). The fact-check replaced silicon values that had been
+    interpolated across 50 nm by Green's 10 nm rows. The four older lithography pages, which declare "no reflection,
+    no standing waves", link to it. Free parameter: the diffusion length of the post-exposure bake.
+  - **3.9 Hard bake, reflow & resist removal** (`widgets/hardbake`, #55, #59). Reflow as geometry (same footprint,
+    same volume; Nussbaum et al. 1997). The temperatures are ranges "from about …" out of the MicroChemicals notes
+    and the AZ 1500 data sheet, without bake times, so the figure has no time axis. The degree of reflow is a free
+    parameter. The strip limit (150 °C) is the one the cleanroom run uses; `tests/verify.js` pins the two together.
+  - **5.5 Electroplating** (`widgets/plating`, #52, #56). Faraday's law with CODATA, IUPAC and NIST constants;
+    current densities from the data sheets of three wafer-plating baths. Current efficiency is a slider. The extra
+    current at an isolated feature is a free parameter. New material role `MAT.copper` in the engine.
+  - **6.3 Wet etching of metals** (`widgets/metaletch`, #47, #56). Backs the etch station of the cleanroom run and
+    reuses the etch front of `widgets/dryetch/model.js` in its isotropic limit. Aluminium follows an Arrhenius law
+    through the two data-sheet points of Transene Type A (the page says that two points carry it); Cr, Au, Cu and Ti
+    have one measured rate each (Williams et al. 2003).
+- **2026-12-23, findings of the behaviour audit fixed** (#48 pn junction, carriers, vacuum; #49 and #56 cleanroom
+  run; #50 lithography, development, soft bake, spin coating; #51 lift-off, alignment, stress, etching, dry etch,
+  image reversal, negative resist; #54 consistency across pages). What is left of them is open item 12. Two changes
+  that alter how a page behaves:
+  - **Cleanroom run, scoring** (#49): the resistance part is the mean deviation over all 69 dies, a die without a
+    measurable resistance counting as the full 20 %; full marks up to 5 % deviation; a resist film outside the
+    ordered 1.3–1.6 µm costs 10 points.
+  - **Cleanroom run, soft bake** (#49, corrected by #56): the development-rate parameters follow the fraction of
+    photoactive compound the soft bake destroys, between Mack's sets for 70 °C and 100 °C. Every bake in the data
+    sheet's range (90–110 °C, 60–90 s) with 60 s of development gives 69 passing dies. The bake time of Mack's sets
+    is assumed (open item 11).
+- **2026-12-23, phone and layout pass** (#53): on a phone only the figure strip is sticky; touch targets of 44 px;
+  the contents page is a list with miniatures at 560 px and below; a skip link is the first tab stop; band, course
+  map and page share one left edge.
+- **2026-12-17/18, behaviour audit** (#45, merged 2026-12-21): every control of every page swept over its range,
+  150 random states per page, every tour step, seven reviewers judging the physics of what moves. No model
+  constant was wrong. Fixed in the engine: a tour question's reveal keeps the state the question was asked in
+  (`stepState` merges `from`), `fmt.sig` rounds to the asked digits. Fixed on the pages: see the text of #45.
+- **2026-12-17, security review** (#46): KaTeX is loaded with Subresource Integrity hashes; `checks.yml` runs
+  `tests/verify.js` on every pull request. The settings it asked for are open item 15.
+- **2026-12-14:** lesson **1.2 Inside the pn junction** (`widgets/pnjunction`): Poisson's equation with Boltzmann
+  carriers solved exactly, the depletion approximation dashed beside it. Pitfall: for doping ratios above about 50
+  the exact field has a thin peak at the abrupt step, so exact and approximate charge differ by 15 % (ratio 50) to
+  40 % (ratio 100); real physics of the idealised step, stated on the page. Previous/next row above the title.
+  **Larger figure text on every page** (`Painter.fs`, `config.textBoost`). **Phones:** below 700 px the figure is
+  drawn 720 px wide in a strip that is swiped sideways, with a "Whole figure" switch (`mfw-fit` in localStorage).
+- **2026-12-11:** sources opened and applied: vacuum outgassing follows the CERN Accelerator School lecture
+  (Chiggiato, eq. 13 and Table 3), which makes unbaked steel and aluminium equal and moved the tour's target to
+  10⁻⁵ Pa; soft bake keeps the plateaus of Gardiner's Fig. 2 with one mean starting value (27.6 wt%); Mack 1987,
+  Mack & Carback 1985 and Black 1969 read in full; P in SiO₂ at 20 keV re-read (27.5 nm). Publishing moved to the
+  workflow, licence chosen, the site moved to learnmicrofab.eu, feedback button added.
+- **2026-12-10:** the game renamed to **Cleanroom run**. A factual audit of the 24 pages of that day recomputed
+  every exercise answer and tour number (all correct) and led to about 40 corrections of wording, attribution and
+  stated accuracy, no change of a model constant.
+- **2026-11-29/30** (#31–#33): the game set apart from the lesson modules in the course map; page switches
+  without a half-built page (see "Known behaviour"); page background from the first frame in Firefox.
+- **2026-11-28** (pull requests 10–30): lessons Development (now 3.5), Image reversal (3.7), Negative resist (3.8),
+  Alignment & overlay (3.10), Lift-off (5.4); the cleanroom run (level L1); points, ranks and badges
+  (`MFW.progress`), course map, folding cards, module colours, the µ mark; a wording pass over the older lessons;
+  the game uses a measured thin-film resistivity (4.8 µΩ·cm, sputtered film).
 
 ## Decisions of the owner (do not re-open without asking)
 
@@ -142,112 +127,220 @@ Last updated: 2026-12-23.
 - The game sets the exposure as a dose, not as a time.
 - Game resistivity: the measured sputtered-film value, with the page saying plainly that the work order's film is
   evaporated. Swap it only for a measured value of an evaporated film of about 500 nm from a source that was opened.
+- The game is called **Cleanroom run** (2026-12-10, #34); the word "game" stays in the phone label, the icon and
+  the badges.
+- **Vacuum follows the CERN rates** (2026-12-11, #36): outgassing from Chiggiato's CERN Accelerator School lecture,
+  although it makes unbaked steel and aluminium equal.
 - Workflow agreed for this repo: one branch and one pull request per piece, merged by the working session once
   `tests/verify.js` and the browser audits pass; the owner tests on the live site (no access to a local server).
 - A lift-off level for the game was proposed and **postponed** by the owner.
 - Licence (2026-12-11): CC BY-NC-SA 4.0 for content and code, held by "the authors of Microfabrication Interactive"
   (no names). The repository stays public; only the site files are served.
+- Larger figure text and the previous/next row above the title were asked for by the owner (2026-12-14).
+
+Made by the working session, not by the owner (on 2026-12-23 the owner left the session free to improve the site and
+to add lessons). They are in force; **the owner may revert any of them**:
+
+- Cleanroom run: scoring by yield (all 69 dies count), the 5 % band for full marks, the 10 points for a resist film
+  outside 1.3–1.6 µm (#49). The handover of 2026-12-18 had left these as "owner's call".
+- The contents page as a list with miniatures on phones (560 px and below), two tile columns on tablets (#53).
+- Which lessons were added (2.1, 3.1, 3.6, 3.9, 5.5, 6.3) and where they sit in their modules.
 
 ## Open items
 
-1. A human pass over Image reversal, Negative resist, Lift-off, Development and the game on the live site.
-2. Lift-off level of the cleanroom run (postponed; the three lessons it needs exist).
-3. Lessons not yet built from the application notes: post-exposure bake as its own page (partly covered by 3.5 and 3.6). Resist removal is part of 3.7 since 2026-12-23.
+People and product:
+
+1. **No person has tried the six new lessons**, and nobody has heard the sounds (chimes) or timed the live clocks
+   of the game. The pass of #61 was a working session driving a browser. Still wanted from before: a human pass
+   over Image reversal, Negative resist, Lift-off, Development and the game on the live site.
+2. Lift-off level of the cleanroom run (postponed by the owner; the lessons it needs exist).
+3. Post-exposure bake as its own page. Parts of it are in 3.6 (diffusion that smooths the standing waves), 3.7 and
+   3.8. Resist removal is part of 3.9.
+
+Sources (each page says what it rests on):
+
 4. Evaporated aluminium, about 500 nm, room-temperature resistivity: nothing citable on the open web. Unread lead
    behind a paywall: *Thin Solid Films*, PII S0040609002004546 (e-beam Al on glass, 30–650 nm).
 5. Stated gaps that stay on the pages until a source turns up: no Mack parameters and no dark erosion for AZ 1500
    (AZ 1350J stands in); TMAH attack on aluminium, 10 against 70 nm/min in two manufacturer documents; no Dill or
    Mack set for an image-reversal resist; no gel dose or development rate for a negative resist (relative units).
-6. The reference for alignment targets and verniers is another university's lecture notes, which sits badly with
-   "cite the literature, never lecture slides". Replace it when a textbook page with the same numbers is opened.
-
-7. Still unread after the source hunt of 2026-12-11 (each page says what it rests on): Blech 1976, Filippi 2009 and
-   McPherson & Dunn 1987 (paywalled; their values are confirmed in opened secondary sources: Liu & Lin
-   arXiv:1908.01170 and Kozlova's TU Delft thesis for 1260 A/cm, Lienig §2.2.1 for n = 1.1–1.3, Ogawa 2002 and
-   McPherson's book Fig. 12.9 for the Al–Si parameters); the printed Plummer book (Table 7-5 and the etch-bias
-   definition were read in the authors' 1999 course handouts, dunham.ece.uw.edu/ee528/notes/); Mayadas 1968.
+6. The reference for alignment targets and verniers is another university's lecture notes
+   (`widgets/alignment/index.html`, reference list), which sits badly with "cite the literature, never lecture
+   slides". Replace it when a textbook page with the same numbers is opened.
+7. Unread after the source hunt of 2026-12-11: Blech 1976, Filippi 2009 and McPherson & Dunn 1987 (paywalled;
+   values confirmed in opened secondary sources, named in the model headers); the printed Plummer book (Table 7-5
+   and the etch-bias definition were read in the authors' 1999 course handouts); Mayadas 1968 (abstract only).
 8. CVD: Grove's Fig. 1.4 could not be seen (lending-only scan). Confirmed from snippets: k₀, E_a, best fit
-   h_G = 5–10 cm/s. Not confirmed: which h_G curves the figure shows and its mole fraction; the page no longer
-   claims to reproduce the figure. Needs the printed book.
+   h_G = 5–10 cm/s. Not confirmed: which h_G curves the figure shows and its mole fraction; the page does not
+   claim to reproduce the figure. Needs the printed book.
 9. Spin coating: the form t = k·p²/√w with t in Å is in US patent 6,448,183 (cited); the range k = 80–100 appears
    only in lecture notes. Wolf & Tauber vol. 1 is the likely origin (also of the total etch bias B = d_f − d_m);
-   needs a library copy. The −25 % soft-bake thinning there against −14 % on the soft-bake page is stated, not resolved.
-10. Implant: no tabulated SRIM values for SiO₂ or resist were found; the tables are read from Coherent's graph.
+   needs a library copy. The −25 % soft-bake thinning there against −14 % on the soft-bake page is stated, not
+   resolved.
+10. Implant: no tabulated SRIM values for SiO₂ or resist were found; the tables are read from a published graph.
     P in SiO₂ at 10 and 20 keV is hidden under another curve there and interpolated from its neighbours.
+11. From the lessons and rules of 2026-12-23:
+    - **Cleanroom run:** the bake time of Mack's two parameter sets is assumed to be one hour (`ANCHOR_T` in
+      `widgets/processgame/model.js`). Mack 1987 gives only the prebake temperatures; the paper of Dill et al.
+      (IEEE Trans. Electron Devices ED-22 (1975) 445) that holds the data could not be opened. A shorter time would
+      move every hot bake towards the 100 °C set.
+    - **Standing waves:** Brunner 1991 (the swing-ratio formula) was not read; the page takes it from Mack's 1999
+      column. A measured curve in the manufacturer's note swings by about ±18 % in dose to clear where the model
+      gives ±12 % for unbleached resist on bare silicon; the substrate of the measurement is not stated. Dose to
+      clear and line width are not computed (the page plots absorbed energy).
+    - **Development** still says "silicon reflects roughly 30 %" (quoted from a MicroChemicals note); the optical
+      constants of the standing-wave lesson give 59 % in air and 40 % under resist at 365 nm.
+    - **Oxidation model, silicon table:** `SI_NK` in `widgets/oxidation/model.js` has Green's values every 50 nm
+      and interpolates between them. The standing-wave lesson found this 22 % off in k at 435 nm and carries its
+      own 10 nm rows; the oxidation, film-colour and dry-etch pages still use the coarse table (colours and the
+      He–Ne signal at 632.8 nm). The effect on them has not been computed. A finer table changes numbers on three
+      pages, their checks and their miniatures.
+    - **Hard bake:** the bars for the high-performance stripper and the oxygen plasma are drawn over the whole
+      range to 200 °C; the notes give no upper temperature for either (said in the reference list of the page).
+      Popovic 1988 and Daly 1990, the original reflow-lens papers, were not opened, and there is no number for the
+      volume lost in the melt beyond Nussbaum's height ratio (both from the builder's note, not verified).
+    - **Adhesion:** the measured contact angles come from cleanroom web pages, not from journals. No opened source
+      gives the angle against the dehydration bake, the waiting time or the humidity, or on a piranha- or
+      RCA-cleaned oxide. De Gennes' 1985 review could not be opened (Bonn et al. 2009 takes its place). Nothing ties
+      the etch parameter k to the angle.
+    - **Silicon crystal:** the second flat of a 150 mm n-type (100) wafer is at 180° in the supplier's drawing and
+      at 135° in a second-hand quotation of SEMI M1 (a mailing-list post of 2006); the figure follows the drawing
+      and the page says so. SEMI M1 itself was not read. Drawn by assumption: the {110} flat of the (111) wafer,
+      the position of the notch, no flats on the (110) wafer. Wafers of 50.8 and 125 mm are left out because two
+      sources disagree on their flats. The oxidation factor 1.68 comes from a thesis that quotes Plummer.
+    - **Electroplating:** no textbook source for the current efficiency of acid copper or for the current
+      distribution over a wafer (Schlesinger & Paunovic, *Modern Electroplating*, was not opened; from the builder's
+      note).
+    - **Wet etching of metals:** the Arrhenius law for aluminium rests on two data-sheet points and gives
+      880 nm/min at 50 °C where Williams measured 530; both are on the page.
+    - **Etching silicon** uses a KOH (100):(111) ratio of 40 (after Seidel), below the 60–290 plotted in the
+      MicroChemicals etching note; each page names its source.
 
-11. Behaviour audit of 2026-12-17/18, found and NOT yet fixed (reports of the seven reviewers are in the session
-    log; file:line as of that day):
-    - **Cleanroom run, scoring and rules (owner's call):** the resistance score ignores dead dies (20 of 69 passing
-      still earns 75 points; weight by yield?); a soft bake at 140 °C for 60 s destroys 18 % of the PAC and costs
-      nothing (rate parameters fixed to the 70 °C set); 1 µm test lines read "resolved" through a 20 µm gap (Talbot
-      image; limit by `LI.proximityLimit`); a stuck film vanishes at exposure without a message; cross-linked resist
-      can still be stripped for rework; the work order's own design point scores 97, not 100; legend text clipped
-      at two-digit counts ("no contact at the pads: 69").
-    - **pn junction / carriers:** for V ≥ V_bi the depletion approximation is clamped to 10⁻⁴ V and still drawn
-      (W = 3.77 nm, field axis scaled to it, exact curve off the plot); readout n_p, p_n use the low-injection formula
-      while the curves use the exact one; "barrier height q(V_bi − V)" wrong at high injection; reverse bias prints
-      n_p = 10⁻¹⁶⁶ cm⁻³; no breakdown warning on the pn page; V_B uses the lighter doping also for symmetric
-      junctions (a two-sided junction holds more: needs a source); step 3 "ten times wider" is 8.8×.
-    - **Vacuum:** the solid curve uses Knudsen's C(p), the dashed "volume only" curve the molecular S_eff, so the
-      solid one runs below it early on; Q is taken at the start of each log step (+3.5 %).
-    - **Lithography:** "printed" in contact for 200 nm lines at the i-line (single-plane image; the polarity
-      alternates through the resist depth); gap label over "glass + Cr" for gaps of 0.5–7 µm; projection cone not to
-      scale and not labelled schematic.
-    - **Development:** the line-width curve joins "not opened" and the first width with a sloped segment (33 dose
-      samples; the dot leaves the curve by up to 0.6 µm); "line washed away: too much dose" is shown when the image
-      is reversed at a gap; step 7 credits the contrast drop to the rate ratio although the 60 s limit does most of
-      it; fixed 41-column grid makes the bias grow with the mask width.
-    - **Soft bake:** in oven mode "Run bake" ends inside the warm-up; hot-air arrow through the label "air at …";
-      step 1 text says 27.6 wt% while the state (5 s) shows 23.7.
-    - **Spin coating:** status line cut by the nozzle at four-digit speeds; no warning when the spread speed exceeds
-      the coating speed; formula overlay clipped above 10 µm; "usual 3000–6000 rpm" and EBR at 1000 rpm against the
-      cited note's 2000–4000 rpm and 500 rpm.
-    - **Image reversal / negative / lift-off / alignment:** lift-off edge blur is a grid artefact (exact
-      2h·tan(asin(0.8 sin ψ))); "bare from γ ≥ 110°"; walls drawn through the opposite resist when the opening
-      closes; spread arrows capped at 75°; "resist thickness left" after the line has lifted; negative dose curve
-      floor at 0.1; vernier unambiguous only within ±2 µm (say so on the page).
-    - **Stress:** metals can be "deposited" far above their melting point (needs sourced limits); unlabelled stress
-      arrows. **Etching:** break-through time wrong for W ≈ 700 µm at ≥ 85 °C (V-groove closes just below the wafer
-      thickness); scallops wider than a 5 µm DRIE trench. **Dry etch:** lateral-rate slider above R_v is clamped
-      silently; end point can lie beyond the 40 min slider; Si recess drawn as wide as the film opening.
-    - **Electromigration / interference:** warm oxide and nitride colours come out pinker or greyer than the chart
-      names (white point?); lifetimes of 10¹⁶ years are only annotated.
-    - **Consistency:** fused-silica expansion 0.49 (stress) against 0.54 × 10⁻⁶ /K (alignment); n_i(300 K) printed as
-      9.65 and 9.7 × 10⁹; not compared yet: ε_Si, E_g, moduli, SiO₂ etch rates, aluminium properties, symbols.
-12. Security review of 2026-12-17 (defensive, code and settings): `main` has no protection or ruleset (both write
-    accounts can push to the live site); no SPF/DMARC records on the domain; GitHub Pages cannot send HSTS or CSP
-    headers (option: self-host KaTeX and add a CSP meta tag); Actions allowed "all" (only GitHub-owned are used).
+Behaviour and figures:
+
+12. Left over from the behaviour audit of 2026-12-17/18:
+    - Electromigration prints very long extrapolated lifetimes without a remark (6.5 × 10⁷ years at 0.03 MA/cm²
+      and 25 °C, seen on 2026-12-23).
+    - Film colour and oxidation: warm oxide and nitride colours were found pinker or greyer than the chart names
+      (white point?). No pull request touched it; not re-examined.
+    - Carriers & the pn junction: the breakdown estimate is the one-sided one and is labelled so; a value for a
+      two-sided junction needs a source.
+13. Engine faults found in #61 and not fixed in `main` at 722f298 (not re-tested here; a branch `w6-engine` was
+    open): a task completes while the slider is still held; "Enlarge figure" on a portrait phone; pop-ups (toasts)
+    over the answer buttons; the figure scrolling out of view on some pages.
+14. Seen in the screenshots for the miniatures (1940 px window, 2026-12-23; the audits had passed, and nothing was
+    changed): Film colour – the degree sign of the caption "two reflections interfere (schematic), θ₀ = 0°" touches
+    the colour disc; Cleanroom run, finished state – the line "dashed: contact windows under the film …" runs
+    directly under the label "Al 3.91–4.45 µm"; Ion implantation, tour step 6 – the label x_j sits on the junction
+    contour.
+
+Settings and housekeeping:
+
+15. Security, settings for the owner (re-checked on 2026-12-23 with `gh api` and a DNS query): `main` has no
+    protection and no ruleset, so both write accounts can push to the live site (a ruleset can now require the
+    check of `checks.yml`); Actions are allowed "all" (only GitHub-owned are used); the domain has no SPF and no
+    DMARC record; GitHub Pages cannot send HSTS or CSP headers (option: self-host KaTeX and add a CSP meta tag).
+16. `tools/cache-bust.py` and line endings: see "How to work here". Until it is fixed, the stamps of six pages
+    flip between two values depending on where the script runs.
+17. No `robots.txt` and no `sitemap.xml` are served. Files in the repository root would not be published: the
+    workflow copies only `index.html`, `assets/` and `widgets/`. It takes one change in
+    `.github/workflows/pages.yml`, in the step "Collect the site": either commit the two files in the root and add
+    them to the copy line (`cp -r index.html robots.txt sitemap.xml assets widgets _site/`; the sitemap then joins
+    the list in "Adding a lesson" of `CLAUDE.md`), or write them in the workflow so that they cannot go stale, e.g.
+    `{ echo https://learnmicrofab.eu/; for d in widgets/*/; do echo "https://learnmicrofab.eu/$d"; done; } > _site/sitemap.txt`
+    and a `robots.txt` with the line `Sitemap: https://learnmicrofab.eu/sitemap.txt` (a plain-text sitemap is a
+    valid format). Neither was tried. The contents page has a canonical link to https://learnmicrofab.eu/.
+18. `DESIGN.md`, "Open items": the site name and the µ mark are open decisions of the owner.
+
+Dropped from the list of 2026-12-18 (old item 11), with the evidence:
+
+| Finding | Evidence that it is fixed |
+|---|---|
+| Game: score ignores dead dies; design point scores 97; legend clipped | #49; rubric table in `widgets/processgame/index.html`; `tests/verify.js` |
+| Game: hot soft bake costs nothing | #49, #56; `ANCHOR_T` rule in the model header |
+| Game: 1 µm test lines "resolved" through a 20 µm gap; stuck film without a message; cross-linked resist stripped | #49; rules in the model header and in `widget.js` |
+| pn junction: approximation drawn above V_bi; low-injection readout; barrier wording; 10⁻¹⁶⁶ cm⁻³; no breakdown warning | #48; "not defined", "≈ 0" and "= q(V_bi − V) at low injection" in `widgets/pnjunction/widget.js` |
+| pn junction: "ten times wider" is 8.8× | no such statement is left in either widget (the tour now compares x_p with x_n, which is exactly a factor of ten) |
+| Vacuum: two conductances in one plot; Q at the start of a step | #48 |
+| Lithography: 200 nm contact lines "printed"; gap label; cone not labelled | #50; image judged at three depths, "schematic: cone angle θ not to scale" in the figure |
+| Development: sloped segment; "too much dose" at a reversed image; step 7; column grid | #50; the miniature of 2026-12-23 shows the curve in two pieces (the column width was not looked up in the code) |
+| Soft bake: oven run ends in the warm-up; arrow through a label; step 1 text | #50 |
+| Spin coating: status line; no warning for the spread speed; speed ranges | #50 |
+| Spin coating: formula overlay clipped above 10 µm | not reproduced: a screenshot at 25 µm (1280 px) shows the whole formula; the sliders now end at 12.25 µm |
+| Lift-off: edge blur; "bare from γ ≥ 110°"; walls through the resist; arrows | #51; bisection in the model, "never bare" in the widget |
+| Image reversal, negative: "resist thickness left" after lift; dose curve floor | #51 |
+| Alignment: vernier range | #51; the figure says "valid within ±1.75 µm" |
+| Stress: deposition above the melting point; unlabelled arrows | #51 |
+| Etching: break-through time at W ≈ 700 µm; scallops wider than the trench | #51 |
+| Dry etch: silent clamp; end point beyond the slider; Si recess width | #51 |
+| Consistency: fused silica 0.49 against 0.54; n_i 9.65 against 9.7; the quantities not yet compared | #54 (every number with its unit compared by quantity; both values explained on the pages) |
+| "Nobody has tried the new lessons by hand" (automated checks only) | #61, as far as a working session can; a person is still open item 1 |
 
 ## Shared models (a change here means auditing every page that loads it)
+
+Built from the `<script>` tags of every `widgets/*/index.html` on 2026-12-23. In Node the same dependencies are
+`require` calls in the model files.
 
 | Model | Loaded by |
 |---|---|
 | `widgets/lithography/model.js` | lithography, development, imagereversal, negative, processgame |
 | `widgets/development/model.js` (Dill, Mack, `sweep`) | development, swing (Dill A, B only), imagereversal, negative, processgame |
 | `widgets/imagereversal/model.js` (`measure`) | imagereversal, negative |
-| `widgets/oxidation/model.js` | oxidation, dryetch, interference, swing, processgame |
-| `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
-| softbake, alignment, pvd, dryetch, fourpoint | their own page and processgame |
-| `widgets/processgame/model.js` (`T_STRIP`) | processgame; `tests/verify.js` compares it with the removal limit of `hardbake` |
+| `widgets/oxidation/model.js` (Deal–Grove, n and k of Si, n of SiO₂, colour) | oxidation, dryetch, metaletch, interference, swing, processgame |
 | `widgets/dryetch/model.js` (etch front) | dryetch, metaletch, processgame |
+| `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
+| `widgets/softbake/model.js`, `alignment`, `pvd`, `fourpoint` | their own page and processgame |
 | `assets/mfw.js`, `assets/mfw.css` | every page: audit all of them after an engine change |
+
+Every other model is loaded by its own page only. Two links that are not script tags: `tests/verify.js` compares
+the strip limit of `hardbake` with the rule of the cleanroom run, and the game's soft-bake rule uses the kinetics
+of `softbake`.
 
 ## How to work here (what took time to find out)
 
 - **Serve and audit:** `python tools/serve.py` (launch config `site`, port 8765), then `node tools/audit.js <slug> …`.
   A full run for one page takes one to three minutes; run several pages in the background. The in-app preview pane
   stalls `requestAnimationFrame` when hidden, so the stability and flicker tests need the headless runner.
+- **Several workers at once:** one git worktree and one branch per worker (`git worktree add <dir> -b <branch>`),
+  and one server per worktree on its own port: `python tools/serve.py 8797`, then
+  `MFW_BASE=http://localhost:8797 node tools/audit.js …` (`audit.js` and `shot.js` read `MFW_BASE`). A server on
+  8765 serves the main checkout, not the worktree. Note the server's process id and stop only that process.
+  Shared files (`assets/mfw.js`, `mfw.css`, `tests/verify.js`, `index.html`, this file) are where the merges
+  conflict: let one worker own each, or merge one branch at a time.
 - **Look at it:** `node tools/shot.js <slug> 1280 light <name> '{"param": value}'`, also at 375 px and in the dark
   theme. Audits passing with an ugly figure happened more than once (legends on top of curves, blocky fills).
-- **Miniatures:** `assets/thumbs/README.md`. Regenerate when a figure changes visibly or shows a number that changed.
+- **Miniatures:** `assets/thumbs/README.md` has the recipe and the state of every miniature. Regenerate when a
+  figure changes visibly or shows a number that changed. A full-page screenshot of the contents page shows empty
+  frames for lazily loaded miniatures unless the script scrolls through the page first and waits for `img.decode()`.
 - **Cache-bust last:** `python tools/cache-bust.py` after the final `.js`/`.css` edit, or the live site serves stale
   files. Delete `.playwright-mcp/` before committing.
+- **Cache-bust and line endings (found 2026-12-23).** The script hashes the bytes of the file in the working
+  folder. `.gitattributes` (`* text=auto eol=lf`) makes the repository and every fresh checkout LF, but in the main
+  checkout on the Windows machine four working files still have CRLF (`git ls-files --eol` shows `i/lf w/crlf`):
+  `widgets/lithography/model.js`, `widgets/segregation/model.js`, `tests/contact-sheet.js` and
+  `.claude/launch.json`. The two model files have not changed since the first commit, so git never rewrote them.
+  Their committed stamps (`?v=694ee77c66` and `?v=d08968bc69`) are the hashes of the CRLF bytes; a worktree or the
+  GitHub runner sees LF bytes (`18128d6866`, `c75bd2cb82`). So in a worktree the script restamps six pages that
+  nobody touched (development, imagereversal, lithography, negative, processgame, segregation), and on the main
+  checkout it stamps them back. The site is not harmed (the stamp is only a cache key and still changes with the
+  content), but the diffs are noise and can conflict. Until fixed: run the script on the main checkout after every
+  merge, and in a worktree revert the restamp of those six pages unless you edited them. Fix, not done: let the
+  script hash `read_bytes().replace(b'\r\n', b'\n')` so that the stamp no longer depends on the checkout, or
+  rewrite the four working files once in the main checkout (delete them and `git checkout -- <files>`, with nothing
+  uncommitted in them); then one run of the script and one commit of the six pages.
 - **Editing by script:** patch files with Python and `assert s.count(old) == 1` before replacing. Use raw strings
-  (`r'…'`) for anything with LaTeX: `\rho` in a normal string becomes a carriage return and the match fails.
+  (`r'…'`) for anything with LaTeX: `\rho` in a normal string becomes a carriage return and the match fails. Write
+  with `newline='\n'`. On this Windows machine `print` of text with arrows or Greek letters fails under the
+  default code page: set `PYTHONIOENCODING=utf-8`.
 - **Cleanroom run in tests:** open it with `#all` (all stations' controls visible). Finished state for a screenshot:
   hidden parameters `stage: 8, prog: 1, peek: 0`, then `window.MFW_GAME_UI.sync()`.
-- **Sources:** PDFs fetched from the web can be read with `pypdf`; scanned PDFs can be read page by page as
-  images. Many publisher pages refuse automated fetches; say so instead of quoting a search snippet.
+- **Animated pages in screenshots:** `window.MFW_SPIN_TP = <seconds>` (spin coating) and `window.MFW_PN_T = 1`
+  (pn junction) freeze the time; set them before the page's scripts run (Playwright: `addInitScript`).
+- **Pull requests as the record:** `gh pr list --state merged --limit 40 --json number,title,body` gives what each
+  piece changed and how it was checked. Numbers in titles are the lesson numbers of that hour, not of today.
+- **Sources:** PDFs fetched from the web can be read with `pypdf`; scanned PDFs and tables that are pictures can be
+  read page by page as images. Many publisher pages refuse automated fetches; say so instead of quoting a search
+  snippet. An independent fact-check after a lesson is built has found something every time (#56, #59, #62).
 - **Prose:** the owner uses the `unslop` skill for page and tour texts. Its main findings on this site were ledes
   that stage a question behind a dash, closing maxims at the end of a step, and metaphors where a technical term
   fits. Do not change numbers or hedges in a wording pass.
@@ -259,29 +352,40 @@ Last updated: 2026-12-23.
 - **Figure conventions that kept the audits clean:** fixed positions or `p.place` for labels, curve keys in a row
   above the plot, fixed axis ranges, a row of colour chips instead of labels inside a cross-section, verdict text
   under the drawing.
+- **Tours:** a question must not show its answer in the figure or the readout before it is answered, must be asked
+  in the state it is about (`from`), and "Your turn" must not undo the task before it. `tests/tour-check.js` does
+  not catch these; #61 found them by playing.
 
 ## Known behaviour worth knowing before changing things
 
 - Publishing: `.github/workflows/pages.yml` (Pages source "GitHub Actions" since 2026-12-11) runs `tests/verify.js`
-  and serves only `index.html`, `assets/`, `widgets/`. A failing check blocks the release. Before that, the whole
-  repository was served, notes included. Live at https://learnmicrofab.eu/ since 2026-12-11 (DNS at WEDOS: four A, four AAAA records
-  to GitHub, `www` CNAME to rgumelmicromachines.github.io, TXT `_github-pages-challenge-rgumelmicromachines` for the
-  domain verification on the personal account – keep it). With the Actions source there is no CNAME file: the domain
-  is set in Settings → Pages. Points and badges are stored per address, so progress from the github.io address did
+  and serves only `index.html`, `assets/`, `widgets/` (without `assets/thumbs/README.md`). A failing check blocks
+  the release. `.github/workflows/checks.yml` runs the same checks on every pull request with a read-only token.
+  Live at https://learnmicrofab.eu/ since 2026-12-11 (DNS at WEDOS: four A, four AAAA records to GitHub, `www`
+  CNAME to rgumelmicromachines.github.io, TXT `_github-pages-challenge-rgumelmicromachines` for the domain
+  verification on the personal account – keep it). With the Actions source there is no CNAME file: the domain is
+  set in Settings → Pages. Points and badges are stored per address, so progress from the github.io address did
   not carry over.
+- KaTeX comes from jsDelivr, pinned to one version, with integrity hashes (`MFW.config.katexIntegrity`). A new
+  KaTeX version needs new hashes, or the browser refuses the file and the equations stay raw.
 - Page switches: every page holds its first paint until the scripts at the end of `<body>` have run (`rel="expect"`
   on `#page-end`), `mfw.js` builds the navigation as soon as it runs (not at DOMContentLoaded), and Chrome/Edge/Safari
   crossfade for 0.14 s between pages (`@view-transition`). Without this a switch showed a bare page, raw LaTeX and
-  a jump of the content. Firefox ignores both: there the content stays hidden until the navigation is built. Firefox may also paint
-  an empty frame before the stylesheet arrives (random: when GitHub Pages' 10-minute cache has run out); an inline
-  `<style>` in each page's head gives that frame the page's background instead of Firefox's own (black in a dark
-  Firefox theme).
-
+  a jump of the content. Firefox ignores both: there the content stays hidden until the navigation is built. Firefox
+  may also paint an empty frame before the stylesheet arrives (random: when GitHub Pages' 10-minute cache has run
+  out); an inline `<style>` in each page's head gives that frame the page's background instead of Firefox's own
+  (black in a dark Firefox theme).
+- Tours: the reveal of a question keeps the state the question was asked in (`stepState` merges `from` under `set`).
+  A step that should reveal another state must set every parameter it needs.
+- Phones: below 700 px the audits at 375 px test the zoomed figure (720 px strip). Only the figure strip is sticky
+  on a narrow screen; the caption and the "Whole figure" / "Enlarge figure" row scroll away. The cleanroom run
+  catches a finger on the figure at the alignment station (drag the cross) and scrolls the strip to the marks.
 - The development front solver (`sweep`) falls back to the one-sided update where the two-sided one has no
   solution. Before 2026-11-28 it left such nodes unreached; the game's dose window moved slightly when that was fixed.
 - In the game, scoring is relative to the target resistance, so a different resistivity changes the numbers shown
-  but not how the game plays.
+  but not how the game plays. The development-rate set depends on the soft bake (temperature and time) since #56.
 - `tests/flicker.js` depends on what ran before it on the same page load. Always run overlap → tour → stability →
   flicker in that order (the audit tool does).
-- The lesson count appears in `tests/verify.js` (progress section), `PRODUCT.md` and `DESIGN.md`; the contents page
-  counts by itself.
+- The lesson count appears in `tests/verify.js` (progress section), `PRODUCT.md` and `DESIGN.md`, the check count in
+  `PRODUCT.md` and at the top of this file; the contents page counts by itself.
+- What the browser keeps (localStorage): `mfw-theme`, `mfw-speed`, `mfw-cards`, `mfw-fit`, `mfw-progress`.

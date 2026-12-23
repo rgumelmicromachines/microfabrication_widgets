@@ -1,17 +1,70 @@
 # Contents-page miniatures
 
-Each `<slug>-light.jpg` / `<slug>-dark.jpg` is a screenshot of that lesson's own figure (`.mfw-stage`) in the
-tour (the step that shows most of the figure; for the cleanroom run the tested wafer), taken in a 1940 × 1180 browser window (spin coating frozen at t = 6 s with `MFW_SPIN_TP`),
-cropped by the 1 px plate border and scaled to 800 px wide (JPEG, quality 88). Nothing is drawn by hand.
-`pnjunction` has a 4:3 figure: its miniature is cut below the field plot (scene y = −2.26), scaled to 800 px wide
-and padded to 800 × 450 with the figure's background colour (state N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0).
+Each `<slug>-light.jpg` / `<slug>-dark.jpg` is a screenshot of that lesson's own figure (`.mfw-stage`), taken in a
+1940 × 1180 browser window (the figure is then about 990 px wide), cropped by the 1 px plate border and scaled to
+800 × 450 px (JPEG, quality 88). Nothing is drawn by hand. The state is a step of the lesson's tour, the one that
+shows most of the figure; for the cleanroom run it is the tested wafer.
 
-Regenerate after a figure changes visibly, with the site served locally:
+Regenerate after a figure changes visibly or shows a number that changed, with the site served locally:
 
     node tools/shot.js <slug> 1940 light thumb-light '{"param": value}'
     node tools/shot.js <slug> 1940 dark  thumb-dark  '{"param": value}'
     python tools/thumbs.py <slug>
 
-The cleanroom run needs its finished state: set the hidden parameters `stage: 8, prog: 1, peek: 0` together with a
-good run (see the `good` object in the process-game section of `tests/verify.js`, with `ox`, `oy`, `oth` at 0) and call
+`tools/shot.js` sets parameters in Explore. To take a tour step instead, and to freeze an animated page, a copy of
+the script needs three changes (this is how the set of 2026-12-23 was made; the copy is not in the repository):
+
+- before `page.goto`: `await page.addInitScript(() => { window.MFW_SPIN_TP = 6; window.MFW_PN_T = 1; });`
+  (spin coating frozen at t = 6 s, the carriers of the pn junction frozen);
+- instead of `.set(...)`: `[...MFW.instances][0].goStep(i, { instant: true })` with the step index `i` (from 0);
+- for the cleanroom run: `.set({...})` with the state below, then `window.MFW_GAME_UI.sync()`.
+
+## States of the current miniatures
+
+Step numbers are indices into `steps` in the page's `widget.js`, counted from 0. "Older" means the pair was left as it
+was on 2026-12-23 because it still matched the page; its state was not recorded when it was made.
+
+| Slug | State | Made |
+|---|---|---|
+| semiconductor | step 1 | 2026-12-23 |
+| pnjunction | step 0 (N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0), carriers frozen; see below | 2026-12-23 |
+| vacuum | step 4 | 2026-12-23 |
+| crystal | (1 1 1) plane, p-type (100) wafer, as tour step 2 shows it | older |
+| segregation | step 5 | 2026-12-23 |
+| adhesion | θ = 77°, k = 3 (not a tour step) | older |
+| spincoating | step 7, frozen at t = 6 s | 2026-12-23 |
+| softbake | step 5 | 2026-12-23 |
+| lithography | step 3 | 2026-12-23 |
+| development | step 4 | 2026-12-23 |
+| swing | as tour step 2 shows it | older |
+| imagereversal | step 3 | 2026-12-23 |
+| negative | step 4 | 2026-12-23 |
+| hardbake | reflowed line, 130 °C (not a tour step) | older |
+| alignment | step 3 | 2026-12-23 |
+| diffusion | step 3 | 2026-12-23 |
+| implant | step 4 | 2026-12-23 |
+| oxidation | step 6 | 2026-12-23 |
+| cvd | step 4 | 2026-12-23 |
+| pvd | step 2 | 2026-12-23 |
+| liftoff | step 3 | 2026-12-23 |
+| plating | isolated feature with +30 % current, overgrown (not a tour step) | older |
+| stress | step 5 | 2026-12-23 |
+| etching | step 1 | 2026-12-23 |
+| dryetch | step 5 | 2026-12-23 |
+| metaletch | as tour steps 4 and 7 show it | older |
+| electromigration | step 3 | 2026-12-23 |
+| stressmigration | step 4 | 2026-12-23 |
+| fourpoint | step 6 | 2026-12-23 |
+| interference | step 6 | 2026-12-23 |
+| processgame | finished run, see below | 2026-12-23 |
+
+`pnjunction` has a 4:3 figure: its miniature is cut below the field plot (scene y = −2.26, that is 71.2 % of the
+figure's height), scaled to 800 px wide and padded to 800 × 450 with the figure's background colour.
+`tools/thumbs.py` does not do this; cut and pad by hand (Pillow: `crop`, `resize`, paste on a new 800 × 450 image).
+
+The cleanroom run needs its finished state: the hidden parameters `stage: 8, prog: 1, peek: 0` together with a good
+run (the `good` object in the cleanroom-run section of `tests/verify.js`) and `ox`, `oy`, `oth` at 0, then
 `window.MFW_GAME_UI.sync()` in the page before the screenshot.
+
+A screenshot can come out 557 or 558 px high (rounding of the figure's height); scale it to 800 × 450 either way,
+because `index.html` declares that size for every miniature.

@@ -8,7 +8,7 @@ Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 26 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 775 physics checks in
+- 26 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 886 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);

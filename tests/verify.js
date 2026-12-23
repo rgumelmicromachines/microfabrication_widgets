@@ -1233,7 +1233,12 @@ section('Standing waves and the swing curve (thin-film optics of the resist stac
   check('silicon at 364.7 nm: k', SW.SI_365[1], 2.705, 0, 1e-12);
   // Green 2008 lists 6.026 + 2.966i at 360 nm and 6.891 + 2.171i at 370 nm; the mean of the two gives the same reflectivity under resist
   check('R of resist/silicon: Aspnes point against Green 2008 interpolated to 365 nm', r2([1.7123, 0.0358], [(6.026 + 6.891) / 2, (2.966 + 2.171) / 2]), r2([1.7123, 0.0358], SW.SI_365), 0.03);
-  check('silicon at 405 nm comes from the oxidation model (Green 2008)', SW.nkSi(405)[0], OX.nkSi(405)[0], 0, 1e-12);
+  truth('silicon 400–450 nm: the 10 nm rows of Green 2008 (refractiveindex.info)', JSON.stringify(SW.SI_GREEN) === '[[400,5.613,0.296],[410,5.33,0.227],[420,5.119,0.176],[430,4.949,0.138],[440,4.812,0.107],[450,4.691,0.0863]]');
+  check('  the rows at 400 and 450 nm are those of the oxidation model', SW.nkSi(400)[0] + SW.nkSi(450)[0], OX.nkSi(400)[0] + OX.nkSi(450)[0], 0, 1e-12);
+  check('page table: silicon at 405 nm, n', SW.nkSi(405)[0], 5.47, 0, 0.005);
+  check('page table: silicon at 405 nm, k', SW.nkSi(405)[1], 0.262, 0, 0.001);
+  check('page table: silicon at 435 nm, k', SW.nkSi(435)[1], 0.123, 0, 0.001);
+  check('silicon above 450 nm continues with the oxidation model', SW.nkSi(500)[0], OX.nkSi(500)[0], 0, 1e-12);
   check('aluminium at 364.66 nm: n (Rakić 1995)', SW.nkAl(364.66)[0], 0.39877, 1e-9);
   check('aluminium at 364.66 nm: k', SW.nkAl(364.66)[1], 4.3957, 1e-9);
   check('page table: aluminium at 365 nm, n and k', SW.nkAl(365)[0] + SW.nkAl(365)[1], 0.400 + 4.400, 0, 0.001);
@@ -1242,7 +1247,7 @@ section('Standing waves and the swing curve (thin-film optics of the resist stac
   check('page table: aluminium at 405 nm, n', SW.nkAl(405)[0], 0.500, 0, 0.001);
   check('page table: aluminium at 435 nm, k', SW.nkAl(435)[1], 5.271, 0, 0.001);
   check('page table: SiO₂ at 365 nm', OX.nSiO2(365), 1.4745, 0, 1e-4);
-  check('page table: silicon at 435 nm, n', SW.nkSi(435)[0], 4.97, 0, 0.005);
+  check('page table: silicon at 435 nm, n', SW.nkSi(435)[0], 4.88, 0, 0.005);
   check('bottom coating index of the example (Mack 1997)', SW.BARC_N[0] + SW.BARC_N[1], 2.0, 0, 1e-12);
   check('line weights add up to 1, i-line 40 % (MicroChemicals)', SW.LINES.i.w + SW.LINES.h.w + SW.LINES.g.w + SW.LINES.i.w, 1.4, 0, 1e-12);
   // ---- comparison with the numbers in Mack's columns
@@ -1372,6 +1377,11 @@ section('Standing waves and the swing curve (thin-film optics of the resist stac
   check('tour 2: modulation above silicon (89 %)', T(base).near.mod, 0.89, 0, 0.005);
   check('tour 2: node/antinode ratio on silicon (6 %)', T(base).near.ratio, 0.06, 0, 0.005);
   check('tour 2: on aluminium (0.9 %)', T({ ...base, sub: 'al' }).near.ratio, 0.009, 0, 0.0005);
+  { const o = { ...base, sub: 'al' }, q = SW.solveLine(o), I = z => SW.intensity(q.F, q.st.layers, q.st.ir, z); let zm = 0, lo = 9;
+    for (let h = 0; h <= SW.PERIOD; h += 0.1) if (I(o.D - h) < lo) { lo = I(o.D - h); zm = h; }
+    check('tour 2: lowest node 94 nm above the aluminium (nm)', zm, 94, 0, 1);
+    check('  = (1 − (180° − 138°)/360°)·λ/2n, from the phase of the reflection', zm, (1 - (180 - Math.abs(q.phase2)) / 360) * SW.PERIOD, 0, 0.2);
+    truth('  the intensity on the aluminium itself is more than ten times that of the node', I(o.D) > 10 * lo); }
   check('tour 2: highest intensity on silicon (1.4 I₀)', Math.max(...SW.profile(base, 250)), 1.4, 0, 0.05);
   truth('tour 2: aluminium gives the higher maximum and the deeper node', Math.max(...SW.profile({ ...base, sub: 'al' }, 250)) > 1.6 && T({ ...base, sub: 'al' }).near.mod > 0.97);
   check('tour 3: 1010 nm reflects less than 1 %', T({ ...base, D: 1010 }).R, 0.007, 0, 0.002);

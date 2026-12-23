@@ -54,7 +54,13 @@
    [RA]   A. D. Rakić, Appl. Opt. 34 (1995) 4755, tabulated n, k of evaporated aluminium as distributed by the
           refractiveindex.info database (file Al/nk/Rakic.yml): 364.66 nm 0.39877, 4.3957; 413.28 nm 0.52135, 5.0008;
           442.80 nm 0.6079, 5.3676.
-   Silicon at 405 and 435 nm (Green 2008) and SiO₂ (Malitson 1965): ../oxidation/model.js, with their sources.
+   [GR]   M. A. Green, "Self-consistent optical parameters of intrinsic silicon at 300 K including temperature
+          coefficients", Sol. Energy Mater. Sol. Cells 92 (2008) 1305–1310, tabulated n, k as distributed by the
+          refractiveindex.info database (file Si/nk/Green-2008.yml, rows every 10 nm): 400 nm 5.613, 0.296;
+          410 nm 5.330, 0.227; 420 nm 5.119, 0.176; 430 nm 4.949, 0.138; 440 nm 4.812, 0.107; 450 nm 4.691, 0.0863.
+          The oxidation model keeps only every fifth row (400, 450, … nm); a straight line between 400 and 450 nm
+          would give 4.97 + 0.149i at 435 nm instead of 4.88 + 0.123i, so the 10 nm rows are used here.
+   SiO₂ (Malitson 1965): ../oxidation/model.js, with its source.
 
    ASSUMPTIONS
    - Plane wave at normal incidence, coherent and monochromatic for each line; flat, smooth, parallel interfaces.
@@ -66,8 +72,8 @@
    - Broadband exposure: three lines added as intensities with the weights 0.40 (i), 0.30 (h), 0.30 (g). The 40 % of
      the i-line is from [MC2]; the equal split of the rest is assumed. The different sensitivity of the resist to
      the three lines is not included: the plotted quantity is absorbed energy.
-   - Silicon at 365 nm is the tabulated point at 364.7 nm [AS]; aluminium at 405 and 435 nm is interpolated linearly
-     in [RA]. Native oxides on silicon and on aluminium are left out.
+   - Silicon at 365 nm is the tabulated point at 364.7 nm [AS]; silicon at 405 and 435 nm is interpolated linearly
+     between the 10 nm rows of [GR], aluminium between the rows of [RA]. Native oxides on silicon and on aluminium are left out.
    - Bottom coating: the example index of [M97b] (1.8 − 0.2i there, 1.8 + 0.2i in the convention of this file), used
      at all three lines. It is not a product value.
    - Top coating: the ideal transparent quarter-wave layer of [M97b] for the i-line, n = √n_resist, D = λ/(4n); the
@@ -104,9 +110,18 @@
   const kappaOf = (alpha, lnm) => alpha * lnm / (4000 * Math.PI);
   /** Unbleached and bleached absorption of AZ 1500 at 365 nm from the Dill parameters: A + B and B, 1/µm. */
   const ALPHA0 = DEV.DILL.A + DEV.DILL.B, ALPHA_BLEACHED = DEV.DILL.B;
-  /** Silicon [AS] at the i-line; Green 2008 from the oxidation model at 400 nm and above. */
+  /** Silicon [AS] at the i-line; [GR] between 400 and 450 nm (λ nm, n, k); the oxidation model above that. */
   const SI_365 = [6.522, 2.705];
-  const nkSi = lnm => (lnm < 400 ? SI_365 : OX.nkSi(lnm));
+  const SI_GREEN = [[400, 5.613, 0.296], [410, 5.330, 0.227], [420, 5.119, 0.176], [430, 4.949, 0.138], [440, 4.812, 0.107], [450, 4.691, 0.0863]];
+  function nkSi(lnm) {
+    if (lnm < 400) return SI_365;
+    const t = SI_GREEN;
+    for (let j = 1; j < t.length; j++) if (lnm <= t[j][0]) {
+      const u = (lnm - t[j - 1][0]) / (t[j][0] - t[j - 1][0]);
+      return [t[j - 1][1] + u * (t[j][1] - t[j - 1][1]), t[j - 1][2] + u * (t[j][2] - t[j - 1][2])];
+    }
+    return OX.nkSi(lnm);
+  }
   /** Evaporated aluminium [RA]: λ nm, n, k. */
   const AL_NK = [[364.66, 0.39877, 4.3957], [413.28, 0.52135, 5.0008], [442.80, 0.6079, 5.3676]];
   function nkAl(lnm) {
@@ -282,6 +297,6 @@
     return hi + lo > 0 ? (hi - lo) / (hi + lo) : 0;
   }
 
-  return { LINES, RESIST, ALPHA0, ALPHA_BLEACHED, SI_365, AL_NK, BARC_N, TARC, SUBSTRATES, alphaOf, kappaOf, nkSi, nkAl,
+  return { LINES, RESIST, ALPHA0, ALPHA_BLEACHED, SI_365, SI_GREEN, AL_NK, BARC_N, TARC, SUBSTRATES, alphaOf, kappaOf, nkSi, nkAl,
     PERIOD, stackOf, fields, flux, intensity, solveLine, solve, profile, nearSubstrate, mackIntensity, sweep, onePeriod, diffuse, damping, modulation };
 }));

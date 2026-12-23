@@ -51,8 +51,8 @@
         1.0 mm deep with a 90° opening instead of flats. Thickness 381, 525 (or 625), 675 (or 625), 725, 775 µm.
         The drawing is a supplier's summary; the standard itself (SEMI M1) is not freely available and was not read.
    [H]  T. Hoshi, Y. Iguchi, T. Fujiwara, "Nanoscale structures formed in silicon cleavage studied with large-scale
-        electronic structure calculations", arXiv:cond-mat/0409142v3 (2005), introduction: the easiest cleaved
-        surface of Si is (111); "the (110) cleavage plane is also experimentally observed but less favorable".
+        electronic structure calculations", arXiv:cond-mat/0409142v3 (2005; Phys. Rev. B 72, 075323), introduction:
+        the easiest cleaved surface of Si is (111); "the (110) cleavage plane is also experimentally observed but less favorable".
    [F]  L. Filipovic, "Topography simulation of novel processing techniques", doctoral thesis, TU Wien (2012),
         section 2.3.1.3 (iue.tuwien.ac.at/phd/filipovic/node31.html), eqs. 57–58: the rate constant B is the same
         on (111) and (100) silicon, B/A is 1.68 times larger on (111); "surfaces which provide more available
@@ -68,8 +68,14 @@
    (3) The notch of 200 mm and 300 mm wafers is drawn where the primary flat would be, and enlarged; the opened
        sources give its size [T] but not its crystal direction.
    (4) Secondary flats are drawn on the side shown in Fig. 16 of [W] (clockwise from the primary flat, as [S] and
-       [T] word it). Which face of the wafer this refers to is not stated in the sources read.
-   (5) Flat lengths are offered only for the diameters on which two opened sources agree (76.2, 100, 150 mm).
+       [T] word it). Which face of the wafer this refers to is not stated in the sources read, and the sketches of
+       [T] itself show the second flat counter-clockwise (the mirror image of Fig. 16). Fig. 16 prints no angles and
+       [T] no doping types: the code combines the positions of Fig. 16 with the angles of [T].
+       Open: a post on the MEMS-talk mailing list (J. Beall, 22 March 2006, isicopy.memsnet.org/memstalk/17683,
+       read) quotes SEMI M1-0701 with the second flat of a 150 mm n-type {100} wafer at 135° instead of 180°. [T]
+       shows 180° on its 150 mm sheet; the model follows [T], the page says so, and no exercise uses that case.
+   (5) Flat lengths: the 100 mm values are in [S] and [T]; those of 76.2 mm and 150 mm are in [T] alone. Thickness:
+       [W] and [T] agree within 1 µm for 76.2–200 mm; 775 µm for 300 mm is in [T] alone.
    (6) The groove in the cross-section is the shape bounded by {111} planes only (an ideal etch stop); its width is
        arbitrary. Etch rates are on the page "Etching silicon". */
 (function (root, factory) {

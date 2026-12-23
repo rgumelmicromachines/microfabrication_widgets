@@ -24,6 +24,9 @@
      approximation; in the neutral regions it keeps the minority-carrier density at its edge value, i.e. it treats the
      diffusion length as long compared with the window (Hu, Example 4-4: diffusion lengths are much larger than IC
      dimensions). No recombination, generation or series resistance;
+   - for V ≥ V_bi the depletion approximation has no solution (dep.defined is false): only the exact curves exist;
+   - no breakdown: the reverse-bias curves continue beyond the avalanche and tunnelling limits (dep.VB, one-sided
+     estimates, sources in widgets/semiconductor/model.js);
    - the current is given only relative to the saturation current J_s, which depends on lifetimes and mobilities
      that the model does not contain. */
 (function (root, factory) {
@@ -117,7 +120,8 @@
     const np0 = ni * ni / NA, pn0 = ni * ni / ND, boost = Math.exp(V / Vt);
     return { NA, ND, V, Vt, ni, dep, LDp, LDn, X, sol, Vbi: dep.Vbi, barrier: sol.barrier,
       Emax: sol.E0, Qs: sol.Qs, QsDep: S.Q * NA * dep.xp * 1e-4,                 // V/cm, C/cm²
-      np0, pn0, npEdge: np0 * boost, pnEdge: pn0 * boost, Jrel: Math.expm1(V / Vt),
+      np0, pn0, npEdge: np0 * boost, pnEdge: pn0 * boost, Jrel: Math.expm1(V / Vt),   // npEdge, pnEdge: low-injection law
+      npEx: sol.P.m, pnEx: sol.Nn.m,                       // minority densities of the plotted solution (n·p = n_i²·e^(V/V_t) with the true majority density)
       highInj: Math.max(np0 * boost / NA, pn0 * boost / ND) > 0.1 };
   }
 

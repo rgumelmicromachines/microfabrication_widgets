@@ -10,7 +10,7 @@ screenshot, and says so where it could not be checked ("not verified").
 
 ## Where things stand
 
-- **30 lessons in 8 modules plus the cleanroom run** (31 pages; the game is kept apart from the modules, at the right
+- **31 lessons in 8 modules plus the cleanroom run** (31 pages; the game is kept apart from the modules, at the right
   end of the course map), all live from `main`. **1378 physics checks** in `tests/verify.js`, all passing. Every
   page passed `tools/audit.js` in the pull request that last changed it.
 - Numbering as it is now (the only source is `MODULES` in `assets/mfw.js`; the Lithography module was renumbered
@@ -43,7 +43,7 @@ What was built and changed, newest first:
   bake, spin coating, implant), questions asked in the wrong state (development, alignment, plating), a "Your turn"
   step that undid the task just solved (PVD, wet etching of metals), texts that disagreed with the number beside
   them (CVD, lithography, etching, electromigration, wet etching of metals, lift-off, pn junction). Four faults of
-  the engine were found and left: open item 13. Which of the 30 lessons was not played is not verified.
+  the engine were found and left: open item 13. Which of the 31 lessons was not played is not verified.
 - **2026-12-23, six new lessons**, each with a tour of 7 or 8 steps and its checks in `tests/verify.js`. None was
   compared with the lecture slides, so nothing was added to the discrepancy log. Three independent fact-checks
   followed (#56, #59, #62): every cited source re-opened, the models recomputed with separate code.
@@ -115,6 +115,11 @@ What was built and changed, newest first:
   Alignment & overlay (3.10), Lift-off (5.4); the cleanroom run (level L1); points, ranks and badges
   (`MFW.progress`), course map, folding cards, module colours, the µ mark; a wording pass over the older lessons;
   the game uses a measured thin-film resistivity (4.8 µΩ·cm, sputtered film).
+
+- 2026-12-23, later: new lesson **8.3 Ellipsometry** (`widgets/ellipsometry`): Ψ and Δ of a film on silicon from the
+  film formula of McCrackin et al. (J. Res. NBS 67A (1963) 363, eqs. 40–48; their Table 6 is reproduced) and the
+  rotating-analyser signal and uncertainties of NIST SP 260-109 (1988). It reuses the optical constants of the
+  oxidation and interference models. No textbook was opened; not yet fact-checked independently.
 
 ## Decisions of the owner (do not re-open without asking)
 

@@ -97,20 +97,30 @@
 
       // ======================================================== vernier at the right mark, x direction (to scale)
       const vx0 = -0.75, vw = 7.4, vc = vx0 + vw / 2, u = vw / (2 * VN * VP + 8), yv = -1.45, bh = 0.62, off = v.mk.right.dx;
+      // Every pair of bars that lines up for the offset n·r: main bar m on mask bar k with m·p = k·(p − r) + n·r, that is
+      // (m, k) = (n, n) + j·(p/r − 1, p/r). The pair with j = 0 gives the true reading; the others are one vernier pitch
+      // away on the scale, so without counting bars the reading is unique only within ± half a vernier pitch.
+      const nOff = Math.round(off / VR), vq = VP / VR, pairs = [];
+      for (let j = -2; j <= 2; j++) { const m = nOff + j * (vq - 1), k = nOff + j * vq; if (Math.abs(m) <= VN && Math.abs(k) <= VN) pairs.push({ m, k, j }); }
+      pairs.sort((a, b) => Math.abs(a.m) - Math.abs(b.m));
+      const truePair = pairs.find(q => q.j === 0), hue = truePair ? C.yellow : C.red, lab = q => (q.m === 0 ? '0' : sg(q.m * VR, 1));
       p.text(`vernier at the right mark, x direction: main scale ${VP} µm, vernier ${VP - VR} µm`, vx0, 0.15, { size: 0.19, color: C.greyA });
+      p.text(`bars also line up ${VP - VR} µm further on: read the pair nearest 0, valid within ±${(VP - VR) / 2} µm`, vx0, -0.14, { size: 0.17, color: C.muted });
       p.rect(vx0, yv - bh - 0.1, vw, 2 * bh + 0.2, { fill: C.greyE, stroke: C.axis, width: 1.5, noOcc: true });
       p.clip(vx0, yv - bh - 0.1, vx0 + vw, yv + bh + 0.1, () => {
         for (let n = -VN; n <= VN; n++) {
-          const hit = v.ver.inRange && n === v.ver.n;
-          p.rect(vc + (n * VP - 0.7) * u, yv, 1.4 * u, bh, { fill: hit ? C.yellow : MAT.sio2.stroke, stroke: null, noOcc: true });
-          p.rect(vc + (n * (VP - VR) + off - 0.7) * u, yv - bh, 1.4 * u, bh, { fill: hit ? C.yellow : MAT.chrome.fill, stroke: null, noOcc: true });
+          p.rect(vc + (n * VP - 0.7) * u, yv, 1.4 * u, bh, { fill: pairs.some(q => q.m === n) ? hue : MAT.sio2.stroke, stroke: null, noOcc: true });
+          p.rect(vc + (n * (VP - VR) + off - 0.7) * u, yv - bh, 1.4 * u, bh, { fill: pairs.some(q => q.k === n) ? hue : MAT.chrome.fill, stroke: null, noOcc: true });
         }
       });
       p.text('wafer', vx0 - 0.1, yv + bh / 2, { size: 0.17, align: 'right', color: C.muted });
       p.text('mask', vx0 - 0.1, yv - bh / 2, { size: 0.17, align: 'right', color: C.muted });
       for (let n = -VN; n <= VN; n += 1) if (n % 2 === 0) p.text(n === 0 ? '0' : sg(n * VR, 1), vc + n * VP * u, yv + bh + 0.28, { size: 0.16, align: 'center', color: C.muted });
-      p.text(v.ver.inRange ? `the pair at ${v.ver.reading === 0 ? '0' : sg(v.ver.reading, 1)} µm lines up (true offset ${sg(off)} µm)` : `off the scale (true offset ${sg(off)} µm): use the coarse marks first`,
-        vx0, yv - bh - 0.35, { size: 0.19, color: v.ver.inRange ? C.yellow : C.red });
+      p.text(!pairs.length ? `off the scale (true offset ${sg(off)} µm): use the coarse marks first`
+        : !truePair ? `false reading ${lab(pairs[0])} µm (true offset ${sg(off)} µm): use the coarse marks first`
+          : pairs.length > 1 ? `pairs at ${pairs.map(lab).join(' and ')} µm line up (true offset ${sg(off)} µm)`
+            : `the pair at ${lab(truePair)} µm lines up (true offset ${sg(off)} µm)`,
+        vx0, yv - bh - 0.35, { size: 0.19, color: !truePair ? C.red : pairs[0] !== truePair ? C.gold : C.yellow });
 
       // ======================================================== the model
       p.text('Δx = T_x − θ·y + M·x        Δy = T_y + θ·x + M·y', vx0, -2.95, { size: 0.22, color: C.text });

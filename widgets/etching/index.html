@@ -69,7 +69,8 @@
         <li>Heavy boron doping stops KOH etching: above about 2×10¹⁹ cm⁻³ the rate falls roughly as the fourth power of the boron concentration, and a practical etch stop needs ≳ 5×10¹⁹–10²⁰ cm⁻³; the stop is weaker in concentrated KOH (Seidel et al. 1990, part II). It is used to make thin membranes. Doping is not modelled here.</li>
         <li>Rates are constant in time: no loading effect, no aspect-ratio-dependent etching (ARDE) in DRIE, no hydrogen-bubble roughness. The temperature dependence uses one activation energy per material.</li>
         <li>When the mask is consumed the drawing stops changing – in reality the whole surface would then be attacked.</li>
-        <li>DRIE scallops and the mask thickness are drawn larger than real for visibility.</li>
+        <li>A closed V-groove deepens only as its {111} walls recede. A groove that closes just below the wafer thickness therefore reaches the back side much later than the wafer thickness divided by the (100) rate; the break-through time in the read-out takes this into account.</li>
+        <li>DRIE scallops and the mask thickness are drawn larger than real for visibility; the scallops are drawn at most a fifth of the trench width deep. At scales where the window is too narrow for a dimension arrow, only its label <i>W</i> is shown.</li>
       </ul>
     </article>
 
@@ -88,8 +89,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=53b623237e"></script>
-<script src="model.js?v=5b5fe9ab27"></script>
-<script src="widget.js?v=d0b2962aa8"></script>
+<script src="model.js?v=38daea84a5"></script>
+<script src="widget.js?v=f9c912de76"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

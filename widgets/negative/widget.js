@@ -121,7 +121,7 @@
       p.clip(a1.x, a1.y, a1.x + a1.w, a1.y + a1.h, () => {
         a1.hline(1, { color: C.muted, width: 1.5 });
         a1.vline(d, { color: C.muted, width: 1.5 });
-        a1.curve(zs, zs.map(z => Math.max(0.1, keff * v.E * Math.exp(-z / v.delta))), { color: C.blue, width: 4 });
+        a1.curve(zs, zs.map(z => keff * v.E * Math.exp(-z / v.delta)), { color: C.blue, width: 4 });       // below the axis floor the clip cuts the curve
       });
       p.text('under a large exposed area', a1.x, a1.y + a1.h + 0.63, { size: 0.17, color: C.text, bold: true });
       key(a1.x, a1.y + a1.h + 0.39, C.blue, undefined, 'dose after the bake factor');

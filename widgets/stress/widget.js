@@ -6,7 +6,12 @@
   const mpa = s => (Math.abs(s) >= 1000 ? `${fmt.sig(s / 1000, 3)} GPa` : `${fmt.num(s, 0)} MPa`);
   const um = x => (Math.abs(x) >= 1 ? `${fmt.sig(x, 3)} µm` : `${fmt.sig(x * 1000, 3)} nm`);
   const metres = r => (!isFinite(r) ? '∞' : Math.abs(r) >= 1000 ? `${fmt.sig(r / 1000, 2)} km` : `${fmt.sig(r, 3)} m`);
-  const kind = s => (Math.abs(s) < 5 ? 'practically stress-free' : s > 0 ? 'tensile' : 'compressive');
+  // One criterion each, used by the labels, the drawing and the read-out alike:
+  const FREE = 5, BOW_MIN = 0.005;                                  // MPa: below it the film counts as stress-free; µm: below it no bow is drawn
+  const free = s => Math.abs(s) < FREE;
+  const kind = s => (free(s) ? 'practically stress-free' : s > 0 ? 'tensile' : 'compressive');
+  const T_STEP = 5;                                                 // step of the deposition-temperature slider, °C
+  const tLimit = film => Math.min(1200, Math.floor(S.maxTdep(film) / T_STEP) * T_STEP);   // highest slider value below the melting point
   const FILM_OPTS = { sio2: 'Thermal SiO₂', si3n4: 'LPCVD Si₃N₄ (stoichiometric)', lsn: 'LPCVD SiNₓ (Si-rich, low-stress)', al: 'Evaporated Al', cr: 'Evaporated Cr', au: 'Evaporated Au' };
 
   let widget = null;
@@ -16,10 +21,16 @@
     source: 'Thermal-mismatch stress σ_th = E_f/(1−ν_f)·∫(α_s − α_f)dT and Stoney equation 1/R = 6σh_f/(M_s h_s²) (M. Ohring, <i>The Materials Science of Thin Films</i>, 1992, eqs. 9-13 and 9-17; G. G. Stoney 1909). Si(100) biaxial modulus M_s = 180 GPa from C₁₁, C₁₂ (Brantley 1973; data reviewed by George 1999); α_Si(T) after Okada &amp; Tokumaru (1984). Film data and default intrinsic stresses: see the references below the widget. Elastic film, small deflection, uniform stress, no plastic flow or creep.',
     freeText: 'Explore – change the film, its thickness and the deposition temperature, and watch the stress during cool-down and the bow of the wafer. Tension makes the film side concave, compression convex.',
     onInput: (w, name, value) => {
-      if (name !== 'film') return;
-      const f = S.FILMS[value];
-      w.P.Tdep = f.Tdep; w.P.sigI = Math.round(S.defaultIntrinsic(value));
-      w.dirty = true; w._syncControls(true);
+      if (name === 'film') {
+        const f = S.FILMS[value];
+        w.P.Tdep = f.Tdep; w.P.sigI = Math.round(S.defaultIntrinsic(value));
+        w.dirty = true; w._syncControls(true);
+      }
+      // a metal film cannot be deposited above its melting point: the slider stops there (the read-out says why)
+      if (name === 'Tdep' && w.P.Tdep > tLimit(w.P.film)) {
+        w.P.Tdep = tLimit(w.P.film); w.dirty = true; w._syncControls(true);
+        const c = w.controls && w.controls.Tdep; if (c) c.inp.value = w.P.Tdep;        // also the thumb that is being dragged
+      }
     },
 
     params: {
@@ -41,8 +52,10 @@
     draw(p, v, w) {
       // ---------------------------------------------------------- bowed wafer (side view, bow exaggerated)
       const X0 = -6.6, X1 = -0.9, xc = (X0 + X1) / 2, half = (X1 - X0) / 2, y0 = 0.95;
-      const bowU = Math.abs(v.bow), shown = w.smooth('bowdraw', M.clamp(Math.abs(v.bow) > 0.05 ? 0.2 + 0.7 * Math.log10(Math.abs(v.bow) / 0.05) / 4.3 : 0.2 * Math.abs(v.bow) / 0.05, 0, 0.9));   // drawn sagitta grows with the logarithm of the bow: 0.05 µm … 1 mm
-      const sgn = v.sig >= 0 ? 1 : -1, ex = bowU > 1e-6 ? shown / (bowU * 1e-6 / (v.D / 2 * 1e-3) * half) : 1;
+      // drawn sagitta: grows with the logarithm of the bow from 0.05 µm to 1 mm, linearly below 0.05 µm; none below BOW_MIN
+      const bowU = Math.abs(v.bow), shownT = bowU < BOW_MIN ? 0 : M.clamp(bowU > 0.05 ? 0.2 + 0.7 * Math.log10(bowU / 0.05) / 4.3 : 0.2 * bowU / 0.05, 0, 0.9);
+      const shown = w.smooth('bowdraw', shownT);
+      const sgn = v.sig >= 0 ? 1 : -1, ex = shownT > 0 ? shownT / (bowU * 1e-6 / (v.D / 2 * 1e-3) * half) : 1;   // drawn sagitta / true sagitta at this drawing width
       // centre line y(x) = y0 + sgn·shown·(x/half)²  (tensile: edges up → concave on the film side)
       const yAt = x => y0 - sgn * shown / 2 + sgn * shown * ((x - xc) / half) ** 2;
       const th = 0.32, tf = 0.1, N = 48, top = [], bot = [], ftop = [];
@@ -51,14 +64,9 @@
       p.polygon([...ftop, ...top.slice().reverse()], { fill: v.film === 'sio2' ? MFW.MAT.sio2.fill : v.film === 'si3n4' || v.film === 'lsn' ? MFW.MAT.si3n4.fill : MFW.MAT.metal.fill, stroke: null });
       const yHi = Math.max(yAt(X0), yAt(xc)) + tf;                                          // highest point of the film
       p.text(`${v.f.name}, ${um(v.hf)}`, X0, 2.62, { size: 0.2, color: C.text });
-      p.text(`${kind(v.sig)} film`, X1, 2.62, { size: 0.21, align: 'right', color: Math.abs(v.sig) < 5 ? C.muted : v.sig > 0 ? C.red : C.blue, bold: true });
+      p.text(`${kind(v.sig)} film`, X1, 2.62, { size: 0.21, align: 'right', color: free(v.sig) ? C.muted : v.sig > 0 ? C.red : C.blue, bold: true });
       p.text(`Si wafer ${v.D} mm, ${v.hs} µm`, xc, y0 - 0.375 - th - 0.25,   // below the lowest position of the wafer: the label stays put when the bow changes sign
         { size: 0.19, align: 'center', color: C.text });
-      // stress arrows above the film: tensile pulls inward (→ ←), compressive pushes outward (← →)
-      if (Math.abs(v.sig) >= 5) for (const xa of [X0 + 0.75, X1 - 0.75]) {
-        const inward = (xa < xc ? 1 : -1) * (v.sig > 0 ? 1 : -1), y = yHi + 0.45;
-        p.arrow(xa - inward * 0.35, y, xa + inward * 0.35, y, { color: v.sig > 0 ? C.red : C.blue, width: 3, head: 0.15 });
-      }
       // bow: height difference between the wafer edge and the centre, measured just right of the wafer
       const yEdge = yAt(X1) + tf, yCent = yAt(xc) + tf, xd = X1 + 0.22;
       if (shown > 0.12) {
@@ -66,7 +74,7 @@
         p.dim(xd, yCent, xd, yEdge, '');
         p.text('δ', xd + 0.12, (yEdge + yCent) / 2, { size: 0.22, color: C.yellow, bold: true });
       }
-      p.text(Math.abs(v.bow) > 0.05 ? `bow exaggerated about ${fmt.sig(ex, 2)}×` : 'bow too small to show', X0, -0.55, { size: 0.18, color: C.muted });
+      p.text(shownT > 0 ? `bow exaggerated about ${fmt.sig(ex, 2)}×` : 'bow too small to show', X0, -0.55, { size: 0.18, color: C.muted });
       p.text(`δ = ${um(bowU)},  R = ${metres(Math.abs(v.R))}`, X1, -0.55, { size: 0.2, align: 'right', color: C.yellow, bold: true });
 
       // ---------------------------------------------------------- measurement: laser beam reflected at two points
@@ -74,12 +82,24 @@
         p.text('curvature measurement:', X0, -1.0, { size: 0.18, color: C.greyA });
         p.text('the reflected beam tilts by twice the local slope', X0, -1.3, { size: 0.18, color: C.greyA });
         [xc - 1.15, xc + 1.15].forEach(x => {
-          const y = yAt(x) + tf, slope = 2 * sgn * shown * (x - xc) / half ** 2, L = 2.25 - y;
+          const y = yAt(x) + tf, slope = 2 * sgn * shown * (x - xc) / half ** 2, L = 2.08 - y;
           p.line(x, y + L, x, y, { color: C.green, width: 2 });
           const a = 2 * Math.atan(slope);
           p.line(x, y, x - Math.sin(a) * L, y + Math.cos(a) * L, { color: C.green, width: 2, dash: [0.08, 0.06] });
         });
       });
+
+      // what the film does to the wafer surface: a tensile film pulls its ends inward (→ ←), a compressive one pushes
+      // them outward (← →). The arrows are labelled, because on a free body arrows pointing inward would mean compression.
+      if (!free(v.sig)) {
+        const y = yHi + 0.45, colr = v.sig > 0 ? C.red : C.blue;
+        for (const xa of [X0 + 0.75, X1 - 0.75]) {
+          const inward = (xa < xc ? 1 : -1) * (v.sig > 0 ? 1 : -1);
+          p.arrow(xa - inward * 0.35, y, xa + inward * 0.35, y, { color: colr, width: 3, head: 0.15 });
+        }
+        // between the arrows; under the name of the stress when the laser beams of the measurement sketch pass there
+        p.place(v.sig > 0 ? 'film pulls in' : 'film pushes out', [[xc, y, 'center'], [X1, 2.34, 'right']], { size: 0.18, color: colr, key: 'pull' });
+      }
 
       // ---------------------------------------------------------- stress during cool-down
       const Tmax = 1200;
@@ -113,7 +133,8 @@
       ['total stress at 25 °C', 'σ', mpa(v.sig), undefined, { hl: true, note: kind(v.sig) }],
       ['force per width', 'σ·h<sub>f</sub>', `${fmt.sig(v.F, 3)} N/m`],
       ['radius of curvature', 'R', metres(Math.abs(v.R))],
-      ['bow', 'δ', um(Math.abs(v.bow)), undefined, { f: 'r²/2R', note: Math.abs(v.sig) < 5 ? '' : v.sig > 0 ? 'concave' : 'convex' }],
+      ['bow', 'δ', um(Math.abs(v.bow)), undefined, { f: 'r²/2R', note: Math.abs(v.bow) < BOW_MIN ? '' : v.sig > 0 ? 'concave' : 'convex' }],
+      tLimit(v.film) < 1200 && v.Tdep >= tLimit(v.film) && { warn: `${v.f.name.replace('evaporated ', '')} melts at ${fmt.num(S.maxTdep(v.film), 0)} °C: no film can be deposited above that, so the deposition temperature stops at ${fmt.num(tLimit(v.film), 0)} °C. A metal film this hot yields and creeps; the elastic estimate here is an upper bound.` },
       Math.abs(v.bow) > v.hs / 2 && { warn: 'The bow exceeds half the wafer thickness – Stoney’s small-deflection assumption becomes questionable.' }]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js

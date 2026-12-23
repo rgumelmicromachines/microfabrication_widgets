@@ -65,6 +65,8 @@
         <li>Two-dimensional cross-section of a long line with straight sidewalls. Atoms travel in straight lines and every atom sticks where it lands; re-emission and surface diffusion are left out. The cross-section and the film thicknesses are drawn to scale.</li>
         <li>The arrival directions are spread evenly over ±ψ around θ₀. A small distant source is a narrow spread. ψ = 90° stands for sputtering as the limit without any preferred direction; real sputter tools lie between, depending on pressure, target distance and bias, and no measured angular distribution is used here.</li>
         <li>The geometry does not change while the film grows. In reality the deposit on the resist edges grows sideways and narrows the opening, so thick films come out tapered. The page only reports when the film in the opening reaches the resist surface.</li>
+        <li>With a positive slope, a thick resist and a narrow opening the two resist feet meet above the substrate. The opening is then closed: the sidewalls end where they cross, and the plot of the sidewall deposit ends there too.</li>
+        <li>The three arrows above the opening show the mean direction of arrival and the two limits θ₀ ± ψ that the model uses, cut off at the wafer plane (90° from the normal). The edge blur is the distance between the points where the deposit reaches 10 % and 90 % of its largest thickness, taken at the wider of the two edges.</li>
         <li>How thin a sidewall film must be for the solvent to get through is not modelled, and neither is the tearing of the film. The view after lift-off is schematic: it leaves every sidewall film standing as a fence.</li>
         <li>Heating of the resist during deposition (softening and rounding of the profile, cross-linking, nitrogen bubbles in positive resists) is not modelled; it can spoil a profile that looks safe here.</li>
         <li>No resist chemistry: the sidewall tilt is an input. Which exposure, bake and development give a certain undercut depends on the resist and is found in its data sheet.</li>
@@ -83,8 +85,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=53b623237e"></script>
-<script src="model.js?v=057ea0cb18"></script>
-<script src="widget.js?v=648eca46c7"></script>
+<script src="model.js?v=f5df82081c"></script>
+<script src="widget.js?v=fe6de63057"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

@@ -61,15 +61,15 @@
       <h2>Try it yourself</h2>
       <ol>
         <li>Calculate the thickness period of SiO₂ at 632.8 nm for an angle of incidence of 70° and of 45°.
-          <details><summary>Answer</summary><span class="tex">\sin^2 70^\circ = 0.883</span>, <span class="tex">n_2^2 = 1.457^2 = 2.123</span>: <span class="tex">D = 632.8/(2\sqrt{1.240}) = 284\ \mathrm{nm}</span>. At 45°: <span class="tex">632.8/(2\sqrt{1.623}) = 248\ \mathrm{nm}</span>. A steeper beam crosses the film on a shorter path, as in the tilted wafer of the interference lesson.</details></li>
+          <details><summary>Answer</summary><span class="tex">\sin^2 70^\circ = 0.883</span>, <span class="tex">n_2^2 = 1.457^2 = 2.123</span>: <span class="tex">D = 632.8/(2\sqrt{1.240}) = 284\ \mathrm{nm}</span>. At 45°: <span class="tex">632.8/(2\sqrt{1.623}) = 248\ \mathrm{nm}</span>. The path difference between the wave reflected at the top of the film and the one reflected at its bottom is <span class="tex">2 n_2 d\cos\varphi_2</span>. It is larger for a steeper beam, so a thinner film already fills one period (the tilted wafer of the interference lesson shows the opposite case).</details></li>
         <li>On bare silicon the ellipsometer reads Ψ = 10.54° and Δ ≈ 180° at 70°. What is the refractive index of silicon?
           <details><summary>Answer</summary><span class="tex">\rho = -\tan 10.54^\circ = -0.186</span>. Then <span class="tex">4\rho\sin^2\varphi_1/(\rho+1)^2 = -0.657/0.662 = -0.992</span> and <span class="tex">n_3 = \tan 70^\circ\cdot\sqrt{1.992} = 2.747\cdot 1.411 = 3.88</span>. The small difference of Δ from 180° (179.34°) gives the imaginary part, 0.016.</details></li>
         <li>An oxide of 100 nm gives Ψ = 41.0° and Δ = 79.7°. Which Fourier coefficients does the rotating-analyser signal have with the polariser at 45°?
           <details><summary>Answer</summary><span class="tex">\alpha = -\cos 82.0^\circ = -0.14</span>, <span class="tex">\beta = \sin 82.0^\circ\cdot\cos 79.7^\circ = 0.18</span>. The signal swings between <span class="tex">1 \pm \sqrt{\alpha^2+\beta^2} = 1 \pm 0.22</span>: the ellipse is broad, with an axis ratio of 0.80.</details></li>
         <li>A signal has α = −0.70 and β = −0.07 (polariser at 45°). Which Ψ and Δ, and which oxide thicknesses below one period, fit it?
           <details><summary>Answer</summary><span class="tex">\cos 2\Psi = 0.70</span> gives Ψ = 22.8°; <span class="tex">\cos\Delta = \beta/\sin 2\Psi = -0.07/0.714 = -0.098</span> gives Δ = 95.6° or 264.4°. The first is an oxide of 50 nm (Ψ = 22.8°, Δ = 95.8°), the second one of 233 nm (23.1°, 264.6°). Without a compensator the instrument cannot choose.</details></li>
-        <li>Near d = 0 the oxide changes Δ by 2.87° per nanometre (70°, 632.8 nm). NIST states ±0.042° for Δ on its instrument. Which thickness change does that correspond to, and why are the NIST oxide standards certified only to ±0.5 nm?
-          <details><summary>Answer</summary><span class="tex">0.042/2.87 = 0.015\ \mathrm{nm}</span>, a small fraction of an atomic layer, as an average over the light spot. The certified uncertainty is thirty times larger because the thickness comes from a model: NIST had to add a 1 nm interlayer of index 2.8 between silicon and oxide, and a one-layer model changed the result by 0.5–0.8 nm. With the fused-silica index of this page (1.457 instead of 1.461) the NIST film of 98.9 nm would be read as 99.3 nm.</details></li>
+        <li>Near d = 0 the oxide changes Δ by 2.87° per nanometre (70°, 632.8 nm). NIST states ±0.042° for Δ on its instrument, measured near Δ = 90°. Which thickness change would that correspond to, and why are the NIST oxide standards certified only to ±0.5 nm?
+          <details><summary>Answer</summary><span class="tex">0.042/2.87 = 0.015\ \mathrm{nm}</span>, a small fraction of an atomic layer, as an average over the light spot. The certified uncertainty is thirty times larger because the thickness comes from a model: NIST had to add a 1 nm interlayer of index 2.8 between silicon and oxide, and a one-layer model changed the result by 0.5–0.8 nm. An index error alone has the same size: with the fused-silica index of this page (1.457 instead of 1.461) a homogeneous film of 98.9 nm with the NIST index would be read as 99.3 nm.</details></li>
         <li>An ellipsometer (He–Ne, 70°) reads Ψ = 26.0° and Δ = 89.5° on an oxidised wafer. List the possible oxide thicknesses up to 1 µm.
           <details><summary>Answer</summary>The first solution is 60 nm (find it in Explore). Adding the period of 284 nm gives 344, 628 and 912 nm. The colour of the wafer, a second wavelength or a second angle picks one of them.</details></li>
         <li>Calculate the Brewster angles of silicon and of SiO₂ at 632.8 nm. At 75° bare silicon gives Ψ = 1.17°. How much p-polarised light is reflected compared with s-polarised light?
@@ -86,7 +86,7 @@
         <li>One wavelength and one angle give the thickness only up to a multiple of the period. Spectroscopic and variable-angle instruments measure many pairs and remove the ambiguity; the page offers two wavelengths.</li>
         <li>The instrument drawn is a rotating-analyser ellipsometer with a perfect polariser at 45°, a perfect analyser and monochromatic, collimated light. Without a compensator it cannot tell Δ from 360° − Δ and is least sensitive where Δ is near 0° or 180°, which is where a very thin film on silicon lies at 70°. NIST therefore measured near the principal angle, where Δ = 90°. Null ellipsometers and instruments with a compensator do not have this weakness.</li>
         <li>Optical constants: fused silica for the oxide, stoichiometric CVD nitride, silicon from a table with 50 nm steps (interpolated linearly: 3.877 − 0.016j at 632.8 nm, against 3.875 − 0.018j in the NIST model). Deposited oxides and nitrides vary in index with composition and density.</li>
-        <li>The uncertainty of ±0.042° in Δ and ±0.039° in Ψ belongs to the NIST research instrument. An instrument maker quotes “better than 0.02° and 0.1°” for Ψ and Δ of typical ellipsometers (J.A. Woollam).</li>
+        <li>The uncertainty of ±0.042° in Δ and ±0.039° in Ψ belongs to the NIST research instrument, measuring near the principal angle (Δ = 90°), where a rotating-analyser instrument is most precise. Near Δ = 180° the same instrument reads Δ far less precisely. An instrument maker quotes “better than 0.02° and 0.1°” for Ψ and Δ of typical ellipsometers (J.A. Woollam).</li>
         <li>The plots and the polarisation ellipse are calculated. The drawing of the instrument is schematic: the angle of incidence is drawn true, the film thickness is not to scale, and the beam is drawn as a line.</li>
       </ul>
     </article>
@@ -109,8 +109,8 @@
 <script src="../../assets/mfw.js?v=340403272b"></script>
 <script src="../oxidation/model.js?v=de9bcd22fc"></script>
 <script src="../interference/model.js?v=318eb2837a"></script>
-<script src="model.js?v=8f7a8bf1ff"></script>
-<script src="widget.js?v=be13fccdfb"></script>
+<script src="model.js?v=e13b162a8a"></script>
+<script src="widget.js?v=ec02442299"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

@@ -16,7 +16,10 @@
 
    Thermal run-out: a pattern on a body with the expansion coefficient α grows by α·ΔT. If mask and wafer are both
    ΔT warmer than when the first layer was printed, M = (α_mask − α_Si)·ΔT.
-     fused silica  0.54 × 10⁻⁶ /K  (MicroChemicals GmbH, application note "Glass wafers: borosilicate", Table 2)
+     fused silica  0.54 × 10⁻⁶ /K  (MicroChemicals GmbH, application note "Glass wafers: borosilicate", Table 2; no
+                                   temperature range stated. Corning HPFS product information: 0.52 for 5–35 °C, 0.57
+                                   for 0–200 °C. widgets/stress/model.js uses 0.49, Kaye & Laby – the run-out against
+                                   silicon differs by 2.4 %)
      borosilicate  3.25 × 10⁻⁶ /K  (SCHOTT BOROFLOAT 33, technical data, mean value 20–300 °C; the MicroChemicals
                                    table gives a rounded 3)
      soda-lime     9.0 × 10⁻⁶ /K   (Deutsche Glastechnische Gesellschaft, "Standard Glass 1 of the DGG", a soda-lime-

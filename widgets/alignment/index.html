@@ -44,6 +44,7 @@
       <p>A reading error of <span class="tex">\pm\delta</span> at each mark leaves a rotation of up to <span class="tex">2\delta/L</span> unnoticed.</p>
       <h3>Thermal run-out</h3>
       <div class="tex-display">M = (\alpha_{mask} - \alpha_{Si})\,\Delta T</div>
+      <p>Here <span class="tex">\Delta T</span> is the temperature rise of mask and wafer since the first layer was printed (a temperature, not the shift <span class="tex">T</span> above).</p>
       <table>
         <tr><th>Material</th><th>α (10⁻⁶ K⁻¹)</th><th>Run-out against Si per kelvin, over 100 mm</th></tr>
         <tr><td>Soda-lime glass</td><td>9.0</td><td>+0.64 µm</td></tr>
@@ -78,7 +79,7 @@
       <ul>
         <li>The overlay model is the standard linear one: shift, a small rotation about the wafer centre and one scale factor. It leaves out different scales in x and y, skew, distortion of the mask or of the wafer (for example bow after film deposition) and every higher-order term. The formula for the largest error follows from the model; it was derived for this page and not taken from a textbook.</li>
         <li>Thermal run-out assumes that mask and wafer are at the same temperature, both ΔT away from the temperature at which the first layer was printed, and that both expand freely. A mask heated by the lamp or a wafer clamped on a chuck behaves differently.</li>
-        <li>The expansion coefficients of the glasses are mean values for 20–300 °C from manufacturer data; near room temperature they are slightly lower. The value for soda-lime glass is that of a certified standard flat glass, (9.00 ± 0.1) × 10⁻⁶ K⁻¹; it varies with the composition (9.1 and 9.4 in the data sheets of two other soda-lime glasses), and for 20–100 °C the same standard glass gave 8.24, which would make the run-out 0.56 instead of 0.64 µm per kelvin. The silicon value of 2.6 is for room temperature; averaged over 20–300 °C the formula of Okada &amp; Tokumaru gives 3.3, as much as borosilicate glass, so the small difference between these two is not known to better than its own size. For borosilicate glass the MicroChemicals table gives a rounded 3 where the SCHOTT data sheet gives 3.25.</li>
+        <li>The expansion coefficients of borosilicate and soda-lime glass are mean values for 20–300 °C from manufacturer data; near room temperature they are slightly lower. The fused-silica value is from a table that states no temperature range: a manufacturer gives 0.52 for 5–35 °C and 0.57 for 0–200 °C (Corning HPFS), and the lesson <a href="../stress/index.html">Film stress &amp; wafer bow</a> uses 0.49 (Kaye &amp; Laby). Against silicon these change the run-out by less than 3 %. The value for soda-lime glass is that of a certified standard flat glass, (9.00 ± 0.1) × 10⁻⁶ K⁻¹; it varies with the composition (9.1 and 9.4 in the data sheets of two other soda-lime glasses), and for 20–100 °C the same standard glass gave 8.24, which would make the run-out 0.56 instead of 0.64 µm per kelvin. The silicon value of 2.6 is for room temperature; averaged over 20–300 °C the formula of Okada &amp; Tokumaru gives 3.3, as much as borosilicate glass, so the small difference between these two is not known to better than its own size. For borosilicate glass the MicroChemicals table gives a rounded 3 where the SCHOTT data sheet gives 3.25.</li>
         <li>Typical figures for a manual contact aligner, not modelled as random numbers here: alignment accuracy below 0.5 µm in the specification table of one mask aligner (SUSS MJB4), while its brochure text says 1 µm; verniers are read to about ±0.5 µm.</li>
         <li>The pad covers the window when the window lies fully under it. Whether a partly covered window still gives a good contact depends on the process and is not judged.</li>
         <li>The dies are evaluated at their centres on a 10 mm grid out to 45 mm from the wafer centre.</li>
@@ -94,6 +95,7 @@
         <li>SCHOTT AG, technical data of BOROFLOAT 33, AR-GLAS and B 270 (mean linear thermal expansion, 20–300 °C).</li>
         <li>Deutsche Glastechnische Gesellschaft, “Standard Glass 1 of the DGG – soda-lime-silica glass”, round-robin results, section 4 (thermal expansion after DIN 52328), <a href="https://hvg-dgg.de/fileadmin/Standard_Glass_1_DGG.pdf">hvg-dgg.de</a>.</li>
         <li>MicroChemicals GmbH, application note “Glass wafers: borosilicate”, Table 2 (thermal expansion of fused silica 0.54, borosilicate glass 3 × 10⁻⁶ K⁻¹), <a href="https://www.microchemicals.com/downloads/application_notes.html">microchemicals.com</a>.</li>
+        <li>Corning Inc., “HPFS 7979, 7980, 8655 Fused Silica”, optical materials product information (thermal expansion 0.52 × 10⁻⁶ K⁻¹ for 5–35 °C, 0.57 for 0–200 °C, 0.48 for −100 to +200 °C), <a href="https://www.corning.com/media/worldwide/csm/documents/HPFS_Product_Brochure_All_Grades_2015_07_21.pdf">corning.com</a>.</li>
         <li>SÜSS MicroTec, <i>MJB4 Mask Aligner</i>, product brochure 02/2010 (alignment accuracy, printing modes).</li>
         <li>R. F. Lyon, “Simplified design rules for VLSI layouts”, <i>1981 Southcon Professional Program</i> (Atlanta, 13–15 January 1981), session 3, paper 3/4, <a href="http://dicklyon.com/tech/Scans/DesignRules-Lyon.pdf">scan at dicklyon.com</a> (contact cut 2λ square with 1λ of surround).</li>
         <li>T.-C. Chen, lecture notes “EE 527 Microfabrication”, lecture 14, University of Washington, winter 2014, <a href="https://faculty.washington.edu/tcchen/EE527Wi/Notes/EE%20527%2002-07%202014.pdf">faculty.washington.edu</a> (alignment targets and cross hairs, contact alignment within ±1 µm, verniers read to ±0.5 µm).</li>
@@ -103,8 +105,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=cc400e0ba3"></script>
-<script src="model.js?v=fadbe4dc0f"></script>
-<script src="widget.js?v=3b08a9d2d8"></script>
+<script src="model.js?v=ce2a48715a"></script>
+<script src="widget.js?v=7a4d5ae515"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

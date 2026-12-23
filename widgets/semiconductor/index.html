@@ -64,10 +64,10 @@
       <h2>Model &amp; limitations</h2>
       <ul>
         <li>Full ionisation of dopants and Boltzmann statistics. Above roughly 10¹⁸ cm⁻³ the Fermi level approaches the band edge (degeneracy), the ionisation energies shrink and band-gap narrowing sets in; at low temperature dopants freeze out. None of this is modelled.</li>
-        <li>Abrupt junction with uniform doping on both sides, depletion approximation (no free carriers inside W, none outside). It fails close to <span class="tex">V = V_{bi}</span> in forward bias. Diffused and implanted junctions are graded, not abrupt.</li>
+        <li>Abrupt junction with uniform doping on both sides, depletion approximation (no free carriers inside W, none outside). It fails close to <span class="tex">V = V_{bi}</span> in forward bias and has no solution for <span class="tex">V \ge V_{bi}</span>: the page then shows no depletion width, field or capacitance and draws the bands flat. Where <span class="tex">n_i</span> approaches the doping, <span class="tex">V_{bi}</span> is computed from the majority densities, <span class="tex">(kT/q)\ln(n_n p_p/n_i^2)</span>, which equals the usual form with <span class="tex">N_A N_D</span> as long as <span class="tex">N \gg n_i</span>. Diffused and implanted junctions are graded, not abrupt.</li>
         <li>The intrinsic level is drawn at mid-gap (it lies within about 10 meV of it); the quasi-Fermi levels under bias are drawn schematically through the depletion region.</li>
         <li><span class="tex">n_i(T)</span> is the Misiakos–Tsamakis fit, measured from 78 to 340 K; above 340 K it is an extrapolation that agrees with newer fits (Couderc et al. 2014) within a few per cent up to 700 K.</li>
-        <li>The breakdown voltage is shown as the range between two published approximations for a one-sided abrupt junction (about 15 % apart); real breakdown depends on junction curvature, edge termination and temperature. The fits describe avalanche multiplication only: below about 4E<sub>g</sub>/q ≈ 4.5 V a junction breaks down by tunnelling (Zener breakdown) instead (Sze &amp; Ng, ch. 2), and no value is shown.</li>
+        <li>The breakdown voltage is shown as the range between two published approximations for a one-sided abrupt junction (about 15 % apart); real breakdown depends on junction curvature, edge termination and temperature. The estimate uses the lighter doping only. With similar doping on both sides the depletion region spreads into both, the field at a given voltage is lower (by up to √2 in the depletion approximation), and the junction holds more than the estimate. The fits describe avalanche multiplication only: below about 4E<sub>g</sub>/q ≈ 4.5 V a junction breaks down by tunnelling (Zener breakdown) instead (Sze &amp; Ng, ch. 2), and no value is shown.</li>
       </ul>
     </article>
 
@@ -89,8 +89,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=5749d200f3"></script>
-<script src="model.js?v=875104fda5"></script>
-<script src="widget.js?v=d2147a2427"></script>
+<script src="model.js?v=85ab62f51b"></script>
+<script src="widget.js?v=65ecea11fd"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

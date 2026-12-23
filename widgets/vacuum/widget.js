@@ -13,7 +13,7 @@
   const RANGE_COL = () => [C.red, C.gold, C.green, C.blue, C.purple];
 
   let memoKey = null, memo = null;
-  const curveOf = v => { const key = [v.V, v.S, v.d, v.l, v.mat].join('|'); if (key !== memoKey) { memo = VA.pumpDown(v, TMAX); memoKey = key; } return memo; };
+  const curveOf = v => { const key = [v.V, v.S, v.d, v.l, v.mat].join('|'); if (key !== memoKey) { memo = VA.pumpDown(v, TMAX); memo.volume = VA.pumpDown(v, TMAX, false); memoKey = key; } return memo; };   // .volume: the same pump-down without gas from the walls
 
   MFW.widget('#app', {
     title: 'Vacuum: pump-down, conductance and outgassing',
@@ -105,7 +105,9 @@
       p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
         ax.hline(v.target, { color: C.muted, dash: [0.08, 0.07] });
         p.layer('parts', () => {
-          ax.plot(t => VA.P0 * Math.exp(-VA.sEff(v.S, v.Cmol) * t / v.V), { color: C.blue, width: 2.2, dash: [0.1, 0.07], samples: 200 });
+          // the gas of the volume alone: integrated with the same pressure-dependent conductance as the solid curve
+          const vol = v.curve.volume.filter(s => s.t >= 1 && s.p > 1e-12);
+          if (vol.length > 1) ax.curve(vol.map(s => s.t), vol.map(s => s.p), { color: C.blue, width: 2.2, dash: [0.1, 0.07] });
           ax.curve(ts.map(s => s.t), ts.map(s => s.Q / s.Seff), { color: C.red, width: 2.2, dash: [0.03, 0.06] });
         });
         ax.vline(v.tc, { color: C.greyB, dash: null, width: 1.5, to: v.p });
@@ -115,7 +117,7 @@
       if (inPlot) ax.dot(v.tc, v.p, { r: 0.09 });
       ax.legend([
         { label: 'pressure p(t)', color: C.yellow, width: 4 },
-        { label: 'volume only: p₀·exp(−S_{eff} t/V)', color: C.blue, dash: [0.1, 0.07], alpha: p.vis('parts') },
+        { label: 'volume only: no gas from the walls (Q = 0)', color: C.blue, dash: [0.1, 0.07], alpha: p.vis('parts') },
         { label: 'outgassing limit Q(t)/S_{eff}', color: C.red, dash: [0.03, 0.06], alpha: p.vis('parts') },
       ], { at: [bx0, -2.2], size: 0.17 });
       ax.place('target', [0.12, 0.4].flatMap(d => [[ax.x + ax.w - 0.1, ax.Y(v.target) + d, 'right', 'bottom'], [ax.x + ax.w - 0.1, ax.Y(v.target) - d, 'right', 'top'], [ax.x + 0.15, ax.Y(v.target) + d, 'left', 'bottom'], [ax.x + 0.15, ax.Y(v.target) - d, 'left', 'top']]),
@@ -144,7 +146,7 @@
 
     steps: [
       { name: 'Pumping out the volume', caption: 'p = p₀·exp(−S_{eff}·t/V): seconds for the gas in the volume', set: { V: 100, mat: 'ss', S: 300, d: 10, l: 30, tc: 5, target: 1e-5 }, show: ['parts'], duration: 1.5,
-        text: v => `After roughing to 1 Pa, a high-vacuum pump (here ${ls(v.S)}) takes over. The gas in the volume is removed exponentially with the time constant τ = V/S<sub>eff</sub> = ${dur(v.tau)} (blue dashed): after a few seconds the volume itself is empty. Gas molecules in the chamber are drawn schematically, fewer as the pressure falls.` },
+        text: v => `After roughing to 1 Pa, a high-vacuum pump (here ${ls(v.S)}) takes over. The gas in the volume is removed almost exponentially (blue dashed: the volume alone, without gas from the walls). Once the flow in the pipe is molecular, the time constant is τ = V/S<sub>eff</sub> = ${dur(v.tau)}; at the start the pipe conducts more and the pressure falls faster. After a few seconds the volume itself is empty. Gas molecules in the chamber are drawn schematically, fewer as the pressure falls.` },
       { name: 'The pipe limits the pump', caption: '1/S_{eff} = 1/S + 1/C – a narrow pipe wastes a big pump', set: { d: 3, l: 100 }, duration: 2,
         ask: { q: 'The pump is moved away from the chamber: the pipe between them is now 3 cm wide and 100 cm long instead of 10 cm × 30 cm. How much pumping speed is left at the chamber?',
           options: ['Almost as much as before: about 140 L/s', 'About 30 L/s', 'About 3 L/s'], correct: 2 },
@@ -162,11 +164,11 @@
           ? `With baked walls the gas load is only ${fmt.sci(v.Q, 1)} Pa·L/s, and ${pa(v.target)} is reached after ${dur(v.tTarget)}. Set <b>Chamber walls</b> back to unbaked metal to see how adsorbed water slows the pump-down.`
           : `After the volume is gone, the pressure follows the gas released by the walls – mostly water adsorbed on the unbaked metal, Q ∝ 1/t (red dotted). After ${dur(v.tc)} the walls deliver ${fmt.sci(v.Q, 1)} Pa·L/s and the pressure is ${pa(v.p)}. Reaching ${pa(v.target)} takes ${isFinite(v.tTarget) ? dur(v.tTarget) : 'more than 100 h'}, although the time constant of the volume is only ${dur(v.tau)}: the time is now set by the walls, not by the pump.`) },
       { name: 'Baking the chamber', caption: 'Heating drives off the water: orders of magnitude lower gas load', from: { tc: 3600 }, set: { mat: 'baked', tc: 3600 }, duration: 1.5,
-        ask: { q: 'After 1 h of pumping the unbaked chamber is at about 2.6×10⁻⁵ Pa. Now it is baked at 150 °C for a day while the pump keeps running, which drives the adsorbed water off the walls, and cooled down again. What pressure does it hold afterwards?',
+        ask: { q: 'After 1 h of pumping the unbaked chamber is at about 2.5×10⁻⁵ Pa. Now it is baked at 150 °C for a day while the pump keeps running, which drives the adsorbed water off the walls, and cooled down again. What pressure does it hold afterwards?',
           options: ['About half as much', 'About ten times less', 'About a thousand times less'], correct: 2 },
         text: v => `Baking the chamber under vacuum at 150 °C for a day removes the adsorbed water; what is left is a small, nearly constant hydrogen outgassing from the steel. The chamber now holds ${pa(v.p)}, the way to ultra-high vacuum. The gain lasts only while the chamber stays under vacuum: venting it to air brings the water back (Chiggiato 2017), so the curve on the right, a pump-down from 1 Pa with baked walls, does not occur in practice. The rates are those used at CERN for the design of vacuum systems; other compilations give higher values for unbaked steel, so the times are indicative.` },
       { name: 'Why vacuum?', caption: 'Mean free path and monolayer time decide what a process needs', from: { mat: 'ss', tc: 60 }, set: { mat: 'ss', tc: 36000 }, duration: 1.5,
-        ask: { q: 'Back to the unbaked chamber. After 1 min of pumping it is at about 2.7×10⁻⁴ Pa, and a freshly cleaned surface on which every molecule sticks is covered by one monolayer in about a second (readout). After 10 h the pressure is about a hundred times lower, 3×10⁻⁶ Pa. How long does a monolayer take then?',
+        ask: { q: 'Back to the unbaked chamber. After 1 min of pumping it is at about 2.7×10⁻⁴ Pa, and a freshly cleaned surface on which every molecule sticks is covered by one monolayer in about a second (readout). After 10 h the pressure is about a hundred times lower, 2.7×10⁻⁶ Pa. How long does a monolayer take then?',
           options: ['About 1.5 minutes', 'About 3 hours', 'About 3 days'], correct: 0 },
         text: v => `At ${pa(v.p)} a molecule flies ${cm(v.lam)} between collisions – far more than the chamber, so evaporated atoms travel in straight lines (see the PVD lesson). But a clean surface is still covered by a monolayer of residual gas within ${dur(v.tml)} if every molecule sticks: surface-sensitive work needs ultra-high vacuum. Now switch to <b>Explore</b>.` },
     ],

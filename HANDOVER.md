@@ -8,10 +8,10 @@ Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 27 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 992 physics checks in
+- 28 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 992 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
-  - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
+  - lessons Development (now 3.5), Image reversal (3.6), Negative resist (3.7), Alignment & overlay (3.8), Lift-off (5.4);
   - the cleanroom run (level L1): an AZ 1500 lithography run for an aluminium meander resistor, scored out of 100;
   - points, ranks and badges across the site (`MFW.progress` in `assets/mfw.js`), course map navigation, folding
     cards, module colours, the µ mark;
@@ -83,6 +83,18 @@ Last updated: 2026-12-23.
   links to the lesson. Not checked against the lecture slides, so nothing was added to the discrepancy log. Open:
   Popovic 1988 and Daly 1990 (the original reflow-lens papers) were not opened; no number for the volume lost in
   the melt beyond Nussbaum's height ratio of 1.3–1.7.
+- 2026-12-23: new lesson **3.1 Substrate preparation & resist adhesion** (`widgets/adhesion`; every later lithography
+  lesson moved up by one, Spin coating is 3.2). A water drop drawn to scale as a spherical cap, Young's equation and
+  the work of adhesion of water (Bonn et al. 2009 and Kaplan et al. 2013, both read as PDFs; surface tension from
+  Vargaftik 1983, read as page images from srd.nist.gov). **The contact angle is the slider**: no opened source gives
+  it as a function of bake, priming time, waiting time or humidity. Measured angles are marked on the plot: bare
+  silicon 38.9° and vapour-primed 77.2° (cleanroom report of UT Dallas, tables are images), 77.8° and 81.7° (DTU
+  LabAdviser). Two target windows are shown and they disagree: 45–60° (MicroChemicals) and 65–80° (Dallas); the page
+  says so. The surface chemistry is a schematic. The wet-etch panel has one free parameter k (etch speed along the
+  resist/film interface over that through the film); nothing ties k to the angle. De Gennes' 1985 review could not be
+  opened (paywall); the 2009 review by Bonn et al. takes its place. Not checked against the lecture slides, so
+  nothing was added to the discrepancy log. Open: a paper with contact angles on a cleaned (piranha or RCA) oxide
+  and after a dehydration bake alone; the three web sources for measured angles are cleanroom pages, not journals.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 

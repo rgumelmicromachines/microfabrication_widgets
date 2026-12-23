@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Substrate preparation &amp; resist adhesion · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive lesson on substrate preparation for photoresist: water contact angle, Young's equation, the shape of a sessile drop, work of adhesion, dehydration bake and HMDS priming, and under-etching of a badly adhering resist line.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=3fd0b132e2">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Lithography</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Substrate preparation &amp; resist adhesion</h1>
+    <p class="lede">Photoresist adheres badly to a surface that holds water. The figure uses a water drop to gauge the surface, shows what a bake and an adhesion promoter change, and what poor adhesion does in a wet etch.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key relations</h2>
+      <h3>Young's equation</h3>
+      <p>A drop rests on a solid with the contact angle <span class="tex">\theta</span> at which the three interfacial tensions balance along the contact line:</p>
+      <div class="tex-display">\gamma_{SV} = \gamma_{SL} + \gamma\cos\theta \qquad\Longleftrightarrow\qquad \cos\theta = \frac{\gamma_{SV}-\gamma_{SL}}{\gamma}</div>
+      <p>with <span class="tex">\gamma</span> the surface tension of the liquid (water at 20 °C: 72.75 mN/m), <span class="tex">\gamma_{SV}</span> that of the solid surface and <span class="tex">\gamma_{SL}</span> that of the solid–liquid interface. For water, a surface with <span class="tex">\theta &lt; 90^\circ</span> is called hydrophilic and one with <span class="tex">\theta &gt; 90^\circ</span> hydrophobic. Process notes also call a primed wafer hydrophobic, although its 65–82° lie below that limit; they mean more water-repellent than before.</p>
+      <h3>Work of adhesion</h3>
+      <div class="tex-display">W = \gamma_{SV} + \gamma - \gamma_{SL} = \gamma\,(1+\cos\theta)</div>
+      <p>is the work per area needed to separate the liquid from the solid. It is <span class="tex">2\gamma</span> for complete wetting and <span class="tex">\gamma</span> at <span class="tex">\theta = 90^\circ</span>.</p>
+      <h3>Shape of a small drop</h3>
+      <p>A drop much smaller than the capillary length <span class="tex">\ell_c = \sqrt{\gamma/(\rho g)}</span> (water: 2.73 mm) is a spherical cap. For the volume <span class="tex">V</span> and the contact angle <span class="tex">\theta</span>:</p>
+      <div class="tex-display">R_s = \left[\frac{3V}{\pi\,(2-3\cos\theta+\cos^3\theta)}\right]^{1/3}, \qquad a = R_s\sin\theta, \qquad h = R_s\,(1-\cos\theta) = a\tan\frac{\theta}{2}</div>
+      <p>with the sphere radius <span class="tex">R_s</span>, the base radius <span class="tex">a</span> and the height <span class="tex">h</span>. For a flat drop <span class="tex">\theta \approx 4V/(\pi a^3)</span> (in radians).</p>
+      <h3>Under-etching along the interface</h3>
+      <p>An isotropic etch that has gone <span class="tex">d</span> deep has also gone <span class="tex">d</span> under each edge of the resist. If the etchant advances along the resist/film interface <span class="tex">k</span> times faster than through the film (<span class="tex">k</span> is a free parameter of this page), the undercut at the interface and the contact width left of a line of width <span class="tex">W</span> are</p>
+      <div class="tex-display">u = k\,d, \qquad w_c = W - 2\,k\,d</div>
+      <p>and the line lifts off at <span class="tex">d = W/(2k)</span>.</p>
+      <h3>Preparation steps</h3>
+      <table>
+        <tr><th>Step</th><th>What it does</th><th>Conditions given in the sources</th></tr>
+        <tr><td>Solvent clean</td><td>Acetone removes organic residues; isopropanol removes the contaminated acetone before it dries into streaks.</td><td>Two baths of each in sequence; no rinse in DI water afterwards. Vapour pressure at 20 °C: acetone 246 hPa, isopropanol 43 hPa.</td></tr>
+        <tr><td>Piranha and RCA clean (silicon)</td><td>Removes heavier organic and metallic contamination, and is used before high-temperature steps.</td><td>Piranha H₂O₂ : H₂SO₄ = 1 : 2; oxide removed in 1–5 % HF; RCA-1 H₂O₂ : NH₄OH : H₂O = 1 : 1 : 5 at 70–75 °C for 10 min; RCA-2 HCl : H₂O₂ : H₂O = 1 : 1 : 8 at about 80 °C for 10 min.</td></tr>
+        <tr><td>Dehydration bake</td><td>Desorbs the water adsorbed from the air; at higher temperature the OH groups of oxidised surfaces break up as well.</td><td>About 120 °C for a few minutes; above 140 °C for the OH groups. Coat as soon as the substrate has cooled to room temperature.</td></tr>
+        <tr><td>HMDS priming</td><td>Binds trimethylsilyl groups to the surface oxygen and releases ammonia; the methyl groups make the surface non-polar.</td><td>From the vapour phase, carried by dry nitrogen, onto the substrate at 75–120 °C; a monolayer forms. Measured water angles afterwards: 77–82° on silicon and oxide.</td></tr>
+        <tr><td>Hard bake after development</td><td>Improves the contact of the resist to the substrate before a wet etch.</td><td>About 140 °C for 5–10 min.</td></tr>
+      </table>
+      <p class="note">Conditions from the MicroChemicals application notes; measured angles from the cleanroom reports listed in the references. Liquid HMDS spun on in the resist coater is only bound physically: during the soft bake it releases ammonia, which cross-links the resist near the substrate and hinders development.</p>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>A 5 µL drop of water sits on a bare silicon wafer with a contact angle of 38.9°. How wide and how high is it? What are the numbers after priming, at 77.2°?
+          <details><summary>Answer</summary>At 38.9°: <span class="tex">2 - 3\cos\theta + \cos^3\theta = 0.137</span>, so <span class="tex">R_s = [15/(\pi \cdot 0.137)]^{1/3} = 3.27\ \mathrm{mm}</span>, base <span class="tex">2a = 2R_s\sin\theta = 4.11\ \mathrm{mm}</span>, height <span class="tex">h = 0.73\ \mathrm{mm}</span>. At 77.2°: <span class="tex">R_s = 1.53\ \mathrm{mm}</span>, base 2.97 mm, height 1.19 mm.</details></li>
+        <li>Calculate the capillary length of water at 20 °C (<span class="tex">\rho = 998\ \mathrm{kg/m^3}</span>). Is the drop of task 1 small enough to be a spherical cap?
+          <details><summary>Answer</summary><span class="tex">\ell_c = \sqrt{0.07275/(998.2 \cdot 9.807)}\ \mathrm{m} = 2.73\ \mathrm{mm}</span>. At 38.9° the base radius is 2.05 mm, so <span class="tex">(a/\ell_c)^2 = 0.57</span>: gravity is not negligible and a real drop is somewhat flatter than the cap. A 1 µL drop has <span class="tex">a = 2.05/5^{1/3} = 1.20\ \mathrm{mm}</span> and <span class="tex">(a/\ell_c)^2 = 0.19</span>.</details></li>
+        <li>What are the work of adhesion of water and the difference <span class="tex">\gamma_{SV} - \gamma_{SL}</span> at 38.9° and at 77.2°?
+          <details><summary>Answer</summary><span class="tex">W = 72.75\,(1 + \cos 38.9^\circ) = 129\ \mathrm{mJ/m^2}</span> and <span class="tex">72.75\,(1 + \cos 77.2^\circ) = 89\ \mathrm{mJ/m^2}</span>. The difference <span class="tex">\gamma\cos\theta</span> falls from 56.6 to 16.1 mN/m: priming lowers the surface energy of the solid against air relative to its energy against water.</details></li>
+        <li>A 2 µL drop on a freshly cleaned oxide spreads to a base 5.0 mm wide. Estimate the contact angle.
+          <details><summary>Answer</summary>Flat drop: <span class="tex">\theta \approx 4V/(\pi a^3) = 8/(\pi \cdot 2.5^3) = 0.163\ \mathrm{rad} = 9.3^\circ</span>. The exact spherical cap gives the same 9.3°. Note that <span class="tex">a = 2.5\ \mathrm{mm}</span> is close to the capillary length, so gravity already flattens this drop.</details></li>
+        <li>A 500 nm film is wet-etched with 20 % over-etch under a 4 µm resist line. How much contact is left with ideal adhesion, and how much if the etch runs three times faster along the interface? At what etched depth does the line lift off in the second case?
+          <details><summary>Answer</summary><span class="tex">d = 600\ \mathrm{nm}</span>. Ideal: <span class="tex">4 - 2 \cdot 0.6 = 2.8\ \mathrm{\mu m}</span>. With <span class="tex">k = 3</span>: <span class="tex">4 - 2 \cdot 3 \cdot 0.6 = 0.4\ \mathrm{\mu m}</span>. The line lifts off at <span class="tex">d = W/(2k) = 667\ \mathrm{nm}</span>, 33 % over-etch.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>The contact angle is the input. None of the sources opened for this page gives the angle as a function of bake temperature, priming time, waiting time or humidity in a form that could be put into a model. The measured angles on the plot (38.9° bare silicon; 77.2°, 77.8° and 81.7° after HMDS vapour priming) come from two cleanroom reports and belong to their wafers and recipes; the report does not say how the bare wafer had been cleaned.</li>
+        <li>The drop is a spherical cap without gravity, with one contact angle all around and no evaporation. Real surfaces show a larger angle for an advancing than for a receding contact line; the difference is a few degrees on carefully prepared surfaces and often several tens of degrees (Bonn et al.). The readout warns when the base radius exceeds the capillary length.</li>
+        <li>Surface tension and density are those of pure water at 20 °C. The work of adhesion is that of water on the bare substrate. The adhesion of the dry resist film is not calculated: a drop of resist measures the wetting by its solvent, and the solid film forms no drop (MicroChemicals).</li>
+        <li>The sources disagree on the target. MicroChemicals calls the adhesion optimal when the water angle on the substrate equals that on the resist film and lies between 45° and 60°. The Dallas report states that the best lithography results are obtained between 65° and 80°, and EPFL expects 65–75° after priming. The plot shows the first two windows and takes no side.</li>
+        <li>The surface chemistry is a schematic. The share of sites drawn with a trimethylsilyl group rises linearly with the fall of <span class="tex">\cos\theta</span> between the ends of the slider (10° and 110°); these ends are not measured coverages.</li>
+        <li>Under-etching: the interface factor <span class="tex">k</span> is a free parameter. The sources state only that an undercut much larger than the etched depth points to poor adhesion; none relates it to a contact angle, so <span class="tex">k</span> has its own slider. The film (500 nm) and the resist (1.5 µm) have illustrative thicknesses; the etched depth is set directly, without an etch rate; the substrate is not attacked; the cross-section is to scale.</li>
+        <li>Not modelled: the re-adsorption of water with waiting time and humidity, swelling of the resist and diffusion of hydrofluoric acid through it (which lifts resist over large areas without any adhesion fault), gas bubbles under the resist, and noble metals such as gold, where HMDS cannot bind and a thin titanium or chromium layer is used instead (MicroChemicals).</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>D. Bonn, J. Eggers, J. Indekeu, J. Meunier, E. Rolley, “Wetting and spreading”, <i>Rev. Mod. Phys.</i> 81 (2009) 739–805 (Young's equation, eq. 1; capillary length and spherical cap, p. 743; Cassie relation and hysteresis, p. 747).</li>
+        <li>W. D. Kaplan, D. Chatain, P. Wynblatt, W. C. Carter, “A review of wetting versus adsorption, complexions, and related phenomena: the rosetta stone of wetting”, <i>J. Mater. Sci.</i> 48 (2013) 5681–5717 (work of adhesion and Young–Dupré equation, eqs. 3 and 4).</li>
+        <li>N. B. Vargaftik, B. N. Volkov, L. D. Voljak, “International tables of the surface tension of water”, <i>J. Phys. Chem. Ref. Data</i> 12 (1983) 817–820 (Table 1: 72.75 ± 0.36 mN/m at 20 °C).</li>
+        <li>NIST Chemistry WebBook, “Thermophysical properties of fluid systems”, <a href="https://webbook.nist.gov/chemistry/fluid/">webbook.nist.gov</a> (density of water at 20 °C and 1 atm, 998.21 kg/m³); NIST, <a href="https://physics.nist.gov/cgi-bin/cuu/Value?gn">standard acceleration of gravity</a>, 9.80665 m/s² (read December 2026).</li>
+        <li>MicroChemicals GmbH, “Substrate preparation: cleaning and adhesion promotion”, application note (cleaning, adsorbed water, HMDS and TI Prime, adhesion on metals, contact angle and the 45–60° criterion).</li>
+        <li>MicroChemicals GmbH, “Rehydration of photoresists”, application note (humidity of 40–50 %; faster adsorption of water on the substrate in more humid air).</li>
+        <li>MicroChemicals GmbH, “Wet chemical etching – basics” and “Photolithography trouble shooter”, application notes (under-etching and lifting of small resist structures, peeling in hydrofluoric acid, soft bake and hard bake for adhesion).</li>
+        <li>MicroChemicals GmbH, “Solvents and solubilities”, application note (Table 5: vapour pressures of acetone and isopropanol).</li>
+        <li>J. Daggett, S. Villareal, R. Robbins, J. Goodnight, “HMDS process”, cleanroom report, University of Texas at Dallas (2003), <a href="https://cores.research.utdallas.edu/?p=21312">cores.research.utdallas.edu</a> (5 µL drops: bare silicon 38.9°, vapour-primed 77.2°; stability over two weeks; read December 2026).</li>
+        <li>DTU Nanolab, LabAdviser, “Lithography – Pretreatment”, <a href="https://labadviser.nanolab.dtu.dk/index.php/Specific_Process_Knowledge/Lithography/Pretreatment">labadviser.nanolab.dtu.dk</a> (contact angles after HMDS priming; page version of 22 April 2025).</li>
+        <li>EPFL Center of MicroNanoTechnology, “HMDS application”, <a href="https://www.epfl.ch/research/facilities/cmi/process/hmds-application/">epfl.ch</a> (65–75° expected after priming; read December 2026).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=a9e5afc60d"></script>
+<script src="model.js?v=60cc65eb1d"></script>
+<script src="widget.js?v=bd36498871"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

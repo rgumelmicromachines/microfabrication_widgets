@@ -360,6 +360,8 @@ body.mfw-noscroll { overflow: hidden; }
 .mfw-readout .num.txt { text-align: right; text-wrap: balance; }
 .mfw-cf, .mfw-cnote { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); white-space: normal; }
 .mfw-readout .hl { color: var(--accent); font-weight: 700; }
+/* a negative Miller index: the digit with a bar over it (lesson texts, tour texts, characteristics table) */
+.ob { text-decoration: overline; text-decoration-thickness: 0.07em; }
 .mfw-readout .warn { color: var(--danger); }
 .mfw-readout .mfw-crow-note td { font-size: 14px; color: var(--text-2); }
 /* under the figure there is room: comments run on after the unit, and the table keeps a readable width */

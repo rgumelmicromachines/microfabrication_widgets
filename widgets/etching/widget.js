@@ -61,11 +61,12 @@
         p.material('si', X0, ySi, X1, ys, { stroke: null });
         const prof = v.profile.map(([x, d]) => [sx(x), sy(d)]);
         if (v.depth > 0) {
-          if (v.kind === 'drie') {                                                    // scallops (exaggerated)
+          if (v.kind === 'drie') {                                                    // scallops (exaggerated, but never more than a fifth of the trench width)
+            const amp = Math.min(0.035, 0.2 * v.W * k);
             const n = Math.max(1, Math.round(v.depth * k / 0.14)), pts = [[sx(-v.W / 2), ys]];
             for (let i = 0; i < n; i++) {
               const y0 = ys - (i / n) * v.depth * k, y1 = ys - ((i + 1) / n) * v.depth * k;
-              for (let j = 1; j <= 6; j++) { const a = Math.PI * j / 6; pts.push([sx(-v.W / 2) - 0.035 * Math.sin(a), y0 + (y1 - y0) * j / 6]); }
+              for (let j = 1; j <= 6; j++) { const a = Math.PI * j / 6; pts.push([sx(-v.W / 2) - amp * Math.sin(a), y0 + (y1 - y0) * j / 6]); }
             }
             const left = pts.slice(), right = left.map(([x, y]) => [2 * cx - x, y]).reverse();
             p.polygon([...left, ...right], { fill: C.bg, stroke: MAT('si', 'stroke'), width: 1.5 });
@@ -100,7 +101,8 @@
           p.dim(xd, ys, xd, yd, '');
           p.place(um(v.depth), [[xd + 0.12, ym, 'left'], [xd - 0.12, ym, 'right'], [xd + 0.12, ys - 0.25, 'left'], [xd - 0.12, ys - 0.25, 'right'], [xd - 0.12, yd + 0.3, 'right'], [sx(0), ym, 'center']],
             { size: 0.22, color: C.greyA, within: view, key: 'depth' });
-          p.dim(sx(-v.W / 2), ys + 0.95, sx(v.W / 2), ys + 0.95, `W = ${um(v.W)}`, { size: 0.22 });
+          if (v.W * k >= 0.3) p.dim(sx(-v.W / 2), ys + 0.95, sx(v.W / 2), ys + 0.95, `W = ${um(v.W)}`, { size: 0.22 });
+          else p.text(`W = ${um(v.W)}`, sx(0), ys + 0.95 + 0.22, { size: 0.22, align: 'center', color: C.greyA });   // too narrow for arrows at this scale: the label alone, in the same place
           if (v.undercut * k > 0.06) {
             const xu = sx(-v.top);
             p.place(`undercut ${um(v.undercut)}`, [[xu - 0.1, ys - 0.3, 'right'], [xu - 0.1, ys - 0.62, 'right'], [X0 + 0.1, ys - 0.3, 'left'], [X0 + 0.1, ys - 0.62, 'left'], [xu + 0.15, ys - 0.3, 'left'], [xu + 0.15, ys - 0.62, 'left']],
@@ -155,7 +157,7 @@
       ['depth', 'd', um(v.depth), undefined, { hl: true }],
       ['undercut under the mask edge', '', um(v.undercut)],
       v.kind === 'aniso' && ['bottom width', '', v.closed ? 'V-groove closed' : um(2 * v.bottom), undefined, { f: 'W′ − √2·d' }],
-      v.kind === 'aniso' && (v.dClose > E.WAFER ? ['V-groove', '', 'does not close: the wafer is etched through first', ''] : ['V-groove closes at the depth', '', um(v.dClose), undefined, { f: '≈ W/√2', note: `after ${mins(v.tClose)}` }]),
+      v.kind === 'aniso' && (v.dClose > E.WAFER ? ['V-groove', '', 'does not close: the wafer is etched through first', ''] : [v.tFail < v.tClose ? 'V-groove would close at the depth' : 'V-groove closes at the depth', '', um(v.dClose), undefined, { f: '≈ W/√2', note: v.tFail < v.tClose ? `after ${mins(v.tClose)}, but the mask ${v.tFail > 0 ? `is gone after ${mins(v.tFail)}` : 'dissolves at once'}` : `after ${mins(v.tClose)}` }]),
       v.kind === 'drie' && ['aspect ratio depth : width', '', `${fmt.sig(v.depth / v.W, 2)} : 1`, ''],
       ['selectivity Si : mask', '', v.mr === null ? 'mask dissolves' : v.mr === undefined ? 'no data' : isFinite(v.sel) ? fmt.sig(v.sel, 2) + ' : 1' : 'very high', ''],
       ['mask remaining', '', v.mr === undefined ? '–' : `${fmt.sig(v.maskLeft, 3)} nm`],

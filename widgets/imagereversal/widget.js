@@ -20,9 +20,11 @@
     const kr = [v.d, v.E1, v.eta, v.E2, v.mode].join('|');
     if (kr !== kRun) {
       run = IR.process({ I: pos ? imgRev : img, X: HP, d: v.d, E1: v.E1, eta: v.eta, E2: v.E2, nz: NZ, mode: v.mode });
-      curve = { t: [], left: [], tu: [], under: [] };
+      curve = { t: [], left: [], tu: [], under: [], tLift: Infinity };
       for (let t = 0, alive = true; t <= TMAX; t += 6) {
-        const q = IR.measure(run, t, pos); curve.t.push(t); curve.left.push(q.left);
+        const q = IR.measure(run, t, pos);
+        if (q.lifted && t < curve.tLift) curve.tLift = t;                      // a loose line has no thickness "left on the wafer"
+        if (t < curve.tLift) { curve.t.push(t); curve.left.push(q.left); }
         if (alive && (q.gone || q.lifted)) alive = false;                     // the undercut has no meaning once the line is gone or loose
         if (alive) { curve.tu.push(t); curve.under.push(q.under); }
       }
@@ -30,7 +32,7 @@
     }
     const q = IR.measure(run, v.t, pos);
     const iE = pos ? NX - 1 : 0, k0 = iE, kb = NZ * NX + iE;                   // middle of the exposed area: surface and substrate
-    return { R: run, q, curve, pos, under: q.under, gamma: q.gamma, left: q.left, loss: q.loss, tClear: q.tClear, open: q.open, over: q.over,
+    return { R: run, q, curve, pos, loose: q.lifted || v.t >= curve.tLift, under: q.under, gamma: q.gamma, left: q.left, loss: q.loss, tClear: q.tClear, open: q.open, over: q.over,
       lifted: q.lifted, gone: q.gone, wTop: q.wTop, wFoot: q.wFoot, iE, expS: 1 - run.m1[k0], expB: 1 - run.m1[kb], cS: run.c[k0], cB: run.c[kb],
       pOpen: run.p[NZ * NX + NX - 1] };
   }
@@ -126,7 +128,7 @@
       p.clip(a2.x, a2.y, a2.x + a2.w, a2.y + a2.h, () => {
         a2.hline(0, { color: C.muted, width: 1.5, dash: undefined });
         a2.vline(v.t, { color: C.muted, width: 1.5 });
-        a2.curve(v.curve.t, v.curve.left, { color: C.purple, width: 3, dash: [0.12, 0.08] });
+        if (v.curve.t.length > 1) a2.curve(v.curve.t, v.curve.left, { color: C.purple, width: 3, dash: [0.12, 0.08] });
         if (v.curve.tu.length > 1) a2.curve(v.curve.tu, v.curve.under, { color: C.green, width: 4 });
       });
       key(a2.x, a2.y + a2.h + 0.39, C.green, undefined, 'undercut (negative: positive slope)');
@@ -135,7 +137,7 @@
 
     readout: v => MFW.chars([
       ['profile after development', '', v.gone ? 'no resist' : v.lifted ? 'line lifted' : !v.open ? 'not open' : um(v.under), undefined, { hl: true, note: v.gone || v.lifted || !v.open ? '' : v.gamma >= 0 ? `undercut, ${fmt.num(v.gamma, 0)}° from the vertical` : `positive slope, ${fmt.num(-v.gamma, 0)}°` }],
-      ['resist thickness left', '', um(v.left), undefined, { note: `of ${um(v.d)}` }],
+      ['resist thickness left', '', v.loose ? '–' : um(v.left), undefined, { note: v.loose ? 'the line has lifted off the substrate' : `of ${um(v.d)}` }],
       ['opening at the top / at the substrate', '', v.gone || !v.open ? '–' : `${fmt.sig(v.wTop, 3)} / ${fmt.sig(v.wFoot, 3)} µm`],
       ['developer reaches the substrate after', '', isFinite(v.tClear) ? sec(v.tClear) : '–'],
       ['over-development', '', pct(v.over), undefined, { f: '(t − t_clear)/t' }],

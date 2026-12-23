@@ -62,6 +62,8 @@
       <ul>
         <li>Geometric etch-front model: a constant directional rate in the open area plus a constant isotropic rate on every surface from the moment it is uncovered, which gives a rounded top and a straight, tapered wall. Real profiles also show tapering by sidewall passivation, bowing, trenching at the foot, faceting of the mask and microloading; none of these are modelled.</li>
         <li>Etch rates and selectivities are free parameters. The defaults are illustrative values for oxide etching in a fluorocarbon RIE; real values depend on gas mixture, pressure, power and tool and must be measured.</li>
+        <li>The silicon under the cleared film is etched only where the ions arrive: the recess is drawn as wide as the mask opening, with a constant rate <span class="tex">R_v/S</span>. Lateral etching of the silicon by radicals is not modelled, so an undercut film leaves a step of untouched silicon at its foot.</li>
+        <li>The lateral rate cannot exceed the vertical rate (the slider stops at <span class="tex">R_v</span>). The time slider ends at 40 min; when the end point or the 30 % overetch lies beyond that, “Run etch” stops at 40 min and the read-out says so.</li>
         <li>The resist erodes only vertically and uniformly; a lost mask is reported but the subsequent attack of the film is not drawn.</li>
         <li>End-point signal: ideal normal-incidence reflectance of a flat SiO₂ layer on Si (no roughness, no beam divergence, no change of the optical constants during etching). Real signals are noisier and their amplitude varies.</li>
         <li>The reactor and the particle motion are schematic; the cross-section of the feature is to scale.</li>
@@ -82,7 +84,7 @@
 <script src="../../assets/mfw.js?v=53b623237e"></script>
 <script src="../oxidation/model.js?v=de9bcd22fc"></script>
 <script src="model.js?v=914d44f650"></script>
-<script src="widget.js?v=63b2253a14"></script>
+<script src="widget.js?v=9e7ab1dadf"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

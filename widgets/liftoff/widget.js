@@ -55,8 +55,10 @@
         p.material('si', X0, Y0 - 0.5, X1, Y0, { stroke: null });
         // resist blocks and the film on top of them fade in the view after lift-off
         p.alpha(aRes, () => {
-          p.materialPoly('resist', [[X0 - 1, Y0], [sx(-v.u), Y0], [sx(0), sy(v.h)], [X0 - 1, sy(v.h)]], { stroke: null });
-          p.materialPoly('resist', [[X1 + 1, Y0], [sx(v.w + v.u), Y0], [sx(v.w), sy(v.h)], [X1 + 1, sy(v.h)]], { stroke: null });
+          // feet that meet above the substrate (closed opening): the walls end where they cross, resist fills the rest
+          const zM = v.h * (1 - S.sMeet), meet = S.sMeet < 1 ? [[sx(v.w / 2), Y0], [sx(v.w / 2), sy(zM)]] : null;
+          p.materialPoly('resist', [[X0 - 1, Y0]].concat(meet || [[sx(-v.u), Y0]], [[sx(0), sy(v.h)], [X0 - 1, sy(v.h)]]), { stroke: null });
+          p.materialPoly('resist', [[X1 + 1, Y0]].concat(meet || [[sx(v.w + v.u), Y0]], [[sx(v.w), sy(v.h)], [X1 + 1, sy(v.h)]]), { stroke: null });
           p.box(X0 - 1, sy(v.h), sx(0), sy(v.h + v.t), film);
           p.box(sx(v.w), sy(v.h), X1 + 1, sy(v.h + v.t), film);
         });
@@ -75,13 +77,16 @@
             base.push([sx(x), sy(z)]);
             top.push([sx(x - wl.side * cg * v.t * f), sy(z - sg * v.t * f)]);
           }
-          p.polygon(base.concat(top.reverse()), film);
+          // each film ends at the middle of the opening, where the other wall's film begins (matters when the feet meet)
+          const half = wl.side < 0 ? [X0, sx(v.w / 2)] : [sx(v.w / 2), X1];
+          p.clip(half[0], BOT + 0.5, half[1], TOP - 0.75, () => p.polygon(base.concat(top.reverse()), film));
         }
       });
       // arrival directions: mean and the two limits of the spread
       p.alpha(aRes, () => {
         const tipX = sx(v.w / 2), tipY = sy(v.h + v.t) + 0.12, len = 0.85;
-        for (const [a, wd, al] of [[v.th - Math.min(v.psi, 75), 1.6, 0.6], [v.th + Math.min(v.psi, 75 - v.th), 1.6, 0.6], [v.th, 2.6, 1]]) {
+        // the limits the model uses: θ₀ ± ψ, cut off at the wafer plane (±90°)
+        for (const [a, wd, al] of [[Math.max(-90, v.th - v.psi), 1.6, 0.6], [Math.min(90, v.th + v.psi), 1.6, 0.6], [v.th, 2.6, 1]]) {
           p.arrow(tipX + len * Math.sin(a * RAD), tipY + len * Math.cos(a * RAD), tipX, tipY, { color: C.gold, width: wd, head: 0.13, alpha: al });
         }
       });
@@ -119,7 +124,7 @@
     },
 
     readout: v => MFW.chars([
-      ['sidewalls', '', v.nCoated === 0 ? 'bare' : `${v.nCoated} coated`, undefined, { hl: true, note: `bare from γ ≥ ${deg(v.gClean)}`, f: 'γ ≥ ψ + |θ₀|' }],
+      ['sidewalls', '', v.nCoated === 0 ? 'bare' : `${v.nCoated} coated`, undefined, { hl: true, note: v.gClean < 90 ? `bare from γ ≥ ${deg(v.gClean)}` : 'never bare: no profile shadows them', f: 'γ ≥ ψ + |θ₀|' }],
       ['thickest sidewall deposit', '', v.nCoated ? nm(v.t * v.sideMax) : '0 nm', undefined, { note: v.nCoated ? `${pct(v.sideMax)} of t` : '' }],
       ['line width on the substrate (at half height)', '', v.closed ? 'no line' : um(v.cd)],
       ['shift of the line centre', 'Δx', um(v.S.centre), undefined, { note: `far edge: −h·tan θ₀ = ${um(v.shift)}` }],

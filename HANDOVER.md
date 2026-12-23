@@ -8,7 +8,7 @@ Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 29 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 992 physics checks in
+- 30 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 1364 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (now 3.5), Image reversal (3.6), Negative resist (3.7), Alignment & overlay (3.8), Lift-off (5.4);
@@ -112,6 +112,22 @@ Last updated: 2026-12-23.
   added to the discrepancy log. Found on the way: the Development page quotes "silicon reflects roughly 30 %"
   from the MicroChemicals exposure note; the optical constants give 59 % in air and 40 % under resist at 365 nm
   (the new page says so; the Development page was left as it is).
+- 2026-12-23: new lesson **2.1 Silicon crystal: planes, directions & wafer flats** (`widgets/crystal`; Dopant
+  segregation is now 2.2). Pure geometry of the diamond-cubic cell with one constant, the CODATA 2022 lattice
+  parameter (NIST page read; the NIST value of d(220) is a check). The model counts atoms and cut bonds per area for
+  any (hkl), gives the reflection rule from the structure factor, the traces of the {111} planes on (100), (110) and
+  (111) wafers and the groove they bound. Flats: the arrangement is Fig. 16 of the MicroChemicals wafer note (a
+  picture, read as a page image); lengths are from a supplier's drawing (TopLine) and one EPFL wafer specification,
+  because SEMI M1 is paywalled. Only 76.2, 100 and 150 mm are offered: for 50.8 and 125 mm the TopLine drawing and a
+  dealer's page (universitywafer.com) disagree. Assumed and said so on the page: the {110} flat of the (111) wafer,
+  the position of the notch, no flats on the (110) wafer. Cleavage on {111}: Hoshi et al., arXiv:cond-mat/0409142.
+  Oxidation factor 1.68: a TU Wien thesis that quotes Plummer (Plummer itself not opened). Not from an opened source,
+  therefore not on the page: Seidel's back-bond argument for the slow {111} etch. The engine got one line: page texts
+  keep `<span class="ob">` (a barred digit of a Miller index; `.ob` in `mfw.css`); on the canvas the bar is drawn by
+  the lesson's own helper, because the figure font has no combining marks. The etching page links to the lesson.
+  Found on the way: the etching page uses a KOH (100):(111) ratio of 40 (after Seidel), below the 60–290 plotted in
+  the MicroChemicals etching note (Fig. 121); both pages name their source. Not checked against the lecture slides,
+  so nothing was added to the discrepancy log.
 - **Nobody has tried the new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 

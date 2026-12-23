@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silicon crystal: planes, directions &amp; wafer flats · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive silicon crystal: the diamond-cubic cell, Miller indices of planes and directions, the angle between planes, plane spacing, atoms and bonds per area of (100), (110) and (111), traces of the {111} planes on a wafer, wafer flats and the origin of the 54.74° walls of a KOH groove.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=e93f87b2ff">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Substrates</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Silicon crystal: planes, directions &amp; wafer flats</h1>
+    <p class="lede">A wafer is a slice of one crystal, and its surface is a chosen crystal plane. The figure shows a plane in the cubic cell of silicon, where the {111} planes come out on a (100), (110) or (111) wafer, and what the flats on the wafer edge say.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key relations</h2>
+      <h3>The cell</h3>
+      <p>Silicon has the diamond structure: a face-centred cubic lattice with two atoms per lattice point, the second displaced by <span class="tex">(\tfrac14,\tfrac14,\tfrac14)\,a</span>. With the lattice parameter <span class="tex">a = 5.431\ \text{Å}</span>:</p>
+      <div class="tex-display">N = \frac{8}{a^3} = 4.99\times10^{22}\ \mathrm{cm^{-3}}, \qquad \text{bond length } \frac{\sqrt3}{4}\,a = 2.352\ \text{Å}, \qquad \text{bond angle } \arccos\!\left(-\tfrac13\right) = 109.47^\circ</div>
+      <h3>Planes and directions</h3>
+      <p>The plane <span class="tex">(hkl)</span> cuts the axes at <span class="tex">a/h</span>, <span class="tex">a/k</span>, <span class="tex">a/l</span>; an index 0 means parallel to that axis, a bar means a negative index. In a cubic crystal the direction <span class="tex">[hkl]</span> is normal to the plane <span class="tex">(hkl)</span>. Braces and angle brackets name all planes or directions that the symmetry of the cube makes equivalent: {111} has four planes of different orientation, &lt;110&gt; twelve direction vectors along six lines.</p>
+      <div class="tex-display">\cos\theta = \frac{h_1h_2 + k_1k_2 + l_1l_2}{\sqrt{h_1^2+k_1^2+l_1^2}\,\sqrt{h_2^2+k_2^2+l_2^2}}, \qquad d_{hkl} = \frac{a}{\sqrt{h^2+k^2+l^2}}</div>
+      <table>
+        <tr><th>Planes</th><th>Angle between them</th></tr>
+        <tr><td>{100} and {110}</td><td>45°, 90°</td></tr>
+        <tr><td>{100} and {111}</td><td>54.74° (<span class="tex">\arctan\sqrt2</span>)</td></tr>
+        <tr><td>{110} and {111}</td><td>35.26°, 90°</td></tr>
+        <tr><td>two {111} planes</td><td>70.53° (and its supplement 109.47°)</td></tr>
+        <tr><td>two {110} planes</td><td>60°, 90°</td></tr>
+      </table>
+      <p class="note">X-rays are reflected by the diamond structure only if <span class="tex">h, k, l</span> are all odd, or all even with <span class="tex">h+k+l</span> a multiple of 4: 111 (3.136 Å), 220 (1.920 Å), 311 (1.638 Å), 400 (1.358 Å).</p>
+      <h3>Atoms and bonds per area</h3>
+      <table>
+        <tr><th>Plane</th><th>Atoms on one plane</th><th>per cm²</th><th>Bonds cut to split the crystal</th><th>Atomic planes follow every</th></tr>
+        <tr><td>(100)</td><td><span class="tex">2/a^2</span></td><td>6.78 × 10¹⁴</td><td>13.56 × 10¹⁴ cm⁻² (2 per atom)</td><td>1.358 Å</td></tr>
+        <tr><td>(110)</td><td><span class="tex">4/(\sqrt2\,a^2)</span></td><td>9.59 × 10¹⁴</td><td>9.59 × 10¹⁴ cm⁻² (1 per atom)</td><td>1.920 Å</td></tr>
+        <tr><td>(111)</td><td><span class="tex">4/(\sqrt3\,a^2)</span></td><td>7.83 × 10¹⁴</td><td>7.83 × 10¹⁴ cm⁻² (1 per atom)</td><td>0.784 Å and 2.352 Å in turn</td></tr>
+      </table>
+      <p class="note">Counted on the ideal crystal. The (111) planes form double layers: two planes 0.784 Å apart with three bonds per atom between them, and one bond per atom to the next double layer.</p>
+      <h3>What the planes do in a process</h3>
+      <ul>
+        <li><b>Anisotropic etching.</b> KOH and TMAH etch {100} and {110} much faster than {111}, which acts as an etch stop. The ratio of the (100) to the (111) rate is 60–290 in KOH and 13–50 in TMAH, depending on concentration and temperature (MicroChemicals). The grooves on <a href="../etching/index.html">Etching silicon</a> are bounded by these planes.</li>
+        <li><b>Cleaving.</b> Silicon cleaves most easily on {111}; {110} cleavage is also observed (Hoshi et al.). On a (100) wafer the {111} planes meet the surface along &lt;110&gt;, parallel and at right angles to the primary flat; on a (111) wafer along three &lt;110&gt; directions 60° apart.</li>
+        <li><b>Oxidation.</b> The linear rate constant <span class="tex">B/A</span> of thermal oxidation is 1.68 times larger on (111) than on (100); the parabolic constant <span class="tex">B</span> is the same (see <a href="../oxidation/index.html">Thermal oxidation</a>).</li>
+      </ul>
+      <h3>Flats and notch</h3>
+      <table>
+        <tr><th>Wafer</th><th>Secondary flat, clockwise from the primary flat</th></tr>
+        <tr><td>p-type (100)</td><td>90°</td></tr>
+        <tr><td>n-type (100)</td><td>180°</td></tr>
+        <tr><td>n-type (111)</td><td>45°</td></tr>
+        <tr><td>p-type (111)</td><td>none</td></tr>
+        <tr><td>200 mm and larger</td><td>no flats: a notch, the same for both doping types</td></tr>
+      </table>
+      <table>
+        <tr><th>Diameter</th><th>Primary flat</th><th>Secondary flat</th><th>Usual thickness</th></tr>
+        <tr><td>76.2 mm</td><td>22.22 mm</td><td>11.18 mm</td><td>381 µm</td></tr>
+        <tr><td>100 mm</td><td>32.5 mm</td><td>18 mm</td><td>525 µm</td></tr>
+        <tr><td>150 mm</td><td>57.5 mm</td><td>37.5 mm</td><td>675 µm</td></tr>
+        <tr><td>200 mm</td><td colspan="2">notch, 1 mm deep</td><td>725 µm</td></tr>
+        <tr><td>300 mm</td><td colspan="2">notch, 1 mm deep</td><td>775 µm</td></tr>
+      </table>
+      <p class="note">Arrangement: MicroChemicals, Fig. 16. Lengths and thicknesses: a supplier’s drawing (TopLine); the 100 mm flats also in a wafer specification of EPFL, which gives the primary flat of a (100) wafer as &lt;110&gt; ± 1°.</p>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>Calculate the angle between (100) and (111), between (110) and (111), and between (111) and (1 1 <span class="ob">1</span>).
+          <details><summary>Answer</summary><span class="tex">\cos\theta = 1/\sqrt3</span>: 54.74°. <span class="tex">\cos\theta = 2/(\sqrt2\sqrt3)</span>: 35.26°. <span class="tex">\cos\theta = (1+1-1)/3 = 1/3</span>: 70.53°. Check each in Explore mode with the matching wafer.</details></li>
+        <li>How many atoms does 1 cm³ of silicon hold? Other pages of this site use 5 × 10²² cm⁻³.
+          <details><summary>Answer</summary><span class="tex">8/a^3 = 8/(5.431\times10^{-8}\ \mathrm{cm})^3 = 4.99\times10^{22}\ \mathrm{cm^{-3}}</span>. The rounded value is 0.1 % higher.</details></li>
+        <li>Compare the atoms per area of a (111) and a (100) plane. Does the ratio explain why (111) oxidises 1.68 times faster in the linear regime?
+          <details><summary>Answer</summary><span class="tex">\dfrac{4/(\sqrt3 a^2)}{2/a^2} = \dfrac{2}{\sqrt3} = 1.155</span> for a single plane, and 2.31 if both planes of a (111) double layer are counted (15.66 × 10¹⁴ against 6.78 × 10¹⁴ cm⁻²). Neither is 1.68. The source of the factor attributes it to the number of reaction sites at the interface; counting the atoms of the ideal plane gives the direction of the effect, not its size.</details></li>
+        <li>A (100) wafer is etched in KOH through a mask window 100 µm wide with edges along &lt;110&gt;. How deep is the finished V-groove? How wide must the window be for a membrane 200 µm wide at the bottom of a 525 µm wafer?
+          <details><summary>Answer</summary>The walls meet at <span class="tex">d = \tfrac{W}{2}\tan 54.74^\circ = W/\sqrt2 = 70.7\ \mathrm{\mu m}</span>. Through the wafer: <span class="tex">W = 200 + \sqrt2\cdot 525 = 942\ \mathrm{\mu m}</span>. (The {111} walls also recede slowly; see <a href="../etching/index.html">Etching silicon</a>.)</details></li>
+        <li>Which of the reflections 100, 110, 111, 200, 220, 311 and 400 does silicon show, and at which plane spacings?
+          <details><summary>Answer</summary>111 (<span class="tex">a/\sqrt3 = 3.136\ \text{Å}</span>), 220 (<span class="tex">a/\sqrt8 = 1.920\ \text{Å}</span>), 311 (<span class="tex">a/\sqrt{11} = 1.638\ \text{Å}</span>) and 400 (<span class="tex">a/4 = 1.358\ \text{Å}</span>). 100, 110 and 200 are mixed or do not have a sum divisible by 4.</details></li>
+        <li>A 150 mm wafer has flats of 57.5 mm and 37.5 mm on opposite sides. What is it, and how far does the primary flat cut into the circle?
+          <details><summary>Answer</summary>Secondary flat at 180°: n-type (100). The chord of length <span class="tex">L</span> lies <span class="tex">R - \sqrt{R^2 - L^2/4} = 75 - \sqrt{75^2 - 28.75^2} = 5.73\ \mathrm{mm}</span> inside the circle (2.71 mm for the 32.5 mm flat of a 100 mm wafer).</details></li>
+        <li>On a (110) wafer two {111} planes are vertical. At what angle do the long walls of two such trench families cross?
+          <details><summary>Answer</summary>The traces are <span class="tex">[1\bar1\bar2]</span> and <span class="tex">[1\bar12]</span>: <span class="tex">\cos\theta = (1+1-4)/6 = -1/3</span>, so they cross at 70.53° (109.47°). Set the (110) wafer and the plane (1 <span class="ob">1</span> 1) to see it.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>Everything on this page is the geometry of the ideal diamond-cubic crystal with one material constant, the lattice parameter (CODATA 2022). Thermal expansion, doping, strain and defects are not included.</li>
+        <li>Atoms and bonds per area are counted on a surface cut from the bulk. Real silicon surfaces reconstruct: the atoms move and re-bond, on a cleaved (111) surface into a 2 × 1 pattern (Hoshi et al.). The counts say how many bonds a cut breaks; they are not surface energies.</li>
+        <li>The plane drawn in the cell is the one nearest to the origin, <span class="tex">hx + ky + lz = a</span>; for a negative index the origin is moved to the opposite corner. “Atoms on the plane” refers to this plane. Planes such as (222) pass between the atomic planes and carry no atom centre.</li>
+        <li>The reflection rule is the sum of the waves scattered by the 8 atoms of the cell, taken as identical points. Intensities are not calculated.</li>
+        <li>A real wafer surface is within about ± 0.5° of the nominal plane (MicroChemicals), sometimes tilted on purpose. A miscut changes the traces and wall angles slightly and lets KOH attack a (111) wafer in shallow steps.</li>
+        <li><b>Assumptions in the wafer drawing.</b> The (100) wafer has its primary flat on a {110} plane, as the specification read for this page says. For the (111) wafer no source that was opened names the plane of the flat; it is drawn on a {110} plane too. No flat convention for (110) wafers was found, so that wafer is drawn without flats. The notch is drawn where the primary flat would be, and enlarged; the sources give its depth, not its crystal direction.</li>
+        <li>The flat lengths come from a supplier’s drawing and one wafer specification, not from the SEMI M1 standard, which is not freely available. Only diameters on which two sources agree are offered. The sources say “clockwise from the primary flat” without stating which face of the wafer is viewed; the figure follows the drawing of the application note.</li>
+        <li>The groove in the cut is the shape bounded by {111} planes alone, at an arbitrary width. Etch rates, the slow recession of the {111} walls and the undercut of convex corners are on <a href="../etching/index.html">Etching silicon</a>.</li>
+        <li>The reason given for the slow etching of {111} is the manufacturer’s statement that atoms of different planes have different activation energies for the etch reaction. The page does not derive etch or oxidation rates from the bond counts.</li>
+        <li>The cell is an oblique projection with atoms drawn far smaller than their bonds would suggest. The flats are to scale. The cut shows true angles.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>NIST, CODATA recommended values of the fundamental physical constants 2022: <a href="https://physics.nist.gov/cgi-bin/cuu/Value?asil">lattice parameter of silicon</a>, 5.431 020 511(89) × 10⁻¹⁰ m; <a href="https://physics.nist.gov/cgi-bin/cuu/Value?d220sil">lattice spacing of ideal Si (220)</a>, 1.920 155 716(32) × 10⁻¹⁰ m.</li>
+        <li>MicroChemicals GmbH, “Crystallography of silicon”, application note (diamond lattice, cell edge, bond length and angle, families of directions and planes, etch shapes on {100} and {110} surfaces), <a href="https://www.microchemicals.com/downloads/application_notes.html">microchemicals.com</a>.</li>
+        <li>MicroChemicals GmbH, “Silicon wafer production and specifications”, application note (Fig. 16: arrangement of the flats; notch from 8 inch; orientation tolerance; thickness).</li>
+        <li>MicroChemicals GmbH, “Wet-chemical etching of silicon and SiO₂”, application note ({111} as etch stop, shapes on (100), (110) and (111) wafers, Fig. 121: (100)/(111) rate ratios).</li>
+        <li>MicroChemicals GmbH, “Silicon ingot production process for wafers”, application note (orientation of the seed crystal).</li>
+        <li>Ecole Polytechnique Fédérale de Lausanne, Centre of MicroNanoTechnology, “Silicon prime wafers – specification 100/P/DS/01-05”, Rev. 2.2 (2003), <a href="https://www.epfl.ch/research/facilities/cmi/wp-content/uploads/2020/05/100_p_ds_01_05.pdf">epfl.ch</a> (primary flat &lt;110&gt; ± 1°, 32.5 ± 2.5 mm; secondary flat 90° clockwise, 18 ± 2 mm).</li>
+        <li>TopLine Corp., drawing A174001A “Wafer dimensions 2 ~ 12 inch” (2019), <a href="https://www.topline.tv/drawings/pdf/wafers/wafer_flats_thickness.pdf">topline.tv</a> (flat lengths, secondary flat positions, notch, thickness).</li>
+        <li>T. Hoshi, Y. Iguchi, T. Fujiwara, “Nanoscale structures formed in silicon cleavage studied with large-scale electronic structure calculations”, <a href="https://arxiv.org/abs/cond-mat/0409142">arXiv:cond-mat/0409142</a> (2005) (introduction: cleavage on (111) and (110)).</li>
+        <li>L. Filipovic, “Topography simulation of novel processing techniques”, doctoral thesis, TU Wien (2012), <a href="https://iue.tuwien.ac.at/phd/filipovic/node31.html">section 2.3.1.3</a> (orientation dependence of the oxidation rate constants, eqs. 57–58).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=3f2ee0e27f"></script>
+<script src="model.js?v=f128c9968a"></script>
+<script src="widget.js?v=15c9463766"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

@@ -1704,6 +1704,123 @@ section('Silicon crystal (diamond-cubic geometry; CODATA 2022 lattice parameter;
   truth('exercise 6: opposite flats of 32.5 and 18 mm on a 100 mm wafer are n-type (100)', XT.flatCode(180).type === 'n' && XT.flatCode(180).wafer === '100' && XT.SIZES[100].primary === 32.5 && XT.SIZES[100].secondary === 18);
 }
 
+// ------------------------------------------------------------------ MOS capacitor
+section('MOS capacitor (exact Poisson–Boltzmann charge, Lindner 1962; depletion approximation and constants, Hu 2010 ch. 5)');
+{ const MOS = W('moscap'), SC = W('semiconductor'), Qe = SC.Q;
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const dev = (type, N, tox, gate, Nox) => MOS.device({ type, N, tox, gate, Nox: Nox || 0 });
+  // sourced constants
+  check('ε_ox of SiO₂ (Hu p. 163)', MOS.EPS_OX_R, 3.9, 0, 0);
+  check('electron affinity of Si, eV (Hu p. 159)', MOS.CHI_SI, 4.05, 0, 0);
+  check('Si–SiO₂ electron barrier, eV (Hu p. 159)', MOS.BARRIER_E, 3.1, 0, 0);
+  check('barrier = χ_Si − χ_SiO₂ = 4.05 − 0.95 eV (Hu Fig. 5–4)', MOS.BARRIER_E, 4.05 - 0.95, 1e-12);
+  check('band gap of SiO₂, eV (Hu p. 159)', MOS.EG_OX, 9, 0, 0);
+  check('work function of n⁺ poly-Si, V (Hu p. 160)', MOS.GATES.npoly.phi, 4.05, 0, 0);
+  check('work function of p⁺ poly-Si = χ + E_g/q, V (Hu Ex. 5–3)', MOS.GATES.ppoly.phi, 4.05 + SC.Eg(300), 1e-12);
+  check('p⁺ poly-Si work function as printed on the page (V)', MOS.GATES.ppoly.phi, 5.17, 0, 0.005);
+  check('work function of aluminium, V (Hu Problem 5.10, Fig. 5–37)', MOS.PHI_AL, 4.1, 0, 0);
+  check('E_g(300 K) as printed on the page (eV)', MOS.Eg, 1.123, 0, 0.0005);
+  check('C_ox of 10 nm SiO₂ (F/cm²)', MOS.Cox(10), 3.453e-7, 1e-3);
+  // the default device of the page and its tour
+  const d = dev('p', 1e16, 20, 'npoly');
+  // limits of the exact solution
+  check('flat band: Q_s = 0 at ψ_s = 0', MOS.Qs(d.b, 0), 0, 0, 0);
+  check('flat band: V_G(ψ_s = 0) = V_FB', MOS.VgOf(d, 0), d.Vfb, 1e-12);
+  check('flat band: ψ_s(V_FB) = 0 (V)', MOS.psiOf(d, d.Vfb), 0, 0, 1e-9);
+  check('flat band: C_s = ε_s/L_D', MOS.CsLF(d.b, 0), SC.EPS_S / d.b.LD, 1e-9);
+  check('flat band: low- and high-frequency C_s agree', MOS.CsHF(d.b, 1e-7), MOS.CsLF(d.b, 1e-7), 1e-5);
+  check('Debye length at 1e16 cm⁻³ (nm), as on the pn-junction page', d.b.LD * 1e7, 40.9, 0.005);
+  for (const ps of [-0.25, -0.05, 0.02, 0.3, 0.7, 0.95]) { const h = 1e-6;
+    check(`C_s = −dQ_s/dψ_s at ψ_s = ${ps} V (numerical derivative)`, MOS.CsLF(d.b, ps), -(MOS.Qs(d.b, ps + h) - MOS.Qs(d.b, ps - h)) / (2 * h), 1e-6); }
+  check('strong accumulation (−5 V): C → C_ox', MOS.at(d, -5).CLF / d.Cox, 1, 0.02);
+  check('strong accumulation: Q_s → −C_ox·(V_G − V_FB) (Hu 5.2.5), within the band bending', MOS.at(d, -5).Qs / (-d.Cox * (-5 - d.Vfb)), 1, 0.06);
+  check('strong inversion (+5 V): low-frequency C returns to C_ox', MOS.at(d, 5).CLF / d.Cox, 1, 0.02);
+  check('strong inversion: Q_inv → −C_ox·(V_G − V_T) (Hu 5.5.3), less the 0.2 V by which ψ_s exceeds 2φ_F', MOS.at(d, 5).Qmin / (-d.Cox * (5 - d.VT)), 0.95, 0.01);
+  check('strong inversion: high-frequency C → C_min (Lindner eq. 7, Y → ∞)', MOS.at(d, 5).CHF / d.Cmin, 1, 0.005);
+  check('C_min (Lindner) against C_ox ∥ ε_s/W_max (Hu): about 6 % lower at 1e16, 20 nm', d.Cmin / d.CminHu, 0.94, 0.01);
+  check('high-frequency C at V_T against the depletion approximation', MOS.at(d, d.VT).CHF / MOS.at(d, d.VT).CdepHF, 1, 0.02);
+  // depletion: exact against the approximation, mid-way between flat band and threshold; low doping, where the tails are widest, too
+  { const a = MOS.at(d, -0.4); check('depletion (−0.4 V): exact C against Hu eq. 5.6.4', a.CLF / a.CdepLF, 1, 0.03);
+    check('depletion (−0.4 V): exact ψ_s against Hu eq. 5.3.3', a.psi / a.psiDep, 1, 0.07);
+    check('depletion: minority carriers negligible, |Q_min/Q_s|', Math.abs(a.Qmin / a.Qs), 0, 0, 1e-6); }
+  { const d2 = dev('p', 1e17, 10, 'npoly'), V = (d2.Vfb + d2.VT) / 2, a = MOS.at(d2, V); check('depletion, 1e17 and 10 nm: exact C against eq. 5.6.4', a.CLF / a.CdepLF, 1, 0.03); }
+  // depletion approximation is continuous at threshold: eq. 5.6.4 at V_T equals C_ox ∥ ε_s/W_max
+  check('eq. 5.6.4 at V_T = C_ox ∥ ε_s/W_dmax', MOS.Cdep(d, d.VT - 1e-9, false), d.CminHu, 1e-6);
+  check('eq. 5.3.3 at V_T gives ψ_s = 2φ_F', MOS.psiDep(d, d.VT - 1e-9), 2 * d.phiF, 1e-6);
+  check('exact ψ_s at V_T = 2φ_F up to the mobile carriers (V)', MOS.psiOf(d, d.VT), 2 * d.phiF, 0, 0.003);
+  check('surface electron density at ψ_s = 2φ_F equals N_A', d.b.n0 * Math.exp(2 * d.phiF / MOS.Vt), 1e16, 1e-6);
+  // monotonic and ordered curves over the whole slider range, both types, extreme devices
+  for (const [ty, N, tox, g] of [['p', 1e16, 20, 'npoly'], ['n', 1e16, 20, 'ppoly'], ['p', 1e14, 100, 'al'], ['n', 1e18, 2, 'npoly'], ['p', 1e18, 100, 'ppoly'], ['n', 1e14, 2, 'al']]) {
+    const dd = dev(ty, N, tox, g), c = MOS.curves(dd, -5, 5, 400); let mono = true, order = true, hfMono = true, fin = true;
+    for (let i = 0; i < c.V.length; i++) { if (i && c.psi[i] < c.psi[i - 1]) mono = false; if (c.CHF[i] > c.CLF[i] * (1 + 1e-9)) order = false;
+      if (i && dd.b.s * (c.CHF[i] - c.CHF[i - 1]) > 1e-9) hfMono = false; if (!(c.CLF[i] > 0 && c.CLF[i] <= 1 && c.CHF[i] > 0)) fin = false; }
+    truth(`${ty}-type ${N.toExponential(0)}, ${tox} nm, ${g}: ψ_s rises with V_G, C_HF ≤ C_LF ≤ C_ox, C_HF falls monotonically towards inversion`, mono && order && hfMono && fin); }
+  // n-type is the mirror image of p-type
+  { const p = dev('p', 3e16, 15, 'npoly'), q = dev('n', 3e16, 15, 'npoly'), ap = MOS.at(p, p.Vfb + 0.7), an = MOS.at(q, q.Vfb - 0.7);
+    check('mirror: ψ_s(n) = −ψ_s(p)', an.psi, -ap.psi, 1e-9); check('mirror: C_LF', an.CLF, ap.CLF, 1e-9); check('mirror: C_HF', an.CHF, ap.CHF, 1e-9);
+    check('mirror: V_T − V_FB', q.VT - q.Vfb, -(p.VT - p.Vfb), 1e-12); }
+  // charge neutrality of the profile: q·∫(p − n − N_A) dx = Q_s, and the potential profile starts at ψ_s and decays with L_D
+  { const a = MOS.at(d, 0.5), pr = MOS.profile(d, a.psi, 3); let q = 0;
+    for (let i = 1; i < pr.x.length; i++) { const rho = ps => d.b.p0 * Math.exp(-ps / MOS.Vt) - d.b.n0 * Math.exp(ps / MOS.Vt) - d.b.p0 + d.b.n0;
+      q += Qe * (rho(pr.psi[i - 1]) + rho(pr.psi[i])) / 2 * (pr.x[i] - pr.x[i - 1]) * 1e-4; }
+    check('profile at +0.5 V: q∫ρ dx = Q_s (trapezoid over the RK4 nodes)', q / a.Qs, 1, 0.01);
+    check('Q_s = Q_minority + Q_majority/ions', (a.Qmin + a.Qmaj) / a.Qs, 1, 1e-12); }
+  // threshold voltage against the formula and against the chapter
+  check('default: φ_F = (kT/q)·ln(N/n_i) (V)', d.phiF, MOS.Vt * Math.log(1e16 / MOS.ni), 1e-9);
+  check('default: V_FB (V)', d.Vfb, -0.92, 0, 0.005);
+  check('default: V_T = V_FB + 2φ_F + √(2ε_s qN·2φ_F)/C_ox (V)', d.VT, d.Vfb + 2 * d.phiF + Math.sqrt(2 * SC.EPS_S * Qe * 1e16 * 2 * d.phiF) / d.Cox, 1e-12);
+  check('default: V_T (V)', d.VT, 0.079, 0, 0.002);
+  check('default: W_max (µm)', d.Wmax, 0.304, 0.003);
+  { const e = dev('n', 1e17, 2, 'ppoly');
+    check('Hu Example 5–3: V_fb of p⁺ gate on 1e17 n-body (book 0.95 V with E_g = 1.1 eV)', e.Vfb, 0.95, 0, 0.035);
+    check('Hu Example 5–3: φ_st = −2φ_B (book −0.8 V)', -2 * e.phiF, -0.8, 0, 0.04);
+    check('page task 3: V_FB (V)', e.Vfb, 0.98, 0, 0.005); check('page task 3: −2φ_F (V)', -2 * e.phiF, -0.83, 0, 0.005);
+    check('page task 3: E_c − E_F of the body (eV; book 0.15)', MOS.Eg / 2 - e.phiF, 0.144, 0, 0.0006); }
+  { // Hu Example 5–2: N⁺ gate, V_fb = −0.15 V at zero thickness, −0.30 V at 30 nm → Q_ox = 1.7e-8 C/cm²
+    const Qox = MOS.EPS_OX * 0.15 / 30e-7;
+    check('Hu Example 5–2: Q_ox from the slope (C/cm²; book 1.7e-8)', Qox, 1.7e-8, 0.02);
+    check('Hu Example 5–2: Q_ox/q (cm⁻²) – the book prints 9e10, the division gives 1.1e11', Qox / Qe, 1.1e11, 0.03);
+    check('Hu Example 5–2: Φ_g − Φ_s of an n⁺ gate on 1e17 n-type (book −0.15 V)', dev('n', 1e17, 30, 'npoly').Vfb0, -0.15, 0, 0.01);
+    const v = [10, 20, 30].map(t => dev('n', 1e17, t, 'npoly', 1.1e11).Vfb);
+    check('page task 2: V_FB at 10 nm (V)', v[0], -0.19, 0, 0.006); check('page task 2: V_FB at 20 nm (V)', v[1], -0.24, 0, 0.007); check('page task 2: V_FB at 30 nm (V)', v[2], -0.29, 0, 0.008);
+    check('oxide charge shifts V_FB by −Q_ox/C_ox (Hu 5.7.1)', v[2] - dev('n', 1e17, 30, 'npoly').Vfb, -1.1e11 * Qe / MOS.Cox(30), 1e-9);
+    check('oxide charge shifts V_T by the same amount', dev('n', 1e17, 30, 'npoly', 1.1e11).VT - dev('n', 1e17, 30, 'npoly').VT, v[2] - dev('n', 1e17, 30, 'npoly').Vfb, 1e-9); }
+  { const e = dev('p', 5e16, 10, 'npoly');   // page task 1 (data of Hu's Problem 5.8)
+    check('page task 1: C_ox (F/cm²)', e.Cox, 3.45e-7, 0.002); check('page task 1: φ_F (V)', e.phiF, 0.400, 0.002); check('page task 1: Φ_s (V)', e.b.phiS, 5.01, 0.001);
+    check('page task 1: V_FB (V)', e.Vfb, -0.96, 0, 0.005); check('page task 1: depletion charge at threshold (C/cm²)', e.b.Qdmax, 1.15e-7, 0.003);
+    check('page task 1: oxide voltage of that charge (V)', e.b.Qdmax / e.Cox, 0.33, 0, 0.005); check('page task 1: V_T (V)', e.VT, 0.17, 0, 0.005); }
+  { const tox = MOS.toxFromCox(115e-9), r = MOS.dopingFromCmin(115e-9, 30e-9);   // page task 4
+    check('page task 4: t_ox (nm)', tox, 30, 0.002); check('page task 4: W_max (nm)', r.W * 1000, 255, 0.002); check('page task 4: N (cm⁻³)', r.N, 1.5e16, 0.03);
+    const back = dev('p', r.N, tox, 'al'); check('page task 4: round trip, C_ox ∥ ε_s/W_max (nF/cm²)', back.CminHu * 1e9, 30, 1e-6);
+    check('page task 4: the Lindner minimum lies about 5 % lower', back.Cmin / back.CminHu, 0.95, 0.01); }
+  { const e0 = dev('p', 1e16, 30, 'al'), Qox = (e0.Vfb + 2) * e0.Cox, e = dev('p', 1e16, 30, 'al', 8.1e11);   // page task 5 (data of Hu's Problem 5.10)
+    check('page task 5: V_FB without charge (V)', e0.Vfb, -0.87, 0, 0.005); check('page task 5: shift (V)', -2 - e0.Vfb, -1.13, 0, 0.005);
+    check('page task 5: C_ox (F/cm²)', e0.Cox, 1.15e-7, 0.002); check('page task 5: Q_ox (C/cm²)', Qox, 1.3e-7, 0.01); check('page task 5: Q_ox/q (cm⁻²)', Qox / Qe, 8.1e11, 0.005);
+    check('page task 5: V_FB with 8.1e11 cm⁻² (V)', e.Vfb, -2, 0, 0.01); check('page task 5: V_T (V)', e.VT, -0.86, 0, 0.01); }
+  // tour
+  check('tour 2: work function of the p-type body, 1e16 (V)', d.b.phiS, 4.97, 0, 0.005);
+  truth('tour 2: −0.92 V is flat band on the page (within 5 mV)', MOS.regime(d, -0.92) === 'flatband');
+  { const a = MOS.at(d, -0.3); truth('tour 3: −0.3 V is depletion and C has fallen below 0.25 C_ox', a.regime === 'depletion' && a.CLF / d.Cox < 0.25 && a.CLF / d.Cox > 0.15);
+    truth('tour 3: C in accumulation (−3 V) is close to C_ox', MOS.at(d, -3).CLF / d.Cox > 0.95); }
+  truth(`tour 4: solution 0.08 V is within V_T ± 0.02 V (V_T = ${d.VT.toFixed(4)})`, Math.abs(0.08 - d.VT) <= 0.02 && MOS.regime(d, 0.08) === 'threshold');
+  truth('tour 4: start −0.3 V does not meet the goal', Math.abs(-0.3 - d.VT) > 0.02);
+  { const a = MOS.at(d, 2); truth('tour 5: at +2 V the low-frequency C is above 0.95 C_ox, the high-frequency C within 2 % of C_min', a.CLF / d.Cox > 0.95 && Math.abs(a.CHF / d.Cmin - 1) < 0.02);
+    truth('tour 5: the two curves agree below threshold (−0.3 V) to 1 %', Math.abs(MOS.at(d, -0.3).CHF / MOS.at(d, -0.3).CLF - 1) < 0.01); }
+  { const VT50 = dev('p', 1e16, 50, 'npoly').VT; truth(`tour 6: solution 50 nm gives V_T within 0.50 ± 0.03 V (${VT50.toFixed(3)})`, Math.abs(VT50 - 0.5) <= 0.03);
+    truth('tour 6: the start, 20 nm, does not meet the goal', Math.abs(d.VT - 0.5) > 0.03);
+    truth('tour 6: V_FB does not depend on t_ox without oxide charge', Math.abs(dev('p', 1e16, 50, 'npoly').Vfb - d.Vfb) < 1e-12);
+    truth('tour 6: C_min/C_ox rises with the oxide thickness', dev('p', 1e16, 50, 'npoly').Cmin / MOS.Cox(50) > d.Cmin / d.Cox); }
+  { const e = dev('p', 1e16, 20, 'npoly', 3e11); check('tour 7: 3e11 cm⁻² on 20 nm shifts the curve by (V)', e.Vfb - d.Vfb, -0.28, 0, 0.005);
+    truth('tour 7: towards negative voltages, V_T by the same amount', e.Vfb < d.Vfb && Math.abs((e.VT - d.VT) - (e.Vfb - d.Vfb)) < 1e-12);
+    check('tour 7: C_min unchanged by the oxide charge', e.Cmin, d.Cmin, 1e-12); }
+  // "Your turn": n⁺ and p⁺ gate differ by the band gap; C_min/C_ox approaches 1 at high doping
+  check('n⁺ against p⁺ poly-Si gate: V_FB differs by E_g/q', dev('p', 1e16, 20, 'ppoly').Vfb - d.Vfb, SC.Eg(300), 1e-9);
+  truth('C_min/C_ox: 1e18 cm⁻³ on 100 nm above 0.85, 1e14 on 2 nm below 0.01', dev('p', 1e18, 100, 'npoly').Cmin / MOS.Cox(100) > 0.85 && dev('p', 1e14, 2, 'npoly').Cmin / MOS.Cox(2) < 0.01);
+  // Lindner's y₁ solves y₁ − 1 = e^(y₁)·(n_i/N)²
+  check('Lindner y₁: y₁ − 1 = e^(y₁)·λ⁻²', (d.b.y1 - 1) / (Math.exp(d.b.y1) * (MOS.ni / d.b.maj) ** 2), 1, 1e-9);
+  check('Lindner eq. 7 is continuous at y₁', MOS.CsHF(d.b, (d.b.y1 + 1e-9) * MOS.Vt) / MOS.CsHF(d.b, (d.b.y1 - 1e-9) * MOS.Vt), 1, 1e-6);
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -1725,7 +1842,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 30, 0, 0);
+    check('number of lessons with a tour', lessons.length, 31, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

@@ -8,7 +8,7 @@ Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 30 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 1364 physics checks in
+- 31 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 1484 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (now 3.5), Image reversal (3.6), Negative resist (3.7), Alignment & overlay (3.8), Lift-off (5.4);
@@ -95,6 +95,21 @@ Last updated: 2026-12-23.
   opened (paywall); the 2009 review by Bonn et al. takes its place. Not checked against the lecture slides, so
   nothing was added to the discrepancy log. Open: a paper with contact angles on a cleaned (piranha or RCA) oxide
   and after a dehydration bake alone; the three web sources for measured angles are cleanroom pages, not journals.
+- 2026-12-23: new lesson **1.3 MOS capacitor: accumulation, depletion, inversion** (`widgets/moscap`; Vacuum is now
+  1.4). It loads `widgets/semiconductor/model.js` (n_i, ε_s, E_g) and solves the ideal capacitor exactly: surface
+  charge from the first integral of the Poisson–Boltzmann equation (Lindner, *Bell Syst. Tech. J.* 41 (1962) 803,
+  eq. 1; scan on archive.org, equations read as page images because the OCR text is garbled), V_G = V_FB + ψ_s −
+  Q_s/C_ox, low-frequency capacitance as the derivative, high-frequency capacitance by Lindner's eqs. 7–8. Dashed
+  beside it: the depletion approximation, threshold and flat-band voltage, work functions and ε_ox from Hu 2010,
+  ch. 5 (PDF on the author's page). The page keeps the site's silicon constants (E_g = 1.123 eV, n_i = 9.7 × 10⁹,
+  ε_r = 11.7) where Hu calculates with 1.1 eV, 10¹⁰ and about 12, so his worked numbers come out within 0.03 V.
+  Found on the way: Hu's Example 5–2 prints 9 × 10¹⁰ cm⁻² for 1.7 × 10⁻⁸ C/cm² divided by q, which is 1.1 × 10¹¹
+  (the page says so). Lindner's high-frequency minimum lies about 5 % below C_ox in series with ε_s/W_max; the
+  readout gives both. Not modelled and said so: interface traps, poly-gate depletion, quantum effects, deep
+  depletion. Garrett & Brattain 1955 (origin of the charge function) and the exact high-frequency theory
+  (Brews; Nicollian & Brews) were not opened. The work function of aluminium (4.1 V) comes from the text of Hu's
+  problems 5.10 and 5.11, not from a table. Not checked against the lecture slides, so nothing was added to the
+  discrepancy log.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
 - 2026-12-23: new lesson **3.5 Standing waves & the swing curve** (`widgets/swing`; Image reversal, Negative resist
   and Alignment moved to 3.6–3.8). The four older lithography pages said "no reflection, no standing waves"; they
@@ -226,7 +241,7 @@ Last updated: 2026-12-23.
 | `widgets/development/model.js` (Dill, Mack, `sweep`) | development, swing (Dill A, B only), imagereversal, negative, processgame |
 | `widgets/imagereversal/model.js` (`measure`) | imagereversal, negative |
 | `widgets/oxidation/model.js` | oxidation, dryetch, interference, swing, processgame |
-| `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
+| `widgets/semiconductor/model.js` (n_i, ε_s, E_g, depletion approximation) | semiconductor, pnjunction, moscap |
 | softbake, alignment, pvd, dryetch, fourpoint | their own page and processgame |
 | `widgets/processgame/model.js` (`T_STRIP`) | processgame; `tests/verify.js` compares it with the removal limit of `hardbake` |
 | `widgets/dryetch/model.js` (etch front) | dryetch, metaletch, processgame |

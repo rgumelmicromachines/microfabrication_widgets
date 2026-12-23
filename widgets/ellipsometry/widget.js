@@ -19,6 +19,8 @@
   const tourOn = w => !!(w && w.mode === 'tour');
   const measOf = (v, w) => (tourOn(w) && MEAS[v.meas]) || null;
   const refOn = (v, w) => tourOn(w) && v.meas === 'ref';
+  // a tour question about the change of Δ is waiting for its answer: the slopes in the table stay hidden
+  const asking = (v, w) => tourOn(w) && !!v.quiz;
 
   // Ψ(d) and Δ(d) are recomputed only when film, angle or wavelength change
   let curveKey = '', curve = null;
@@ -54,6 +56,7 @@
       line: { value: 'hene', label: 'Light', options: { hene: 'He–Ne laser, 632.8 nm', hg: 'Mercury green line, 546.1 nm' } },
       // tour only: which measured values are drawn into the plots (ignored in Explore)
       meas: { value: 'none', hidden: true, options: { none: 'none', m1: 'measurement 1', m2: 'measurement 2', ref: 'reference signal' } },
+      quiz: { value: false, hidden: true },
     },
     layers: { bare: false },
     explore: { show: ['bare'] },
@@ -176,8 +179,8 @@
         ['silicon index', 'n<sub>3</sub>', `${fmt.num(v.nk[0], 3)} − ${fmt.num(v.nk[1], 3)}j`, ''],
         ['thickness period', 'D', nmS(v.period), undefined, { f: 'λ / (2·√(n<sub>2</sub>² − sin²φ))' }],
         ['same Ψ and Δ also at', '', `${nmS(v.next[0])}, ${nmS(v.next[1])}`, '', { note: 'd + D, d + 2D' }],
-        ['change of Δ per nm of film', 'dΔ/dd', `${sgn(v.sens.dDelta)} °/nm`],
-        ['change of Ψ per nm of film', 'dΨ/dd', `${sgn(v.sens.dPsi)} °/nm`],
+        ['change of Δ per nm of film', 'dΔ/dd', asking(v, w) ? '?' : `${sgn(v.sens.dDelta)} °/nm`, undefined, asking(v, w) ? { note: 'predict it first' } : {}],
+        ['change of Ψ per nm of film', 'dΨ/dd', asking(v, w) ? '?' : `${sgn(v.sens.dPsi)} °/nm`],
         ['Fourier coefficients of the signal', 'α, β', `${sgn(v.f.alpha, 3)}, ${sgn(v.f.beta, 3)}`, '', { f: 'α = −cos 2Ψ, β = sin 2Ψ·cos Δ (polariser at 45°)' }],
         ['reflected intensity, p and s', 'R<sub>p</sub>, R<sub>s</sub>', `${fmt.num(100 * v.RpI, 1)} %, ${fmt.num(100 * v.RsI, 1)} %`, ''],
         ['ellipse, minor / major axis', 'b/a', fmt.num(v.ell.axisRatio, 2)],
@@ -186,9 +189,9 @@
 
     // interactive tour: predict (ask) and try (goal) steps
     steps: [
-      { name: 'Two numbers from one reflection', caption: 'Reflection turns linear light into an ellipse: Ψ and Δ describe it', set: { film: 'sio2', d: 100, phi: 70, line: 'hene', meas: 'none' }, duration: 1,
+      { name: 'Two numbers from one reflection', caption: 'Reflection turns linear light into an ellipse: Ψ and Δ describe it', set: { film: 'sio2', d: 100, phi: 70, line: 'hene', meas: 'none' }, hide: ['bare'], duration: 1,
         text: v => `The polariser sends linear light at 45° to the sample: equal parts oscillate in the plane of incidence (p) and across it (s), in step. The sample reflects the two parts differently. Their amplitude ratio becomes tan Ψ and their phases move apart by Δ, so the reflected light is elliptical. For ${nmS(v.d)} of oxide on silicon, Ψ = ${deg1(v.psi)} and Δ = ${deg1(v.delta)}. The instrument reads both from the shape of the detector signal while the analyser turns; the absolute intensity does not enter.` },
-      { name: 'Two nanometres', caption: v => `${nmS(v.d)} of oxide: Δ = ${deg1(v.delta)}`, from: { film: 'sio2', d: 0, phi: 70, line: 'hene', meas: 'none' }, set: { d: 2 }, duration: 2,
+      { name: 'Two nanometres', caption: v => `${nmS(v.d)} of oxide: Δ = ${deg1(v.delta)}`, from: { film: 'sio2', d: 0, phi: 70, line: 'hene', meas: 'none', quiz: true }, set: { d: 2, quiz: false }, duration: 2,
         ask: { q: 'Bare silicon at 70° gives Ψ = 10.5° and Δ = 179.3°. A native oxide of 2 nm grows on it. Seen from straight above, the reflectance changes from 34.80 % to 34.78 %; a typical reflectometer resolves about 0.1 %. What does Δ do?',
           options: ['Nothing measurable: 2 nm is 1/300 of the wavelength', 'It falls by about 6°', 'It falls by about 0.06°'], correct: 1 },
         text: v => `Δ falls to ${deg1(v.delta)}, by ${fmt.num(v.bare.delta - v.delta, 1)}°: about ${fmt.num(Math.abs(v.sens.dDelta), 1)}° per nanometre. Ψ hardly moves (${deg1(v.psi)}). The NIST research ellipsometer read Δ to ±${EL.NIST.dDelta}° under its best conditions (near Δ = 90°); at this slope that would be ${fmt.num(EL.NIST.dDelta / Math.abs(v.sens.dDelta), 3)} nm of oxide. A phase is measured, so a film far thinner than the wavelength shows up. The accuracy of the thickness is set by the optical model: NIST certifies its oxide standards to ±0.5 nm.` },

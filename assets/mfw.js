@@ -916,7 +916,8 @@
       { slug: 'stress', title: 'Film stress & wafer bow' }] },
     { id: 'etch', title: 'Etching', pages: [
       { slug: 'etching', title: 'Etching silicon' },
-      { slug: 'dryetch', title: 'Dry etching' }] },
+      { slug: 'dryetch', title: 'Dry etching' },
+      { slug: 'metaletch', title: 'Wet etching of metals' }] },
     { id: 'metal', title: 'Interconnects', pages: [
       { slug: 'electromigration', title: 'Electromigration' },
       { slug: 'stressmigration', title: 'Stress migration' }] },

@@ -782,6 +782,89 @@ section('Cleanroom run (data-sheet values, chained lesson models, scoring)');
   { const w = G.newWafer(0, 1, 0.5); truth('new wafer: misalignment within ±3 µm and ±120 µrad', w.ox === -3 && w.oy === 3 && w.oth === 0); }
 }
 
+// ------------------------------------------------------------------ wet etching of metals
+section('Wet etching of metals (isotropic undercut, Transene data sheet, Williams et al. 2003)');
+{
+  const ME = W('metaletch');
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  // sourced values
+  check('Type A data sheet: 30 Å/s at 25 °C (nm/min)', ME.alRate(25), 180, 1e-12);
+  check('Type A data sheet: 80 Å/s at 40 °C (nm/min)', ME.alRate(40), 480, 1e-12);
+  check('activation energy through the two points (eV)', ME.EA_AL, 8.617333e-5 * Math.log(80 / 30) / (1 / 298.15 - 1 / 313.15), 1e-12);
+  check('activation energy, as printed on the page (eV)', ME.EA_AL, 0.53, 0.01);
+  check('E_a/k as used in the exercise (K)', ME.EA_AL / ME.KB, 6105, 1e-3);
+  check('data sheet: the rate doubles about every 10 °C (step at 25 °C, K)', ME.doublingStep(25), 10, 0.06);
+  check('doubling step is exact: R(25 + ΔT)/R(25)', ME.alRate(25 + ME.doublingStep(25)) / ME.alRate(25), 2, 1e-9);
+  check('cross-check: five Type F points give 0.49 eV by least squares', ME.eaFit(ME.AL_F), 0.49, 0.015);
+  check('least squares through two points = two-point value', ME.eaFit(ME.AL_A), ME.EA_AL, 1e-12);
+  truth('Type F data sheet points: 30, 80, 100, 240, 550 Å/s at 25, 40, 50, 65, 75 °C', JSON.stringify(ME.AL_F.map(q => [q.T, q.As])) === '[[25,30],[40,80],[50,100],[65,240],[75,550]]');
+  check('page: the law gives 880 nm/min at 50 °C', ME.alRate(50), 880, 0.005);
+  truth('… above Williams (530, evaporated Al; 660, Al + 2 % Si) and Type F (600 nm/min)', ME.AL_W.evap === 530 && ME.AL_W.alsi === 660 && ME.AL_W.T === 50 && ME.alRate(50) > 660 && ME.AL_F[2].As * 6 === 600);
+  check('the law stays within a factor 1.5 of every Type F point (worst ratio)', Math.max(...ME.AL_F.map(q => Math.max(ME.alRate(q.T) / (q.As * 6), q.As * 6 / ME.alRate(q.T)))), 1.46, 0.02);
+  { const S = ME.SYSTEMS;
+    truth('Williams Table V–VII rates: Cr 170 (CR-7), Au 660 (AU-5), Cu 2500 (APS 100), Ti 1100 nm/min', S.cr.rate === 170 && S.au.rate === 660 && S.cu.rate === 2500 && S.ti.rate === 1100);
+    truth('temperatures of Table I: 20, 20, 30, 20 °C', S.cr.T === 20 && S.au.T === 20 && S.cu.T === 30 && S.ti.T === 20);
+    truth('resist: 0 nm/min, < 0.5 in the titanium etchant', S.al.resist === 0 && S.cr.resist === 0 && S.au.resist === 0 && S.cu.resist === 0 && S.ti.resist === 0.5 && S.ti.resistLim === true);
+    truth('thermal oxide: 0 (Al Etch A), 0.02 (CR-7), 12 (Ti etch), no number for AU-5 and APS 100', S.al.sub === 0 && S.cr.sub === 0.02 && S.ti.sub === 12 && S.au.sub === null && S.cu.sub === null);
+    truth('other metals in the table of the page', JSON.stringify(ME.CROSS) === JSON.stringify({ al: { Ti: 0, Ni: 29, Cu: 2900, CuLow: true }, cr: { Al: 3.8, Cu: 280, Au: 0, Ni: 1.7 }, au: { Cr: 0, Ni: 0 }, cu: { Al: 0.3, AlLim: true, Ni: 0, Cr: 0 }, ti: { Al: 150, Cr: 0 } })); }
+  // geometry
+  const base = { sys: 'al', T: 25, h: 500, W: 5000, u: 0.1, t: 0 }, st = o => ME.state({ ...base, ...o });
+  { const s = st({ u: 0, t: 500 / 3 });
+    check('film just cleared: top of the line W − 2h (nm)', s.top, 4000, 1e-9);
+    check('film just cleared: foot = W (nm)', s.thin.foot, 5000, 1e-6);
+    check('film just cleared: mean undercut π·h/4 per side (nm)', (5000 - s.thin.mean) / 2, Math.PI * 500 / 4, 1e-9);
+    check('cleanroom-run exercise: mean width 4.21 µm when just cleared', s.thin.mean / 1000, 4.21, 0, 0.005);
+    check('cleanroom-run exercise: mean width 3.96 µm at r = 0.6 µm', st({ u: 0, t: 200 }).thin.mean / 1000, 3.96, 0, 0.005); }
+  { const s = st({ t: 190 }), DEm = W('dryetch');
+    check('undercut at the top = r, from the etch front of the dry-etching lesson (nm)', s.thin.und(0), DEm.state({ hf: 450, Rv: 180, Rl: 180, W: 0, t: 190 / 60, Ssi: 1, Sr: 1, hr: 1 }).U, 1e-12);
+    check('undercut at depth y: √(r² − y²) (nm)', s.thin.und(300), Math.sqrt(570 * 570 - 300 * 300), 1e-12);
+    check('mean width = numerical mean of the wall (nm)', s.thick.mean, (() => { let a = 0; const N = 20000; for (let i = 0; i < N; i++) a += s.thick.und((i + 0.5) / N * 550); return 5000 - 2 * a / N; })(), 1e-6);
+    truth('the line narrows with time and the thin place is narrower at the foot', st({ t: 200 }).top < s.top && s.thin.foot < s.thick.foot); }
+  truth('trend: warmer bath → higher rate, shorter clearing time', ME.alRate(40) > ME.alRate(30) && st({ T: 40 }).tc < st({ T: 30 }).tc);
+  truth('trend: the undercut never falls below the etched depth (top ≤ W − 2h once the film is clear)', [170, 190, 250, 400].every(t => { const s = st({ u: 0, t }); return !s.clearAll || s.top <= 5000 - 2 * 500 + 1e-6; }));
+  check('oxide loss under titanium etchant: 12 nm/min × time since clearing (nm)', ME.state({ ...base, sys: 'ti', u: 0, t: 60 }).thin.subLoss, 12 * (60 - 500 / 1100 * 60) / 60, 1e-12);
+  truth('no oxide number for copper etchant: loss is null, not 0', ME.state({ ...base, sys: 'cu', t: 30 }).thin.subLoss === null);
+  // tour
+  { const s = st({ u: 0, t: 167 });
+    truth('tour “Undercut”: after 167 s the uniform 500 nm film is clear and the top is 1 µm narrower', s.clearAll && Math.abs(s.top - 4000) < 5 && Math.abs(s.tc - 166.7) < 0.05); }
+  { const R35 = ME.alRate(35), ok = T => ME.alRate(T) >= 340 && ME.alRate(T) <= 380;
+    truth('tour “Temperature”: goal (rate 340–380 nm/min) false at 25 °C, reached at 35 °C', !ok(25) && ok(35) && !ok(34) && !ok(37));
+    check('tour “Temperature”: 35 °C gives 350 nm/min', R35, 350, 0.002);
+    check('tour “Temperature”: one degree near 25 °C changes the rate by 7 %', ME.alRate(26) / ME.alRate(25) - 1, 0.07, 0.03); }
+  { const s = st({ t: 150 });
+    truth('tour “Uneven film”: at 150 s the thinnest place (450 nm) is just clear', s.thin.clear && Math.abs(s.thin.h - 450) < 1e-9 && Math.abs(s.r - 450) < 1e-9);
+    check('tour “Uneven film”: 100 nm left at the thickest place', s.thick.rem, 100, 1e-9); }
+  { const goal = s => s.clearAll && s.over <= 0.2 + 1e-9, s = st({ t: 190 });
+    truth('tour “Over-etch”: goal false at 150 s, reached by the solution 190 s, lost again at 201 s', !goal(st({ t: 150 })) && goal(s) && !goal(st({ t: 183 })) && goal(st({ t: 184 })) && goal(st({ t: 200 })) && !goal(st({ t: 201 })));
+    check('tour “Over-etch”: 190 s is 14 % over-etch', s.over, 0.14, 1e-9);
+    check('tour “Over-etch”: top 3.86 µm', s.top, 3860, 1e-9);
+    check('tour “Over-etch”: foot 4.30 µm at the thinnest place', s.thin.foot, 4300, 1e-3);
+    check('tour “Over-etch”: foot 4.70 µm at the thickest place', s.thick.foot, 4700, 1e-3); }
+  { const s = st({ t: 190, W: 1000 });
+    truth('tour “Narrow lines”: 2r = 1140 nm exceeds the 1 µm resist line, a ridge is left', s.gone && Math.abs(2 * s.r - 1140) < 1e-9 && s.thin.foot > 0 && !s.thin.none); }
+  { const goal = s => s.clearAll && s.top >= 500, s = st({ W: 1000, h: 200, t: 75 });
+    truth('tour “A thinner film”: goal false at the start, reached by h = 200 nm, t = 75 s', !goal(st({ t: 190, W: 1000 })) && goal(s));
+    check('tour “A thinner film”: top 0.55 µm', s.top, 550, 1e-9);
+    truth('tour “A thinner film”: no solution above h = 227 nm', !goal(st({ W: 1000, h: 230, t: 84 })) && !goal(st({ W: 1000, h: 230, t: 85 }))); }
+  check('tour “Your turn”: 500 nm of copper is gone in 12 s', ME.state({ ...base, sys: 'cu', u: 0, t: 12 }).tc, 12, 1e-12);
+  check('tour “Your turn”: 300 nm Al at 40 °C with 15 % over-etch (s)', 1.15 * ME.state({ ...base, T: 40, h: 300 }).tc, 43.1, 0.002);
+  // exercises
+  { const s = ME.state({ sys: 'al', T: 40, h: 500, W: 5000, u: 0, t: 75 });
+    check('exercise 1: clearing time at 40 °C (s)', s.tc, 62.5, 1e-9);
+    check('exercise 1: r after 75 s (nm)', s.r, 600, 1e-9);
+    check('exercise 1: top 3.8 µm', s.top, 3800, 1e-9);
+    check('exercise 1: foot 4.34 µm', s.thin.foot / 1000, 4.34, 0, 0.005);
+    check('exercise 1: mean width 3.96 µm', s.thin.mean / 1000, 3.96, 0, 0.005); }
+  check('exercise 2: rate at 30 °C (nm/min)', ME.alRate(30), 252, 0.002);
+  check('exercise 2: 42 Å/s', ME.alRate(30) / 6, 42, 0.005);
+  check('exercise 2: 2 °C too warm → +15 %', ME.alRate(27) / ME.alRate(25) - 1, 0.15, 0.03);
+  check('exercise 2: 15 % over-etch becomes 32 %', 1.15 * ME.alRate(27) / ME.alRate(25) - 1, 0.32, 0.02);
+  check('exercise 3: worst place needs 16 % over-etch', 1.10 / 0.95 - 1, 0.16, 0.02);
+  check('exercise 3: top 3.84 µm in the middle', (5000 - 2 * 500 * 1.10 / 0.95) / 1000, 3.84, 0, 0.005);
+  check('exercise 4: 30 nm Cr at 170 nm/min (s)', 30 / 170 * 60, 11, 0.05);
+  check('exercise 4: 30 nm Cr on Au at 110 nm/min (s)', 30 / 110 * 60, 16, 0.05);
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -803,7 +886,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 24, 0, 0);
+    check('number of lessons with a tour', lessons.length, 25, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

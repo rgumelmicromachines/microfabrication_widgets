@@ -260,12 +260,21 @@
   /** Same sub/superscript syntax as canvas text, for DOM text. Text between <b>…</b>, <i>…</i>, <em>…</em> keeps the tags. */
   /** Characteristics table for cfg.readout, laid out like a datasheet: Parameter · Symbol · Value · Unit.
       rows: [parameter, symbol, value, unit, opts] (HTML strings; falsy rows are skipped).
-      - unit omitted: "112 nm" is split into value "112" and unit "nm"; a value that is text spans value and unit.
+      - unit omitted: "112 nm" is split into value "112" and unit "nm" – only when the value is a bare number and
+        the tail is a unit (UNIT below: SI symbols with prefixes, exponents, · and /, %, ppm, years, days, ×).
+        "not within 100 h" or "every 1.358 Å" stay whole. opts.split === false never splits.
+      - a value in words (no number in front, or a number followed by two or more words: "2.3 % of the dose")
+        spans value and unit in one cell that may wrap.
       - opts.f: formula or condition, shown small under the parameter; opts.note: comment after the unit;
         opts.hl: the key value (one per table); opts.warn: the value is a warning.
       { warn: 'html' } is a full-width warning row, { text: 'html' } a full-width plain row. */
   const SPLIT_UNIT = /^(.*[0-9⁰¹²³⁴-⁹])\s+([^\s0-9]+)$/;
   const NUMERIC = /^[−+±≈~<>≤≥–-]?\s?[0-9.]/;
+  const UNIT_ATOM = '(?:[yzafpnµμmcdkMGT]?(?:min|mol|rad|bar|Hz|Pa|eV|°C|[mgsAKVWJNCFHLlhΩÅ□])|ppm|ppb|rpm|wt%|at%|years?|days?|[°%×])[⁻⁰¹²³⁴-⁹]*';
+  const UNIT = new RegExp(`^${UNIT_ATOM}(?:[·/]${UNIT_ATOM})*$`);
+  const UNIT_WORDS = /^(?:min|mol|rad|bar|ppm|ppb|rpm|years?|days?)$/;
+  const plainText = h => String(h).replace(/<[^>]*>/g, '');
+  const wordCount = h => (plainText(h).match(/[A-Za-z]{3,}/g) || []).filter(x => !UNIT_WORDS.test(x)).length;
   function chars(rows) {
     let h = '<table class="mfw-ctable"><thead><tr><th>Parameter</th><th>Symbol</th><th class="num">Value</th><th>Unit</th></tr></thead><tbody>';
     for (const r of rows) {
@@ -277,11 +286,14 @@
       }
       const [par, sym, val, unit0, o = {}] = r;
       let v = val === undefined || val === null ? '–' : String(val), u = unit0;
-      if (u === undefined) { const m = v.match(SPLIT_UNIT); if (m) { v = m[1]; u = m[2]; } else u = ''; }
+      if (u === undefined) {
+        const m = o.split === false ? null : v.match(SPLIT_UNIT);
+        if (m && UNIT.test(m[2]) && !/[A-Za-z]{2,}/.test(plainText(m[1]))) { v = m[1]; u = m[2]; } else u = '';
+      }
       const cls = (o.hl ? ' hl' : '') + (o.warn ? ' warn' : '');
       const note = o.note ? `<span class="mfw-cnote">${o.note}</span>` : '';
       const pc = `<td class="par">${par}${o.f ? `<span class="mfw-cf">${o.f}</span>` : ''}</td><td class="sym">${sym || ''}</td>`;
-      if (!u && !NUMERIC.test(v)) {                                   // a result in words: one wide cell, never a column of single words
+      if (!u && (!NUMERIC.test(v) || wordCount(v) >= 2)) {             // a result in words: one wide cell that may wrap, never a column of single words
         h += sym ? `<tr>${pc}<td class="num txt${cls}" colspan="2">${v}${note}</td></tr>`
           : `<tr><td class="par">${par}${o.f ? `<span class="mfw-cf">${o.f}</span>` : ''}</td><td class="num txt${cls}" colspan="3">${v}${note}</td></tr>`;
       }
@@ -833,8 +845,10 @@
     play: 'Play', pause: 'Pause', prev: 'Back', next: 'Next', steps: 'All steps', chars: 'Characteristics',
     full: 'Enlarge figure', exitFull: 'Close', fit: 'Whole figure', zoom: 'Zoom in', swipe: 'swipe ⇆',
     tour: 'Challenges', explore: 'Explore', speed: 'Speed', replay: 'Watch again',
-    showMe: 'Show me', right: 'Right.', wrong: 'Not quite – watch what happens.', todo: 'Not done yet', reached: '✓ Done',
-    needAsk: 'Your turn: choose an answer', needGoal: 'Your turn: move the sliders',
+    showMe: 'Show me', right: 'Right.', wrong: 'Not quite – watch what happens.', wrongStill: 'Not quite.', todo: 'Not done yet', reached: '✓ Done',
+    needAsk: 'Your turn: choose an answer', needGoal: 'Your turn: move the sliders', needSlider: 'Your turn: move the slider',
+    needSetting: 'Your turn: change the setting', needSettings: 'Your turn: change the settings', needControls: 'Your turn: set the controls',
+    withHint: 'with “Show me”', hintKept: '“Show me” was used on this step: it stays at', dismiss: 'Click or tap to close',
     free: 'Explore mode – every slider is yours. Change parameters and watch what happens.',
     locked: 'set by the tour', lockedHint: 'Sliders marked “set by the tour” follow the current step. Switch to <b>Explore</b> to set them yourself.',
     source: 'Sources & model notes',
@@ -1080,17 +1094,21 @@
   progress.sound = kind => { if (!isBrowser) return; const st = progress.load(); if (!st.off && !st.mute) chime(kind); };
   let toastBox = null;
   const badge = (a, on = true) => `<span class="badge${on ? ' is-on' : ''}" data-family="${a.family}" aria-hidden="true"><span>${escH(a.mark)}</span></span>`;
-  // pop-ups wait in a queue and at most two are on screen, so a run that earns several badges does not cover the page
+  // pop-ups wait in a queue and one is on screen at a time: at the top, over the header band, where it covers neither
+  // the figure nor the answer buttons or sliders (mfw.css). A click or tap closes it; the next one follows.
   const toastQ = []; let toastShown = 0;
   function toast(title, text, a) { toastQ.push([title, text, a]); pumpToasts(); }
   function pumpToasts() {
-    if (toastShown >= 2 || !toastQ.length) return;
+    if (toastShown >= 1 || !toastQ.length) return;
     const [title, text, a] = toastQ.shift();
     if (!toastBox) { toastBox = document.createElement('div'); toastBox.className = 'mfw-toasts'; toastBox.setAttribute('role', 'status'); toastBox.setAttribute('aria-live', 'polite'); document.body.appendChild(toastBox); }
-    const t = document.createElement('div'); t.className = 'mfw-toast';
-    t.innerHTML = `${a ? badge(a) : ''}<div><b>${escH(title)}</b><span>${escH(text)}</span></div>`;
+    const t = document.createElement('div'); t.className = 'mfw-toast'; t.title = STRINGS.dismiss;
+    t.innerHTML = `${a ? badge(a) : ''}<div><b>${escH(title)}</b> <span>${escH(text)}</span></div>`;
     toastBox.appendChild(t); toastShown++;
-    setTimeout(() => { t.classList.add('is-leaving'); setTimeout(() => { t.remove(); toastShown--; pumpToasts(); }, 400); }, toastQ.length ? 3200 : 6500);
+    let gone = false;
+    const leave = () => { if (gone) return; gone = true; t.classList.add('is-leaving'); setTimeout(() => { t.remove(); toastShown--; pumpToasts(); }, reduceMotion() ? 0 : 400); };
+    t.addEventListener('click', leave);
+    setTimeout(leave, toastQ.length ? 3200 : 6500);
   }
   /** Header chip, hub section and tile marks – redrawn after every change. */
   progress.refresh = () => {
@@ -1441,10 +1459,11 @@
       this._resize();
       if (typeof ResizeObserver !== 'undefined') {
         this._ro = new ResizeObserver(() => this._resize()); this._ro.observe(this.stage);
-        this._roCol = new ResizeObserver(() => this._pin()); this._roCol.observe(this.figCol);
+        this._roCol = new ResizeObserver(() => this._pin()); this._roCol.observe(this.figCol); this._roCol.observe(this.stageWrap);
+        if (this.charsEl) this._roCol.observe(this.charsEl);
       } else window.addEventListener('resize', () => this._resize());
       this._mqWide = window.matchMedia('(min-width: 1180px)');
-      const lay = () => { this._placeChars(); this._pin(); };
+      const lay = () => { this._placeChars(); this._pin(); this._dockApply(); };
       if (this._mqWide.addEventListener) this._mqWide.addEventListener('change', lay); else this._mqWide.addListener(lay);
       window.addEventListener('resize', () => this._pin());
       this._placeChars();
@@ -1464,7 +1483,12 @@
         (ex.show || []).forEach(n => { this.layerA[n] = 1; });
         (ex.hide || []).forEach(n => { this.layerA[n] = 0; });
         this._setExplain(resolveText(cfg.freeText || cfg.intro || this.S.free, this.values));
+        this.caption('');                                                // Explore has no step caption: the figure's title
       }
+      // a slider is "held" from pointer down to pointer up, however long the hand rests (see _dragging)
+      const release = () => { if (this._held) { this._held = false; this._inputT = now() - 230; } };
+      for (const ev of ['pointerup', 'pointercancel', 'mouseup', 'touchend', 'touchcancel', 'blur']) window.addEventListener(ev, release, true);
+      document.addEventListener('visibilitychange', release);
       widgets.add(this);
       this._raf = requestAnimationFrame(t => this._frame(t));
     }
@@ -1529,8 +1553,10 @@
       s.set(key, pickV);
       return pickV;
     }
-    /** True while the user is moving a slider (an input in the last 350 ms); never in tests that settle (renderNow). */
-    _dragging() { return !this._settle && this._inputT !== undefined && now() - this._inputT < 350; }
+    /** True while the user is moving a slider: from pointer down to pointer up on it (a hand that rests on the thumb is
+        still dragging – a task must not complete under it), and for 350 ms after an input without a pointer (arrow
+        keys, tests). Never in tests that settle (renderNow). */
+    _dragging() { return !this._settle && (!!this._held || (this._inputT !== undefined && now() - this._inputT < 350)); }
     /** Value that glides towards target over a few frames (for auto-zoom and axis ranges, so the picture does not jump).
         Call it from draw() as w.smooth('key', target, {log: true}). */
     smooth(key, target, o = {}) {
@@ -1574,11 +1600,13 @@
         `opt.instant` (tests, thumbnails) goes straight to the answered / solved state. */
     _goInteractive(i, st, target, opt) {
       const S = this.S, box = this.taskEl;
+      // the values in a state of the step (its start or its end), whatever the figure shows at this moment
+      const valuesIn = P => withDerived(this.cfg, { ...this.P, ...P }, (now() - this.t0) / 1000);
+      const end = {};
+      this._stepKeys.forEach(k => { end[k] = k in target.P ? target.P[k] : this.cfg.params[k].value; });
       const reveal = (instant, extra, minDur = 0) => {
         this._stepLayers.forEach(n => this._fadeLayer(n, target.layers[n] || 0, instant ? 0 : 0.6));
-        const vals = {};
-        this._stepKeys.forEach(k => { vals[k] = k in target.P ? target.P[k] : this.cfg.params[k].value; });
-        return this.animate({ ...vals, ...(extra || {}) }, instant ? 0 : Math.max(minDur, st.duration === undefined ? 2.5 : st.duration), st.ease || 'smooth');
+        return this.animate({ ...end, ...(extra || {}) }, instant ? 0 : Math.max(minDur, st.duration === undefined ? 2.5 : st.duration), st.ease || 'smooth');
       };
       const caption = fade => { this._capSrc = target.caption; this.caption(resolveText(target.caption, this.values), fade); };
       const explain = keep => { if (!keep) this._resetHeights(); this._textSrc = st.text; this._setExplain(resolveText(st.text, this.values)); };
@@ -1590,56 +1618,81 @@
         progress.emit({ type: 'step', slug: this.slug, i, kind });
         return g > 0 ? ` +${g} points` : '';
       };
+      this._dockWant = null; this._dockApply();                            // controls lent to the last task go back before the box is emptied
       this._goalFn = null; this._goalReached = null; box.innerHTML = '';
+      this._capHold(null);
       // a marked line says that the reader has to act here, and what the step is worth
       const need = (label, pts) => { const e = el('p', 'mfw-need', box); e.innerHTML = `<b>${label}</b>${this.slug && progress.on() ? `<span>${pts}</span>` : ''}`; return e; };
       if (st.ask) {
         const q = st.ask, was = this._answers && this._answers[i], answered = opt.instant || was !== undefined;
-        el('p', 'mfw-q', box).innerHTML = richToHTML(resolveText(q.q, this.values));
-        const needEl = need(S.needAsk, `${POINTS.right} points if right, ${POINTS.wrong} if not`);
-        const opts = el('div', 'mfw-opts', box), verdict = el('p', 'mfw-verdict', box);
-        const btns = q.options.map(o => { const b = el('button', 'mfw-opt', opts); b.type = 'button'; b.innerHTML = richToHTML(o); return b; });
-        const mark = k => {
-          needEl.hidden = true;
-          btns.forEach((b, j) => { b.disabled = true; b.classList.toggle('is-right', j === q.correct); b.classList.toggle('is-wrong', j === k && k !== q.correct); });
-          if (k !== undefined) verdict.textContent = k === q.correct ? S.right : S.wrong;
-        };
         // the question is asked about the state of the previous step (plus `from`), wherever the student came from
         const before = i > 0 ? stepState(this.cfg, i - 1) : { P: {}, layers: {} }, start = {};
         this._stepKeys.forEach(k => { start[k] = k in before.P ? before.P[k] : this.cfg.params[k].value; });
         Object.assign(start, st.from || {});
-        // after the answer the figure shows what happens – slowly enough to follow, and again on request
-        const SLOW = 4;
-        const replay = () => {
-          if (box.querySelector('.mfw-replay')) return;
-          const rb = el('button', 'mfw-replay', box, S.replay); rb.type = 'button';
-          rb.addEventListener('click', () => { if (this.step !== i) return; this.animate(start, 0.5).then(() => { if (this.step === i) reveal(false, null, SLOW); }); });
+        // does the answer set the figure in motion? If the step ends where the question was asked, there is nothing to watch
+        const moves = Object.keys(end).some(k => start[k] !== end[k]) || [...this._stepLayers].some(n => (before.layers[n] || 0) !== (target.layers[n] || 0));
+        el('p', 'mfw-q', box).innerHTML = richToHTML(resolveText(q.q, valuesIn(start)));   // the text belongs to the state of the question
+        const needEl = need(S.needAsk, `${POINTS.right} points if right, ${POINTS.wrong} if not`);
+        const opts = el('div', 'mfw-opts', box), verdict = el('p', 'mfw-verdict', box);
+        const btns = q.options.map(o => { const b = el('button', 'mfw-opt', opts); b.type = 'button'; b.innerHTML = richToHTML(o); return b; });
+        const mark = (k, live) => {
+          if (live) needEl.style.visibility = 'hidden'; else needEl.hidden = true;   // answered under the finger: hidden, not removed, so the options stay where they are
+          btns.forEach((b, j) => { b.disabled = true; b.classList.toggle('is-right', j === q.correct); b.classList.toggle('is-wrong', j === k && k !== q.correct); });
+          if (k !== undefined) verdict.textContent = k === q.correct ? S.right : moves ? S.wrong : S.wrongStill;
         };
-        if (answered) { mark(was); caption(!opt.instant); explain(); solved(); const pr = reveal(opt.instant); if (!opt.instant) replay(); if (st.enter) st.enter(this); return pr; }
+        // after the answer the figure shows what happens – slowly enough to follow, and again on request.
+        // The button has its place from the start (invisible), so nothing moves when the verdict appears.
+        const SLOW = 4;
+        let rb = null;
+        if (moves && !opt.instant) {
+          rb = el('button', 'mfw-replay', box, S.replay); rb.type = 'button'; rb.style.visibility = 'hidden';
+          rb.addEventListener('click', () => { if (this.step !== i) return; this.animate(start, 0.5).then(() => { if (this.step === i) reveal(false, null, SLOW); }); });
+        }
+        const replay = () => { if (rb) rb.style.visibility = ''; };
+        if (answered) { mark(was); caption(!opt.instant); explain(); solved(); const pr = reveal(opt.instant); replay(); if (st.enter) st.enter(this); return pr; }
         hush(); this._capSrc = null; this.caption('', true);
+        this._capHold(resolveText(target.caption, valuesIn(end)));        // room for the caption that comes with the answer
         this._stepLayers.forEach(n => this._fadeLayer(n, before.layers[n] || 0, 0.4));
         const pr = this.animate(start, 0.8);
         btns.forEach((b, k) => b.addEventListener('click', () => {
           (this._answers || (this._answers = {}))[i] = k;
-          mark(k); verdict.textContent += award(k === q.correct ? 'right' : 'wrong'); caption(true); explain(); solved(); replay();
+          const focused = document.activeElement === b;
+          mark(k, true); verdict.textContent += award(k === q.correct ? 'right' : 'wrong'); caption(true); explain(); solved(); replay();
+          if (focused) box.focus({ preventScroll: true });                // the button is disabled now: keep the keyboard in the tour
           setTimeout(() => { if (this.step === i) reveal(false, null, SLOW); }, 500);   // a moment to look up from the buttons to the figure
           if (st.enter) st.enter(this);
         }));
+        this._toTask();
         return pr;
       }
       caption(!opt.instant);
       if (st.goal) {
-        el('p', 'mfw-q', box).innerHTML = richToHTML(resolveText(st.task, this.values));
-        const needEl = need(S.needGoal, `${POINTS.solved} points, ${POINTS.hint} with “${S.showMe}”`);
+        // the controls the task is solved with (those of its solution) decide the wording of the tag
+        const keys = Object.keys(st.solution || {}).filter(k => this.controls[k]);
+        const sliders = keys.filter(k => !this.controls[k].d.options && typeof this.controls[k].d.value !== 'boolean').length;
+        const needText = !keys.length ? S.needGoal : sliders === keys.length ? (sliders === 1 ? S.needSlider : S.needGoal)
+          : sliders === 0 ? (keys.length === 1 ? S.needSetting : S.needSettings) : S.needControls;
+        el('p', 'mfw-q', box).innerHTML = richToHTML(resolveText(st.task, valuesIn(end)));   // the text belongs to the state the task starts in
+        const needEl = need(needText, `${POINTS.solved} points, ${POINTS.hint} with “${S.showMe}”`);
+        const slot = el('div', 'mfw-taskctl', box);
         const row = el('div', 'mfw-taskrow', box), status = el('span', 'mfw-status', row, S.todo);
         let show = null;
-        const reached = () => { this._goalFn = null; needEl.style.visibility = 'hidden'; status.textContent = S.reached; status.classList.add('is-done'); if (show) show.style.visibility = 'hidden'; explain(true); solved(); };   // hidden, not removed: nothing below may move
+        // hidden, not removed: nothing below may move. The button gives its place in the row to the status text.
+        const reached = () => {
+          this._goalFn = null; needEl.style.visibility = 'hidden'; status.textContent = S.reached; status.classList.add('is-done');
+          if (show) { row.style.minHeight = row.offsetHeight + 'px'; show.style.display = 'none'; }
+          explain(true); solved();
+        };
         if (st.solution) {
           show = el('button', 'mfw-showme', row, S.showMe); show.type = 'button';
           show.addEventListener('click', () => { this._hinted.add(i); this.animate(st.solution, 2); });
         }
         if (opt.instant) { const pr = reveal(true, st.solution); reached(); return pr; }
         hush();
+        // a control of the task that sits in a folded group is brought out; on a narrow screen the controls of the
+        // task come up under its text, so that the task and the slider are seen together (see _dockApply)
+        keys.forEach(k => { const det = this.controls[k].lab.closest('details'); if (det) det.open = true; });
+        this._dockWant = { slot, keys }; this._dockApply();
         // keep room for the explanation that appears when the task is solved, so the sliders do not move under the hand
         try {
           const e = this.explainEl, probe = withDerived(this.cfg, { ...this.P, ...target.P, ...(st.solution || {}) }, 0);
@@ -1648,14 +1701,79 @@
           e._mfwH = h; e.style.minHeight = h + 'px';
         } catch (err) { /* no reserve: the text simply appears */ }
         const pr = reveal(false);
-        pr.then(() => { if (this.step === i && this.mode === 'tour') { this._goalReached = () => { reached(); status.textContent += award(this._hinted.has(i) ? 'hint' : 'solved'); }; this._goalFn = st.goal; } });
+        pr.then(() => { if (this.step === i && this.mode === 'tour') {
+          this._goalReached = () => {
+            // a step on which "Show me" was used stays at its points, also when it is solved by hand later in the visit: say so
+            reached();
+            const hinted = this._hinted.has(i), gain = award(hinted ? 'hint' : 'solved');
+            const kept = this.slug && progress.on() ? (progress.load().steps[this.slug] || {})[i] : null;
+            status.textContent += !hinted ? gain : gain ? `${gain} (${S.withHint})` : kept === 'hint' ? ` – ${S.hintKept} ${POINTS.hint} points` : '';
+          };
+          this._goalFn = st.goal;
+        } });
         if (st.enter) st.enter(this);
+        this._toTask();
         return pr;
       }
       explain(); solved();
       const pr = reveal(opt.instant);
       if (st.enter) st.enter(this);
       return pr;
+    }
+    /** A step that needs the reader (a question, a task): the enlarged view shows neither the question nor the
+        controls, so it is left and the task is brought into view. The keyboard focus follows from a tour button to the
+        task, so that Tab reaches the answers or the slider next; ← and → keep stepping through the tour from there. */
+    _toTask() {
+      const box = this.taskEl, a = document.activeElement, wasFull = !!this.isFull;
+      const fromNav = !!a && this.root.contains(a) && !!a.matches && a.matches('.mfw-nav, .mfw-dot');
+      if (!wasFull && !fromNav) return;
+      const step = this.step;
+      const go = () => {
+        if (this.mode !== 'tour' || this.step !== step || this.isFull) return;
+        if (wasFull) {
+          const narrow = !(this._mqWide && this._mqWide.matches), r = box.getBoundingClientRect();
+          const free = (narrow && getComputedStyle(this.stageScroll).position === 'sticky' ? this.stageScroll.getBoundingClientRect().bottom : 56) + 10;
+          if (r.top < free || r.bottom > window.innerHeight) window.scrollBy(0, r.top - free);
+        }
+        box.focus({ preventScroll: true });
+      };
+      if (!wasFull) return go();
+      this.fullscreen(false);
+      // the window takes a moment to come back from full screen (its size, and with it the height of the figure, settle
+      // a few frames later): place the task once the view is back and again when the window has its final size
+      if (document.fullscreenElement) document.addEventListener('fullscreenchange', () => setTimeout(go, 50), { once: true });
+      else requestAnimationFrame(go);
+      window.addEventListener('resize', go);
+      setTimeout(() => { go(); window.removeEventListener('resize', go); }, 700);
+    }
+    /** Narrow screens (one column): the controls a task needs are lent to the task box, under its text – in the panel
+        they sit below the explanation and the characteristics table, a screen or two away from the task. They go back
+        to their place when the step is left, in Explore and on a wide screen (where the panel is beside the figure). */
+    _dockApply() {
+      const want = this._dockWant, on = !!want && this.mode === 'tour' && !(this._mqWide && this._mqWide.matches);
+      if (on === !!this._docked) return;
+      if (on) {
+        this._docked = want.keys.map(k => this.controls[k]).filter(c => c && c.lab.parentNode).map(c => {
+          const mark = document.createComment('lent to the task');
+          c.lab.parentNode.insertBefore(mark, c.lab); want.slot.appendChild(c.lab);
+          return { c, mark };
+        });
+      } else {
+        this._docked.forEach(({ c, mark }) => { if (mark.parentNode) { mark.parentNode.insertBefore(c.lab, mark); mark.remove(); } });
+        this._docked = null;
+      }
+    }
+    /** Reserve the height of the caption line for a text that will come (the caption of an answered question), so the
+        page below the caption does not move when it does. null clears the reserve. */
+    _capHold(text) {
+      const cap = this.captionEl.parentNode;
+      cap.style.minHeight = '';
+      if (!text || !cap.offsetParent) return;
+      const keep = this.captionEl.innerHTML;
+      this.captionEl.innerHTML = richToHTML(text);
+      const h = Math.ceil(cap.getBoundingClientRect().height);
+      this.captionEl.innerHTML = keep;
+      cap.style.minHeight = h + 'px';
     }
     next() { this.stop(); return this.goStep(Math.min(this.step + 1, (this.cfg.steps || []).length - 1)); }
     prev() { this.stop(); return this.goStep(Math.max(this.step - 1, 0)); }
@@ -1734,6 +1852,7 @@
         (ex.show || []).forEach(n => this._fadeLayer(n, 1, 0.5));
         (ex.hide || []).forEach(n => this._fadeLayer(n, 0, 0.5));
         this.caption('', true); this._capSrc = null; this._textSrc = null; this._goalFn = null;
+        this._dockWant = null; this._dockApply(); this._capHold(null);
         this._resetHeights();
         this._setExplain(resolveText(this.cfg.freeText || this.S.free, this.values));
       }
@@ -1814,6 +1933,7 @@
           this.tourPtsEl = el('div', 'mfw-tourpts', this.tourBox);
           this.taskEl = el('div', 'mfw-task', this.tourBox);
           this.taskEl.setAttribute('aria-live', 'polite');
+          this.taskEl.tabIndex = -1;                                       // takes the focus after Next (see _toTask), not a tab stop
         } else {
         const row = el('div', 'mfw-transport', this.tourBox);
         this.playBtn = el('button', 'mfw-play', row);
@@ -1896,8 +2016,9 @@
             Object.assign(inp, d.log
               ? { type: 'range', min: Math.log10(d.min), max: Math.log10(d.max), step: d.step || (Math.log10(d.max) - Math.log10(d.min)) / 300, value: toIn(d.value) }
               : { type: 'range', min: d.min, max: d.max, step: d.step || (d.max - d.min) / 200, value: d.value });
-            inp.setAttribute('aria-label', String(d.label || name).replace(/[_^{}]/g, ''));
+            inp.setAttribute('aria-label', String(d.label || name).replace(/<[^>]*>/g, '').replace(/[_^{}]/g, ''));
             inp.addEventListener('input', () => { const x = parseFloat(inp.value); this._userInput(name, d.log ? 10 ** x : x); });
+            for (const ev of ['pointerdown', 'mousedown', 'touchstart']) inp.addEventListener(ev, () => { this._held = true; }, { passive: true });
           }
           if (d.help) { lab.title = d.help; }
           this.controls[name] = { inp, val, d, lab, tag };
@@ -2033,10 +2154,15 @@
       if (wide && this.charsEl.parentNode !== this.figCol) { this.figCol.appendChild(this.charsEl); this._resetHeights(); }
       else if (!wide && this.charsEl.parentNode !== this.panel) { this.panel.insertBefore(this.charsEl, this._charsSlot); this._resetHeights(); }
     }
-    /** Wide screens: keep the figure column in view while the panel scrolls – only when the whole column fits. */
+    /** Wide screens: keep the figure in view while the panel scrolls. The whole column (plate and characteristics
+        table) is pinned when it fits the window; otherwise the plate with its caption alone, and the table scrolls
+        away under it (the column then takes the height of the row, so the plate can stay for the whole panel). */
     _pin() {
-      const wide = this._mqWide && this._mqWide.matches;
-      this.figCol.classList.toggle('is-pinned', !!wide && this.figCol.offsetHeight + 66 + 12 <= window.innerHeight);
+      const wide = !!(this._mqWide && this._mqWide.matches), room = window.innerHeight - 66 - 12;
+      const plate = this.stageWrap.offsetHeight, ch = this.charsEl && this.charsEl.parentNode === this.figCol ? this.charsEl.offsetHeight : 0;
+      const all = wide && plate + (ch ? ch + 22 : 0) <= room;
+      this.figCol.classList.toggle('is-pinned', all);
+      this.figCol.classList.toggle('is-pinned-stage', wide && !all && plate <= room);
     }
     _markStep(i) {
       const got = this.slug && progress.on() ? (progress.load().steps[this.slug] || {}) : null, all = this.cfg.steps || [];
@@ -2075,6 +2201,9 @@
         otherwise (iPhone) a fixed overlay; Escape or the button leaves it. */
     fullscreen(on) {
       if (on === !!this.isFull) return;
+      // a phone held upright swipes the figure sideways in both views: keep the part that was in view
+      const sc = this.stageScroll, frac = sc.scrollWidth > sc.clientWidth + 1 ? sc.scrollLeft / (sc.scrollWidth - sc.clientWidth) : 0;
+      requestAnimationFrame(() => { if (sc.scrollWidth > sc.clientWidth + 1) sc.scrollLeft = frac * (sc.scrollWidth - sc.clientWidth); });
       this.isFull = on;
       this.stageWrap.classList.toggle('is-full', on);
       document.body.classList.toggle('mfw-noscroll', on);

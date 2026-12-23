@@ -16,6 +16,9 @@
     'not cross-linked by this bake: solvents (NMP or DMSO at 60–80 °C), AZ 100 Remover or dilute alkali remove it',
     'thermal cross-linking has begun: the resist dissolves more slowly; heat the remover (60–80 °C)',
     'conventional strippers and solvents are at their limit: a high-performance stripper (about 75 °C) or oxygen plasma'];
+  // the notes name TechniStrip P1316 for positive resists and TechniStrip NI555 for cross-linked novolak-based negative resists
+  const STRIPPER = v => (v.RS.positive ? 'TechniStrip P1316' : 'TechniStrip NI555');
+  const removalLong = v => (v.RS.positive ? REMOVAL_LONG[v.level] : REMOVAL_LONG[v.level].replace(' (about 75 °C)', ''));
   const status = v => (v.soft === 'none' ? ['cross-linked resist: it does not flow at any temperature', C.green]
     : v.soft === 'below' ? [`below the softening range (${rng(v.RS.soften)}): shape kept`, C.green]
     : v.soft === 'in' ? [`in the softening range (${rng(v.RS.soften)}): drawn as developed`, C.gold]
@@ -108,7 +111,7 @@
       row(0.36, RS.positive ? `resin cross-links: from about ${rng(HB.T_XLINK)}` : 'cross-linked by its exposure and bake', v.xlink || !RS.positive, C.red, RS.positive ? onset(HB.T_XLINK) : f => f(T0, T1, 0.4));
       p.text(`removal: ${REMOVAL[v.level]}`, TX0, -0.34, { size: 0.19, color: [C.green, C.gold, C.red][v.level], bold: true });
       row(-0.8, `solvents, AZ 100 Remover: limit at ${rng(v.stripLimit)}`, v.level < 2, C.teal, f => { f(T0, v.stripLimit[0], 0.95); f(v.stripLimit[0], v.stripLimit[1], 0.4); });
-      row(-1.36, 'high-performance stripper (TechniStrip P1316)', true, C.teal, f => f(T0, T1, 0.95));
+      row(-1.36, `high-performance stripper (${STRIPPER(v)})`, true, C.teal, f => f(T0, T1, 0.95));
       row(-1.92, 'oxygen plasma', true, C.teal, f => f(T0, T1, 0.95));
       // temperature axis
       const ya = -2.62;
@@ -128,7 +131,7 @@
       ['contact angle at the edge', 'θ', deg(v.theta), undefined, { f: 'tan(θ/2) = 2s/w' }],
       ['radius of curvature', 'R', umL(v.R), undefined, { f: '(s² + w²/4)/(2s)' }],
       [v.shape === 'disc' ? 'focal length of the lens' : 'focal length (cylindrical lens)', 'f', umL(v.f), undefined, { f: 'R/(n − 1)', note: `n = ${fmt.num(v.n, 3)} at 633 nm` }],
-      ['removal after this bake', '', REMOVAL_LONG[v.level]],
+      ['removal after this bake', '', removalLong(v)],
       !v.flows && { text: v.soft === 'none' ? 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe a fully flowed shape, which a cross-linked resist does not reach.' : 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe the fully flowed shape, which this bake does not reach.' },
       v.flat && { warn: `Contact angle below about ${HB.THETA_MIN}°: lenses this flat came out deformed in the middle (Nussbaum et al.), and flat structures can end with a raised rim (MicroChemicals). The circular profile is not reached.` },
       v.over && { warn: 'Contact angle above 90°: more resist than a semicircle or hemisphere holds over this footprint. Whether the edge stays in place then depends on wetting, which is not modelled.' }]),

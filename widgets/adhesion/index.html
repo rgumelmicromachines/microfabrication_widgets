@@ -79,7 +79,7 @@
     <article class="card">
       <h2>Model &amp; limitations</h2>
       <ul>
-        <li>The contact angle is the input. None of the sources opened for this page gives the angle as a function of bake temperature, priming time, waiting time or humidity in a form that could be put into a model. The measured angles on the plot (38.9° bare silicon; 77.2°, 77.8° and 81.7° after HMDS vapour priming) come from two cleanroom reports and belong to their wafers and recipes; the report does not say how the bare wafer had been cleaned.</li>
+        <li>The contact angle is the input. Only the Dallas report gives the angle against process settings, for one priming oven: 61–72° after 20–140 s of priming at 90 °C, 63–73° at 120 °C, and 77° after 300 s at 150 °C. No source opened for this page gives it against the dehydration bake, the waiting time or the humidity, so the page has no model for the angle. The measured angles on the plot (38.9° bare silicon; 77.2°, 77.8° and 81.7° after HMDS vapour priming) come from two cleanroom reports and belong to their wafers and recipes; the Dallas report calls its wafers virgin and describes no cleaning.</li>
         <li>The drop is a spherical cap without gravity, with one contact angle all around and no evaporation. Real surfaces show a larger angle for an advancing than for a receding contact line; the difference is a few degrees on carefully prepared surfaces and often several tens of degrees (Bonn et al.). The readout warns when the base radius exceeds the capillary length.</li>
         <li>Surface tension and density are those of pure water at 20 °C. The work of adhesion is that of water on the bare substrate. The adhesion of the dry resist film is not calculated: a drop of resist measures the wetting by its solvent, and the solid film forms no drop (MicroChemicals).</li>
         <li>The sources disagree on the target. MicroChemicals calls the adhesion optimal when the water angle on the substrate equals that on the resist film and lies between 45° and 60°. The Dallas report states that the best lithography results are obtained between 65° and 80°, and EPFL expects 65–75° after priming. The plot shows the first two windows and takes no side.</li>
@@ -100,7 +100,7 @@
         <li>MicroChemicals GmbH, “Rehydration of photoresists”, application note (humidity of 40–50 %; faster adsorption of water on the substrate in more humid air).</li>
         <li>MicroChemicals GmbH, “Wet chemical etching – basics” and “Photolithography trouble shooter”, application notes (under-etching and lifting of small resist structures, peeling in hydrofluoric acid, soft bake and hard bake for adhesion).</li>
         <li>MicroChemicals GmbH, “Solvents and solubilities”, application note (Table 5: vapour pressures of acetone and isopropanol).</li>
-        <li>J. Daggett, S. Villareal, R. Robbins, J. Goodnight, “HMDS process”, cleanroom report, University of Texas at Dallas (2003), <a href="https://cores.research.utdallas.edu/?p=21312">cores.research.utdallas.edu</a> (5 µL drops: bare silicon 38.9°, vapour-primed 77.2°; stability over two weeks; read December 2026).</li>
+        <li>J. Daggett, S. Villareal, R. Robbins, J. Goodnight, “HMDS process”, cleanroom report, University of Texas at Dallas (2003), <a href="https://cores.research.utdallas.edu/?p=21312">cores.research.utdallas.edu</a> (5 µL drops: bare silicon 38.9°, vapour-primed 77.2°; angle against priming temperature and time; stability over two weeks; read December 2026).</li>
         <li>DTU Nanolab, LabAdviser, “Lithography – Pretreatment”, <a href="https://labadviser.nanolab.dtu.dk/index.php/Specific_Process_Knowledge/Lithography/Pretreatment">labadviser.nanolab.dtu.dk</a> (contact angles after HMDS priming; page version of 22 April 2025).</li>
         <li>EPFL Center of MicroNanoTechnology, “HMDS application”, <a href="https://www.epfl.ch/research/facilities/cmi/process/hmds-application/">epfl.ch</a> (65–75° expected after priming; read December 2026).</li>
       </ul>
@@ -109,8 +109,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=83c8cd31e1"></script>
-<script src="model.js?v=60cc65eb1d"></script>
-<script src="widget.js?v=bd36498871"></script>
+<script src="model.js?v=5ddadedd68"></script>
+<script src="widget.js?v=95c2e8a0eb"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

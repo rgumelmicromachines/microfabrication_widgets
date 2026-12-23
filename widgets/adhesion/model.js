@@ -47,9 +47,13 @@
        trends (see the page). No number of the model comes from them except the 45–60° window.
    [U] J. Daggett, S. Villareal, R. Robbins, J. Goodnight, "HMDS process", technical report of the University of
        Texas at Dallas cleanroom (2003), https://cores.research.utdallas.edu/?p=21312 (tables read as images).
-       5 µL drops of de-ionised water on 200 mm silicon wafers, goniometer accuracy ± 2°: bare wafer 38.9° (centre);
-       after vapour priming at 150 °C for 300 s: 76.2, 78.1, 75.0, 80.0, 76.7° at five places, mean 77.2°. "Best
-       microlithography results are obtained with contact angles between 65° and 80°."
+       5 µL drops of de-ionised water on 200 mm virgin silicon wafers, goniometer accuracy ± 2°: bare wafer 38.9°
+       (centre); after vapour priming at 150 °C for 300 s: 76.2, 78.1, 75.0, 80.0, 76.7° at five places, mean 77.2°.
+       "Best microlithography results are obtained with contact angles between 65° and 80°." Table 1 of the report
+       is a designed experiment in that oven: 61, 64, 68, 72° after 20, 60, 100, 140 s of priming at 90 °C; 63, 66,
+       69, 73° at 120 °C; 77° after 300 s at 150 °C (the prime time has the largest effect; the regression equation
+       is not printed). Longevity plot: the vapour-primed wafer stays at 72–77° over ten days ("at least two
+       weeks" in the text); a wafer primed by spinning on HMDS starts at 69–74° and is at about 61° after three days."
    [D] DTU Nanolab LabAdviser, "Specific Process Knowledge/Lithography/Pretreatment" (page version of 22 April 2025),
        https://labadviser.nanolab.dtu.dk/ : after HMDS vapour priming in an oven at 150 °C, Si with native oxide
        77.8°, 110 nm SiO₂ 81.7°, borosilicate glass 97.6°.
@@ -60,9 +64,10 @@
    - The drop is a spherical cap: no gravity (valid for a base radius well below ℓ_c = 2.73 mm; the state flags
      a > ℓ_c), one contact angle all around, no evaporation. A real surface has an advancing and a receding angle [B];
      the slider is the angle a goniometer would read on a drop that has just been put down.
-   - THE CONTACT ANGLE IS THE INPUT. No source opened for this page gives the angle as a function of bake temperature,
-     priming time, waiting time or humidity as numbers that could be put into a model; the measured angles of [U],
-     [D] and [E] are marked on the plot instead.
+   - THE CONTACT ANGLE IS THE INPUT. Only [U] gives the angle against process settings (nine runs of one priming
+     oven, priming temperature and time); nothing opened for this page gives it against the dehydration bake, the
+     waiting time or the humidity. The nine runs belong to that oven and were not turned into a model; the
+     measured angles of [U], [D] and [E] are marked on the plot instead.
    - Surface tension and density of pure water at 20 °C; a developer or an etchant has other values.
    - The work of adhesion is that of WATER on the bare substrate. The adhesion of the dried resist film is not
      calculated: it cannot be measured with a drop [M], and no source gives it as a number.

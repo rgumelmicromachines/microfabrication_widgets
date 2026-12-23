@@ -54,12 +54,12 @@
       <table>
         <tr><th>Material</th><th>365 nm</th><th>405 nm</th><th>435 nm</th><th>Source</th></tr>
         <tr><td>AZ 1500 resist, unbleached, <span class="tex">n - i\kappa</span></td><td>1.7123 − 0.0358i</td><td>1.6906 − 0.0336i</td><td>1.6948 − 0.0227i</td><td>MicroChemicals</td></tr>
-        <tr><td>Silicon</td><td>6.522 − 2.705i</td><td>5.52 − 0.275i</td><td>4.97 − 0.149i</td><td>Aspnes &amp; Studna 1983; Green 2008</td></tr>
+        <tr><td>Silicon</td><td>6.522 − 2.705i</td><td>5.47 − 0.262i</td><td>4.88 − 0.123i</td><td>Aspnes &amp; Studna 1983; Green 2008</td></tr>
         <tr><td>Aluminium</td><td>0.400 − 4.400i</td><td>0.500 − 4.898i</td><td>0.585 − 5.271i</td><td>Rakić 1995</td></tr>
         <tr><td>SiO₂</td><td>1.4745</td><td>1.4696</td><td>1.4667</td><td>Malitson 1965</td></tr>
         <tr><td>Bottom coating (example)</td><td>1.8 − 0.2i</td><td colspan="2">same value assumed</td><td>Mack 1997</td></tr>
       </table>
-      <p class="note">Dill parameters of AZ 1500 at 365 nm: <span class="tex">A + B = 1.23\ \mathrm{\mu m^{-1}}</span> unbleached, <span class="tex">B = 0.22\ \mathrm{\mu m^{-1}}</span> bleached (MicroChemicals), which agrees with <span class="tex">4\pi\kappa/\lambda</span> for the tabulated <span class="tex">\kappa</span>.</p>
+      <p class="note">Dill parameters of AZ 1500 at 365 nm: <span class="tex">A + B = 1.23\ \mathrm{\mu m^{-1}}</span> unbleached, <span class="tex">B = 0.22\ \mathrm{\mu m^{-1}}</span> bleached (MicroChemicals). The tabulated <span class="tex">\kappa</span> gives <span class="tex">4\pi\kappa/\lambda = 1.23</span> and <span class="tex">0.20\ \mathrm{\mu m^{-1}}</span>; the bleached value differs because <span class="tex">\kappa = 0.0058</span> is given to two digits only.</p>
     </article>
 
     <article class="card tasks">
@@ -68,7 +68,7 @@
         <li>How far apart are the intensity maxima in AZ 1500 at 365 nm? How many periods fit into a 1 µm film?
           <details><summary>Answer</summary><span class="tex">\Lambda = \lambda/2n = 365/(2\cdot1.7123) = 106.6\ \mathrm{nm}</span>, so <span class="tex">1000/106.6 = 9.4</span> periods. The MicroChemicals note quotes 114 nm for a typical index of 1.6.</details></li>
         <li>Calculate the reflectivity of the resist surface and of the resist–silicon interface at 365 nm, and from them the swing ratio of a 1 µm film of unbleached resist.
-          <details><summary>Answer</summary><span class="tex">R_1 = \left(\frac{1.7123 - 1}{1.7123 + 1}\right)^2 = 0.069</span> (the small <span class="tex">\kappa</span> of the resist neglected). <span class="tex">R_2 = \left|\frac{1.7123 - 6.522 - 2.705i}{1.7123 + 6.522 + 2.705i}\right|^2 = \frac{30.5}{75.1} = 0.40</span>. With <span class="tex">\alpha D = 1.23</span>: <span class="tex">S = 4\sqrt{0.069\cdot0.40}\;e^{-1.23} = 0.19</span>. The figure computes a swing of the absorbed energy of 20 % around 1 µm.</details></li>
+          <details><summary>Answer</summary><span class="tex">R_1 = \left(\frac{1.7123 - 1}{1.7123 + 1}\right)^2 = 0.069</span> (the small <span class="tex">\kappa</span> of the resist neglected). <span class="tex">R_2 = \left|\frac{1.7123 - 6.522 - 2.705i}{1.7123 + 6.522 + 2.705i}\right|^2 = \frac{30.5}{75.1} = 0.41</span>, and 0.40 with the <span class="tex">\kappa</span> of the resist included. With <span class="tex">\alpha D = 1.23</span>: <span class="tex">S = 4\sqrt{0.069\cdot0.40}\;e^{-1.23} = 0.19</span>. The figure computes a swing of the absorbed energy of 20 % around 1 µm.</details></li>
         <li>The same film lies on aluminium. What are <span class="tex">R_2</span> and <span class="tex">S</span>? What does <span class="tex">S</span> become on silicon once the resist has bleached to <span class="tex">\alpha = 0.22\ \mathrm{\mu m^{-1}}</span>?
           <details><summary>Answer</summary>Aluminium: <span class="tex">R_2 = 0.86</span> and <span class="tex">S = 4\sqrt{0.069\cdot0.86}\;e^{-1.23} = 0.28</span>. Bleached resist on silicon: <span class="tex">S = 4\sqrt{0.069\cdot0.40}\;e^{-0.22} = 0.53</span>. The swing grows during the exposure as the resist bleaches. The figure computes 29 % and 54 % for the swing of the absorbed energy in the two cases.</details></li>
         <li>Which index and thickness does an ideal top anti-reflective coating need for this resist at 365 nm? Which oxide thickness on silicon moves the swing curve by half a period?
@@ -84,7 +84,7 @@
         <li>A plane wave at normal incidence on flat, parallel layers; each exposure line is monochromatic and coherent. The lens of a stepper sends light over a range of angles; each angle has its own swing curve, and their sum is shifted and changed in size (Mack 1997). Diffraction at the mask edge and wafer topography are not modelled.</li>
         <li>The resist does not bleach. The optical constants are those of the unexposed AZ 1500 film, and the slider for <span class="tex">\alpha</span> stands for bleaching (towards 0.22 µm⁻¹) and for a dye (above 1.23 µm⁻¹). The real part of the index is kept at its unbleached value; it changes by less than 1 % on bleaching at 365 nm.</li>
         <li>The plotted quantity is absorbed energy. Dose to clear and line width follow it (Mack 1994) but are not computed: that needs the development model of <a href="../development/index.html">Development</a>. “Dose for the same absorbed energy” compares the film with the same film in which the reflected beams add as intensities. A measured curve in the manufacturer's note (0.34 µm lines) has the dose to clear going from 62 to 89 mJ/cm² between 0.81 and 0.86 µm of resist, about ±18 %, read from the graph; this model gives ±12 % there for unbleached resist on bare silicon. The substrate of the measurement is not stated.</li>
-        <li>The swing ratio <span class="tex">4\sqrt{R_1R_2}\,e^{-\alpha D}</span> is a first-order formula. For unbleached resist between 0.5 and 1.5 µm it agrees with the computed swing of the absorbed energy within 5 %, on silicon and on aluminium. When the swing is large (weakly absorbing resist on aluminium) the curve is no longer a sine and the envelope <span class="tex">1/(1 \pm S/2)</span> misses its extremes. The formula was read in Mack's 1999 column, which quotes Brunner (1991); Brunner's paper was not opened.</li>
+        <li>The swing ratio <span class="tex">4\sqrt{R_1R_2}\,e^{-\alpha D}</span> is a first-order formula. For unbleached resist between 0.5 and 1.5 µm it agrees with the computed swing of the absorbed energy within about 5 %, on silicon and on aluminium. When the swing is large (weakly absorbing resist on aluminium) the curve is no longer a sine and the envelope <span class="tex">1/(1 \pm S/2)</span> misses its extremes. The formula was read in Mack's 1999 column, which quotes Brunner (1991); Brunner's paper was not opened.</li>
         <li>Bottom coating: the example index 1.8 − 0.2i of Mack's column, not a product, used for all three lines. Top coating: an ideal transparent quarter-wave layer for 365 nm, kept unchanged for the other lines. A real top coating leaves part of the swing: in the measured curve of the manufacturer's note (0.34 µm lines, film 0.8–1.0 µm) the dose to clear swings by about 27 mJ/cm² without and by 5–10 mJ/cm² with the coating, read from the graph.</li>
         <li>Three lines together: the i-line carries 40 % of the light (MicroChemicals), the g- and h-line 30 % each (assumed). For the two longer lines the absorption follows the slider in the ratio of the unbleached film. The different sensitivity of the resist to the three lines is not included.</li>
         <li>The diffusion length <span class="tex">\sigma</span> of the post-exposure bake is a free parameter; no measured value for a DNQ resist was found. The bake smooths the depth profile of the exposure, taken proportional to the intensity (small dose). The manufacturer's note gives 110–120 °C for a few minutes as typical conditions.</li>
@@ -103,7 +103,7 @@
         <li>MicroChemicals GmbH, “Optical parameters of photoresists”, application note (n and κ of AZ 1500 at 365, 405 and 435 nm; Dill parameters).</li>
         <li>MicroChemicals GmbH, “Anti-reflective coatings”, “Post exposure bake” and “Exposure of photoresists”, application notes (standing waves and sidewall ripples, swing curve, top and bottom coatings, broadband exposure, smoothing by the bake, share of the i-line in the lamp spectrum).</li>
         <li>D. E. Aspnes, A. A. Studna, “Dielectric functions and optical parameters of Si, Ge, GaP, GaAs, GaSb, InP, InAs, and InSb from 1.5 to 6.0 eV”, <i>Phys. Rev. B</i> 27 (1983) 985; A. D. Rakić, “Algorithm for the determination of intrinsic optical constants of metal films: application to aluminum”, <i>Appl. Opt.</i> 34 (1995) 4755. Tabulated values read from the <a href="https://refractiveindex.info">refractiveindex.info</a> database (M. N. Polyanskiy).</li>
-        <li>M. A. Green, <i>Sol. Energy Mater. Sol. Cells</i> 92 (2008) 1305 (silicon at 405 and 435 nm); I. H. Malitson, <i>J. Opt. Soc. Am.</i> 55 (1965) 1205 (SiO₂).</li>
+        <li>M. A. Green, “Self-consistent optical parameters of intrinsic silicon at 300 K including temperature coefficients”, <i>Sol. Energy Mater. Sol. Cells</i> 92 (2008) 1305–1310 (silicon at 405 and 435 nm, interpolated between the 10 nm rows of the table as distributed by refractiveindex.info); I. H. Malitson, <i>J. Opt. Soc. Am.</i> 55 (1965) 1205 (SiO₂).</li>
         <li>M. Born, E. Wolf, <i>Principles of Optics</i>, 7th ed., Cambridge University Press 1999, §1.6 (wave propagation in stratified media).</li>
       </ul>
     </article>
@@ -113,8 +113,8 @@
 <script src="../../assets/mfw.js?v=83c8cd31e1"></script>
 <script src="../oxidation/model.js?v=de9bcd22fc"></script>
 <script src="../development/model.js?v=2a4b316caf"></script>
-<script src="model.js?v=0044db93ae"></script>
-<script src="widget.js?v=14fa90c817"></script>
+<script src="model.js?v=3c8f76826f"></script>
+<script src="widget.js?v=86edbf0aca"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

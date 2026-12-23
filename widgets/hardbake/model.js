@@ -28,7 +28,9 @@
    [R] MicroChemicals GmbH, application note "Photoresist removal" (PDF, pp. 1–2). "Positive resists begin to
        thermally cross-link from about 140°C"; acetone not recommended; NMP can be heated to 80 °C; DMSO at 60–80 °C;
        2–3 % KOH or NaOH at room temperature; AZ 100 Remover at 60–80 °C; TechniStrip P1316 at around 75 °C dissolves
-       strongly cross-linked resists; O₂ plasma when wet removers fail.
+       strongly cross-linked resists (novolak-based, "including all AZ positive resists"); TechniStrip NI555 for
+       novolak-based negative resists (AZ nLOF 2000, AZ 15 nXT) and very thick positive resists; O₂ plasma when wet
+       removers fail. No upper hard-bake temperature is given for these strippers or for the plasma.
    [S] MicroChemicals GmbH, application note "Solvents and solubilities" (PDF, Table 5, p. 4): boiling point, vapour
        pressure at 20 °C and flash point of acetone, NMP and DMSO.
    [D] MicroChemicals GmbH, application note "Dry etching with photoresist masks" (PDF, pp. 2–3): softening of
@@ -37,7 +39,7 @@
    [I] MicroChemicals GmbH, application note "Ion implantation with photoresist masks" (PDF, pp. 2–3): strong
        cross-linking where the ions stop; a film thick enough to stop them about 1 µm above the substrate leaves
        soluble resist underneath.
-   [T] Merck Performance Materials, technical data sheet "AZ 1500 Series – Positive Tone Photoresist", Rev. 03/21
+   [T] Merck KGaA, technical data sheet "AZ 1500 Series – Positive Tone Photoresist", Rev. 03/21
        (PDF at microchemicals.com, pp. 2, 6, 7). Hard bake "in the 100°C to 110°C range to ensure minimal thermal
        distortion of the pattern"; patterns processed "above 140°C" may cross-link and become more difficult to
        remove. Optical constants of the unexposed film: Cauchy A = 1.5996, B = 0.013498 µm², C = 1.90·10⁻⁴ µm⁴,

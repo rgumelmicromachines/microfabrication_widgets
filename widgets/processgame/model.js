@@ -28,7 +28,7 @@
      "at least after a sufficient hardbake" – no number, so a missing hard bake has no effect in the game.
    Aluminium etchant (phosphoric / nitric / acetic acid): 30 Å/s at 25 °C and 80 Å/s at 40 °C, isotropic (Transene
      Company, "Aluminum Etchant Type A" product data). Photoresist is not attacked: 0 nm/min in Al Etch A
-     (K. R. Williams, K. Gupta, M. Wasilik, J. Microelectromech. Syst. 12 (2003) 761, Table II).
+     (K. R. Williams, K. Gupta, M. Wasilik, J. Microelectromech. Syst. 12 (2003) 761, Table VII).
    Resistivity of the aluminium film: 4.8 × 10⁻⁸ Ω·m, measured at 298 K by the van der Pauw method on a 430 nm film
      made by pulsed DC magnetron sputtering (C. A. Corrêa et al., RSC Adv. 14 (2024) 15220; their films of 50 to
      430 nm gave 7.9 to 4.8 µΩ·cm). It is the measured thin-film value closest in thickness to the 500 nm of the work
@@ -57,7 +57,7 @@
    - The developer attacks the aluminium sideways as fast as downwards; its attack and the etch are added up as one
      isotropic etch radius.
    - Inspection in proximity printing: a test group finer than the limit of the lithography lesson,
-     1.5·√(λ(g + d/2)), counts as blurred, whatever the single-wavelength image model prints. The resistor lines
+     1.5·√(λ(s + d/2)), counts as blurred, whatever the single-wavelength image model prints. The resistor lines
      themselves always use the computed image.
    - Scoring: the resistance part uses the mean deviation from the target over all dies; a die without a measured
      resistance (short, open, no contact) counts as 20 %, as does a die that is further off. Full marks up to 5 %:
@@ -165,7 +165,7 @@
   /** Resolution pattern on the mask: groups of equal lines and spaces of the given widths (µm), printed with the same
       resist, dose, gap and development as the resistor. For each group: width of the resist line at the film, whether
       the spaces stayed closed, whether the lines were developed away. In proximity printing a test group whose line
-      width is below the limit of the lithography lesson, 1.5·√(λ(g + d/2)), is blurred: the image model (ideal grating,
+      width is below the limit of the lithography lesson, 1.5·√(λ(s + d/2)), is blurred: the image model (ideal grating,
       one wavelength) would print it as a self-image, which a real aligner does not. The 5 µm group is the resistor
       itself and always shows the computed image. */
   const RESO = [5, 3, 2, 1.5, 1];

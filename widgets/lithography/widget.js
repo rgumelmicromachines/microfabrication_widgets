@@ -198,7 +198,7 @@
         ask: { q: 'The lines and spaces shrink from 0.5 µm to 0.3 µm; wavelength (i-line) and NA = 0.5 stay the same. What happens to the image?',
           options: ['It stays as sharp – a lens images every size equally well', 'It loses contrast, but the lines still print', 'Nothing prints any more'], correct: 1 },
         text: v => `At 0.3 µm (k₁ = ${fmt.num(v.k1, 2)}) the ±1st orders only partly fit into the pupil and the image loses contrast. The space still prints, but the printed width (${um(v.cd)}) no longer matches the mask – dose and process control get critical.` },
-      { name: 'Below the cut-off', caption: 'No ±1st order → no image at all', set: { hp: 0.3 }, duration: 1,
+      { name: 'Below the cut-off', caption: v => (v.mode === 'projection' && v.hp <= v.hpMin ? 'No ±1st order → no image at all' : `Half-pitch ${um(v.hp)}: image contrast ${fmt.num(v.contrast, 2)}`), set: { hp: 0.3 }, duration: 1,
         task: 'Reduce the <b>Line = space width (half-pitch)</b> further, until no image is left: the intensity is flat and the image contrast is 0.',
         goal: v => v.mode === 'projection' && v.hp <= v.hpMin, solution: { hp: 0.22 },
         text: v => `A half-pitch of ${um(v.hp)} is below the cut-off. For a pitch below λ/(NA(1+σ)) – here a half-pitch below ${um(v.hpMin)} – not even one first diffraction order passes the lens. Only the 0th order arrives: uniform grey light, and nothing prints. This is the hard limit; k₁ = 0.25 is reached only with σ → 1 and off-axis illumination.` },

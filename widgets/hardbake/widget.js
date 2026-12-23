@@ -132,21 +132,12 @@
 
     readout: (v, w) => MFW.chars([
       ['profile after the bake', '', v.done ? endShape(v) : v.flows ? `flowing, φ = ${fmt.num(v.phiEff, 2)}` : 'as developed'],
-<<<<<<< HEAD
-      ['apex height, fully flowed', 's', um(v.s), undefined, { hl: true, note: `${fmt.num(v.ratio, 2)} × h` }],
-      ['contact angle at the edge', 'θ', deg(v.theta), undefined, { f: 'tan(θ/2) = 2s/w' }],
-      ['radius of curvature', 'R', umL(v.R), undefined, { f: '(s² + w²/4)/(2s)' }],
-      [v.shape === 'disc' ? 'focal length of the lens' : 'focal length (cylindrical lens)', 'f', umL(v.f), undefined, { f: 'R/(n − 1)', note: `n = ${fmt.num(v.n, 3)} at 633 nm` }],
-      ['removal after this bake', '', removalLong(v)],
-      !v.flows && { text: v.soft === 'none' ? 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe a fully flowed shape, which a cross-linked resist does not reach.' : 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe the fully flowed shape, which this bake does not reach.' },
-=======
       ['apex height, fully flowed', 's', asking(v, w) ? '?' : um(v.s), undefined, { hl: true, note: asking(v, w) ? 'predict it first' : `${fmt.num(v.ratio, 2)} × h` }],
       ['contact angle at the edge', 'θ', asking(v, w) ? '?' : deg(v.theta), undefined, { f: 'tan(θ/2) = 2s/w' }],
       ['radius of curvature', 'R', asking(v, w) ? '?' : umL(v.R), undefined, { f: '(s² + w²/4)/(2s)' }],
       [v.shape === 'disc' ? 'focal length of the lens' : 'focal length (cylindrical lens)', 'f', asking(v, w) ? '?' : umL(v.f), undefined, { f: 'R/(n − 1)', note: `n = ${fmt.num(v.n, 3)} at 633 nm` }],
-      ['removal after this bake', '', REMOVAL_LONG[v.level], ''],                 // unit given as empty: a sentence, never split at “80 °C)”
+      ['removal after this bake', '', removalLong(v), ''],                 // unit given as empty: a sentence, never split at “80 °C)”
       !v.flows && !asking(v, w) && { text: v.soft === 'none' ? 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe a fully flowed shape, which a cross-linked resist does not reach.' : 'The values of <i>s</i>, <i>θ</i>, <i>R</i> and <i>f</i> describe the fully flowed shape, which this bake does not reach.' },
->>>>>>> w4-play1
       v.flat && { warn: `Contact angle below about ${HB.THETA_MIN}°: lenses this flat came out deformed in the middle (Nussbaum et al.), and flat structures can end with a raised rim (MicroChemicals). The circular profile is not reached.` },
       v.over && { warn: 'Contact angle above 90°: more resist than a semicircle or hemisphere holds over this footprint. Whether the edge stays in place then depends on wetting, which is not modelled.' }]),
 

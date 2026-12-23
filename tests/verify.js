@@ -25,6 +25,8 @@ check('dopant left in melt, P, f = 0.9  [(1−f)^k]', (1 - 0.9) * SEG.CL(0.35, 0
 check('task: P within +20 % up to f', 1 - 1.2 ** (1 / (0.35 - 1)), 0.2446, 2e-3);
 check('task: B within +20 % up to f', 1 - 1.2 ** (1 / (0.8 - 1)), 0.598, 2e-3);
 check('task: B at f = 0.9 from 1e15', 1e15 * SEG.CL(0.8, 0.9), 1.585e15, 2e-3);
+// figure: the plot's concentration axis ends at 30 C0 – the highest melt value (Sb at the slider's end, f = 0.95) must stay inside
+check('figure: Sb melt at f = 0.95 (C0) stays below the axis maximum of 30', SEG.CL(SEG.K_SEG.Sb, 0.95), 18.7, 0.005);
 
 // ------------------------------------------------------------------ oxidation
 section('Oxidation (Deal–Grove) vs EPFL CMI furnace charts (Si(100); read by eye, ±15 %)');
@@ -422,6 +424,18 @@ section('Carriers and the pn junction');
   check('page task 3: V_bi at 400 K (V)', SC.junction(1e17, 1e16, 0, 400).Vbi, 0.597, 0.002);
   // breakdown approximations agree with each other within ~15 % and give ~60 V at 1e16
   { const b = SC.junction(1e18, 1e16, 0, 300).VB; check('breakdown 1e16: Baliga (V)', b[0], 53.4, 0.005); check('breakdown 1e16: Sze–Gibbons fit (V)', b[1], 61.9, 0.005); }
+  // V ≥ V_bi: the depletion approximation has no solution and says so (the page shows "–", not the 3.77 nm placeholder)
+  check('400 K, V = 0.6 V ≥ V_bi = 0.597 V: not defined', SC.junction(1e17, 1e16, 0.6, 400).defined ? 1 : 0, 0, 0);
+  check('400 K, V = 0.55 V < V_bi: defined', SC.junction(1e17, 1e16, 0.55, 400).defined ? 1 : 0, 1, 0);
+  check('300 K, V = 0.6 V < V_bi = 0.775 V: defined, W (µm)', SC.junction(1e17, 1e16, 0.6, 300).defined ? SC.junction(1e17, 1e16, 0.6, 300).W : NaN, 0.158, 0.005);
+  // near-intrinsic corner: V_bi comes from n_n·p_p and stays positive where (kT/q)·ln(N_A·N_D/n_i²) is negative
+  { const j = SC.junction(1e14, 1e14, 0, 500), plain = SC.kT(500) * Math.log(1e28 / SC.ni(500) ** 2);
+    check('1e14/1e14 at 500 K: V_bi from n_n·p_p (V)', j.Vbi, 0.0154, 0.01); check('… where the N_A·N_D form is negative', plain < 0 ? 1 : 0, 1, 0);
+    check('… defined at V = 0 (no forward-bias warning there)', j.defined ? 1 : 0, 1, 0);
+    const d = SC.junction(1e17, 1e16, 0, 300); check('300 K default: both forms of V_bi agree (V)', d.Vbi, SC.kT(300) * Math.log(1e33 / SC.ni(300) ** 2), 1e-6); }
+  // one-sided estimate: at the same junction voltage a symmetric junction has a field lower by √2 than a one-sided one with the same lighter doping
+  { const s = SC.junction(1e16, 1e16, -10, 300), o1 = SC.junction(1e19, 1e16, -10, 300);
+    check('symmetric vs one-sided field at equal junction voltage: 1/√2', (s.Emax / Math.sqrt(s.Vj)) / (o1.Emax / Math.sqrt(o1.Vj)), Math.SQRT1_2, 0.001); }
 }
 
 // ------------------------------------------------------------------ inside the pn junction (exact Poisson–Boltzmann)
@@ -461,6 +475,31 @@ section('Inside the pn junction (exact solution vs depletion approximation)');
   check('tour 5: 0.5 V ≈ 19 kT/q', 0.5 / PN.Vt, 19.3, 0.005);
   { const q0 = PN.junction(1e17, 1e16, 0).Qs, q = PN.junction(1e17, 1e16, -2.4).Qs; truth(`tour 6: solution −2.4 V doubles Q within ±0.08 (${(q / q0).toFixed(3)})`, Math.abs(q / q0 - 2) <= 0.08); }
   check('page task 3: n_p at 0.6 V, N_A = 1e17 (cm⁻³)', PN.junction(1e17, 1e16, 0.6).npEdge, 1.1e13, 0.03);
+  // forward bias at or above V_bi (the tour's last step sends students there): no depletion approximation, exact curves only
+  { const j = PN.junction(1e17, 1e16, 0.8);
+    check('0.8 V ≥ V_bi: depletion approximation not defined', j.dep.defined ? 1 : 0, 0, 0);
+    check('0.8 V: exact peak field (kV/cm)', j.Emax / 1e3, 10.4, 0.01);
+    check('0.8 V: exact barrier (V), not V_bi − V < 0', j.barrier, 0.025, 0.03);
+    check('0.8 V: readout n_p is the plotted bulk value', j.npEx, PN.at(j.sol, -3 * j.X).n, 1e-6); }
+  { const j = PN.junction(1e14, 1e14, 0.8);
+    check('1e14/1e14 at 0.8 V: plotted n_p (cm⁻³)', j.npEx, 5.1e16, 0.01); check('… the low-injection law would give 2.6e19', j.npEdge, 2.6e19, 0.01); }
+  { const j = PN.junction(1e17, 1e16, 0.3); check('low injection: plotted n_p = n_p0·e^(V/V_t)', j.npEx, j.npEdge, 1e-6); check('low injection: plotted p_n = p_n0·e^(V/V_t)', j.pnEx, j.pnEdge, 1e-6); }
+  truth('reverse −10 V: n_p below 1 cm⁻³ (printed as ≈ 0)', PN.junction(1e17, 1e16, -10).npEx < 1);
+  // thin-sheet note: only for strongly one-sided junctions; at 10 : 1 the ratio E_max/E_dep passes 1.3 merely because E_dep collapses near V_bi
+  { const a = PN.junction(1e17, 1e16, 0.72), b = PN.junction(1e18, 1e14, 0);
+    truth(`10 : 1 at 0.72 V: E_max/E_dep = ${(a.Emax / a.dep.Emax).toFixed(2)} > 1.3 without a sheet (note needs a ratio > 30)`, a.Emax / a.dep.Emax > 1.3 && a.dep.valid === false);
+    truth(`10⁴ : 1 at 0 V: sheet, E_max/E_dep = ${(b.Emax / b.dep.Emax).toFixed(1)}`, b.Emax / b.dep.Emax > 1.3 && b.dep.valid); }
+  // breakdown warnings use the one-sided estimates of the semiconductor model
+  { const a = PN.junction(1e18, 1e18, -10).dep.VB, b = PN.junction(1e17, 1e17, -10).dep.VB, c = PN.junction(1e17, 1e16, -10).dep.VB, EG4 = 4 * SC.Eg(300);
+    truth('1e18/1e18: estimate below 4E_g/q (tunnelling), −10 V warns', a[1] < EG4 && 10 > EG4);
+    truth('1e17/1e17 at −10 V: above the lower avalanche estimate', b[0] < 10 && b[1] >= EG4);
+    truth('default doping at −10 V: no breakdown warning', c[0] > 10); }
+  // light-side spike of spilled carriers leaves the space-charge plot (axis capped at about 12× the light doping) for a ratio of 100
+  { const j = PN.junction(1e18, 1e16, 0); truth('1e18/1e16: spilled holes at x = 0⁺ exceed 1.5e17 cm⁻³', PN.at(j.sol, 0).rho > 1.5e17); }
+  // tour 3 text: the factors it prints
+  { const a = PN.junction(1e17, 1e16, 0), b = PN.junction(1e17, 9.5e14, 0);
+    check('tour 3: 10.5× less doping widens W by (×)', b.dep.W / a.dep.W, 3.0, 0.02); check('tour 3: V_bi falls to (V)', b.Vbi, 0.714, 0.003);
+    check('a hundred times less doping (1e16 → 1e14): 8.8×, not 10×', PN.junction(1e17, 1e14, 0).dep.W / a.dep.W, 8.8, 0.01); }
   // robustness: no NaN anywhere in the slider ranges
   { let bad = 0; for (let i = 0; i < 400; i++) { const NA = 10 ** (14 + 4 * (i * 0.618 % 1)), ND = 10 ** (14 + 4 * (i * 0.382 % 1)), V = -10 + 10.8 * (i * 0.137 % 1), j = PN.junction(NA, ND, V);
       for (const x of [-j.X, -j.X / 7, 0, j.X / 5, j.X]) { const a = PN.at(j.sol, x); if (![a.n, a.p, a.rho, a.E, a.psi].every(Number.isFinite)) bad++; } }
@@ -509,13 +548,25 @@ section('Vacuum: conductance, pump-down, outgassing');
   check('unbaked metal: CERN eq. 13 gives 3e-10 mbar·L/(s·cm²) after 10 h', VA.MAT.ss.q1h / 10, 3e-10, 1e-12);
   check('gas load of 1 m² after 10 h of pumping (Pa·L/s)', VA.gasLoad('ss', 1000 * (1e4 / 6) ** 1.5 / 1e6, 36000 - VA.T_ROUGH), 3e-4, 1e-6);
   { const o = { V: 100, S: 300, d: 10, l: 30 }, c = VA.pumpDown({ ...o, mat: 'ss' }, 3.6e5), b = VA.pumpDown({ ...o, mat: 'baked' }, 3.6e5);
-    check('tour: unbaked chamber reaches 1e-5 Pa after almost 3 h (min)', VA.timeTo(c, 1e-5) / 60, 161, 0.02);
+    check('tour: unbaked chamber reaches 1e-5 Pa after about 2.6 h (min)', VA.timeTo(c, 1e-5) / 60, 156, 0.02);
     check('tour task: 9700 s is at the target of 1e-5 Pa', VA.pAt(c, 9700), 1e-5, 0.05);
     check('tour: baked chamber reaches 1e-5 Pa within seconds (s)', VA.timeTo(b, 1e-5), 8, 0.2);
     check('tour: after 1 h the baked chamber is about a thousand times lower than the unbaked one', VA.pAt(c, 3600) / VA.pAt(b, 3600), 1000, 0.15);
     check('tour: unbaked after 1 min (Pa)', VA.pAt(c, 60), 2.7e-4, 0.05); check('tour: monolayer after 1 min, about a second (s)', VA.monolayer(VA.pAt(c, 60)), 0.93, 0.05);
-    check('tour: unbaked after 10 h (Pa)', VA.pAt(c, 36000), 3e-6, 0.1);
-    check('tour: monolayer time there, about 1.5 min (s)', VA.monolayer(VA.pAt(c, 36000)), 90, 0.05);
+    check('tour: unbaked after 1 h (Pa)', VA.pAt(c, 3600), 2.5e-5, 0.03);
+    check('tour: unbaked after 10 h (Pa)', VA.pAt(c, 36000), 2.7e-6, 0.03);
+    check('tour: 10 h is about a hundred times lower than 1 min', VA.pAt(c, 60) / VA.pAt(c, 36000), 100, 0.05);
+    check('tour: monolayer time there, about 1.5 min (s)', VA.monolayer(VA.pAt(c, 36000)), 94, 0.03);
+    // integrator: once the volume is empty the pressure is the quasi-steady Q(t)/S_eff (a frozen Q left it 3.5 % high)
+    for (const t of [600, 3600, 36000, 3.6e5]) { const p = VA.pAt(c, t);
+      check(`quasi-steady: p = Q/S_eff after ${t} s`, p / (VA.gasLoad('ss', o.V, t) / VA.sEff(o.S, VA.conductance(o.d, o.l, p))), 1, 0.003); }
+    // … and against a fine RK4 integration of V·dp/dt = −S_eff(p)·p + Q(t) (values computed once with h = 1 ms)
+    check('integrator vs RK4 reference after 3 s (Pa)', VA.pAt(c, 3), 9.9696e-3, 0.01); check('integrator vs RK4 reference after 10 s (Pa)', VA.pAt(c, 10), 3.1263e-4, 0.002);
+    check('integrator vs RK4 reference after 60 s (Pa)', VA.pAt(c, 60), 2.6877e-4, 0.001);
+    // the "volume only" curve (Q = 0, same pipe) never lies above the full curve, and falls faster than the molecular exponential
+    { const z = VA.pumpDown({ ...o, mat: 'ss' }, 3.6e5, false); let above = 0; for (let i = 0; i < c.length; i++) if (z[i].p > c[i].p * (1 + 1e-12)) above++;
+      check('volume-only curve never above the full curve (samples)', above, 0, 0, 0);
+      check('volume-only at 5 s is below the molecular exponential', VA.pAt(z, 5) < Math.exp(-VA.sEff(o.S, VA.molecularConductance(o.d, o.l)) * 5 / o.V) ? 1 : 0, 1, 0); }
     check('baked aluminium ends below baked steel after 100 h', VA.pAt(VA.pumpDown({ ...o, mat: 'albaked' }, 3.6e5), 3.6e5) < VA.pAt(b, 3.6e5) ? 1 : 0, 1, 0); }
 }
 

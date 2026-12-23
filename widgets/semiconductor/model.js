@@ -17,7 +17,11 @@
    Avalanche breakdown of a one-sided abrupt junction (lightly doped side N_B), two approximations that differ by
    ~15 %: V_B ≈ 60·(E_g/1.1)^1.5·(N_B/10¹⁶)^(−3/4) V (universal fit to S. M. Sze, G. Gibbons, Appl. Phys. Lett.
    8 (1966) 111, as given by Sze & Ng) and V_B ≈ 5.34×10¹³·N_B^(−3/4) V (B. J. Baliga, Fundamentals of Power
-   Semiconductor Devices, Springer 2008, ch. 3). */
+   Semiconductor Devices, Springer 2008, ch. 3). Both are estimates for a one-sided junction; for similar doping on
+   the two sides they are a lower bound: at the same voltage the field of the depletion approximation above is lower
+   by √((N_A + N_D)/max(N_A, N_D)), up to √2, than in a one-sided junction with the same lighter doping.
+   The depletion approximation has a solution only for V < V_bi. junction() reports this as `defined`; where it is
+   false, W, x_n, x_p, E_max and C_j are placeholders (computed for V_bi − V = 10⁻⁴ V) and must not be shown. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.MFW_SEMI = factory();
@@ -50,6 +54,7 @@
     const NB = Math.min(NA, ND), g = Eg(300);
     return { ni: n_i, Vbi, Vj, W: Wcm * 1e4, xn: xn * 1e4, xp: xp * 1e4, Emax: 2 * Vj / Wcm,                 // V/cm
       Cj: EPS_S / Wcm, valid: V < Vbi - 4 * kT(T),                                                             // F/cm²
+      defined: Vbi - V > 1e-4,                                                 // false: no solution (V ≥ V_bi), see the header
       VB: [5.34e13 * NB ** -0.75, 60 * (g / 1.1) ** 1.5 * (NB / 1e16) ** -0.75] };                             // V, [Baliga, Sze]
   }
   return { Q, K_EV, EPS0, EPS_R, EPS_S, kT, ni, Eg, carriers, junction };

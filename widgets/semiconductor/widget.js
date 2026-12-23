@@ -10,7 +10,7 @@
 
   MFW.widget('#app', {
     title: 'Carriers and the pn junction',
-    alt: v => `Abrupt silicon pn junction, N_A = ${conc(v.NA)}, N_D = ${conc(v.ND)}, ${fmt.num(v.T, 0)} K, applied ${volt(v.V)}: built-in voltage ${volt(v.Vbi)}, depletion width ${um(v.W)}, maximum field ${fmt.sig(v.Emax / 1000, 3)} kV/cm.`,
+    alt: v => `Abrupt silicon pn junction, N_A = ${conc(v.NA)}, N_D = ${conc(v.ND)}, ${fmt.num(v.T, 0)} K, applied ${volt(v.V)}: built-in voltage ${volt(v.Vbi)}, ${v.defined ? `depletion width ${um(v.W)}, maximum field ${fmt.sig(v.Emax / 1000, 3)} kV/cm` : 'forward bias at or above the built-in voltage, where the depletion approximation has no solution'}.`,
     source: 'Intrinsic density n_i(T) after Misiakos &amp; Tsamakis (1993); band gap after Alex et al. (1996); ε_r = 11.7 (Dunlap &amp; Watters 1953). Full ionisation, Boltzmann statistics, abrupt junction in the depletion approximation (Sze &amp; Ng 2007, ch. 2). E_i is drawn at mid-gap. Breakdown: two published approximations (Sze &amp; Gibbons 1966 as given by Sze &amp; Ng; Baliga 2008) that differ by about 15 %.',
     freeText: 'Explore – change the doping on both sides, the applied voltage and the temperature. Watch where the depletion region grows and how the bands bend.',
 
@@ -25,35 +25,44 @@
 
     derived: v => {
       const j = S.junction(v.NA, v.ND, v.V, v.T), cp = S.carriers(0, v.NA, v.T), cn = S.carriers(v.ND, 0, v.T);
-      return { ...j, Eg: S.Eg(v.T), kT: S.kT(v.T), pp: cp.p, np: cp.n, nn: cn.n, pn: cn.p, EFp: cp.EFi, EFn: cn.EFi,
+      // V_bi is computed from the majority densities n_n·p_p; the textbook form with N_A·N_D is printed only where
+      // the two agree to the three decimals shown
+      const plainVbi = Math.abs(j.Vbi - S.kT(v.T) * Math.log(v.NA * v.ND / (j.ni * j.ni))) < 5e-4;
+      // V ≥ V_bi: no depletion approximation. The scales of the figure then follow the junction at zero bias.
+      const ref = j.defined ? j : S.junction(v.NA, v.ND, 0, v.T);
+      return { ...j, ref, plainVbi, Eg: S.Eg(v.T), kT: S.kT(v.T), pp: cp.p, np: cp.n, nn: cn.n, pn: cn.p, EFp: cp.EFi, EFn: cn.EFi,
         Wtxt: j.W >= 1 ? `${fmt.sig(j.W, 3)}\\ \\mathrm{\\mu m}` : `${fmt.sig(j.W * 1000, 3)}\\ \\mathrm{nm}` };
     },
 
     tex: [
-      { at: [0, 3.42], tex: 'V_{bi} = \\frac{kT}{q}\\ln\\frac{N_A N_D}{n_i^2} = {{Vbi:3}}\\ \\mathrm{V},\\qquad W = \\sqrt{\\frac{2\\varepsilon_s (V_{bi}-V)}{q}\\,\\frac{N_A+N_D}{N_A N_D}} = {{Wtxt}}', size: 0.32 },
+      { at: [0, 3.42], tex: v => `V_{bi} = \\frac{kT}{q}\\ln\\frac{${v.plainVbi ? 'N_A N_D' : 'n_n\\,p_p'}}{n_i^2} = {{Vbi:3}}\\ \\mathrm{V},\\qquad W = \\sqrt{\\frac{2\\varepsilon_s (V_{bi}-V)}{q}\\,\\frac{N_A+N_D}{N_A N_D}}${v.defined ? ' = {{Wtxt}}' : '\\ \\text{: not defined for}\\ V \\ge V_{bi}'}`, size: 0.32 },
     ],
 
     draw(p, v, w) {
       // ---------------------------------------------------------- band diagram (x to scale, energy to scale)
       const BX0 = -6.1, BX1 = -0.7, BY0 = -2.6, BY1 = 2.35;
-      const span = w.smooth('span', w.nice('span', NICE, 1.3 * Math.max(v.xp, v.xn)), { log: true });
+      const def = v.defined;                                      // false for V ≥ V_bi: flat bands, no depletion region, no field curve
+      const span = w.smooth('span', w.nice('span', NICE, 1.3 * Math.max(v.ref.xp, v.ref.xn)), { log: true });
       const X = x => BX0 + (x + span) / (2 * span) * (BX1 - BX0);
       const Eip = v.EFp < 0 ? -v.EFp : 0;                          // E_i − E_F on the p side (eV, > 0)
-      const Ecp = Eip + v.Eg / 2, Emin = Ecp - v.Vj - v.Eg;         // energies relative to the p-side Fermi level
-      const ey = w.smooth('ey', (BY1 - BY0) / (v.Vj + v.Eg), { log: true });
+      const Vj = def ? v.Vj : 0, xp = def ? v.xp : 0, xn = def ? v.xn : 0;
+      const Ecp = Eip + v.Eg / 2, Emin = Ecp - Vj - v.Eg;           // energies relative to the p-side Fermi level
+      const ey = w.smooth('ey', (BY1 - BY0) / (Vj + v.Eg), { log: true });
       const Y = E => BY0 + (E - Emin) * ey;
       // band bending δ(x): 0 deep in the p side, V_bi − V deep in the n side, parabolic in each depletion part
-      const Vp = v.Vj * v.xp / v.W, Vn = v.Vj - Vp;
-      const bend = x => (x <= -v.xp ? 0 : x <= 0 ? Vp * ((x + v.xp) / v.xp) ** 2 : x < v.xn ? Vp + Vn * (1 - ((v.xn - x) / v.xn) ** 2) : v.Vj);
+      const Vp = def ? Vj * xp / v.W : 0, Vn = Vj - Vp;
+      const bend = x => (!def || x <= -xp ? 0 : x <= 0 ? Vp * ((x + xp) / xp) ** 2 : x < xn ? Vp + Vn * (1 - ((xn - x) / xn) ** 2) : Vj);
       const xs = M.linspace(-span, span, 241);
-      p.box(X(-v.xp), BY0 - 0.05, X(v.xn), BY1 + 0.05, { fill: C.grid, fillAlpha: 0.6, stroke: null, noOcc: true });
+      // quasi-Fermi level of the n side above that of the p side: qV, and with flat bands (V ≥ V_bi) what the doping fixes, qV_bi
+      const EFn = def ? v.V : v.Vbi;
+      if (def) p.box(X(-xp), BY0 - 0.05, X(xn), BY1 + 0.05, { fill: C.grid, fillAlpha: 0.6, stroke: null, noOcc: true });
       p.clip(BX0, BY0 - 0.1, BX1, BY1 + 0.1, () => {
         p.path(xs.map(x => [X(x), Y(Ecp - bend(x))]), { color: C.blue, width: 3 });
         p.path(xs.map(x => [X(x), Y(Ecp - v.Eg - bend(x))]), { color: C.red, width: 3 });
         p.layer('levels', () => p.path(xs.map(x => [X(x), Y(Ecp - v.Eg / 2 - bend(x))]), { color: C.muted, width: 1.5, dash: [0.06, 0.06] }));
         // Fermi level(s): one flat line in equilibrium; quasi-Fermi levels split by qV under bias (schematic in the depletion region)
-        p.line(X(-span), Y(0), X(v.xn), Y(0), { color: C.yellow, width: 2.5, dash: Math.abs(v.V) > 1e-3 ? [0.1, 0.06] : null });
-        p.line(X(-v.xp), Y(v.V), X(span), Y(v.V), { color: C.yellow, width: 2.5, dash: Math.abs(v.V) > 1e-3 ? [0.1, 0.06] : null });
+        p.line(X(-span), Y(0), X(xn), Y(0), { color: C.yellow, width: 2.5, dash: Math.abs(v.V) > 1e-3 ? [0.1, 0.06] : null });
+        p.line(X(-xp), Y(EFn), X(span), Y(EFn), { color: C.yellow, width: 2.5, dash: Math.abs(v.V) > 1e-3 ? [0.1, 0.06] : null });
       });
       // level names at the left edge, spread apart when the levels lie close together (short leader lines)
       const labs = [{ t: 'E_c', y: Y(Ecp), c: C.blue }, { t: Math.abs(v.V) > 1e-3 ? 'E_{Fp}' : 'E_F', y: Y(0), c: C.yellow },
@@ -70,11 +79,11 @@
           p.text(l.t, BX0 - 0.34, y, { size: 0.21, align: 'right', color: l.c });
         });
       });
-      p.text(Math.abs(v.V) > 1e-3 ? 'E_{Fn}' : 'E_F', BX1 + 0.08, Y(v.V), { size: 0.21, color: C.yellow });
+      p.text(Math.abs(v.V) > 1e-3 ? 'E_{Fn}' : 'E_F', BX1 + 0.08, Y(EFn), { size: 0.21, color: C.yellow });
       p.text(`p side, N_A = ${fmt.sci(v.NA, 1)}`, BX0, BY1 + 0.32, { size: 0.19, color: C.red, bold: true });
       p.text(`n side, N_D = ${fmt.sci(v.ND, 1)}`, BX1, BY1 + 0.32, { size: 0.19, align: 'right', color: C.blue, bold: true });
       // band offset q(V_bi − V) at the right edge
-      const yTop = Y(Ecp), yBot = Y(Ecp - v.Vj);
+      const yTop = Y(Ecp), yBot = Y(Ecp - Vj);
       if (yTop - yBot > 0.35) {
       p.line(X(0.25 * span), yTop, BX1, yTop, { color: C.greyB, width: 1.2, dash: [0.05, 0.05] });
       p.dim(BX1 - 0.25, yTop, BX1 - 0.25, yBot, '');
@@ -82,19 +91,25 @@
         { size: 0.19, color: C.greyA, bg: false, key: 'vbi' });
       }
       // depletion width
-      p.dim(X(-v.xp), BY0 - 0.3, X(v.xn), BY0 - 0.3, '');
-      p.place(`W = ${um(v.W)}`, [[(X(-v.xp) + X(v.xn)) / 2, BY0 - 0.55, 'center'], [X(v.xn) + 0.1, BY0 - 0.3, 'left'], [X(-v.xp) - 0.1, BY0 - 0.3, 'right']], { size: 0.2, color: C.text, key: 'wdim' });
+      if (def) {
+        p.dim(X(-xp), BY0 - 0.3, X(xn), BY0 - 0.3, '');
+        p.place(`W = ${um(v.W)}`, [[(X(-xp) + X(xn)) / 2, BY0 - 0.55, 'center'], [X(xn) + 0.1, BY0 - 0.3, 'left'], [X(-xp) - 0.1, BY0 - 0.3, 'right']], { size: 0.2, color: C.text, key: 'wdim' });
+      } else {
+        p.text('V ≥ V_{bi}: the depletion approximation has no solution.', (BX0 + BX1) / 2, BY0 - 0.28, { size: 0.18, color: C.text, align: 'center' });
+        p.text('Bands drawn flat, no depletion region.', (BX0 + BX1) / 2, BY0 - 0.54, { size: 0.18, color: C.text, align: 'center' });
+      }
       p.text(`x: ±${um(span)}, to scale`, BX0, BY0 - 0.82, { size: 0.17, color: C.muted });
       const eb = 1 / w.nice('eb', [0.1, 0.2, 0.5, 1, 2, 5, 10], ey / 0.7);                                    // energy scale bar
       p.line(BX1 - 0.05, BY0 - 0.92, BX1 - 0.05, BY0 - 0.92 + eb * ey, { color: C.text, width: 3 });
       p.text(`${fmt.num(eb, eb < 1 ? 1 : 0)} eV`, BX1 - 0.15, BY0 - 0.92 + eb * ey / 2, { size: 0.17, align: 'right', color: C.text });
 
       // ---------------------------------------------------------- electric field in the depletion region
-      const fmax = w.smooth('fmax', w.nice('fmax', [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000], v.Emax / 1000 * 1.15), { log: true });
+      const fmax = w.smooth('fmax', w.nice('fmax', [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000], v.ref.Emax / 1000 * 1.15), { log: true });
       const ax = p.axes({ x: 1.0, y: 0.55, w: 5.6, h: 2.15, xr: [-span, span], yr: [0, fmax], grid: true, size: 0.19, nticks: 4,
         xticks: [-span, -span / 2, 0, span / 2, span], xfmt: x => (Math.abs(x) < 1e-12 ? '0' : fmt.sig(x, 2)),
         xlabel: 'position x (µm)', ylabel: '|E| (kV/cm)', ylabelOffset: 0.75 }).draw();
-      p.layer('field', () => {
+      if (!def) p.layer('field', () => p.text('not defined for V ≥ V_{bi}', ax.x + ax.w / 2, ax.y + ax.h / 2, { color: C.purple, size: 0.19, align: 'center', bg: true }));
+      else p.layer('field', () => {
         p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
           ax.curve([-span, -v.xp, 0, v.xn, span], [0, 0, v.Emax / 1000, 0, 0], { color: C.purple, width: 3 });
         });
@@ -124,15 +139,17 @@
       ['Fermi level, p side', 'E<sub>F</sub> − E<sub>i</sub>', `${fmt.num(v.EFp, 3)} eV`],
       ['Fermi level, n side', 'E<sub>F</sub> − E<sub>i</sub>', `${fmt.num(v.EFn, 3)} eV`],
       ['built-in voltage', 'V<sub>bi</sub>', volt(v.Vbi), undefined, { hl: true }],
-      ['depletion width', 'W', um(v.W), undefined, { f: `x<sub>p</sub> + x<sub>n</sub> = ${um(v.xp)} + ${um(v.xn)}` }],
-      ['maximum field', 'E<sub>max</sub>', `${fmt.sig(v.Emax / 1000, 3)} kV/cm`],
-      ['junction capacitance', 'C<sub>j</sub>', `${fmt.sig(v.Cj * 1e9, 3)} nF/cm²`, undefined, { f: 'ε<sub>s</sub>/W' }],
-      ['avalanche breakdown, one-sided', 'V<sub>B</sub>', v.VB[1] < 4 * v.Eg ? `below ${fmt.sig(4 * v.Eg, 2)} V: tunnelling (Zener), not avalanche` : `≈ ${fmt.sig(v.VB[0], 2)}–${fmt.sig(v.VB[1], 2)} V`, undefined, { f: `N<sub>B</sub> = ${fmt.sci(Math.min(v.NA, v.ND), 1)} cm⁻³` }],
+      ['depletion width', 'W', v.defined ? um(v.W) : '–', undefined, { f: v.defined ? `x<sub>p</sub> + x<sub>n</sub> = ${um(v.xp)} + ${um(v.xn)}` : 'x<sub>p</sub> + x<sub>n</sub>: not defined for V ≥ V<sub>bi</sub>' }],
+      ['maximum field', 'E<sub>max</sub>', v.defined ? `${fmt.sig(v.Emax / 1000, 3)} kV/cm` : '–'],
+      ['junction capacitance', 'C<sub>j</sub>', v.defined ? `${fmt.sig(v.Cj * 1e9, 3)} nF/cm²` : '–', undefined, { f: 'ε<sub>s</sub>/W' }],
+      ['avalanche breakdown, one-sided estimate', 'V<sub>B</sub>', v.VB[1] < 4 * v.Eg ? `below ${fmt.sig(4 * v.Eg, 2)} V: tunnelling (Zener), not avalanche` : `≈ ${fmt.sig(v.VB[0], 2)}–${fmt.sig(v.VB[1], 2)} V`, undefined,
+        { f: `from the lighter doping N<sub>B</sub> = ${fmt.sci(Math.min(v.NA, v.ND), 1)} cm⁻³${Math.max(v.NA, v.ND) < 10 * Math.min(v.NA, v.ND) ? '; with similar doping on both sides the junction holds more' : ''}` }],
       Math.max(v.NA, v.ND) > 1.4e18 && { warn: 'Doping above ~10¹⁸ cm⁻³: the Fermi level approaches the band edge; Boltzmann statistics and full ionisation become inaccurate.' },
-      v.ni > 0.1 * Math.min(v.NA, v.ND) && { warn: 'n<sub>i</sub> is no longer small against the doping: the lightly doped side is turning intrinsic, the junction fades and the depletion approximation is only a rough guide.' },
+      v.ni > 0.1 * Math.min(v.NA, v.ND) && { warn: 'n<sub>i</sub> is no longer small against the doping: the lightly doped side is turning intrinsic, the junction fades and the depletion approximation is only a rough guide. V<sub>bi</sub> is computed from the majority densities, (kT/q)·ln(n<sub>n</sub>p<sub>p</sub>/n<sub>i</sub>²).' },
       -v.V > v.VB[0] && v.VB[1] >= 4 * v.Eg && { warn: 'The reverse voltage exceeds the estimated avalanche breakdown voltage: a real junction would break down and conduct.' },
       -v.V > 4 * v.Eg && v.VB[1] < 4 * v.Eg && { warn: 'The reverse voltage exceeds about 4E<sub>g</sub>/q on a junction this heavily doped: it already conducts by tunnelling.' },
-      !v.valid && { warn: 'Forward bias close to V<sub>bi</sub>: the depletion approximation no longer holds (high injection).' }]),
+      !v.defined && { warn: 'Forward bias at or above V<sub>bi</sub>: the depletion approximation has no solution, so W, E<sub>max</sub> and C<sub>j</sub> are not defined. The junction is in high injection.' },
+      v.defined && !v.valid && v.V > 0 && { warn: 'Forward bias within 4kT/q of V<sub>bi</sub>: the depletion approximation no longer holds (high injection).' }]),
 
     steps: [
       { name: 'Intrinsic silicon', caption: 'n_i ≈ 10¹⁰ cm⁻³ at room temperature – and very temperature-sensitive', set: { NA: 1e17, ND: 1e16, V: 0, T: 300 }, duration: 1,

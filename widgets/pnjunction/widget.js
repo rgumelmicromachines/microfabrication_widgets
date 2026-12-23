@@ -8,6 +8,10 @@
   const um = x => (x >= 1 ? `${fmt.sig(x, 3)} µm` : `${fmt.sig(x * 1000, 3)} nm`);
   const volt = v => `${fmt.num(v, Math.abs(v) < 10 ? 2 : 1)} V`;
   const kvcm = e => `${fmt.sig(e / 1000, 3)} kV/cm`;
+  const dens = c => (c < 1 ? '≈ 0 cm⁻³' : `${fmt.sci(c, 1)} cm⁻³`);       // 10⁻¹⁶⁶ cm⁻³ is no carrier at all
+  const NODEF = 'not defined for V ≥ V<sub>bi</sub>';
+  const EG4 = 4 * MFW_SEMI.Eg(PN.T);                                       // V: below about 4E_g/q a junction breaks down by tunnelling
+  const ratioOf = v => Math.max(v.NA, v.ND) / Math.min(v.NA, v.ND);
   const RHO_NICE = [1e13, 1e14, 1e15, 1e16, 1e17, 1e18].flatMap(e => [1, 1.5, 2, 3, 5, 7.5].map(m => m * e));
   const NICE = [0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5, 7.5, 10, 15, 20, 30, 50];
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -40,7 +44,7 @@
     title: 'Inside the pn junction',
     aspect: 4 / 3,
     loop: true,                                                            // the free carriers jiggle (thermal motion)
-    alt: v => `Abrupt silicon pn junction at 300 K, N_A = ${conc(v.NA)}, N_D = ${conc(v.ND)}, applied ${volt(v.V)}. Cross-section with fixed acceptor and donor ions and mobile holes and electrons; the depletion region is ${um(v.dep.W)} wide in the depletion approximation. Below: carrier densities, space charge, field (peak ${kvcm(v.Emax)}) and potential (barrier ${volt(v.barrier)}).`,
+    alt: v => `Abrupt silicon pn junction at 300 K, N_A = ${conc(v.NA)}, N_D = ${conc(v.ND)}, applied ${volt(v.V)}. Cross-section with fixed acceptor and donor ions and mobile holes and electrons; ${v.dep.defined ? `the depletion region is ${um(v.dep.W)} wide in the depletion approximation` : 'the forward bias is at or above the built-in voltage, where the depletion approximation is not defined'}. Below: carrier densities, space charge, field (peak ${kvcm(v.Emax)}) and potential (barrier ${volt(v.barrier)}).`,
     source: 'Exact curves: numerical solution of Poisson’s equation with Boltzmann carriers and flat quasi-Fermi levels (W. Shockley, <i>Bell Syst. Tech. J.</i> 28 (1949) 435, eqs. 2.8–2.13, 2.25–2.27). Dashed: depletion approximation (C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, 2010, ch. 4). n<sub>i</sub> = 9.7 × 10⁹ cm⁻³ (Misiakos &amp; Tsamakis 1993), ε<sub>r</sub> = 11.7. Abrupt junction, full ionisation, 300 K. Symbols: schematic, density proportional to the local density up to a doping ratio of 10 : 1.',
     freeText: 'Explore – change the doping of each side and the applied voltage. Watch which ions lose their carriers, and compare the exact curves with the dashed depletion approximation.',
 
@@ -57,11 +61,11 @@
     },
 
     draw(p, v, w) {
-      const sol = v.sol, dep = v.dep;
+      const sol = v.sol, dep = v.dep, depOk = dep.defined;     // depOk false (V ≥ V_bi): no depletion approximation to draw
       const H = w.smooth('span', w.nice('span', NICE, v.X), { log: true });          // half-width of the window, µm
       const sc = (X1 - X0) / (2 * H), Xs = x => XC + x * sc, xOf = sx => (sx - XC) / sc;
       const vApprox = v.approx ? 1 : 0;
-      const approxLayer = fn => { if (v.approx) fn(); };
+      const approxLayer = fn => { if (v.approx && depOk) fn(); };
       const tAnim = typeof window !== 'undefined' && typeof window.MFW_PN_T === 'number' ? window.MFW_PN_T : (nowMs() - T0) / 1000;
       const jig = still() ? 0 : 1;
 
@@ -167,7 +171,7 @@
       const ryT = w.nice('ry', RHO_NICE, 1.15 * cap), ry = w.smooth('ry', ryT, { log: true });
       const ex = Math.floor(Math.log10(ryT) + 1e-9), unitRho = 10 ** ex;
       const axB = axis(-0.52, { yr: [-ry / unitRho, ry / unitRho], yticks: [-ry / unitRho, 0, ry / unitRho], yfmt: tickOf(ry / unitRho, ryT / unitRho) });
-      title(axB, `space charge ρ/q (10${fmt.sup(ex)} cm⁻³)`, [{ label: 'exact solution', color: C.greyB }, { label: 'depletion approximation', color: C.greyB, dash: DASH, a: vApprox }]);
+      title(axB, `space charge ρ/q (10${fmt.sup(ex)} cm⁻³)`, [{ label: 'exact solution', color: C.greyB }, { label: depOk ? 'depletion approximation' : 'depletion approximation: not defined for V ≥ V_{bi}', color: C.greyB, dash: DASH, a: vApprox }]);
       p.clip(axB.x, axB.y, axB.x + axB.w, axB.y + axB.h, () => {
         edges(axB);
         approxLayer(() => axB.curve([-H, -dep.xp, -dep.xp, 0, 0, dep.xn, dep.xn, H].map(x => Math.max(-H, Math.min(H, x))),
@@ -179,10 +183,18 @@
         axB.place(`${neg ? '−' : ''}${fmt.sci(Math.max(v.NA, v.ND), 0)} off scale`, axB.around(0, yv, 0.14).filter(c => (neg ? c[3] === 'bottom' : c[3] === 'top')),
           { size: T_LAB, color: C.teal, key: 'rhoclip', bg: true });
       }
+      // majority carriers of the heavy side spill a few Debye lengths into the light side: a spike that can leave the plot too
+      { const lightN = v.NA > v.ND, spill = Math.abs(PN.at(sol, lightN ? 0 : -1e-12).rho);
+        if (spill > ry * 1.001) axB.place(`spilled ${lightN ? 'holes: +' : 'electrons: −'}${fmt.sci(spill, 0)} off scale`,
+          axB.around(0, (lightN ? 1 : -1) * ry / unitRho, 0.14).filter(c => (lightN ? c[3] === 'top' : c[3] === 'bottom')),
+          { size: T_LAB, color: C.teal, key: 'rhospill', bg: true }); }
 
       // (c) field |E| (it points from n to p)
-      const eTop = Math.max(v.E0dep, Math.min(v.Emax, 1.6 * v.E0dep));
-      const fyT = w.nice('fy', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], 1.18 * eTop / 1000), fy2 = w.smooth('fy', fyT, { log: true });
+      // scaled to the exact peak; only the thin sheet of a strongly one-sided junction is cut off (and labelled), so
+      // that the triangle of the depletion approximation stays readable
+      const sheet = depOk && dep.valid && ratioOf(v) > 30;
+      const eTop = sheet ? Math.max(v.E0dep, Math.min(v.Emax, 1.6 * v.E0dep)) : depOk ? Math.max(v.E0dep, v.Emax) : v.Emax;
+      const fyT = w.nice('fy', [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], 1.18 * eTop / 1000), fy2 = w.smooth('fy', fyT, { log: true });
       const axC = axis(-2.18, { yr: [0, fy2], yticks: [0, fy2 / 2, fy2], yfmt: tickOf(fy2, fyT) });
       title(axC, 'field |E| (kV/cm), points from n to p');
       p.clip(axC.x, axC.y, axC.x + axC.w, axC.y + axC.h, () => {
@@ -211,9 +223,9 @@
       const bx = axD.x + axD.w - 0.25, by0 = axD.Y(0), by1 = axD.Y(Math.min(v.barrier, py));
       if (by1 - by0 > 0.34) {
         p.dim(bx, by0, bx, by1, '', { color: C.gold });
-        axD.place(`q(V_{bi} − V): ${fmt.num(v.barrier, 2)} eV`, [[bx - 0.14, (by0 + by1) / 2, 'right'], [bx - 0.14, by1 - 0.14, 'right', 'top'], [bx - 0.14, by0 + 0.14, 'right', 'bottom']],
+        axD.place(`barrier: ${fmt.num(v.barrier, 2)} V`, [[bx - 0.14, (by0 + by1) / 2, 'right'], [bx - 0.14, by1 - 0.14, 'right', 'top'], [bx - 0.14, by0 + 0.14, 'right', 'bottom']],
           { size: T_LAB, color: C.gold, key: 'barrier', bg: true });
-      } else axD.place(`q(V_{bi} − V): ${fmt.num(v.barrier, 3)} eV`, [[axD.x + axD.w - 0.1, axD.y + axD.h - 0.14, 'right', 'top']], { size: T_LAB, color: C.gold, key: 'barrier', bg: true });
+      } else axD.place(`barrier: ${fmt.num(v.barrier, 3)} V`, [[axD.x + axD.w - 0.1, axD.y + axD.h - 0.14, 'right', 'top']], { size: T_LAB, color: C.gold, key: 'barrier', bg: true });
       // footnote: what is to scale
       const ratio = Math.max(v.NA, v.ND) / nMin;
       p.text(`Cross-section: x to scale, height and symbols schematic${ratio > RATIO * 1.001 ? `; doping ratio ${fmt.sig(ratio, 2)} : 1 drawn as ${RATIO} : 1` : ''}.`, X0, -5.0, { size: T_FOOT, color: C.muted });
@@ -222,20 +234,22 @@
 
     readout: v => MFW.chars([
       ['built-in voltage', 'V<sub>bi</sub>', volt(v.Vbi), undefined, { f: '(kT/q)·ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²)' }],
-      ['barrier height', 'q(V<sub>bi</sub> − V)', `${fmt.num(v.barrier, 3)} eV`, undefined, { hl: true }],
-      ['depletion width (approximation)', 'W', um(v.dep.W), undefined, { f: `x<sub>p</sub> + x<sub>n</sub> = ${um(v.dep.xp)} + ${um(v.dep.xn)}` }],
-      ['space charge per area, each side', 'Q/q', `${fmt.sci(v.Qs / 1.602176634e-19, 2)} cm⁻²`, undefined, { f: `depletion approximation: N<sub>A</sub>x<sub>p</sub> = ${fmt.sci(v.QsDep / 1.602176634e-19, 2)} cm⁻²` }],
-      ['peak field', 'E<sub>max</sub>', kvcm(v.Emax), undefined, { f: `depletion approximation: ${kvcm(v.E0dep)}` }],
+      ['barrier height (exact solution)', 'qΔψ', `${fmt.num(v.barrier, 3)} eV`, undefined, { hl: true, f: '= q(V<sub>bi</sub> − V) at low injection' }],
+      ['depletion width (approximation)', 'W', v.dep.defined ? um(v.dep.W) : NODEF, undefined, v.dep.defined ? { f: `x<sub>p</sub> + x<sub>n</sub> = ${um(v.dep.xp)} + ${um(v.dep.xn)}` } : {}],
+      ['space charge per area, each side', 'Q/q', `${fmt.sci(v.Qs / 1.602176634e-19, 2)} cm⁻²`, undefined, { f: `depletion approximation: ${v.dep.defined ? `N<sub>A</sub>x<sub>p</sub> = ${fmt.sci(v.QsDep / 1.602176634e-19, 2)} cm⁻²` : NODEF}` }],
+      ['peak field', 'E<sub>max</sub>', kvcm(v.Emax), undefined, { f: `depletion approximation: ${v.dep.defined ? kvcm(v.E0dep) : NODEF}` }],
       ['Debye length, p side / n side', 'L<sub>D</sub>', `${um(v.LDp)} / ${um(v.LDn)}`, '', { f: '√(ε<sub>s</sub>kT/(q²N))' }],
-      ['electrons at the p-side edge', 'n<sub>p</sub>', `${fmt.sci(v.npEdge, 1)} cm⁻³`, undefined, { f: 'n<sub>p0</sub>·e<sup>qV/kT</sup>' }],
-      ['holes at the n-side edge', 'p<sub>n</sub>', `${fmt.sci(v.pnEdge, 1)} cm⁻³`, undefined, { f: 'p<sub>n0</sub>·e<sup>qV/kT</sup>' }],
+      ['electrons at the p-side edge', 'n<sub>p</sub>', dens(v.npEx), undefined, { f: 'exact solution; n<sub>p0</sub>·e<sup>qV/kT</sup> at low injection' }],
+      ['holes at the n-side edge', 'p<sub>n</sub>', dens(v.pnEx), undefined, { f: 'exact solution; p<sub>n0</sub>·e<sup>qV/kT</sup> at low injection' }],
       ['current density', 'J/J<sub>s</sub>', Math.abs(v.Jrel) < 1e4 ? fmt.sig(v.Jrel, 3) : fmt.sci(v.Jrel, 2), '', { f: 'e<sup>qV/kT</sup> − 1 (ideal diode)' }],
       v.highInj && { warn: 'High injection: the injected minority carriers reach more than a tenth of the doping. The model ignores the voltage drop in the neutral regions and recombination, so the curves are only a rough guide here.' },
-      v.Emax > 1.3 * v.E0dep && { text: 'The peak field sits in a thin sheet at the junction: majority carriers of the heavily doped side spread a few Debye lengths across the abrupt step. A diffused or implanted junction is graded and has no such sheet.' },
+      -v.V > v.dep.VB[0] && v.dep.VB[1] >= EG4 && { warn: `The reverse voltage exceeds the estimated avalanche breakdown voltage (about ${fmt.sig(v.dep.VB[0], 2)}–${fmt.sig(v.dep.VB[1], 2)} V for a one-sided junction with ${conc(Math.min(v.NA, v.ND))} on the light side${ratioOf(v) < 10 ? '; with similar doping on both sides the junction holds more' : ''}). A real junction would break down and conduct: the curves show the junction without breakdown.` },
+      -v.V > EG4 && v.dep.VB[1] < EG4 && { warn: `The reverse voltage exceeds about 4E<sub>g</sub>/q = ${fmt.sig(EG4, 2)} V on a junction this heavily doped: a real junction already conducts by tunnelling (Zener breakdown). The curves show the junction without breakdown.` },
+      v.dep.defined && v.dep.valid && ratioOf(v) > 30 && v.Emax > 1.3 * v.E0dep && { text: 'The peak field sits in a thin sheet at the junction: majority carriers of the heavily doped side spread a few Debye lengths across the abrupt step. A diffused or implanted junction is graded and has no such sheet.' },
     ]),
 
     steps: [
-      { name: 'Ions and carriers', caption: 'Fixed ions, mobile carriers, and a region without carriers in between', set: { NA: 1e17, ND: 1e16, V: 0 }, duration: 1,
+      { name: 'Ions and carriers', caption: 'Fixed ions, mobile carriers, and a region without carriers in between', set: { NA: 1e17, ND: 1e16, V: 0, approx: true }, duration: 1,
         text: v => `On the p side every acceptor atom has taken an electron from the lattice: it is a fixed negative ion, and a mobile hole moves nearby. The n side is the mirror image, with fixed positive donor ions and free electrons. Near the junction the carriers have left. Electrons diffused to the p side and recombined there with holes, holes did the same on the n side, and the bare ions they left behind charge the region: negative on the p side, positive on the n side. Their field points from n to p and pushes carriers back until diffusion and drift balance. This depletion region is ${um(v.dep.W)} wide here.` },
       { name: 'Equal charge on both sides', caption: 'N_A·x_p = N_D·x_n', from: { NA: 1e16, ND: 1e16, V: 0 }, set: { NA: 1e17, ND: 1e16, V: 0 }, duration: 1.5,
         ask: { q: 'Both sides now carry 10¹⁶ cm⁻³ and the depletion region is symmetric. The p side is made ten times more heavily doped. The bare charge on the two sides must stay equal and opposite. What happens to the p-side part of the depletion region compared with the n-side part?',
@@ -244,15 +258,16 @@
       { name: 'A 1 µm wide junction', caption: 'The lightly doped side sets the width', set: { NA: 1e17, V: 0 }, duration: 1,
         task: 'The p side stays at 10¹⁷ cm⁻³. Change the <b>Donor doping <i>N</i><sub>D</sub> (n side)</b> until the depletion region is 1 µm wide (0.95–1.05 µm; see W in the readout).',
         goal: v => Math.abs(v.dep.W - 1) <= 0.05, solution: { ND: 9.5e14 },
-        text: v => `With N<sub>D</sub> = ${conc(v.ND)} the depletion region is ${um(v.dep.W)} wide, and ${fmt.num(100 * v.dep.xn / v.dep.W, 0)} % of it lies on the n side. For a junction with one heavily doped side W ≈ √(2ε<sub>s</sub>V<sub>bi</sub>/(qN<sub>D</sub>)): to widen it you lower the doping of the light side, and a hundred times less doping gives a ten times wider region.` },
-      { name: 'Soft edges', caption: 'The carriers fade over a few Debye lengths', from: { NA: 1e16, ND: 1e15, V: 0 }, set: { NA: 1e16, ND: 1e15, V: 0 }, duration: 1,
+        text: v => { const j0 = PN.junction(v.NA, 1e16, v.V), f = 1e16 / v.ND;      // the state the task started from
+          return `With N<sub>D</sub> = ${conc(v.ND)} the depletion region is ${um(v.dep.W)} wide, and ${fmt.num(100 * v.dep.xn / v.dep.W, 0)} % of it lies on the n side. For a junction with one heavily doped side W ≈ √(2ε<sub>s</sub>V<sub>bi</sub>/(qN<sub>D</sub>)): to widen it you lower the doping of the light side.${f > 1.5 && v.dep.defined && j0.dep.defined ? ` Here ${fmt.sig(f, 3)} times less doping than the 10¹⁶ cm⁻³ at the start made the region ${fmt.sig(v.dep.W / j0.dep.W, 2)} times wider. That is a little less than the square root, ${fmt.sig(Math.sqrt(f), 2)}, because V<sub>bi</sub> falls with the doping as well, from ${volt(j0.Vbi)} to ${volt(v.Vbi)}, and because the p-side share of the width shrinks from ${fmt.num(100 * j0.dep.xp / j0.dep.W, 0)} % to ${fmt.num(100 * v.dep.xp / v.dep.W, 0)} %.` : ''}`; } },
+      { name: 'Soft edges', caption: 'The carriers fade over a few Debye lengths', from: { NA: 1e16, ND: 1e15, V: 0, approx: true }, set: { NA: 1e16, ND: 1e15, V: 0, approx: true }, duration: 1,
         ask: { q: 'The depletion approximation draws sharp edges: carriers fully present outside, fully absent inside. In the exact solution the majority density falls over a few Debye lengths, L<sub>D</sub> = √(ε<sub>s</sub>kT/(q²N)). Which edge is softer, measured in micrometres?',
           options: ['The edge on the lightly doped n side', 'The edge on the heavily doped p side', 'Both are equally soft'], correct: 0 },
         text: v => `L<sub>D</sub> falls with the square root of the doping: ${um(v.LDn)} on the n side against ${um(v.LDp)} on the p side. In the carrier plot the electron density rolls off over a few tenths of a micrometre around x<sub>n</sub>; on the p side the hole density drops three times faster. The dashed boxes of the depletion approximation miss these tails, and so they overestimate the bare charge slightly: ${fmt.sci(v.QsDep / 1.602176634e-19, 2)} instead of ${fmt.sci(v.Qs / 1.602176634e-19, 2)} charges per cm².` },
       { name: 'Forward bias', caption: 'A lower barrier lets carriers across: n_p = n_{p0}·e^{qV/kT}', from: { NA: 1e17, ND: 1e16, V: 0 }, set: { NA: 1e17, ND: 1e16, V: 0.5 }, duration: 2,
         ask: { q: 'A forward voltage of 0.5 V lowers the barrier by 0.5 eV, about 19 kT at room temperature. By how much does the density of electrons at the p-side edge of the depletion region rise?',
           options: ['About 19-fold', 'About 2.5 × 10⁸-fold', 'Not at all: only majority carriers respond'], correct: 1 },
-        text: v => `The electrons on the n side have a Boltzmann distribution of energies, and the share that can climb the barrier grows by e<sup>qV/kT</sup> = ${fmt.sci(Math.exp(v.V / v.Vt), 1)}. At the p-side edge their density rises from ${fmt.sci(v.np0, 1)} to ${fmt.sci(v.npEdge, 1)} cm⁻³. That is still far below the ${conc(v.NA)} holes, so the cross-section shows no electrons there: the log plot does. The barrier fell to ${fmt.num(v.barrier, 2)} eV, the depletion region shrank to ${um(v.dep.W)}, and the ideal diode current is ${fmt.sci(v.Jrel, 1)} times J<sub>s</sub>.` },
+        text: v => `The electrons on the n side have a Boltzmann distribution of energies, and the share that can climb the barrier grows by e<sup>qV/kT</sup> = ${fmt.sci(Math.exp(v.V / v.Vt), 1)}. At the p-side edge their density rises from ${fmt.sci(v.np0, 1)} to ${fmt.sci(v.npEx, 1)} cm⁻³. That is still far below the ${conc(v.NA)} holes, so the cross-section shows no electrons there: the log plot does. The barrier fell to ${fmt.num(v.barrier, 2)} eV, ${v.dep.defined ? `the depletion region shrank to ${um(v.dep.W)}` : 'the depletion approximation has no solution any more'}, and the ideal diode current is ${fmt.sci(v.Jrel, 1)} times J<sub>s</sub>.` },
       { name: 'Reverse bias', caption: 'More bare ions, a wider region: Q ∝ √(V_{bi} − V)', set: { NA: 1e17, ND: 1e16, V: 0 }, duration: 1,
         task: 'Use the <b>Applied voltage <i>V</i></b> to reverse-bias the junction until the bare charge Q/q (readout) is twice its zero-bias value, 2.93 × 10¹¹ cm⁻² (target 5.6 to 6.1 × 10¹¹ cm⁻²).',
         goal: v => v.V < 0 && Math.abs(v.Qs / PN.junction(v.NA, v.ND, 0).Qs - 2) <= 0.08, solution: { V: -2.4 },

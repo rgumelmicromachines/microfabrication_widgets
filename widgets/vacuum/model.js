@@ -54,8 +54,9 @@
     const m = MAT[mat], tt = t + T_ROUGH;
     return m.q1h * (m.alpha ? (3600 / tt) ** m.alpha : 1) * area(V) * 100;   // mbar·L/s → Pa·L/s
   }
-  /** Pump-down from P0: returns samples [{t, p, Seff, Q}] on a log time grid up to tmax. */
-  function pumpDown(o, tmax = 3.6e5) {
+  /** Pump-down from P0: returns samples [{t, p, Seff, Q}] on a log time grid up to tmax.
+      load = false leaves the gas load out (Q = 0): the gas of the volume alone, through the same pipe. */
+  function pumpDown(o, tmax = 3.6e5, load = true) {
     const out = [];
     let p = P0, t = 0;
     const N = 500, t1 = 0.01;
@@ -63,13 +64,18 @@
       const tn = i === 0 ? 0 : t1 * (tmax / t1) ** ((i - 1) / (N - 1));
       const dt = tn - t;
       if (dt > 0) {
-        // exact solution over the step with S_eff and Q taken at the start of the step
-        const C = conductance(o.d, o.l, p), S = sEff(o.S, C), Q = gasLoad(o.mat, o.V, t), pInf = Q / S;
-        p = pInf + (p - pInf) * Math.exp(-S * dt / o.V);
+        // exact solution over the step with S_eff taken at the start of the step and Q(t) linear between its ends:
+        //   p₁ = p₀·e^(−a) + (Q₁/S)·(1 − e^(−a)) − ((Q₁ − Q₀)/S)·(1 − e^(−a)·(1 + a))/a,   a = S·Δt/V.
+        // For long steps (a ≫ 1) this is Q(t₁ − V/S)/S, the quasi-steady pressure; Q frozen at the start of the step
+        // would leave p one grid step (3.5 %) too high in the 1/t regime.
+        const C = conductance(o.d, o.l, p), S = sEff(o.S, C), a = S * dt / o.V, e = Math.exp(-a);
+        const Q0 = load ? gasLoad(o.mat, o.V, t) : 0, Q1 = load ? gasLoad(o.mat, o.V, tn) : 0;
+        const lag = a < 1e-4 ? a / 2 : (1 - e * (1 + a)) / a;
+        p = p * e - Q1 / S * Math.expm1(-a) - (Q1 - Q0) / S * lag;
         t = tn;
       }
       const C = conductance(o.d, o.l, p), S = sEff(o.S, C);
-      out.push({ t, p, Seff: S, C, Q: gasLoad(o.mat, o.V, t) });
+      out.push({ t, p, Seff: S, C, Q: load ? gasLoad(o.mat, o.V, t) : 0 });
     }
     return out;
   }

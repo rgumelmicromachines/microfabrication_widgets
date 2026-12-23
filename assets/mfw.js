@@ -918,6 +918,7 @@
     { id: 'films', title: 'Thin films', pages: [
       { slug: 'oxidation', title: 'Thermal oxidation' },
       { slug: 'cvd', title: 'CVD growth rate' },
+      { slug: 'conformality', title: 'Conformality: ALD & CVD' },
       { slug: 'pvd', title: 'Evaporation & sputtering' },
       { slug: 'liftoff', title: 'Lift-off' },
       { slug: 'plating', title: 'Electroplating' },

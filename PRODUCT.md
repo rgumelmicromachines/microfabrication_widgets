@@ -29,7 +29,7 @@ Every number is traced to the original literature and every model states its lim
 - Open decision: the site name ("Microfabrication Interactive") and the µ mark may change later; nothing about the name or mark is fixed.
 
 ## Evidence on Hand
-- 32 lessons and one cleanroom run with source-verified models and 1566 automated physics checks (`tests/verify.js`), as of 2026-12-23.
+- 33 lessons and one cleanroom run with source-verified models and 1638 automated physics checks (`tests/verify.js`), as of 2026-12-23.
 - No testimonials, usage numbers or institutional endorsements exist; none may be invented.
 
 ## Product Principles

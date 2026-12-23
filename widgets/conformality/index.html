@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conformality: coating a trench by ALD and CVD · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive trench coating: Knudsen diffusion and sticking probability, saturation of an ALD pulse, growth per cycle, the exposure a deep trench needs, and the step coverage of CVD against aspect ratio.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=e93f87b2ff">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Thin films</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Conformality: coating a trench by ALD and CVD</h1>
+    <p class="lede">A film is conformal when it is as thick deep inside a trench as on the open surface. Whether it is depends on how often a gas molecule reacts when it hits the wall, on the shape of the trench, and on whether the surface reaction stops by itself. The figure follows one gas down a trench in both cases: a self-limiting pulse of atomic layer deposition (ALD) and steady growth as in CVD.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key equations</h2>
+      <p>Wall collisions per area and time at the pressure <span class="tex">p</span> (molar mass <span class="tex">M</span>), and the mean speed of the molecules:</p>
+      <div class="tex-display">J = Q\,p, \qquad Q = \frac{N_A}{\sqrt{2\pi M R T}}, \qquad \bar v = \sqrt{\frac{8RT}{\pi M}}</div>
+      <p>Self-limiting reaction on a flat surface: a collision with a free site reacts with the sticking probability <span class="tex">s</span>; <span class="tex">q</span> is the number of sites per area, <span class="tex">\theta</span> the covered fraction. At constant pressure:</p>
+      <div class="tex-display">q\,\frac{d\theta}{dt} = s\,(1-\theta)\,Q\,p \quad\Rightarrow\quad \theta = 1 - e^{-u}, \qquad u = \frac{s\,Q\,p\,t}{q}</div>
+      <p>Film thickness after <span class="tex">N</span> saturated cycles with the growth per cycle <span class="tex">g</span>:</p>
+      <div class="tex-display">d = N\,g</div>
+      <p>In a trench of width <span class="tex">w</span> and depth <span class="tex">L</span> the molecules travel from wall to wall (Knudsen diffusion, <span class="tex">D = \tfrac{2}{3}\bar v\,w</span> for a long trench). With the gas density <span class="tex">\tilde n</span> relative to the mouth and the depth <span class="tex">\xi = z/L</span>:</p>
+      <div class="tex-display">\frac{d^2\tilde n}{d\xi^2} = \alpha\,(1-\theta)\,\tilde n, \qquad \frac{d\theta}{du} = (1-\theta)\,\tilde n, \qquad \alpha = \frac{3}{4}\,s\left(\frac{L}{w}\right)^{2}</div>
+      <p>Sharp-front estimate (Gordon et al.) of the exposure that saturates a trench down to the depth <span class="tex">a = z/w</span>:</p>
+      <div class="tex-display">p\,t = \left(2a + \tfrac{3}{8}a^{2}\right)\frac{q}{Q}</div>
+      <p>Without self-limitation (<span class="tex">\theta \equiv 0</span>) the gas profile is stationary and the growth rate follows it. Step coverage, film at the bottom of the wall over film at the top, with <span class="tex">\varphi = \sqrt{\alpha}</span> and <span class="tex">\kappa = \tfrac{3}{8}\,s\,L/w</span> for the end wall:</p>
+      <div class="tex-display">SC = \frac{1}{\cosh\varphi + (\kappa/\varphi)\sinh\varphi} \;\approx\; 1 - \frac{3}{8}\,s\,\frac{L}{w}\left(\frac{L}{w}+1\right) \quad (\alpha \ll 1)</div>
+      <table>
+        <tr><th>Quantity</th><th>Value</th><th>Source</th></tr>
+        <tr><td>Growth per cycle, Al₂O₃ from Al(CH₃)₃ (TMA) and H₂O, 300 °C</td><td>0.1056 nm</td><td>Ylilammi et al. 2018, Table I</td></tr>
+        <tr><td>Sticking coefficient of TMA, 300 °C (fit to a measured profile)</td><td>5.72 × 10⁻³</td><td>Ylilammi et al. 2018, Table I</td></tr>
+        <tr><td>Sticking probability of TMA, about 220 °C</td><td>(0.5–2) × 10⁻³</td><td>Arts et al. 2019, Table I</td></tr>
+        <tr><td>Sticking probability of H₂O, about 220 °C; at 150 °C</td><td>(0.8–2) × 10⁻⁴; (1.5–2.3) × 10⁻⁵</td><td>Arts et al. 2019</td></tr>
+        <tr><td>Adsorbed TMA molecules per area in saturation, <span class="tex">q</span></td><td>5 × 10¹⁸ m⁻²</td><td>Ylilammi et al. 2018, parameter set of Figs. 2–5</td></tr>
+        <tr><td>Molar mass of TMA (monomer)</td><td>72.09 g/mol</td><td>IUPAC atomic weights 2024</td></tr>
+        <tr><td><span class="tex">Q</span> for TMA at 300 °C</td><td>1.296 × 10²² m⁻² s⁻¹ Pa⁻¹</td><td>calculated</td></tr>
+        <tr><td>Reaction probability for a step coverage of 90 % (99 %) at <span class="tex">L/w = 40</span></td><td>about 10⁻⁴ (10⁻⁵)</td><td>Abelson &amp; Girolami 2020, sec. III</td></tr>
+      </table>
+      <p class="note">Exposures are often quoted in mTorr·s: 1 Pa·s = 7.50 mTorr·s (1 Torr = 133.32 Pa).</p>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>Which exposure covers a flat surface to 99 % with TMA at 300 °C?
+          <details><summary>Answer</summary><span class="tex">Q = 6.022\times10^{23}/\sqrt{2\pi\cdot0.07209\cdot8.314\cdot573.15} = 1.296\times10^{22}\ \mathrm{m^{-2}s^{-1}Pa^{-1}}</span>, so a site is hit <span class="tex">Q/q = 2592</span> times per Pa·s. 99 % needs <span class="tex">u = \ln 100 = 4.61</span>: <span class="tex">p\,t = 4.61/(5.72\times10^{-3}\cdot2592) = 0.31\ \mathrm{Pa\,s}</span>. The figure shows this value under the right-hand plot.</details></li>
+        <li>How many cycles give 30 nm of Al₂O₃, and how long does the deposition take with pulses of 0.1 s and purges of 4 s?
+          <details><summary>Answer</summary><span class="tex">N = 30/0.1056 = 284</span> cycles. One cycle is 0.1 + 4 + 0.1 + 4 = 8.2 s, so the run takes <span class="tex">284\cdot8.2\ \mathrm{s} = 39\ \mathrm{min}</span>: 0.77 nm per minute.</details></li>
+        <li>A test structure has a gap 500 nm high and several millimetres long. How deep does a TMA dose of 190 mTorr·s coat it at 220 °C?
+          <details><summary>Answer</summary>190 mTorr·s = 25.3 Pa·s. At 493 K, <span class="tex">Q = 1.397\times10^{22}</span>, so each site is hit <span class="tex">1.397\times10^{22}\cdot25.3/5\times10^{18} = 7.08\times10^{4}</span> times. Solving <span class="tex">2a + \tfrac38a^2 = 7.08\times10^{4}</span> gives <span class="tex">a = 432</span>, a depth of <span class="tex">432\cdot0.5\ \mathrm{\mu m} = 216\ \mathrm{\mu m}</span>. Arts et al. quote about 220 µm for this dose, and about 550 µm for 1200 mTorr·s (the formula gives 545 µm).</details></li>
+        <li>Which exposure coats a trench with <span class="tex">L/w = 1000</span> at 300 °C? Compare it with task 1.
+          <details><summary>Answer</summary><span class="tex">(2\cdot1000 + \tfrac38\cdot1000^2)/2592 = 145\ \mathrm{Pa\,s}</span>, about 470 times the exposure of the flat surface. Set it in Explore mode: the model gives 95 % at the bottom after 147 Pa·s.</details></li>
+        <li>A CVD process has to coat a trench with <span class="tex">L/w = 40</span> with a step coverage of 90 %. How small must the reaction probability be?
+          <details><summary>Answer</summary><span class="tex">1 - SC \approx \tfrac38\,s\cdot40\cdot41 = 615\,s = 0.1</span> gives <span class="tex">s = 1.6\times10^{-4}</span>; the full formula gives <span class="tex">1.8\times10^{-4}</span>. Abelson and Girolami state about 10⁻⁴ for this case.</details></li>
+        <li>The coverage of an ALD film falls from 100 % to zero over a front. How wide is the front for TMA (<span class="tex">s = 5.72\times10^{-3}</span>) and for water (<span class="tex">s = 10^{-4}</span>)?
+          <details><summary>Answer</summary>Arts et al. find the slope at half coverage <span class="tex">|d\theta/d(z/w)| \approx \sqrt{s/13.9}</span>. A straight line of this slope spans <span class="tex">\sqrt{13.9/s}</span> widths: 49 widths for TMA and 373 widths for water. A measured front therefore gives the sticking probability of the reactant that limits the film.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>One dimension: the gas density depends on the depth only. This holds for a trench much deeper than wide and much longer than wide; the slider starts at <span class="tex">L/w = 5</span>, where the result is a rough guide. Flow is molecular (mean free path much larger than the width), so collisions between gas molecules are left out.</li>
+        <li>The gas profile adjusts at once to the coverage (quasi-steady state). Arts et al. state that this holds for a 500 nm gap at 100 mTorr. It needs few gas molecules in the trench per surface site, so it fails for wide features at high pressure.</li>
+        <li>Surface chemistry is irreversible Langmuir adsorption with one constant sticking probability: no desorption, no surface diffusion, no slow "soft" saturation, which Arts et al. observe in the water step, most clearly at 150 °C. The sticking probability is a lumped number for all surface steps.</li>
+        <li>The pressure at the trench mouth is constant during the pulse. The entrance resistance (the term <span class="tex">2a</span> of the sharp-front estimate) is not in the calculated profile.</li>
+        <li>ALD thickness is the coverage of one precursor pulse times the growth per cycle times the number of cycles. This assumes that the second reactant saturates everywhere and that the film does not narrow the trench. 500 cycles add 53 nm to each wall, a tenth of the width of a 1 µm trench.</li>
+        <li>The steady case is the same diffusion equation with the self-limiting factor removed: a first-order surface reaction with a constant probability. Real CVD reactions often saturate at high pressure and then coat better than this (Abelson &amp; Girolami, sec. IV). Directional deposition, as in evaporation or sputtering, is not Knudsen diffusion and is not described.</li>
+        <li>Numbers for TMA: molar mass of the monomer; sticking coefficient and growth per cycle at 300 °C from one fitted experiment; <span class="tex">q</span> is the value Ylilammi et al. use in their calculations and was not derived here from a film density. Other precursors need their own values.</li>
+        <li>The trench drawing is schematic: every trench is drawn with the same shape, and the film is drawn thicker than it is. The two plots are to scale.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>M. Ylilammi, O. M. E. Ylivaara, R. L. Puurunen, “Modeling growth kinetics of thin films made by atomic layer deposition in lateral high-aspect-ratio structures”, <i>J. Appl. Phys.</i> 123 (2018) 205301, <a href="https://doi.org/10.1063/1.5028178">doi:10.1063/1.5028178</a> (<a href="https://acris.aalto.fi/ws/portalfiles/portal/21780044/CHEM_Ylilammi_et_al_Modeling_growth_2018_Journal_of_Applied_Physics.pdf">open copy</a>) – mean speed and Knudsen diffusion (eqs. 2, 4–5), Langmuir adsorption (eqs. 11–16), Gordon's model (eqs. 41–45), fitted parameters (Table I), pulse and purge times (sec. VII).</li>
+        <li>K. Arts, V. Vandalon, R. L. Puurunen, M. Utriainen, F. Gao, W. M. M. Kessels, H. C. M. Knoops, “Sticking probabilities of H₂O and Al(CH₃)₃ during atomic layer deposition of Al₂O₃ extracted from their impact on film conformality”, <i>J. Vac. Sci. Technol. A</i> 37 (2019) 030908, <a href="https://doi.org/10.1116/1.5093620">doi:10.1116/1.5093620</a> (<a href="https://pure.tue.nl/ws/files/124610732/1.5093620.pdf">open copy</a>) – reaction–diffusion equations and α (eqs. 1–2), slope of the front (eq. 3), sticking probabilities (Table I), penetration depths.</li>
+        <li>J. R. Abelson, G. S. Girolami, “New strategies for conformal, superconformal, and ultrasmooth films by low temperature chemical vapor deposition”, <i>J. Vac. Sci. Technol. A</i> 38 (2020) 030802, <a href="https://doi.org/10.1116/6.0000035">doi:10.1116/6.0000035</a> – step coverage and reaction probability (secs. II–IV, eq. 2).</li>
+        <li>The sharp-front model is from R. G. Gordon, D. Hausmann, E. Kim, J. Shepard, <i>Chem. Vap. Deposition</i> 9 (2003) 73, and the reaction–diffusion model from A. Yanguas-Gil, J. W. Elam, <i>Chem. Vap. Deposition</i> 18 (2012) 46. Neither was read for this page; both are used as the two papers above give them.</li>
+        <li>Constants: NIST, CODATA recommended values (<span class="tex">N_A</span>, <span class="tex">R</span>), <a href="https://physics.nist.gov/cuu/Constants/">physics.nist.gov</a>; IUPAC, Standard Atomic Weights 2024, <a href="https://ciaaw.org/atomic-weights.htm">ciaaw.org</a>; NIST Special Publication 811, Appendix B.9 (Torr to Pa).</li>
+        <li>Related lessons: <a href="../cvd/index.html">CVD growth rate</a> (reaction against transport above a flat wafer), <a href="../pvd/index.html">Evaporation &amp; sputtering</a> (directional deposition), <a href="../vacuum/index.html">Vacuum technology</a> (mean free path).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=d33ac0e78d"></script>
+<script src="model.js?v=a8af2dbaec"></script>
+<script src="widget.js?v=4cf284a952"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

@@ -2000,10 +2000,15 @@ section('Conformality (Ylilammi et al. 2018; Arts et al. 2019, eqs. 1–3; Abels
   check('exercise 2: cycles for 30 nm', 30 / CF.GPC, 284, 0, 0.5); check('exercise 2: minutes', 284 * 8.2 / 60, 39, 0, 0.5); check('exercise 2: nm per minute', 30 / (284 * 8.2 / 60), 0.77, 0, 0.005);
   check('exercise 4: sharp-front exposure for AR 1000 (Pa·s)', CF.gordonExposure(1000), 145, 0, 0.5);
   check('exercise 4: over the flat surface', CF.gordonExposure(1000) / (Math.log(100) / (s0 * hp)), 470, 0.01);
-  check('exercise 4: the model reaches 95 % at the bottom after (Pa·s)', CF.doseFor(CF.history(1000, s0), 0.95) / (s0 * hp), 147, 0, 1);
+  check('exercise 4: the model reaches 95 % at the bottom after (Pa·s)', CF.doseFor(CF.history(1000, s0), 0.95) / (s0 * hp), 145, 0, 0.5);
+  check('… and a four times finer grid with smaller steps agrees', CF.doseFor(CF.history(1000, s0, { n: 800, dth: 0.02, dthBottom: 0.01 }), 0.95) / CF.doseFor(CF.history(1000, s0), 0.95), 1, 0.005);
+  truth('default steps: 145 Pa·s covers the bottom of AR 1000 to more than 90 %', CF.pulse(1000, s0, CF.dose(s0, 145)).thetaBottom > 0.9);
   check('exercise 5: 615·s = 0.1', 0.1 / (0.375 * 40 * 41), 1.6e-4, 0.02); check('exercise 5: full formula', CF.stickingFor(40, 0.9), 1.8e-4, 0.02);
   check('exercise 6: front width for TMA (widths)', Math.sqrt(13.9 / s0), 49, 0, 0.5); check('exercise 6: for water', Math.sqrt(13.9 / 1e-4), 373, 0, 0.5);
   check('limitations: 500 cycles add (nm)', 500 * CF.GPC, 53, 0, 0.5);
+  check('limitations: line of sight at s = 1, L/w = 10: bottom over top of the wall', 1 - 10 / Math.sqrt(101), 0.005, 0, 0.0005);
+  truth('… which is more than the diffusion formula gives there', CF.stepCoverage(10, 1) < 1 - 10 / Math.sqrt(101));
+  check('limitations: q and gpc with Ylilammi eq. 9 (b_film/b_A = 2) → density of Al₂O₃ (g/cm³)', CF.Q_SAT * (2 * 26.9815384 + 3 * 15.9994) * 1e-3 / (2 * CF.GPC * 1e-9 * CF.NA) / 1e3, 4.0, 0, 0.05);
   // tour
   { const at = (AR, E) => CF.pulse(AR, s0, CF.dose(s0, E));
     const a = at(100, 0.5);

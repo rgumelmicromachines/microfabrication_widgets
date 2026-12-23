@@ -43,6 +43,8 @@
                       40, β must be about 10⁻⁴ for a step coverage of 90 % and about 10⁻⁵ for 99 %
        eq. (2)        pressure drop down a trench growing at a uniform rate: proportional to AR·(1 + AR) (c = 2)
        sec. II        inner area of a trench: 21 times the opening at AR = 10, 41 times at AR = 20
+       notes 8, 9     long-range (ballistic) flights are not in Knudsen diffusion; in plasma processes a reactive
+                      species can also be lost by recombination on the wall
    [N] NIST, CODATA recommended values, https://physics.nist.gov/cgi-bin/cuu/Value?na and …Value?r :
        N_A = 6.022 140 76 × 10²³ mol⁻¹ (exact), R = 8.314 462 618… J mol⁻¹ K⁻¹ (exact)
    [W] IUPAC Commission on Isotopic Abundances and Atomic Weights, "Standard Atomic Weights" (table of 2024),
@@ -67,6 +69,14 @@
    ASSUMPTIONS (also on the page under "Model & limitations")
    - a trench much longer than wide (W ≫ H), molecular flow (mean free path ≫ width): Knudsen diffusion only, no
      gas-phase collisions (no Bosanquet term of [Y] eq. 6), one-dimensional (valid for AR ≫ 1; slider from 5);
+   - diffusion needs s ≪ 1 (many wall collisions before a reaction). For s = 1 the wall is coated by line of sight
+     from the opening: flux at the depth z over the flux on the flat surface = ½·(1 − z/√(z² + w²)) (view factor of
+     the opening from a wall element of a long trench, derived here), so bottom over top = 1 − AR/√(AR² + 1);
+   - D = ⅔·v·w (hydraulic diameter 2w) as in [Y], [A] and [G]. It leaves out the long flights between smooth
+     parallel walls ([G] note 8). A free-molecular calculation with diffuse re-emission, made when the page was
+     checked (not part of the repository), gave a loss 1 − SC smaller than this model by a factor of about 1.3 at
+     AR 20 and 1.8 at AR 100 for small s; within 10 % at AR 5 to 10. The model is on the pessimistic side;
+   - no purge step, no loss of the reactant without film growth (recombination, [G] note 9);
    - irreversible Langmuir adsorption with one constant sticking probability; no desorption, no soft saturation,
      no surface diffusion, no reaction products in the gas;
    - constant pressure at the trench mouth during the pulse; the entrance resistance of Gordon's model (the term 2a
@@ -75,7 +85,10 @@
      coverage profile of one pulse times the growth per cycle; the film does not narrow the trench ([Y] narrow it);
    - CVD: first-order surface reaction with a constant probability (the low-pressure limit of [G] eq. 5);
    - TMA numbers: M from [W] (72.09 g/mol; [Y] list 74.9 g/mol in their captions), 300 °C, c and gpc_sat of
-     [Y] Table I, q = 5 × 10¹⁸ m⁻² as in the captions of [Y] (not derived here from a film density). */
+     [Y] Table I, q = 5 × 10¹⁸ m⁻² as in the captions of [Y] (not derived here from a film density; with
+     [Y] eq. 9 and gpc_sat = 105.6 pm it corresponds to an Al₂O₃ density of 4.0 g/cm³);
+   - numerics: 200 cells along the depth. A front narrower than a few cells (√(13.9/s) widths against AR/200,
+     that is s above about 0.03 at AR 2000) is drawn broader than it is; its position stays within 1 %. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.MFW_CONF = factory();
@@ -159,9 +172,9 @@
   }
   /** Integrates the pulse up to the dose uStop (or to saturation). Calls onStep(u, θ_bottom-of-wall, θ_end-wall)
       after every step. Returns the state at the end. o.n: grid cells (default 200), o.dth: largest change of
-      coverage per step anywhere (default 0.1), o.dthBottom: the same for the bottom of the wall alone. */
+      coverage per step anywhere (default 0.05; 0.1 leaves the front about 1 % of the exposure behind), o.dthBottom: the same for the bottom of the wall alone. */
   function integrate(AR, s, uStop, o = {}, onStep) {
-    const n = o.n || 200, dth = o.dth || 0.1, a = alpha(AR, s), k = kappa(AR, s);
+    const n = o.n || 200, dth = o.dth || 0.05, a = alpha(AR, s), k = kappa(AR, s);
     const th = new Float64Array(n + 1), t1 = new Float64Array(n + 1), g0 = new Float64Array(n + 1), g1 = new Float64Array(n + 1), cp = new Float64Array(n + 2);
     let thB = 0, u = 0, steps = 0;
     gasProfile(n, a, k, th, thB, g0, cp);
@@ -202,7 +215,7 @@
   /** Coverage at the bottom of the side wall against the dose, up to saturation: { u[], theta[] } (starts at u = 0). */
   function history(AR, s, o) {
     const U = [0], TH = [0];
-    integrate(AR, s, Infinity, { dth: 0.15, dthBottom: 0.03, ...o }, (u, thb) => { U.push(u); TH.push(thb); });
+    integrate(AR, s, Infinity, { dth: 0.05, dthBottom: 0.03, ...o }, (u, thb) => { U.push(u); TH.push(thb); });
     return { u: U, theta: TH };
   }
   /** Reads a history at the dose u (linear in between; 1 beyond its end). */

@@ -58,14 +58,18 @@
   .mfw .pg-actions button { padding: 8px 14px; font-size: 15.5px; }
   .mfw .pg-run { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
   .mfw .pg-run:disabled { opacity: 0.5; cursor: default; }
+  .pg-runclock { font-variant-numeric: tabular-nums; }
+  .pg-clockopt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14.5px; color: var(--text-2); }
+  .pg-clockopt[hidden] { display: none; }
+  .mfw .pg-clockopt select { width: auto; font-size: 14.5px; }
   .pg-msg { margin: 0; min-height: 1.5em; font-size: 15.5px; font-weight: 600; color: var(--text-2); }
   .pg-log ol { margin: 6px 0 0; padding-left: 1.4em; font-size: 15px; color: var(--text-2); }
   .pg-log li { margin: 3px 0; }
   #report table { max-width: 980px; }
   #report .pg-res td:nth-child(2), #report .pg-docs td:nth-child(n+2) { white-space: nowrap; }
   #report .pg-total { font-size: 19px; color: var(--accent); }
-  #report input[type=text] { font: inherit; padding: 4px 8px; margin-left: 6px; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); }
-  #report button { font: inherit; padding: 7px 14px; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); cursor: pointer; }
+  #report input[type=text] { font: inherit; padding: 4px 8px; margin-left: 6px; color: var(--text); background: var(--surface); border: 1px solid var(--control); }
+  #report button { font: inherit; padding: 7px 14px; color: var(--text); background: var(--surface); border: 1px solid var(--control); cursor: pointer; }
   #report button:hover { border-color: var(--text); }
   .pg-printname:empty { display: none; }
   @media print {
@@ -155,7 +159,7 @@
         <li><b>Resistance.</b> Calculated with 4.8 × 10⁻⁸ Ω·m, the resistivity measured at room temperature by the van der Pauw method on the thickest of a series of sputtered aluminium films, 430 ± 20 nm on fused silica (Corrêa et al. 2024, where it is labelled 410 nm). Bulk aluminium has 2.650 × 10⁻⁸ Ω·m; a thin film lies above that because of its grain boundaries and surfaces, and by how much depends on how it was made. The film of the work order is evaporated and 500 nm thick, and no measured value for such a film was found in a source that could be opened (evaporated films on unheated glass: about 60 % above bulk, Mayadas 1968). The resistances are therefore those of a film like the sputtered one; measure your own film with a four-point probe before you design a resistor. The meander is calculated as a straight line of 60 mm; its corners and the contact resistance are not modelled.</li>
         <li><b>Proximity printing</b> is limited to gaps of 10–30 µm. The image model uses an ideal grating and one wavelength and would show sharp images again at certain larger gaps (Talbot effect), which broadband light does not.</li>
         <li><b>Inspection.</b> After development the figure shows a resolution pattern (groups of equal lines and spaces of 5, 3, 2, 1.5 and 1 µm) printed with the same resist, dose, gap and development as the resistor, and the two overlay marks with the resist cross. Each group is calculated with the same model as the resistor lines. A group counts as resolved when its line width is within 20 % of the nominal width. In proximity printing the image model would print even the 1 µm group sharply at certain gaps, as a self-image of the ideal grating. The inspection therefore shows a test group as blurred when its line width is below the limit of the lithography lesson, <span class="tex">1.5\sqrt{\lambda\,(s + d/2)}</span>: about 3.0 µm at a gap of 10 µm and 4.1 µm at 20 µm for the ordered resist thickness. The 5 µm group is the resistor itself and always shows the calculated image, although the limit reaches 5.0 µm at the largest gap of 30 µm.</li>
-        <li><b>Clock.</b> Development and etch run live: the clock of the developer runs eight times and that of the etchant ten times faster than real time, and the top view follows the model at every moment. On a real wafer the resist pattern cannot be measured while it is in the developer.</li>
+        <li><b>Clock.</b> Development and etch run live: the clock of the developer runs eight times and that of the etchant ten times faster than real time, and the top view follows the model at every moment. The choice “Clock speed” under the Start button slows both clocks to a half, a quarter or a tenth of that (remembered in this browser); it changes how fast the time passes on the screen, not the process, the result or the score. On a real wafer the resist pattern cannot be measured while it is in the developer.</li>
         <li><b>Scenario.</b> Wafer, film, mask layout, temperature offset, test limit and scoring are chosen for the game, including the 10 points for a resist film outside the thickness window: twice the cost of the strip and recoat that would have corrected it. The film thickness across the wafer follows the cosine law for a small planar source 30 cm away. The mask sits up to 3 µm and 120 µrad off before alignment, at random for each wafer.</li>
         <li>The top view is what a microscope would show at the wafer centre, with a simplified layout: eight runs instead of the full meander, drawn with equal lines and spaces. The pads, their offset against the contact windows and the detail of three lines are to scale. The cross-section is drawn with an enlarged vertical scale and a schematic oxide thickness; after exposure it shows the latent image, which cannot be seen on a real wafer. The alignment marks are an example, to scale in their 20 µm frames: a chrome cross 2 µm wide on the mask inside the outline of a cross 4 µm wide that the layer below left in the film.</li>
       </ul>
@@ -189,7 +193,7 @@
 <script src="../dryetch/model.js?v=914d44f650"></script>
 <script src="../fourpoint/model.js?v=95e6dd96d9"></script>
 <script src="model.js?v=fe33063d1b"></script>
-<script src="widget.js?v=73db0efc64"></script>
+<script src="widget.js?v=9d2bd6aebf"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

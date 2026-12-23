@@ -98,14 +98,15 @@
       if (v.ds >= 3 && v.ds <= 600) ax.place(`C = ${fmt.num(v.C, 3)}`, ax.around(v.ds, v.C, 0.15).concat(ax.around(v.ds, v.C, 0.4)), { color: C.yellow, size: 0.18, key: 'cdot' });
 
       // ---------------------------------------------------------- resistivity vs doping
+      const DASH_P = [0.16, 0.09];                                              // phosphorus: dashed, so that the two curves differ by more than their colour
       const bx = p.axes({ x: 1.0, y: -2.75, w: 5.6, h: 2.45, xr: [1e14, 1e20], xlog: true, yr: [1e-4, 1e3], ylog: true, grid: true, size: 0.19,
         xticks: [1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20], yticks: [1e-4, 1e-2, 1, 1e2], xlabel: 'dopant density (cm⁻³)', ylabel: 'ρ (Ω·cm)', ylabelOffset: 0.75 }).draw();
       p.clip(bx.x, bx.y, bx.x + bx.w, bx.y + bx.h, () => {
         bx.plot(N => P.rho('B', N), { color: C.red, width: v.dop === 'B' ? 3.5 : 2, samples: 120, alpha: v.dop === 'B' ? 1 : 0.5 });
-        bx.plot(N => P.rho('P', N), { color: C.blue, width: v.dop === 'P' ? 3.5 : 2, samples: 120, alpha: v.dop === 'P' ? 1 : 0.5 });
+        bx.plot(N => P.rho('P', N), { color: C.blue, width: v.dop === 'P' ? 3.5 : 2, samples: 120, alpha: v.dop === 'P' ? 1 : 0.5, dash: DASH_P });
       });
       bx.dot(v.N, v.rho, { r: 0.08 });
-      bx.legend([{ label: 'boron (p)', color: C.red, width: 3 }, { label: 'phosphorus (n)', color: C.blue, width: 3 }], { corner: 'bl', size: 0.16 });
+      bx.legend([{ label: 'boron (p)', color: C.red, width: 3 }, { label: 'phosphorus (n)', color: C.blue, width: 3, dash: DASH_P }], { corner: 'bl', size: 0.16 });
       bx.place(ohmcm(v.rho), bx.around(v.N, v.rho, 0.15).concat(bx.around(v.N, v.rho, 0.4), [[bx.x + bx.w - 0.1, bx.y + bx.h - 0.1, 'right', 'top'], [bx.x + bx.w - 0.1, bx.y + bx.h * 0.6, 'right']]), { color: C.yellow, size: 0.18, key: 'rdot' });
     },
 

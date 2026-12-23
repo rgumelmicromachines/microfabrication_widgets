@@ -65,6 +65,7 @@
       // plot
       const ax = p.axes({ x: 1.1, y: -2.75, w: 5.3, h: 4.75, xr: [0, 1], yr: [0.01, 30], ylog: true, size: 0.26,
         xlabel: 'solidified fraction f', ylabel: 'concentration / C₀  (log scale)', grid: true, ylabelOffset: 1.0 }).draw();
+      const DASH_L = [0.2, 0.1], KX = ax.X(0.03);                           // melt curve: long dashes (a second cue besides its colour); KX: left edge of the key
       p.layer('others', () => {
         // the other dopants up to f = 0.9; labels right of the plot, spread so they never overlap, with leader lines
         const items = Object.keys(K_SEG).filter(n => n !== v.dop).map(n => ({ n, k: K_SEG[n], y: ax.Y(CS(K_SEG[n], 0.9)) }));
@@ -81,13 +82,15 @@
         });
       });
       p.layer('melt', () => {
-        ax.plot(f => CL(v.k, f), { to: v.f, color: C.teal, width: 3 });
+        ax.plot(f => CL(v.k, f), { to: v.f, color: C.teal, width: 3, dash: DASH_L });
         if (v.cl <= 30) ax.dot(v.f, v.cl, { r: 0.09, color: C.teal });
-        ax.text('melt  C_L', 0.03, 6.2, { color: C.teal, size: 0.26 });
+        p.line(KX, ax.Y(6.2), KX + 0.5, ax.Y(6.2), { color: C.teal, width: 3, dash: DASH_L, noOcc: true });
+        p.text('melt  C_L', KX + 0.62, ax.Y(6.2), { color: C.teal, size: 0.26 });
       });
       ax.plot(f => CS(v.k, f), { to: v.f, color: C.yellow, width: 4.5 });
       if (v.cs <= 10) ax.dot(v.f, v.cs, { r: 0.1 });
-      ax.text('crystal  C_s', 0.03, 3.4, { color: C.yellow, size: 0.26 });
+      p.line(KX, ax.Y(3.4), KX + 0.5, ax.Y(3.4), { color: C.yellow, width: 4.5, noOcc: true });
+      p.text('crystal  C_s', KX + 0.62, ax.Y(3.4), { color: C.yellow, size: 0.26 });
       p.layer('ratio', () => {
         ax.hline(v.k, { to: v.f, color: C.muted });
         if (v.f > 0.02) p.dim(ax.X(v.f) + 0.12, ax.Y(v.k), ax.X(v.f) + 0.12, ax.Y(v.cs), '', { color: C.yellow });
@@ -114,7 +117,7 @@
       { name: 'The melt', caption: 'Rejected dopant accumulates in the shrinking melt', set: { f: 0.5 }, show: ['melt'],
         ask: { q: 'The segregation coefficient k₀ does not change during growth. Why, then, does every new slice take up more dopant than the one before?',
           options: ['The crystal grows faster towards the end', 'The melt becomes richer in dopant', 'Dopant diffuses along the ingot from the seed end'], correct: 1 },
-        text: 'The rejected dopant stays in a melt that keeps shrinking, so its concentration C<sub>L</sub> rises (teal curve). The crystal always takes k₀·C<sub>L</sub>, so on the log axis both curves run parallel – a constant distance |log k₀| apart, i.e. a constant factor k₀.' },
+        text: 'The rejected dopant stays in a melt that keeps shrinking, so its concentration C<sub>L</sub> rises (dashed teal curve). The crystal always takes k₀·C<sub>L</sub>, so on the log axis both curves run parallel – a constant distance |log k₀| apart, i.e. a constant factor k₀.' },
       { name: 'Tail of the ingot', caption: v => `At f = ${fmt.num(v.f, 2)} the crystal is ${fmt.sig(v.cl, 2)}× more doped than at the seed end`, set: { f: 0.5 }, show: ['ratio'], duration: 1,
         task: 'Pull the ingot almost to the end: raise the <b>Solidified fraction <i>f</i> (pull progress)</b> until only about 10 % of the melt is left (f ≈ 0.9). Watch how far the slice that freezes now rises above the seed-end level (horizontal line).',
         goal: v => v.f >= 0.87 && v.f <= 0.93, solution: { f: 0.9 },

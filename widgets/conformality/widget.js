@@ -25,7 +25,7 @@
   const PX = 1.85, PW = 4.6;                                      // plot on the right
   const Y_TITLE = 4.24, Y_K1 = 3.86, Y_K2 = 3.52, Y_F1 = -4.72, Y_F2 = -5.04;
   const T_TITLE = 0.23, T_KEY = 0.2, T_TICK = 0.2, T_FOOT = 0.19;
-  const DASH = [0.09, 0.07], DOT = [0.03, 0.06];
+  const DASH = [0.09, 0.07], DOT = [0.03, 0.06], LONG = [0.2, 0.1];      // LONG: the second curve of a plot, so that it differs by more than its colour
   const N_SL = 66;
 
   MFW.widget('#app', {
@@ -120,18 +120,18 @@
       if (ald) {
         const h = historyOf(v.AR, v.s), top = E => CF.flat(v.s * HITS1 * E), bot = E => CF.historyAt(h, v.s * HITS1 * E);
         p.text('coverage during the pulse', PX, Y_TITLE, { size: T_TITLE, bold: true, color: C.greyA });
-        key(PX, Y_K1, C.teal, null, 'flat top surface');
+        key(PX, Y_K1, C.teal, LONG, 'flat top surface');
         key(PX, Y_K2, C.gold, null, 'bottom of the wall');
         const ax = p.axes({ x: PX, y: YB, w: PW, h: YT - YB, xr: [E_MIN, E_MAX], yr: [0, 1.06], xlog: true, xticks: [0.01, 0.1, 1, 10, 100, 1000], yticks: [0, 0.25, 0.5, 0.75, 1], grid: true, size: T_TICK,
           xfmt: x => String(x), yfmt: y => `${fmt.num(100 * y, 0)} %`, xlabel: 'exposure p·t (Pa·s)' }).draw();
         const pts = (f, a, b, n) => { const xs = [], ys = []; for (let i = 0; i <= n; i++) { const E = a * (b / a) ** (i / n); xs.push(E); ys.push(f(E)); } return [xs, ys]; };
         p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
           p.layer('ahead', () => {
-            if (v.E < E_MAX * 0.999) { ax.curve(...pts(top, v.E, E_MAX, 160), { color: C.teal, width: 2, alpha: 0.45 }); ax.curve(...pts(bot, v.E, E_MAX, 400), { color: C.gold, width: 2, alpha: 0.45 }); }
+            if (v.E < E_MAX * 0.999) { ax.curve(...pts(top, v.E, E_MAX, 160), { color: C.teal, width: 2, alpha: 0.45, dash: LONG }); ax.curve(...pts(bot, v.E, E_MAX, 400), { color: C.gold, width: 2, alpha: 0.45 }); }
             if (v.Egordon > E_MIN && v.Egordon < E_MAX) ax.vline(v.Egordon, { color: C.greyB, width: 1.5, dash: DOT });
           });
           ax.vline(v.E, { color: C.yellow, width: 1.6, dash: null });
-          if (v.E > E_MIN * 1.001) { ax.curve(...pts(top, E_MIN, v.E, 160), { color: C.teal, width: 3.2 }); ax.curve(...pts(bot, E_MIN, v.E, 400), { color: C.gold, width: 3.2 }); }
+          if (v.E > E_MIN * 1.001) { ax.curve(...pts(top, E_MIN, v.E, 160), { color: C.teal, width: 3.2, dash: LONG }); ax.curve(...pts(bot, E_MIN, v.E, 400), { color: C.gold, width: 3.2 }); }
         });
         ax.dot(v.E, r.thetaTop, { color: C.teal, r: 0.085 });
         ax.dot(v.E, r.thetaBottom, { color: C.gold, r: 0.085 });
@@ -140,11 +140,11 @@
       } else {
         p.text('step coverage against aspect ratio', PX, Y_TITLE, { size: T_TITLE, bold: true, color: C.greyA });
         key(PX, Y_K1, C.gold, null, `s = ${stick(v.s)}`);
-        key(PX, Y_K2, C.grey, null, 's = 10⁻¹ … 10⁻⁵ (left to right)');
+        key(PX, Y_K2, C.grey, DASH, 's = 10⁻¹ … 10⁻⁵ (left to right)');
         const ax = p.axes({ x: PX, y: YB, w: PW, h: YT - YB, xr: [AR_MIN, AR_MAX], yr: [0, 1.06], xlog: true, xticks: [5, 10, 100, 1000], yticks: [0, 0.25, 0.5, 0.75, 1], grid: true, size: T_TICK,
           xfmt: x => String(x), yfmt: y => `${fmt.num(100 * y, 0)} %`, xlabel: 'aspect ratio L/w' }).draw();
         p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
-          for (let e = -1; e >= -5; e--) ax.plot(a => CF.stepCoverage(a, 10 ** e), { color: C.grey, width: 1.5, samples: 160 });
+          for (let e = -1; e >= -5; e--) ax.plot(a => CF.stepCoverage(a, 10 ** e), { color: C.grey, width: 1.5, dash: DASH, samples: 160 });
           ax.hline(0.9, { color: C.greyB, width: 1.5, dash: DOT });
           ax.vline(v.AR, { color: C.yellow, width: 1.6, dash: null });
           ax.plot(a => CF.stepCoverage(a, v.s), { color: C.gold, width: 3.4, samples: 200 });

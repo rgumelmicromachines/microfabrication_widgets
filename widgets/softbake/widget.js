@@ -14,6 +14,8 @@
   // residual solvent read from Fig. 2 of Gardiner et al. 1997 (marker centres, ±0.1 wt%): [minutes, wt%]
   const DATA = { 70: [[1, 22.2], [2, 20.6], [3, 20.4], [6, 20.1], [10, 19]], 90: [[1, 18.2], [1.5, 17.9], [2.5, 16.4], [4, 16.5], [7, 15.6]], 110: [[0.75, 14.5], [1, 13.2], [1.5, 12.5], [2.5, 11.8]] };
   const TS = M.logspace(5, 3600, 160), TEMPS = M.linspace(60, 130, 71);
+  // second cue besides the colour: only the solvent curve is solid
+  const DASH_PAC = [0.12, 0.06], DASH_FIT = [0.05, 0.05];
   const OVEN_RUN = 600;                                   // s that "Run bake" continues past the warm-up of the oven
   const runEnd = v => (v.mode === 'oven' ? Math.max(v.t, v.warmup + OVEN_RUN) : Math.max(30, v.t));
 
@@ -60,7 +62,7 @@
         p.text(`air at ${degC(v.T)}`, x1 + 0.3, 3.0, { size: 0.18, color: C.red, align: 'right' });
       } else {
         p.box(x0 - 0.3, yP - 0.1, x1 + 0.3, yW, { fill: C.red, fillAlpha: heat, stroke: C.greyB, width: 1.5 });
-        p.text(`hotplate at ${degC(v.T)}`, (x0 + x1) / 2, (yP - 0.1 + yW) / 2, { size: 0.19, color: C.text, align: 'center' });
+        p.text(`hotplate at ${degC(v.T)}`, (x0 + x1) / 2, (yP - 0.1 + yW) / 2, { size: 0.19, color: C.text, align: 'center', bg: true });   // plate behind the label: the hot plate is too saturated for text
       }
       p.box(x0, yW, x1, yR, { fill: MAT.si.fill, stroke: null });
       const top = yR + hR * v.thick;
@@ -89,7 +91,7 @@
       p.clip(at.x, at.y, at.x + at.w, at.y + at.h, () => {
         for (const T of SB.T_FIT) at.vline(T, { color: C.muted, dash: [0.03, 0.06], width: 1.5 });
         at.curve(TEMPS, TEMPS.map(T => SB.solvent(T, eff)), { color: C.yellow, width: 3.5 });
-        p.layer('pac', () => at.curve(TEMPS, TEMPS.map(T => 100 * (1 - SB.pacLeft(T, eff))), { color: C.red, width: 3 }));
+        p.layer('pac', () => at.curve(TEMPS, TEMPS.map(T => 100 * (1 - SB.pacLeft(T, eff))), { color: C.red, width: 3, dash: DASH_PAC }));
       });
       at.dot(v.T, v.w, { r: 0.09, color: C.yellow });
       p.layer('pac', () => { if (100 * v.pacLost <= 30) at.dot(v.T, 100 * v.pacLost, { r: 0.08, color: C.red }); });
@@ -102,12 +104,12 @@
       const clock = t => (oven ? Math.max(0, t - v.warmup) : t);
       p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
         p.layer('data', () => {
-          for (const T of [70, 90, 110]) if (!oven && T !== v.T) ax.curve(TS, TS.map(t => SB.solvent(T, t)), { color: C.grey, width: 1.8 });
+          for (const T of [70, 90, 110]) if (!oven && T !== v.T) ax.curve(TS, TS.map(t => SB.solvent(T, t)), { color: C.grey, width: 1.8, dash: DASH_FIT });
           if (!oven) for (const T of [70, 90, 110]) for (const [mn, w] of DATA[T]) p.circle(ax.X(mn * 60), ax.Y(w), 0.055, { fill: T === v.T ? C.yellow : C.grey, stroke: C.bg, width: 1 });
         });
         ax.hline(v.plateau, { color: C.yellow, dash: [0.03, 0.06], width: 1.5 });
         ax.curve(TS, TS.map(t => SB.solvent(v.T, clock(t))), { color: C.yellow, width: 4 });
-        p.layer('pac', () => ax.curve(TS, TS.map(t => 100 * (1 - SB.pacLeft(v.T, clock(t)))), { color: C.red, width: 3 }));
+        p.layer('pac', () => ax.curve(TS, TS.map(t => 100 * (1 - SB.pacLeft(v.T, clock(t)))), { color: C.red, width: 3, dash: DASH_PAC }));
         if (oven) ax.vline(v.warmup, { color: C.muted, dash: [0.08, 0.06], width: 1.5 });
       });
       if (oven) ax.place('wafer at temperature', [0.45, 1.0, 1.55, 2.1].flatMap(dy => [[ax.X(v.warmup) - 0.1, ax.y + dy, 'right'], [ax.X(v.warmup) + 0.1, ax.y + dy, 'left']]), { size: 0.18, color: C.muted, key: 'wup' });
@@ -118,11 +120,12 @@
       p.line(ax.x, ly, ax.x + 0.3, ly, { color: C.yellow, width: 4 });
       p.text('solvent', ax.x + 0.38, ly, { size: 0.18, color: C.text });
       p.alpha(p.vis('pac'), () => {
-        p.line(ax.x + 1.3, ly, ax.x + 1.6, ly, { color: C.red, width: 3 });
+        p.line(ax.x + 1.2, ly, ax.x + 1.6, ly, { color: C.red, width: 3, dash: DASH_PAC });
         p.text('PAC lost', ax.x + 1.68, ly, { size: 0.18, color: C.text });
       });
       p.alpha(oven ? 0 : p.vis('data'), () => {
-        p.circle(ax.x + 2.95, ly, 0.055, { fill: C.grey, stroke: null });
+        p.line(ax.x + 2.6, ly, ax.x + 3.0, ly, { color: C.grey, width: 1.8, dash: DASH_FIT });
+        p.circle(ax.x + 2.8, ly, 0.055, { fill: C.grey, stroke: null });
         p.text('measured, 70 / 90 / 110 °C', ax.x + 3.08, ly, { size: 0.18, color: C.text });
       });
     },

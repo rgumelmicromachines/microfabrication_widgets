@@ -118,7 +118,7 @@
           const xRight = Math.max(wR, ...NBruns.flatMap(r => r.right.map(q => q[0])));            // right edge of the junction contour
           const xd = Math.min(xRight + 0.25, X1 - 0.55), yd = Ys - v.xj2 * k;
           p.dim(xd, Ys, xd, yd, '');
-          p.place('x_j', [[xd + 0.1, (Ys + yd) / 2, 'left'], [xd - 0.1, (Ys + yd) / 2, 'right']], { size: 0.24, color: C.greyA, within: view, key: 'xjdim' });
+          p.place('x_j', [[xd + 0.1, (Ys + yd) / 2, 'left'], [xd - 0.1, (Ys + yd) / 2, 'right']], { size: 0.24, color: C.greyA, within: view, key: 'xjdim', bg: true });   // plate behind the label: it can lie on the dose shading
         }
       });
       // mask, to the same vertical scale; a mask taller than the drawing is shown broken in the middle

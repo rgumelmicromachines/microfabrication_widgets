@@ -9,6 +9,8 @@
   const alS = a => `${fmt.num(a, 2)} /µm`;
   const UNDER = { ox: 'SiO₂', barc: 'bottom coating' };
   const hasUnder = v => v.sub === 'ox' || v.sub === 'barc';
+  // second cue besides the colour: the reflected share and the exposure profile under a baked one are dashed
+  const REFL_DASH = [0.18, 0.06], EXP_DASH = [0.07, 0.05];
 
   // swing curves over the whole thickness range: recomputed only when something other than the thickness changes
   const D_MIN = 500, D_MAX = 1500, DS = M.linspace(D_MIN, D_MAX, 401);
@@ -106,7 +108,8 @@
       p.clip(XA, yU - 0.01, XB + 0.02, yT + 0.01, () => {
         const pts = [], ptsS = [];
         for (let m = 0; m <= v.nz; m++) { pts.push([XI(v.prof[m]), yOf(m)]); ptsS.push([XI(v.profS[m]), yOf(m)]); }
-        p.path(pts, { color: C.yellow, width: v.sigma > 0 ? 2 : 3.2, alpha: v.sigma > 0 ? 0.55 : 1 });
+        // with a bake the exposure profile becomes the thin dashed reference, so the two differ by more than colour
+        p.path(pts, { color: C.yellow, width: v.sigma > 0 ? 2 : 3.2, dash: v.sigma > 0 ? EXP_DASH : null });
         if (v.sigma > 0) p.path(ptsS, { color: C.teal, width: 3.2 });
       });
       // period of the standing wave between the two maxima nearest to the substrate
@@ -133,12 +136,12 @@
       p.text('sidewall (schematic)', cx + 0.38, -3.78, { size: 0.18, color: C.text });
       // key of the intensity plot
       const kyI = 3.42;
-      p.line(XA, kyI, XA + 0.35, kyI, { color: C.yellow, width: 3.2, noOcc: true });
+      p.line(XA, kyI, XA + 0.35, kyI, { color: C.yellow, width: v.sigma > 0 ? 2 : 3.2, dash: v.sigma > 0 ? EXP_DASH : null, noOcc: true });
       p.text('exposure', XA + 0.43, kyI, { size: 0.18, color: C.text });
-      p.alpha(v.sigma > 0 ? 1 : 0.35, () => {
+      if (v.sigma > 0) {                                   // shown only while its curve is drawn (no greyed-out text)
         p.line(XA + 1.45, kyI, XA + 1.8, kyI, { color: C.teal, width: 3.2, noOcc: true });
         p.text('after the bake', XA + 1.88, kyI, { size: 0.18, color: C.text });
-      });
+      }
 
       // ======================================================== swing curve: reflected and absorbed light against resist thickness
       const AX = 1.2, AW = 5.6, um = d => d / 1000, xs = DS.map(um);
@@ -147,7 +150,7 @@
         ylabel: 'share of the light (%)', ylabelOffset: 0.68 }).draw();
       p.clip(a1.x, a1.y, a1.x + a1.w, a1.y + a1.h, () => {
         a1.curve(xs, v.sw.Abar, { color: C.grey, width: 2, dash: [0.09, 0.07] });
-        a1.curve(xs, v.sw.R, { color: C.teal, width: 2.6 });
+        a1.curve(xs, v.sw.R, { color: C.teal, width: 2.6, dash: REFL_DASH });
         a1.curve(xs, v.sw.A, { color: C.yellow, width: 3.2 });
       });
       a1.vline(um(v.D), { color: C.text, width: 1.5, dash: null });
@@ -156,7 +159,7 @@
       const ky1 = a1.y + a1.h + 0.22, ky0 = a1.y + a1.h + 0.5;
       p.text(`${nmS(v.D)} of resist: absorbed ${pct0(v.A)}, reflected ${pct0(v.R)}`, a1.x, ky0, { size: 0.19, color: C.text, bold: true });
       let lx = a1.x;
-      [['absorbed', C.yellow, null, 3.2], ['reflected', C.teal, null, 2.6], ['without interference', C.grey, [0.08, 0.06], 2]].forEach(([lab, colr, dash, wd]) => {
+      [['absorbed', C.yellow, null, 3.2], ['reflected', C.teal, REFL_DASH, 2.6], ['without interference', C.grey, [0.08, 0.06], 2]].forEach(([lab, colr, dash, wd]) => {
         p.line(lx, ky1, lx + 0.35, ky1, { color: colr, width: wd, dash, noOcc: true });
         p.text(lab, lx + 0.43, ky1, { size: 0.17, color: C.text });
         lx += 0.43 + p.measure(lab, 0.17) + 0.26;
@@ -184,11 +187,11 @@
       p.text(`dose for the same absorbed energy: × ${fmt.num(v.dose, 2)}`, a2.x, ky3, { size: 0.19, color: C.text, bold: true });
       p.line(a2.x, ky2, a2.x + 0.35, ky2, { color: C.gold, width: 3.2, noOcc: true });
       p.text('computed', a2.x + 0.43, ky2, { size: 0.17, color: C.text });
-      p.alpha(mono ? 1 : 0.35, () => {
+      if (mono) {                                            // the envelope exists for one wavelength only
         const x2 = a2.x + 0.43 + p.measure('computed', 0.17) + 0.26;
         p.line(x2, ky2, x2 + 0.35, ky2, { color: C.purple, width: 2, dash: [0.05, 0.06], noOcc: true });
         p.text('analytical envelope 1/(1 ± S/2)', x2 + 0.43, ky2, { size: 0.17, color: C.text });
-      });
+      }
     },
 
     readout: v => MFW.chars([

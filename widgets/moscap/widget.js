@@ -34,6 +34,7 @@
   const VMIN = -5, VMAX = 5;
   const T_TITLE = 0.24, T_KEY = 0.2, T_TICK = 0.2, T_LAB = 0.2, T_FOOT = 0.17;
   const DASH = [0.07, 0.07];
+  const HF_DASH = [0.2, 0.08];             // high-frequency curve: long dashes, so it differs from the low-frequency one by more than colour
   const E_LIST = [1.5, 2, 2.5, 3, 4, 5, 6, 7.5];
   const X_LIST = [0.01, 0.015, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5, 7.5, 10];
   const Q_LIST = [1e9, 1e10, 1e11, 1e12, 1e13, 1e14].flatMap(e => [1, 2, 5].map(m => m * e)).concat([1e15]);
@@ -154,7 +155,7 @@
         p.line(XG0 - 0.34, YE(0), XG0, YE(0), { color: C.gold, width: 1.4 });
         p.arrow(ax, YE(0), ax, YE(EFg), { color: C.gold, width: 2, head: 0.14 });
       }
-      p.place('E_F', [[XG0 + 0.08, YE(EFg) + 0.17, 'left'], [XG0 + 0.08, YE(EFg) - 0.17, 'left']], { size: T_FOOT, color: C.gold, key: 'efg', within: [XG0, BY0, XG1, BY1], bg: false });
+      p.place('E_F', [[XG0 + 0.08, YE(EFg) + 0.17, 'left'], [XG0 + 0.08, YE(EFg) - 0.17, 'left']], { size: T_FOOT, color: C.gold, key: 'efg', within: [XG0, BY0, XG1, BY1], bg: true, bgAlpha: 1 });   // plate behind the label: the gate fill is too dark for gold text
       p.text('qV_G', XG0 - 0.1, BY0 - 0.2, { size: T_FOOT, color: C.gold, align: 'left', alpha: Math.abs(v.VG) * ke > 0.5 ? 1 : 0.001 });
       // depth scale: W of the depletion approximation and the window
       const Wd = a.Wdep;
@@ -203,7 +204,7 @@
       const keyRow = (y, list) => { let x = PX + PW;
         for (const k of list.slice().reverse()) { x -= p.measure(k.label, T_KEY); p.alpha(k.a === undefined ? 1 : k.a, () => { p.text(k.label, x, y, { size: T_KEY, color: C.text }); p.line(x - 0.5, y, x - 0.12, y, { color: k.color, width: 2.6, dash: k.dash, noOcc: true }); }); x -= 0.5 + 0.3; } };
       keyRow(5.02, [{ label: 'depletion approx.', color: C.greyB, dash: DASH, a: v.approx ? 1 : 0.001 }]);
-      keyRow(4.68, [{ label: 'low frequency', color: C.teal }, { label: 'high frequency', color: C.purple }]);
+      keyRow(4.68, [{ label: 'low frequency', color: C.teal }, { label: 'high frequency', color: C.purple, dash: HF_DASH }]);
       // while a question about the rest of the curve is open, the curves end at the gate voltage
       const upTo = ax => (quiz === 'ahead' ? Math.min(ax.x + ax.w, Math.max(ax.x, ax.X(v.VG))) : ax.x + ax.w);
       const veil = (ax, f) => { if (quiz === 'ahead' && ax.x + ax.w - upTo(ax) > 2.2) p.text('after your answer', (upTo(ax) + ax.x + ax.w) / 2, ax.y + ax.h * f, { size: T_KEY, color: C.muted, align: 'center', bg: true }); };
@@ -211,7 +212,7 @@
       p.clip(axC.x, axC.y, upTo(axC), axC.y + axC.h, () => {
         if (v.approx) { axC.curve(cv.V, cv.CdepLF, { color: C.greyB, width: 1.8, dash: DASH }); axC.curve(cv.V, cv.CdepHF, { color: C.greyB, width: 1.8, dash: DASH }); }
         axC.curve(cv.V, cv.CLF, { color: C.teal, width: 3 });
-        axC.curve(cv.V, cv.CHF, { color: C.purple, width: 3 });
+        axC.curve(cv.V, cv.CHF, { color: C.purple, width: 3, dash: HF_DASH });
       });
       veil(axC, 0.68);
       axC.dot(v.VG, a.CLF / d.Cox, { color: C.teal, r: 0.08 });

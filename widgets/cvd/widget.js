@@ -46,7 +46,7 @@
       // wafer and film
       p.material('si', X0, ys - 0.75, X1, ys - 0.1, { stroke: null });
       p.box(X0, ys - 0.1, X1, ys, { fill: C.gold, stroke: null });
-      p.text('growing film', X1 - 0.1, ys - 0.32, { size: 0.19, align: 'right', color: C.gold });
+      p.text('growing film', X1 - 0.1, ys - 0.32, { size: 0.19, align: 'right', color: C.goldA });   // A steps: these labels lie on the silicon
       p.text('Si wafer', X0 + 0.12, ys - 0.45, { size: 0.21, color: C.text });
       // precursor concentration: C_G in the gas, linear drop across the boundary layer to C_S at the surface
       const xc = c => X0 + 0.5 + (X1 - X0 - 1.9) * c / v.CG;                 // horizontal position ∝ concentration
@@ -60,8 +60,8 @@
       p.text('δ', X1 + 0.32, ys + dH / 2, { size: 0.26, color: C.greyA });
       const xf = X1 - 0.55;
       p.arrow(xf, ys + dH - 0.05, xf, ys + 0.06, { color: C.purple, width: 3, head: 0.15 });
-      p.place('F₁', [[xf + 0.12, ys + dH / 2, 'left'], [xf - 0.12, ys + dH / 2, 'right']], { size: 0.24, color: C.purple, key: 'f1' });
-      p.text('F₂ = k_S·C_S', X1 - 0.1, ys - 0.62, { size: 0.19, align: 'right', color: C.purple });
+      p.place('F₁', [[xf + 0.12, ys + dH / 2, 'left'], [xf - 0.12, ys + dH / 2, 'right']], { size: 0.24, color: C.purpleA, key: 'f1' });
+      p.text('F₂ = k_S·C_S', X1 - 0.1, ys - 0.62, { size: 0.19, align: 'right', color: C.purpleA });
 
       // ---------------------------------------------------------- bottleneck: which step is slower?
       const bx0 = X0, bx1 = X1, lo = -2, hi = 3, bw = x => bx0 + 2.6 + (bx1 - bx0 - 2.6) * (Math.log10(x) - lo) / (hi - lo);
@@ -88,9 +88,9 @@
       }
       p.text('°C', ax.x + ax.w + 0.08, ax.y + ax.h + 0.18, { size: 0.2, color: C.muted });
       const fT = x => 1000 / x - 273.15;                                       // 10³/T → °C
-      const DASH_R = [0.12, 0.08], DASH_T = [0.04, 0.07];
+      const DASH_R = [0.12, 0.08], DASH_T = [0.04, 0.07], DASH_F = [0.16, 0.05, 0.03, 0.05];   // every curve but the growth rate has its own dash
       p.clip(ax.x, ax.y, ax.x + ax.w, ax.y + ax.h, () => {
-        p.layer('family', () => FAMILY.forEach(h => ax.plot(x => G.rate(fT(x), h, v.Y), { color: C.grey, width: 1.8 })));
+        p.layer('family', () => FAMILY.forEach(h => ax.plot(x => G.rate(fT(x), h, v.Y), { color: C.grey, width: 1.8, dash: DASH_F })));
         p.layer('limits', () => {
           ax.plot(x => G.growth({ T: fT(x), hG: v.hG, Y: v.Y }).Vreact, { color: C.teal, width: 2.5, dash: DASH_R });
           ax.plot(x => G.growth({ T: fT(x), hG: v.hG, Y: v.Y }).Vtrans, { color: C.blue, width: 2.5, dash: DASH_T });
@@ -103,7 +103,7 @@
         { label: `growth rate V (h_G = ${cms(v.hG)})`, color: C.yellow, width: 4 },
         { label: 'reaction limit  k_S·C_T·Y/N₁', color: C.teal, dash: DASH_R, alpha: p.vis('limits') },
         { label: 'transport limit  h_G·C_T·Y/N₁', color: C.blue, dash: DASH_T, alpha: p.vis('limits') },
-        { label: 'h_G = 1, 5, 10, ∞ cm/s (bottom → top)', color: C.grey, textColor: C.greyA, alpha: p.vis('family') },
+        { label: 'h_G = 1, 5, 10, ∞ cm/s (bottom → top)', color: C.grey, dash: DASH_F, textColor: C.greyA, alpha: p.vis('family') },
       ], { corner: 'bl', size: 0.16 });
       p.layer('tstar', () => {
         if (v.Tstar > fT(0.92) && v.Tstar < fT(0.62)) {

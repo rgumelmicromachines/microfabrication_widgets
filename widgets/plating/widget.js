@@ -158,7 +158,7 @@
       { name: 'Charge decides', caption: v => `${fmt.sig(v.q, 3)} C/cm² give ${umS(v.dense.H)} of copper`, from: { metal: 'cu', j: 20, t: 10, eta: 100, hr: 10, c: 0 }, set: { j: 40 }, duration: 2,
         ask: { q: 'The current density is raised from 20 to 40 mA/cm². The plating time stays 10 min. How thick is the copper now?',
           options: ['The same 4.4 µm: the time sets the thickness', 'Twice as thick, 8.8 µm', 'Four times as thick, 17.6 µm'], correct: 1 },
-        text: v => `Every two electrons deposit one copper atom, so the thickness follows the charge per area, q = j·t. Twice the current density in the same time is twice the charge, ${fmt.sig(v.q, 3)} C/cm², and twice the copper: ${umS(v.dense.H)}. This is Faraday's law, h = M·j·t / (z·F·ρ). The data sheets count the use of a bath in ampere-minutes for the same reason.` },
+        text: v => `Every two electrons deposit one copper atom, so the thickness follows the charge per area, q = j·t. Twice the current density in the same time is twice the charge, ${fmt.sig(v.q, 3)} C/cm², and twice the copper: ${umS(v.dense.H)}. This is Faraday's law, h = M·j·t / (z·F·ρ). The data sheets count the use of a bath in ampere-hours or ampere-minutes for the same reason.` },
       { name: 'Plate to thickness', caption: v => `${jS(v.j)} for ${minS(v.t)}: ${umS(v.dense.H)}`, set: { metal: 'cu', j: 20, t: 3, eta: 100, hr: 10, w: 10, c: 0 }, duration: 1,
         task: 'Plate 5 µm of copper, to within 0.1 µm. Stay inside the current densities the data sheet allows for this bath, 10 to 40 mA/cm² (the bold part of the line).',
         goal: v => v.metal === 'cu' && v.inRange && v.dense.H >= 4.9 && v.dense.H <= 5.1, solution: { j: 20, t: 11.5 },

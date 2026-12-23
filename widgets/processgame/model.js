@@ -28,7 +28,7 @@
      "at least after a sufficient hardbake" – no number, so a missing hard bake has no effect in the game.
    Aluminium etchant (phosphoric / nitric / acetic acid): 30 Å/s at 25 °C and 80 Å/s at 40 °C, isotropic (Transene
      Company, "Aluminum Etchant Type A" product data). Photoresist is not attacked: 0 nm/min in Al Etch A
-     (K. R. Williams, K. Gupta, M. Wasilik, J. Microelectromech. Syst. 12 (2003) 761, Table II).
+     (K. R. Williams, K. Gupta, M. Wasilik, J. Microelectromech. Syst. 12 (2003) 761, Table VII).
    Resistivity of the aluminium film: 4.8 × 10⁻⁸ Ω·m, measured at 298 K by the van der Pauw method on a 430 nm film
      made by pulsed DC magnetron sputtering (C. A. Corrêa et al., RSC Adv. 14 (2024) 15220; their films of 50 to
      430 nm gave 7.9 to 4.8 µΩ·cm). It is the measured thin-film value closest in thickness to the 500 nm of the work

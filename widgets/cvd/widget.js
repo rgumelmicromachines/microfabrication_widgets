@@ -73,7 +73,7 @@
         p.box(bw(10 ** lo), by[i] - 0.13, bx1, by[i] + 0.13, { fill: C.grid, stroke: null });
         p.box(bw(10 ** lo), by[i] - 0.13, Math.max(bw(10 ** lo) + 0.02, Math.min(bw(val), bx1)), by[i] + 0.13, { fill: colr, stroke: null, fillAlpha: slower ? 1 : 0.45 });
       });
-      p.text(v.ratio < 1 ? 'the surface reaction is the bottleneck' : 'gas transport is the bottleneck', bx1, -3.45, { size: 0.2, align: 'right', color: C.gold, bold: true });
+      p.text(Math.abs(Math.log(v.ratio)) < 0.1 ? 'both steps are about equally fast' : v.ratio < 1 ? 'the surface reaction is the bottleneck' : 'gas transport is the bottleneck', bx1, -3.45, { size: 0.2, align: 'right', color: C.gold, bold: true });
 
       // ---------------------------------------------------------- Arrhenius plot of the growth rate
       const ax = p.axes({ x: 1.05, y: -2.75, w: 5.55, h: 5.05, xr: [0.62, 0.92], yr: [1e-4, 30], ylog: true, grid: true, size: 0.22,

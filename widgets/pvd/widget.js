@@ -166,7 +166,7 @@
         task: 'For lift-off the metal on top of the resist must not be connected to the metal on the wafer. At this pressure the sidewalls of the resist step (lower right) are coated. Lower the <b>Chamber pressure <i>p</i></b> until at least 95 % of the atoms arrive without a collision and the film breaks at the overhang.',
         goal: v => v.f0 >= 0.95, solution: { p: 1e-4 },
         text: v => `For lift-off the metal is evaporated onto a patterned resist with an overhanging (undercut) edge, and the resist is then dissolved, taking the metal on top with it. That works only if the film is interrupted at the resist edge, and line-of-sight evaporation does that: at ${pa(v.p)} λ = ${cm(v.lam)} and ${pct(v.f0)} of the atoms arrive straight from the source. At r = ${cm(v.rz)} they arrive at θ = ${fmt.num(v.theta, 1)}°, so the deposit is shifted by s·tan θ = ${um(v.off)} behind a ${um(v.s)} step. At sputtering pressures scattered atoms coat the sidewalls too, and lift-off fails.` },
-      { name: 'Your turn', caption: 'Find a geometry that is both uniform and directional', duration: 1,
+      { name: 'Your turn', caption: 'Find a geometry that is both uniform and directional', set: { p: 1e-4, gas: 'air' }, duration: 1,
         text: 'Switch to <b>Explore</b>: choose the source, the distance and the wafer size for an edge within 5 % of the centre, then check how low the pressure must be for straight-line transport, and how large the shadow is at the wafer edge.' },
     ],
   });

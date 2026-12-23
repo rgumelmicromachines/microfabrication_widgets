@@ -155,7 +155,7 @@
       { name: 'Undercut', caption: v => `Film just cleared: the line is ${nmS(2 * v.r)} narrower at its top`, from: { u: 0, t: 0 }, set: { u: 0, t: 167 }, duration: 3,
         ask: { q: 'Take a uniform 500 nm film. The etch stops at the moment the film between the lines has cleared. How much narrower than the 5 µm resist line is the aluminium line at its top?',
           options: ['Not narrower: the resist protects the metal under it', 'By the film thickness, 0.5 µm', 'By twice the film thickness, 1 µm'], correct: 2 },
-        text: v => `The etchant attacks every metal surface it reaches at the same rate, sideways as fast as downwards. While it goes ${nmS(v.h)} down it also goes ${nmS(v.r)} under each resist edge, so the wall is a quarter circle and the top of the line is 2r = ${nmS(2 * v.r)} narrower than the resist: ${umS(v.top)}. An isotropic etch cannot undercut less than it etches in depth.` },
+        text: v => `The etchant attacks every metal surface it reaches at the same rate, sideways as fast as downwards. While it goes through the ${nmS(v.h)} film it goes just as far under each resist edge (r = R·t = ${nmS(v.r)} after ${fmt.num(v.t, 0)} s), so the wall is a quarter circle and the top of the line is 2r = ${nmS(2 * v.r)} narrower than the resist: ${umS(v.top)}. An isotropic etch cannot undercut less than it etches in depth.` },
       { name: 'Temperature', caption: v => `${fmt.num(v.T, 0)} °C: ${rateS(v.R)}, film clear after ${secS(v.tc)}`, set: { T: 25, u: 0, t: 167 }, duration: 1,
         task: 'The etch rate depends strongly on the bath temperature. Raise the <b>Bath temperature</b> until the rate is twice the 180 nm/min of 25 °C.',
         goal: v => v.sys === 'al' && v.R >= 340 && v.R <= 380, solution: { T: 35 },
@@ -176,7 +176,7 @@
         task: 'Keep the 1 µm resist line. Change the <b>Film thickness</b> and the <b>Etch time</b> so that the whole wafer is clear and the line is still at least 0.5 µm wide at its top.',
         goal: v => v.clearAll && v.top >= 500, solution: { h: 200, t: 75 },
         text: v => `A ${nmS(v.h)} film is clear everywhere after r = ${nmS(v.r)}, which leaves ${umS(v.top)} at the top of the line. For a wet-etched line the film has to be several times thinner than the line is wide; wider lines are drawn wider on the mask by the expected undercut, as in the cleanroom run, where a 5 µm resist line gives a 4 µm aluminium line. Finer lines need an anisotropic plasma etch (lesson 6.2).` },
-      { name: 'Your turn', caption: 'Other metals, other rates', duration: 1,
+      { name: 'Your turn', caption: 'Other metals, other rates', set: { W: 5 }, duration: 1,
         text: 'Switch to <b>Explore</b> and compare the five metals: chromium in CR-7 at 170 nm/min, copper in ammonium persulfate at 2500 nm/min, where a 500 nm film is gone in 12 s. Then find the etch time for 300 nm of aluminium at 40 °C with 15 % over-etch. A real bath is less even than this model: hydrogen bubbles stick to the aluminium and block the etchant, and short dips in water during the etch remove them for a while (MicroChemicals).' },
     ],
   });

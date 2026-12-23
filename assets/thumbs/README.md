@@ -45,6 +45,7 @@ was on 2026-12-23 because it still matched the page; its state was not recorded 
 | implant | step 4 | 2026-12-23 |
 | oxidation | step 6 | 2026-12-23 |
 | cvd | step 4 | 2026-12-23 |
+| conformality | Explore, L/w = 300, exposure 5 Pa·s (not a tour step) | 2026-12-23 |
 | pvd | step 2 | 2026-12-23 |
 | liftoff | step 3 | 2026-12-23 |
 | plating | isolated feature with +30 % current, overgrown (not a tour step) | older |

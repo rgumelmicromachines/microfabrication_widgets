@@ -896,7 +896,7 @@ section('Cleanroom run (data-sheet values, chained lesson models, scoring)');
   check('page task 6: four-point probe V/I (mΩ)', 1000 * run({}).VI, 21.2, 0.005);
   // a careful run is on target
   { const r = run({}); check('careful run: mean resistance (Ω)', r.Rmean, G.R_TARGET, 0.02); check('careful run: all 69 dies pass', r.count.pass, 69, 0, 0);
-    check('resist model = Development lesson (resist line width, µm)', r.L.cd, 2 * (5 - DVm.footEdge(DVm.develop2D({ I: r.L.I, E: r.L.E, d: r.L.d, S: G.devSet(90), X: 5, nz: 32, pac: r.L.pac }), 60)), 1e-12);
+    check('resist model = Development lesson (resist line width, µm)', r.L.cd, 2 * (5 - DVm.footEdge(DVm.develop2D({ I: r.L.I, E: r.L.E, d: r.L.d, S: DVm.MACK.pb70, X: 5, nz: 32 }), 60)), 1e-12);
     const sc = G.score(r, G.grade({ qThick: 1.4, qSbMin: 90, qSbMax: 110, qSensMin: 310, qSensMax: 450, qDev: 60, qHbMin: 100, qHbMax: 110, qRate: 80 }, good), 0, 0);
     check('careful run with every document value right scores 100', sc.total, 100, 0, 0);
     check('one rework and one new wafer cost 15 points', G.score(r, [{ ok: true }], 1, 1).eco, 0, 0, 0);
@@ -916,7 +916,7 @@ section('Cleanroom run (data-sheet values, chained lesson models, scoring)');
     let s = 0; for (const d of r.dies) s += Math.abs(G.RHO_AL * 0.06 / (G.lineSection(5, d.h, 600).area * 1e-12) / G.R_TARGET - 1);
     check('page: design point of the work order, mean deviation over the 69 dies (%)', 100 * s / 69, 3.7, 0, 0.05);
     truth('design point lies inside the full-marks band', s / 69 < G.FULL);
-    { const dp = run({ dose: 212 }); check('run at the design point: resist line (µm)', dp.L.cd, 5.0, 0, 0.01); check('run at the design point scores 100', total({ dose: 212 }).total, 100, 0, 0); check('… with full resistance points', total({ dose: 212 }).acc, 35, 0, 0); }
+    { const dp = run({ dose: 182 }); check('run at the design point: resist line (µm)', dp.L.cd, 5.0, 0, 0.01); check('run at the design point scores 100', total({ dose: 182 }).total, 100, 0, 0); check('… with full resistance points', total({ dose: 182 }).acc, 35, 0, 0); }
     check('full marks end at 5 %, none from 20 %', G.score({ devAll: 0.125, yield: 1, L: { inSpec: true } }, [{ ok: true }], 0, 0).acc, 17.5, 1e-9);
     // thickness window of the work order
     const thick = { resist: 'az1518', rpm: 2000, dose: 300, tdev: 120 };
@@ -929,28 +929,60 @@ section('Cleanroom run (data-sheet values, chained lesson models, scoring)');
   truth('underexposure → spaces not open → every die shorted', run({ dose: 34 }).count.short === 69);
   truth('etch stopped early → shorts at the centre first', (() => { const r = run({ tet: 60 }); return r.centre.cls === 'short' && r.count.pass > 0 && r.count.short > 0; })());
   truth('long overetch → resistance too high', run({ tet: 110 }).count.high === 69);
-  truth('underexposed but open → lines too wide → resistance too low on most dies', (() => { const r = run({ dose: 50 }); return r.count.low > 50 && r.count.short === 0 && r.count.high === 0; })());
+  truth('underexposed but open → lines too wide → resistance too low on most dies', (() => { const r = run({ dose: 45 }); return r.count.low > 50 && r.count.short === 0 && r.count.high === 0; })());
   truth('underbaked film sticks to the mask → opens', (() => { const r = run({ sbT: 80, sbt: 30 }); return r.L.stick && r.count.open === 69; })());
   truth('a data-sheet bake (90 °C or 100 °C, 60 s) does not stick', !run({}).L.stick && !run({ sbT: 100 }).L.stick);
-  // sticking rule: compared with the mildest documented bake on a film of the same thickness
+  // sticking rule: compared with the threshold bake chosen for the game (90 °C / 50 s) on a film of the same thickness
   truth('sticking: 90 °C / 50 s never sticks, whatever the film thickness', ['az1505', 'az1512', 'az1518', 'az1529'].every(k => [1000, 2000, 3000, 4000].every(rpm => !G.litho({ ...good, resist: k, rpm, sbT: 90, sbt: 50 }).stick)));
   truth('sticking: a shorter bake at 90 °C sticks, a longer or hotter one does not', run({ sbt: 45 }).L.stick && !run({ sbt: 90 }).L.stick && !run({ sbT: 110, sbt: 50 }).L.stick);
   check('sticking limit of the 1.43 µm film: solvent after 90 °C / 50 s in that film (wt%)', run({}).L.wStick, G.solvent(90, 50, G.thickness('az1512', 3500)), 1e-12);
   truth('a thicker film dries more slowly: its limit lies higher', G.stickLimit(2.7) > G.stickLimit(1.43) && G.stickLimit(1.43) > G.stickLimit(1.15));
   truth('no sticking in proximity printing', !run({ sbT: 80, sbt: 30, mode: 'prox' }).L.stick);
-  // rate parameters follow the soft-bake temperature (Mack 1987, Table I: prebake 70 °C and 100 °C)
-  { const a = G.devSet(70), b = G.devSet(100), m = G.devSet(85);
-    truth('rate set at 70 °C and below = Mack pb70; at 100 °C and above = Mack pb100', ['rmax', 'rmin', 'n', 'mth'].every(k => a[k] === DVm.MACK.pb70[k] && G.devSet(60)[k] === a[k] && b[k] === DVm.MACK.pb100[k] && G.devSet(140)[k] === b[k]));
-    check('rate set at 85 °C: r_max halfway (µm/s)', m.rmax, (0.055 + 0.021) / 2, 1e-12);
-    check('rate set at 85 °C: r_min halfway (µm/s)', m.rmin, (0.00015 + 0.002) / 2, 1e-12);
-    check('rate set at 85 °C: n halfway', m.n, 5.5, 1e-12);
-    truth('hotter soft bake → wider resist line at the same dose and time (slower development)', run({ sbT: 95 }).L.cd > run({}).L.cd && run({}).L.cd > run({ sbT: 80, sbt: 300 }).L.cd - 0.1 && run({ sbT: 100, tdev: 90 }).L.cd > run({ tdev: 90 }).L.cd);
-    truth('hotter soft bake → more dark erosion', run({ sbT: 100 }).L.dark > run({}).L.dark && run({}).L.dark > run({ sbT: 70 }).L.dark);
-    check('dark erosion of the careful run: r_min(90 °C) · 60 s (µm)', run({}).L.dark, G.devSet(90).rmin * 60, 1e-12);
-    truth('page: 1.43 µm film baked at 100 °C or more is closed after 60 s at every dose', [100, 110, 140].every(T => [140, 250, 400].every(dose => run({ sbT: T, dose }).L.notOpen)));
-    check('page: baked at 100 °C, 140 mJ/cm², 90 s → 5 µm lines (µm)', run({ sbT: 100, tdev: 90 }).L.cd, 5.1, 0, 0.02);
-    check('soft bake 140 °C / 60 s with the careful recipe: every die shorted, 35 points', total({ sbT: 140 }).total, 35, 0, 0);
-    truth('soft bake 140 °C / 60 s destroys 18 % of the PAC and develops more slowly than 100 °C', Math.abs(run({ sbT: 140 }).L.pac - 0.82) < 0.005 && run({ sbT: 140, tdev: 90 }).L.cd > run({ sbT: 100, tdev: 90 }).L.cd); }
+  // rate parameters follow the PAC lost in the soft bake (Mack 1987, Table I: prebake 70 °C and 100 °C, each placed at the PAC loss of one hour at its temperature)
+  { const SBm = W('softbake'), P70 = DVm.MACK.pb70, P100 = DVm.MACK.pb100, keys = ['rmax', 'rmin', 'n', 'mth'];
+    check('assumed bake time of Mack\'s sets (s)', G.ANCHOR_T, 3600, 0, 0);
+    check('anchor of the 70 °C set: PAC lost in 1 h at 70 °C', G.X70, 1 - SBm.pacLeft(70, 3600), 1e-12);
+    check('anchor of the 100 °C set: PAC lost in 1 h at 100 °C', G.X100, 1 - SBm.pacLeft(100, 3600), 1e-12);
+    check('page: anchors at 0.6 % and 21 % PAC loss (70 °C set, %)', 100 * G.X70, 0.6, 0, 0.05); check('… (100 °C set, %)', 100 * G.X100, 21, 0, 0.5);
+    truth('a bake with the conditions of a set returns that set', keys.every(k => G.devSet(70, 3600)[k] === P70[k] && Math.abs(G.devSet(100, 3600)[k] - P100[k]) < 1e-12));
+    truth('less PAC lost than the 70 °C set → 70 °C set; more than the 100 °C set → 100 °C set (no extrapolation)', keys.every(k => G.devSet(60, 30)[k] === P70[k] && G.devSet(90, 60)[k] === P70[k] && G.devSet(130, 300)[k] === P100[k] && G.devSet(140, 300)[k] === P100[k]));
+    { const S = G.devSet(140, 60), f = (S.x - G.X70) / (G.X100 - G.X70);
+      check('140 °C / 60 s: 18 % of the PAC lost', S.x, 0.18, 0, 0.005);
+      check('… r_max linear in the PAC loss (µm/s)', S.rmax, 0.055 + f * (0.021 - 0.055), 1e-12);
+      check('… r_min linear in the PAC loss (µm/s)', S.rmin, 0.00015 + f * (0.002 - 0.00015), 1e-12);
+      check('… n linear in the PAC loss', S.n, 6 + f * (5 - 6), 1e-12);
+      check('… m_TH unchanged', S.mth, 0.61, 1e-12); }
+    truth('both temperature and time of the bake enter', G.devSet(130, 300).rmax < G.devSet(130, 60).rmax && G.devSet(140, 60).rmax < G.devSet(130, 60).rmax && G.devSet(130, 60).rmax < G.devSet(110, 60).rmax);
+    check('page: data-sheet bakes lose 0.1–1.7 % of the PAC (90 °C / 60 s, %)', 100 * G.pacLoss(90, 60), 0.1, 0, 0.05); check('… (110 °C / 90 s, %)', 100 * G.pacLoss(110, 90), 1.7, 0, 0.05);
+    check('page: 130 °C / 300 s loses 33 %', 100 * G.pacLoss(130, 300), 33, 0, 0.5);
+    // (a) the game does not contradict the data sheet: every bake in its range opens in its 60 s and can give 69 passing dies
+    const sheet = [90, 100, 110].flatMap(T => [60, 75, 90].map(t => ({ sbT: T, sbt: t })));
+    truth('data-sheet bakes (90–110 °C, 60–90 s) use the 70 °C set or lie within 6 % of the way to the 100 °C set', sheet.every(b => G.devSet(b.sbT, b.sbt).f < 0.06));
+    truth('data-sheet bakes, 60 s development: none sticks, the spaces open, 69 dies pass at 80, 140 and 250 mJ/cm²', sheet.every(b => [80, 140, 250].every(dose => { const r = run({ ...b, dose }); return !r.L.stick && !r.L.notOpen && r.count.pass === 69; })));
+    truth('data-sheet bakes with the careful recipe score 100', sheet.every(b => total(b).total === 100));
+    { const r = run({ sbT: 100, sbt: 90 }); truth('the data sheet\'s own example (100 °C / 90 s, develop 60 s) works: 69 dies, 100 points', r.count.pass === 69 && total({ sbT: 100, sbt: 90 }).total === 100);
+      check('… resist line (µm)', r.L.cd, 5.11, 0, 0.01); }
+    const first = (ch, pred) => { for (let d = 10; d <= 400; d++) if (pred(run({ ...ch, dose: d }))) return d; return null; };
+    const last = (ch, pred) => { for (let d = 400; d >= 10; d--) if (pred(run({ ...ch, dose: d }))) return d; return null; };
+    check('page: data-sheet bake opens in 60 s from about 42 mJ/cm²', first({}, r => !r.L.notOpen), 42, 0, 1);
+    check('page: … 69 dies pass from about 58 mJ/cm²', first({}, r => r.count.pass === 69), 58, 0, 1);
+    check('page: … up to about 290 mJ/cm² (110 °C / 90 s)', last({ sbT: 110, sbt: 90 }, r => r.count.pass === 69), 290, 0, 1);
+    // (b) a bake that is clearly too hot or too long costs something
+    check('page: 140 °C / 60 s opens in 60 s only from about 64 mJ/cm²', first({ sbT: 140 }, r => !r.L.notOpen), 64, 0, 1);
+    check('page: … and needs about 88 mJ/cm² for 69 dies', first({ sbT: 140 }, r => r.count.pass === 69), 88, 0, 1);
+    check('page: dark erosion 9 nm after a data-sheet bake', 1000 * run({}).L.dark, 9, 0, 0.05); check('page: … 107 nm after 140 °C / 60 s', 1000 * run({ sbT: 140 }).L.dark, 107, 0, 0.5);
+    check('dark erosion = r_min of the set · development time (µm)', run({ sbT: 140 }).L.dark, G.devSet(140, 60).rmin * 60, 1e-12);
+    truth('140 °C / 60 s at a dose that suits a data-sheet bake (60 mJ/cm²): every die shorted, 35 points', run({ dose: 60 }).count.pass === 69 && run({ sbT: 140, dose: 60 }).count.short === 69 && total({ sbT: 140, dose: 60 }).total === 35);
+    truth('hot soft bake → wider resist line after the 60 s of the data sheet (slower development)', run({ sbT: 140 }).L.cd > run({}).L.cd + 0.1 && run({ sbT: 140, dose: 100 }).L.cd > run({ dose: 100 }).L.cd + 0.1 && run({ sbT: 130, dose: 70 }).L.cd > run({ dose: 70 }).L.cd);
+    truth('… with a longer development the higher rate of unexposed resist takes over: the line ends narrower (lower contrast)', run({ sbT: 140, tdev: 90 }).L.cd < run({ tdev: 90 }).L.cd);
+    truth('hotter or longer soft bake → more dark erosion', run({ sbT: 140 }).L.dark > run({ sbT: 120 }).L.dark && run({ sbT: 120 }).L.dark > run({}).L.dark && run({ sbT: 130, sbt: 300 }).L.dark > run({ sbT: 130 }).L.dark);
+    truth('page: baked at 130 °C for 300 s the film is closed after 60 s at every dose', [10, 60, 140, 250, 400].every(dose => run({ sbT: 130, sbt: 300, dose }).L.notOpen) && total({ sbT: 130, sbt: 300 }).total === 35);
+    check('page: … at 140 mJ/cm² it prints the 5 µm lines after 90 s (µm)', run({ sbT: 130, sbt: 300, tdev: 90 }).L.cd, 5.1, 0, 0.02);
+    // (c) no double counting of the PAC loss
+    { const r = run({ sbT: 130, sbt: 300, tdev: 90 });
+      check('PAC loss acts through the rate set only: line = Development lesson with the 100 °C set and pac = 1 (µm)', r.L.cd, 2 * (5 - DVm.footEdge(DVm.develop2D({ I: r.L.I, E: r.L.E, d: r.L.d, S: P100, X: 5, nz: 32 }), 90)), 1e-12);
+      truth('… the PAC loss is still reported (33 %)', Math.abs(r.L.pac - 0.67) < 0.005); }
+    truth('soft bake 140 °C / 60 s destroys 18 % of the PAC', Math.abs(run({ sbT: 140 }).L.pac - 0.82) < 0.005); }
   truth('hot, long soft bake: PAC lost, resist no longer opens', (() => { const r = run({ sbT: 140, sbt: 300 }); return r.L.pac < 0.5 && r.L.notOpen; })());
   truth('hard bake at 150 °C or more → no contact on any die; 145 °C still strips', run({ hbT: 150 }).count.nocontact === 69 && run({ hbT: 145 }).count.nocontact === 0);
   truth('skipped hard bake changes nothing (stated on the page)', run({ hbt: 0 }).Rmean === run({}).Rmean);

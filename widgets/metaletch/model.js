@@ -38,8 +38,10 @@
    - FREE PARAMETER u: the film thickness varies by ±u across the wafer (h·(1 − u) at the thinnest place, h·(1 + u)
      at the thickest). No source gives a number for a particular deposition tool; a variation of the etch rate across
      the wafer would act on the clearing time in the same way and is not modelled separately.
-   - Resist: 1.5 µm thick in the drawing (an illustrative value, drawn to scale) and not attacked. [W] measured 0 nm/min for two
-     positive resists in four of the five etchants and < 0.5 nm/min in the titanium etchant.
+   - Resist: 1.5 µm thick in the drawing (an illustrative value, drawn to scale) and not attacked. [W] Table VII,
+     positive resist S1822: 0 nm/min in four of the five etchants (in AU-5 some of the film peeled) and < 0.5 nm/min
+     in the titanium etchant. The second positive resist, OCG 820, was measured in Al Etch A and the titanium etchant
+     only (0 nm/min in both).
    - Substrate: thermal SiO₂. It loses R_sub·(t − t_c) where the film has cleared; under the undercut it is drawn flat.
    - When the two undercuts meet under the resist (2r ≥ W) the line counts as lost. What happens to the metal ridge
      after the resist has floated away is not modelled. */
@@ -81,7 +83,7 @@
      gives no number). T: temperature of the measurement, °C. */
   const SYSTEMS = {
     al: { metal: 'Al', name: 'aluminium', mat: 'metal', etchant: 'aluminium etchant Type A', short: 'Type A',
-      mix: 'H₃PO₄ / HNO₃ / CH₃COOH / H₂O', T: null, rate: null, resist: 0, sub: 0 },          // [T]; resist and oxide: [W] at 50 °C
+      mix: 'H₃PO₄ / HNO₃ / CH₃COOH / H₂O', T: null, rate: null, resist: 0, sub: 0 },          // rate [T]; components [W] Table I; resist and oxide: [W] at 50 °C
     cr: { metal: 'Cr', name: 'chromium', mat: 'chrome', etchant: 'chromium etchant CR-7', short: 'CR-7',
       mix: '(NH₄)₂Ce(NO₃)₆ / HClO₄ / H₂O', T: 20, rate: 170, resist: 0, sub: 0.02 },          // [W] Tables V, VII, III (evaporated Cr)
     au: { metal: 'Au', name: 'gold', mat: 'gold', etchant: 'gold etchant AU-5', short: 'AU-5',

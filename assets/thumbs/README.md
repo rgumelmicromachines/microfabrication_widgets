@@ -30,32 +30,32 @@ was on 2026-12-23 because it still matched the page; its state was not recorded 
 | pnjunction | step 0 (N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0), carriers frozen; see below | 2026-12-23 |
 | vacuum | step 4 | 2026-12-23 |
 | crystal | (1 1 1) plane, p-type (100) wafer, as tour step 2 shows it | older |
-| segregation | step 5 | 2026-12-23 |
+| segregation | step 5 | 2026-12-24 |
 | adhesion | θ = 77°, k = 3 (not a tour step) | older |
 | spincoating | step 7, frozen at t = 6 s | 2026-12-23 |
-| softbake | step 5 | 2026-12-23 |
+| softbake | step 5 | 2026-12-24 |
 | lithography | step 3 | 2026-12-23 |
 | development | step 4 | 2026-12-23 |
-| swing | as tour step 2 shows it | older |
+| swing | step 2 | 2026-12-24 |
 | imagereversal | step 3 | 2026-12-23 |
 | negative | step 4 | 2026-12-23 |
 | hardbake | reflowed line, 130 °C (not a tour step) | older |
 | alignment | step 3 | 2026-12-23 |
 | diffusion | step 3 | 2026-12-23 |
 | implant | step 4 | 2026-12-23 |
-| oxidation | step 6 | 2026-12-23 |
-| cvd | step 4 | 2026-12-23 |
+| oxidation | step 6 | 2026-12-24 |
+| cvd | step 4 | 2026-12-24 |
 | conformality | Explore, L/w = 300, exposure 5 Pa·s (not a tour step) | 2026-12-23 |
 | pvd | step 2 | 2026-12-23 |
 | liftoff | step 3 | 2026-12-23 |
 | plating | isolated feature with +30 % current, overgrown (not a tour step) | older |
 | stress | step 5 | 2026-12-23 |
 | etching | step 1 | 2026-12-23 |
-| dryetch | step 5 | 2026-12-23 |
+| dryetch | step 5 | 2026-12-24 |
 | metaletch | as tour steps 4 and 7 show it | older |
-| electromigration | step 3 | 2026-12-23 |
+| electromigration | step 3 | 2026-12-24 |
 | stressmigration | step 4 | 2026-12-23 |
-| fourpoint | step 6 | 2026-12-23 |
+| fourpoint | step 6 | 2026-12-24 |
 | interference | step 6 | 2026-12-23 |
 | processgame | finished run, see below | 2026-12-23 |
 

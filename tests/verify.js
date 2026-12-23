@@ -1633,6 +1633,7 @@ section('Silicon crystal (diamond-cubic geometry; CODATA 2022 lattice parameter;
   check('bonds cut along (110) = its atoms per area', XT.bondsCut([1, 1, 0]).min.perArea, XT.arealDensity([1, 1, 0]), 1e-12);
   check('bonds cut between (111) double layers = atoms per area', XT.bondsCut([1, 1, 1]).min.perArea, XT.arealDensity([1, 1, 1]), 1e-12);
   truth('per surface atom: 2 on (100), 1 on (110), 1 on (111); 3 inside a (111) double layer', XT.bondsCut([1, 0, 0]).min.perAtom === 2 && XT.bondsCut([1, 1, 0]).min.perAtom === 1 && XT.bondsCut([1, 1, 1]).min.perAtom === 1 && Math.max(...XT.bondsCut([1, 1, 1]).cuts.map(c => c.perAtom)) === 3);
+  truth('bonds per atom of the outermost atomic plane exceed the 4 bonds of an atom on stepped planes such as (443): the page shows the figure for low-index planes only', XT.bondsCut([4, 4, 3]).min.perAtom > 4 && XT.family([4, 4, 3]) === null && XT.family([2, 2, 2]) === '111');
   truth('{111} needs the fewest bonds cut of all planes with |h|, |k|, |l| ≤ 4, (100) the most', (() => { let lo = Infinity, hi = 0, nlo, nhi; for (let h = 0; h <= 4; h++) for (let k = 0; k <= 4; k++) for (let l = 0; l <= 4; l++) { if (!h && !k && !l) continue; const b = XT.bondsCut([h, k, l]).min.perArea; if (b < lo - 1) { lo = b; nlo = [h, k, l]; } if (b > hi + 1) { hi = b; nhi = [h, k, l]; } } return XT.family(nlo) === '111' && XT.family(nhi) === '100'; })());
   // every bond crosses |n′·δ| periods of planes: the cuts of one period must add up to that
   for (const nn of [[1, 0, 0], [1, 1, 0], [1, 1, 1], [3, 1, 1], [2, 1, 1], [3, 2, 1]]) { const L = XT.layers(nn), B = XT.bondsCut(nn).cuts;
@@ -1699,7 +1700,8 @@ section('Silicon crystal (diamond-cubic geometry; CODATA 2022 lattice parameter;
   check('exercise 3: ratio 1.155', XT.arealDensity([1, 1, 1]) / XT.arealDensity([1, 0, 0]), 1.155, 0, 5e-4); check('exercise 3: double layer over (100): 2.31', 2 * XT.arealDensity([1, 1, 1]) / XT.arealDensity([1, 0, 0]), 2.31, 0, 0.005);
   check('exercise 4: V-groove of a 100 µm window (µm)', 50 * Math.tan(XT.planeAngle([1, 0, 0], [1, 1, 1]) * Math.PI / 180), 70.7, 0, 0.05);
   check('exercise 4: window for a 200 µm membrane in 525 µm (µm)', 200 + 2 * XT.SIZES[100].t / Math.tan(XT.planeAngle([1, 0, 0], [1, 1, 1]) * Math.PI / 180), 942, 0, 0.5);
-  check('exercise 6: 75 − √(75² − 28.75²) (mm)', 75 - Math.sqrt(75 * 75 - 28.75 * 28.75), XT.flatGeometry(150, 57.5).sag, 1e-12);
+  check('exercise 6: 50 − √(50² − 16.25²) = 2.71 mm on the 100 mm wafer', 50 - Math.sqrt(50 * 50 - 16.25 * 16.25), XT.flatGeometry(100, 32.5).sag, 1e-12); check('… 5.73 mm on the 150 mm wafer', 75 - Math.sqrt(75 * 75 - 28.75 * 28.75), 5.73, 0, 0.005);
+  truth('exercise 6: opposite flats of 32.5 and 18 mm on a 100 mm wafer are n-type (100)', XT.flatCode(180).type === 'n' && XT.flatCode(180).wafer === '100' && XT.SIZES[100].primary === 32.5 && XT.SIZES[100].secondary === 18);
 }
 
 section('Progress: points and achievements (engine, kept in the browser)');

@@ -4,11 +4,11 @@ State of the site and of the work, for whoever continues (person or model). The 
 structure and the engine API are in `README.md`; design decisions are in `DESIGN.md` and `PRODUCT.md`. This file is
 the part that changes: read it first, and rewrite the dated sections when you finish a working day.
 
-Last updated: 2026-12-18.
+Last updated: 2026-12-23.
 
 ## Where things stand
 
-- 24 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 603 physics checks in
+- 25 lessons in 8 modules plus the cleanroom run (kept apart from the modules, right end of the course map), all live from `main`. 664 physics checks in
   `tests/verify.js`, all passing. Every page passed the browser audits when it was last changed.
 - Built or changed on 2026-11-28 (pull requests 10–29 and the one that adds this file):
   - lessons Development (3.4), Image reversal (3.5), Negative resist (3.6), Alignment & overlay (3.7), Lift-off (5.4);
@@ -56,6 +56,13 @@ Last updated: 2026-12-18.
   logarithmically, dry-etch figure anchored to the wafer, lithography verdict counts openings, vacuum tour
   questions (bake under vacuum), game: no sticking in proximity, lost pattern with film left is a short, selects
   locked while a clock runs. What was found and left is open item 11.
+- 2026-12-23: new lesson **6.3 Wet etching of metals** (`widgets/metaletch`), which backs the etch station of the cleanroom
+  run. It reuses the etch front of `widgets/dryetch/model.js` in its isotropic limit. Aluminium follows an Arrhenius
+  law through the two data-sheet points of Transene's etchant Type A (0.53 eV, two points only; the page says so and
+  draws the Type F points and Williams' 530 nm/min at 50 °C beside it, where the law gives 880). Cr, Au, Cu and Ti
+  have one measured rate each (Williams et al. 2003, Tables V–VII, read as page images: the PDF's tables are
+  pictures). The thickness variation ±u is a free parameter. Not checked against the lecture slides, so nothing was
+  added to the discrepancy log.
 - **Nobody has tried the five new lessons by hand.** They were checked by the automated audits and by screenshots
   only. Sounds (chimes) and the live clocks of the game were never heard or timed by a person.
 
@@ -80,8 +87,7 @@ Last updated: 2026-12-18.
 
 1. A human pass over Image reversal, Negative resist, Lift-off, Development and the game on the live site.
 2. Lift-off level of the cleanroom run (postponed; the three lessons it needs exist).
-3. Lessons not yet built from the application notes: wet etching of metals (would back the game's etch station),
-   resist removal (mostly qualitative), post-exposure bake as its own page (partly covered by 3.5 and 3.6).
+3. Lessons not yet built from the application notes: resist removal (mostly qualitative), post-exposure bake as its own page (partly covered by 3.5 and 3.6).
 4. Evaporated aluminium, about 500 nm, room-temperature resistivity: nothing citable on the open web. Unread lead
    behind a paywall: *Thin Solid Films*, PII S0040609002004546 (e-beam Al on glass, 30–650 nm).
 5. Stated gaps that stay on the pages until a source turns up: no Mack parameters and no dark erosion for AZ 1500
@@ -157,6 +163,7 @@ Last updated: 2026-12-18.
 | `widgets/oxidation/model.js` | oxidation, dryetch, interference, processgame |
 | `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
 | softbake, alignment, pvd, dryetch, fourpoint | their own page and processgame |
+| `widgets/dryetch/model.js` (etch front) | dryetch, metaletch, processgame |
 | `assets/mfw.js`, `assets/mfw.css` | every page: audit all of them after an engine change |
 
 ## How to work here (what took time to find out)

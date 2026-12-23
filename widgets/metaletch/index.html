@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wet etching of metals · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive wet etching of metal films through a resist mask: isotropic undercut, etch rate against temperature, over-etch for an uneven film, selectivity to resist and oxide, for aluminium, chromium, gold, copper and titanium.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=15eb159c32">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Etching</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Wet etching of metals: undercut and over-etch</h1>
+    <p class="lede">A wet etchant removes metal sideways as fast as downwards. The figure shows what that takes from the line, how the bath temperature sets the etch time, and why an uneven film needs over-etch.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key relations</h2>
+      <h3>Isotropic undercut</h3>
+      <p>With the etch rate <span class="tex">R</span> the etch front has advanced <span class="tex">r = R\,t</span> from every exposed surface. Under each edge of a resist line of width <span class="tex">W</span> the wall of a film of thickness <span class="tex">h</span> is a quarter circle of radius <span class="tex">r</span>:</p>
+      <div class="tex-display">w_t = W - 2r, \qquad w_f = W - 2\sqrt{r^2 - h^2} \quad (r \ge h)</div>
+      <p>for the width at the top and at the foot of the line. The film is clear at <span class="tex">t_c = h/R</span>, where <span class="tex">w_t = W - 2h</span>. The mean width over the film thickness, which sets the resistance of a conductor, is</p>
+      <div class="tex-display">w_m = W - \frac{1}{h}\left[h\sqrt{r^2 - h^2} + r^2 \arcsin\frac{h}{r}\right]</div>
+      <h3>Over-etch</h3>
+      <div class="tex-display">\text{over-etch} = \frac{t - t_c}{t_c} = \frac{r}{h} - 1</div>
+      <p>If the film is <span class="tex">h\,(1 \pm u)</span> thick across the wafer, the thickest place is clear only when <span class="tex">r \ge h\,(1+u)</span>: the over-etch must be at least <span class="tex">u</span>, and the top of every line is then at most <span class="tex">W - 2h\,(1+u)</span> wide.</p>
+      <h3>Temperature</h3>
+      <div class="tex-display">R(T) = R_{25}\,\exp\!\left[-\frac{E_a}{k}\left(\frac{1}{T}-\frac{1}{298.15\ \mathrm{K}}\right)\right], \qquad E_a = \frac{k\,\ln(80/30)}{1/298.15\ \mathrm{K} - 1/313.15\ \mathrm{K}} = 0.53\ \mathrm{eV}</div>
+      <p>for aluminium etchant Type A, from its two data-sheet rates (30 Å/s at 25 °C, 80 Å/s at 40 °C; 1 Å/s = 6 nm/min).</p>
+      <h3>Measured rates and selectivity</h3>
+      <table>
+        <tr><th>Etchant</th><th>Target metal</th><th>Photoresist</th><th>Thermal SiO₂</th><th>Other metals</th></tr>
+        <tr><td>Aluminium etchant Type A, 50 °C</td><td>Al 530 nm/min</td><td>0</td><td>0</td><td>Ti 0, Ni 29, Cu &gt; 2900</td></tr>
+        <tr><td>Chromium etchant CR-7, ~20 °C</td><td>Cr 170 nm/min</td><td>0</td><td>0.02</td><td>Al 3.8, Cu 280, Au 0</td></tr>
+        <tr><td>Gold etchant AU-5 (I₂/KI), ~20 °C</td><td>Au 660 nm/min</td><td>0 (some of the film peeled)</td><td>slow or zero, not measured</td><td>Cr 0, Ni 0</td></tr>
+        <tr><td>Copper etchant APS 100, 30 °C</td><td>Cu 2500 nm/min</td><td>0</td><td>not tested</td><td>Al &lt; 0.3, Ni 0, Cr 0</td></tr>
+        <tr><td>Titanium etchant (20 H₂O : 1 H₂O₂ : 1 HF), ~20 °C</td><td>Ti 1100 nm/min</td><td>&lt; 0.5</td><td>12</td><td>Al 150, Cr 0</td></tr>
+      </table>
+      <p class="note">All in nm/min, from Williams, Gupta &amp; Wasilik (2003), Tables I, III and V–VII: evaporated Al, Cr, Au and Cu, sputtered Ti, positive resist S1822, wet-grown thermal oxide. The selectivity is the ratio of two rates in one row.</p>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>A 500 nm aluminium film is etched in etchant Type A at 40 °C under a 5 µm resist line. How long does the film take to clear? How wide is the line at its top and at its foot after 20 % over-etch?
+          <details><summary>Answer</summary><span class="tex">R = 80\ \text{Å/s} = 480\ \mathrm{nm/min}</span>, so <span class="tex">t_c = 500/480\ \mathrm{min} = 62.5\ \mathrm{s}</span>. With 20 % over-etch <span class="tex">t = 75\ \mathrm{s}</span> and <span class="tex">r = 600\ \mathrm{nm}</span>: top <span class="tex">5 - 1.2 = 3.8\ \mathrm{\mu m}</span>, foot <span class="tex">5 - 2\sqrt{0.6^2 - 0.5^2} = 4.34\ \mathrm{\mu m}</span>. The mean width is 3.96 µm. Check it in Explore mode.</details></li>
+        <li>Use the two data-sheet rates to estimate the rate at 30 °C. By how much does the rate change if a bath meant to be at 25 °C is 2 °C too warm?
+          <details><summary>Answer</summary>With <span class="tex">E_a = 0.53\ \mathrm{eV}</span>: <span class="tex">E_a/k = 6105\ \mathrm{K}</span> and <span class="tex">R_{30} = 180\,\exp\!\left[6105\left(\frac{1}{298.15} - \frac{1}{303.15}\right)\right] = 252\ \mathrm{nm/min}</span> (42 Å/s). At 27 °C the rate is 15 % higher than at 25 °C, so a timed etch that was meant to give 15 % over-etch gives 32 %.</details></li>
+        <li>The film is 500 nm ± 10 % thick and the etch rate is 5 % lower at the wafer edge than in the middle. How much over-etch does the worst place need, and what is the widest line top that can be had from a 5 µm resist line?
+          <details><summary>Answer</summary>The worst place is thick and slow: it needs <span class="tex">1.10/0.95 = 1.16</span> times the nominal clearing time, 16 % over-etch. In the middle the etch has then advanced <span class="tex">r = 1.16 \cdot 500 = 579\ \mathrm{nm}</span>, so the top there is <span class="tex">5 - 1.16 = 3.84\ \mathrm{\mu m}</span>. The figure models the thickness variation only.</details></li>
+        <li>Gold lies on a 30 nm chromium adhesion layer. After the gold is patterned, the chromium is removed in CR-7. How long does it take, and what happens to the gold and to the oxide under the chromium?
+          <details><summary>Answer</summary>Evaporated chromium etches at 170 nm/min, patterned chromium on gold at 110 nm/min (Williams et al., Table V): 30 nm take 11 to 16 s. Gold is not etched (0 nm/min) and thermal oxide loses 0.02 nm/min. The etch is isotropic here as well, so the chromium is undercut by about its own thickness under the gold edge.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>Ideal isotropic etch at a constant rate from the first second. A real etch of aluminium starts only after the etchant has dissolved the native oxide, and the alkaline developer has already thinned that oxide where the resist opened first, so the start is uneven (MicroChemicals). No start-up time is modelled.</li>
+        <li>The reaction on aluminium releases hydrogen. Bubbles stick to the surface and keep fresh etchant away; short dips in water during the etch remove them for a while (MicroChemicals). Bubbles, stirring and the slower exchange of etchant in narrow gaps are not modelled. The etchant's data sheet says that stirring raises the rate and reduces the undercut; in this model the undercut cannot be smaller than the etched depth.</li>
+        <li>Temperature law of etchant Type A: an Arrhenius law through two data-sheet points, so the activation energy of 0.53 eV rests on two points. It doubles the rate every 10 °C, as the data sheet states; the MicroChemicals note says “every few degrees” for such mixtures. The five points of the related Type F give 0.49 eV. At 50 °C the law gives 880 nm/min, while Williams et al. measured 530 nm/min on evaporated aluminium and the Type F data sheet lists 600 nm/min: outside 25–40 °C the curve is an extrapolation and is drawn dashed.</li>
+        <li>Chromium, gold, copper and titanium have one measured rate each, at the temperature of the measurement. Rates depend on how the film was deposited (evaporated films tend to etch faster than sputtered ones, Williams et al.), on the age of the bath and on the alloy.</li>
+        <li>The thickness variation ±<span class="tex">u</span> is a free parameter; no value for a particular deposition tool is implied. A variation of the etch rate across the wafer acts on the clearing time in the same way and is not modelled separately.</li>
+        <li>The resist is drawn 1.5 µm thick and is not attacked. When the undercuts meet under the resist the line counts as lost; what happens to the metal ridge after the resist has floated away is not modelled.</li>
+        <li>The oxide lost during over-etch is drawn as a flat step. Both cross-sections are to scale.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>Transene Company, “Aluminum Etchants” (Types A, D and F), product data, <a href="https://transene.com/aluminum/">transene.com</a> (read December 2026).</li>
+        <li>K. R. Williams, K. Gupta, M. Wasilik, “Etch rates for micromachining processing – Part II”, <i>J. Microelectromech. Syst.</i> 12 (2003) 761–778 (Tables I, III, V, VI, VII).</li>
+        <li>MicroChemicals GmbH, “Wet-chemical etching of metals”, application note (aluminium etchants, hydrogen bubbles, attack of the developer on the native oxide, compatibility with resists).</li>
+        <li>MicroChemicals GmbH, “Wet chemical etching – basics”, application note (under-etching and lifting of small resist structures, stability of resist masks).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=53b623237e"></script>
+<script src="../oxidation/model.js?v=de9bcd22fc"></script>
+<script src="../dryetch/model.js?v=914d44f650"></script>
+<script src="model.js?v=8346a694e9"></script>
+<script src="widget.js?v=b653b98e68"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

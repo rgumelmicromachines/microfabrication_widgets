@@ -39,8 +39,8 @@
         <tr><th>Symbol</th><th>Meaning</th><th>Typical value</th></tr>
         <tr><td><span class="tex">k</span></td><td>spinner constant (calibration)</td><td>measured per resist and spinner (90 here)</td></tr>
         <tr><td><span class="tex">p</span></td><td>solids content of the resist</td><td>% by weight</td></tr>
-        <tr><td><span class="tex">w</span></td><td>spin speed / 1000 rpm</td><td>3–6 (3000–6000 rpm); spin time some tens of seconds</td></tr>
-        <tr><td><span class="tex">t</span></td><td>film thickness</td><td>≈ 1–2 µm for the defaults here</td></tr>
+        <tr><td><span class="tex">w</span></td><td>spin speed / 1000 rpm</td><td>2–4 (standard spin speeds of about 2000–4000 rpm, MicroChemicals); spin time some tens of seconds</td></tr>
+        <tr><td><span class="tex">t</span></td><td>film thickness</td><td>1.8 µm for the defaults here (k = 90, p = 20 %, 4000 rpm)</td></tr>
       </table>
       <p>Consequences: <span class="tex">t \propto 1/\sqrt{w}</span> – twice the speed gives a <span class="tex">\sqrt2</span> thinner film; <span class="tex">t \propto p^2</span> – the resist formulation sets the range. The soft bake drives off the remaining solvent (roughly 10–35 % right after coating), so the film thins further; at the wafer edge the resist piles up into an edge bead, typically about as high as the film and several mm wide.</p>
     </article>
@@ -49,9 +49,9 @@
       <h2>Try it yourself</h2>
       <ol>
         <li>A resist with 25 % solids and a spinner with <span class="tex">k = 90</span>: which speed gives a 2.5 µm film?
-          <details><summary>Answer</summary><span class="tex">\sqrt{w} = k p^2 / t = 90\cdot 625 / 25\,000 = 2.25</span>, so <span class="tex">w = 5.06</span>, i.e. about 5060 rpm. Check it in Explore mode.</details></li>
+          <details><summary>Answer</summary><span class="tex">\sqrt{w} = k p^2 / t = 90\cdot 625 / 25\,000 = 2.25</span>, so <span class="tex">w = 5.06</span>, i.e. about 5060 rpm. Check it in Explore mode. That is above the standard 2000–4000 rpm; a resist with <span class="tex">p = \sqrt{25\,000\cdot 2/90} \approx 23.6\,\%</span> solids would give 2.5 µm at 4000 rpm.</details></li>
         <li>Your resist (20 %, <span class="tex">k = 90</span>) gives 1.8 µm at 4000 rpm, but you need 1.2 µm. What speed would that take, and what is the better solution?
-          <details><summary>Answer</summary><span class="tex">w = 4\cdot(1.8/1.2)^2 = 9</span>, i.e. 9000 rpm – outside the usual 3000–6000 rpm. Better: a thinner resist. At 4000 rpm, <span class="tex">p = 20\,\% \cdot \sqrt{1.2/1.8} \approx 16.3\,\%</span> gives 1.2 µm.</details></li>
+          <details><summary>Answer</summary><span class="tex">w = 4\cdot(1.8/1.2)^2 = 9</span>, i.e. 9000 rpm, far above the standard 2000–4000 rpm. Better: a thinner resist. At 4000 rpm, <span class="tex">p = 20\,\% \cdot \sqrt{1.2/1.8} \approx 16.3\,\%</span> gives 1.2 µm.</details></li>
         <li>The edge bead of a 1.8 µm film rises another ≈ 1.8 µm. In contact printing with the i-line (365 nm) the mask rests on that ridge. Estimate the smallest printable feature in the wafer centre with and without the edge bead, using <span class="tex">b_{min} = 1.5\sqrt{\lambda\,(s + d/2)}</span> (see the lithography lesson).
           <details><summary>Answer</summary>Hard contact, <span class="tex">s = 0</span>: <span class="tex">1.5\sqrt{0.365\cdot0.9} \approx 0.86\ \mathrm{\mu m}</span>. On the bead, <span class="tex">s \approx 1.8\ \mathrm{\mu m}</span>: <span class="tex">1.5\sqrt{0.365\cdot2.7} \approx 1.49\ \mathrm{\mu m}</span> – the smallest feature is about 1.7 times larger. Thick resists have much higher beads. Hence edge bead removal right after coating.</details></li>
       </ol>
@@ -64,7 +64,7 @@
         <li>The robust part is the scaling with speed, <span class="tex">t \propto w^{-1/2}</span>, which holds for low- and medium-viscosity resists. Thick, viscous resists (e.g. SU-8) follow a steeper law, closer to <span class="tex">w^{-1}</span>.</li>
         <li>The absolute thickness depends on everything lumped into <span class="tex">k</span> – spin time, acceleration, solvent, exhaust, temperature and humidity. Use a measured spin curve for your resist and spinner.</li>
         <li>The soft-bake thinning (−25 %) is illustrative: right after coating the film holds roughly 10–35 % solvent, depending on the resist and its thickness (MicroChemicals); the soft-bake lesson calculates about −14 % for the 1.15 µm film measured there. The edge bead is drawn about as high as the film, typical for thin resists (DTU Nanolab); thick or viscous resists form much higher beads.</li>
-        <li>The coating run is a schematic animation of the recipe set in the panel (all speeds, times, the acceleration and the edge bead removal can be changed under <i>Spin recipe</i>); the default is a typical recipe (dispense at rest, 8 s spread at 500 rpm, ramp to the final speed, 60 s spin, edge bead removal with a solvent jet at about 1000 rpm, then 15 s spin dry at about 2000 rpm – both below the coating speed, as usual). It is a time-lapse – real time while dispensing, 2× while spreading, 8× during the long spin, 3× for edge bead removal, 4× for the spin dry – and the rotation is drawn 50× slower than at 4000 rpm. The thinning during the spin only illustrates the shape of the Emslie–Bonner–Peck solution for a liquid film, h ∝ 1/√(1 + t/τ) with τ ∝ 1/ω² (fast at first, then slower), followed by drying; the final thickness comes from the spin curve.</li>
+        <li>The coating run is a schematic animation of the recipe set in the panel (all speeds, times, the acceleration and the edge bead removal can be changed under <i>Spin recipe</i>); the default is an example (dispense at rest, 8 s spread at 500 rpm, ramp to the final speed, 60 s spin, edge bead removal with a solvent jet at 500 rpm, then 15 s spin dry at 2000 rpm, both below the coating speed). The standard speed range of about 2000–4000 rpm, the spread at about 500 rpm and the edge bead removal at about 500 rpm are those of the MicroChemicals note; the note calls 20–30 s a conventional spin time, and the spin-dry speed and the ramps are choices of this page. A spread speed above the coating speed is flagged, because its effect on the thickness is not modelled. It is a time-lapse – real time while dispensing, 2× while spreading, 8× during the long spin, about 3× for edge bead removal, 4× for the spin dry – and the rotation is drawn 50× slower than at 4000 rpm. The thinning during the spin only illustrates the shape of the Emslie–Bonner–Peck solution for a liquid film, h ∝ 1/√(1 + t/τ) with τ ∝ 1/ω² (fast at first, then slower), followed by drying; the final thickness comes from the spin curve.</li>
       </ul>
     </article>
 
@@ -72,7 +72,7 @@
       <h2>References</h2>
       <ul>
         <li>M. J. Madou, <i>Manufacturing Techniques for Microfabrication and Nanotechnology</i>, CRC Press 2011 (empirical spin-coating law).</li>
-        <li>MicroChemicals GmbH, application notes “Spin-coating of photoresists” and “Softbake of photoresist films” (residual solvent, edge bead), <a href="https://www.microchemicals.com/dokumente/application_notes/softbake_photoresist.pdf">PDF</a>.</li>
+        <li>MicroChemicals GmbH, application notes “Spin-coating” (standard spin speeds of about 2000–4000 rpm, spread step and dynamic edge bead removal at about 500 rpm, residual solvent, edge bead), <a href="https://www.microchemicals.com/downloads/application_notes.html">microchemicals.com</a>, and “Softbake of photoresist films”, <a href="https://www.microchemicals.com/dokumente/application_notes/softbake_photoresist.pdf">PDF</a>.</li>
         <li>DTU Nanolab, Litho Tool Package – Spin coating (spin-speed exponent of UV resists and SU-8, edge-bead height), <a href="https://labadviser.nanolab.dtu.dk/images/a/ac/Litho_Tool_Package_-_2_Spin_coating_v8_LESJO_%28TARAN_ed%29.pdf">PDF</a>.</li>
         <li>B.-C. Lee, “Method of forming contact portion of semiconductor element”, US patent 6,448,183 B1 (2002), Example 3 (t = k·s²/√rpm, t in Å, speed in rpm/1000).</li>
         <li>D. Meyerhofer, “Characteristics of resist films produced by spinning”, <i>J. Appl. Phys.</i> 49 (1978) 3993.</li>
@@ -83,8 +83,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=53b623237e"></script>
-<script src="model.js?v=ffad76965a"></script>
-<script src="widget.js?v=7a4af3f056"></script>
+<script src="model.js?v=9b7a01027c"></script>
+<script src="widget.js?v=f9b93fb2c7"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

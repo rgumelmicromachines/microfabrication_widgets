@@ -3,7 +3,18 @@
   const { C, M, fmt } = MFW;
   const L = MFW_LITHO;
   const um = x => (x < 1 ? `${fmt.sig(x * 1000, 3)} nm` : `${fmt.sig(x, 3)} µm`);
-  const N = 361;
+  const N = 361, QC = (N - 1) / 2, QL = (N - 1) / 4, QR = 3 * (N - 1) / 4;       // samples; index of the space centre and of the two line centres
+  // Contact/proximity: the image is judged at three depths of the resist (d/6, d/2, 5d/6). The model takes the image
+  // at the distance gap + resist/2 below the mask, so the depth f·d is asked for as resist = 2·f·d.
+  const DEPTHS = [1 / 6, 1 / 2, 5 / 6];
+  /** One image plane against the threshold: printed space width, openings within the central period, clean print or not. */
+  function judge(xs, I, thr) {
+    let mn = Infinity; for (const y of I) if (y < mn) mn = y;
+    const cd = L.clearedWidth(xs, I, thr), reversed = I[QC] < I[QL] - 0.02;
+    // openings within the central period (−p/2 … p/2): a good print has exactly one, the space; more are diffraction fringes
+    let runs = 0; for (let i = QL; i <= QR; i++) if (I[i] >= thr && !(i > QL && I[i - 1] >= thr)) runs++;
+    return { cd, runs, reversed, ok: !reversed && cd > 0 && isFinite(cd) && mn < thr && runs === 1 };
+  }
 
   let memoKey = null, memo = null;
   function compute(v) {
@@ -11,28 +22,31 @@
     const key = [v.mode, lam, v.hp, v.gap, v.resist, v.coll, v.NA, v.sigma, v.defocus].join('|');
     if (key !== memoKey) {
       const p = 2 * v.hp, xs = M.linspace(-p, p, N);
-      const I = L.aerialImage({ mode: v.mode, lambda: lam, hp: v.hp, xs, NA: v.NA, sigma: v.sigma, defocus: v.defocus,
-        gap: v.gap, resist: v.resist, collimation: v.coll });
+      const image = resist => L.aerialImage({ mode: v.mode, lambda: lam, hp: v.hp, xs, NA: v.NA, sigma: v.sigma, defocus: v.defocus,
+        gap: v.gap, resist, collimation: v.coll });
+      const I = image(v.resist);
+      // the projection image of this model has no depth; in contact/proximity the planes near the top and the bottom join in
+      const planes = v.mode === 'projection' ? [I] : DEPTHS.map(f => (f === 0.5 ? I : image(2 * f * v.resist)));
       let mx = -Infinity, mn = Infinity; for (const y of I) { if (y > mx) mx = y; if (y < mn) mn = y; }
-      memo = { lamUm: lam, xs, I, Imax: mx, Imin: mn, contrast: (mx - mn) / (mx + mn), reversed: I[(N - 1) / 2] < I[(N - 1) / 4] - 0.02 };
+      memo = { lamUm: lam, xs, I, planes, Imax: mx, Imin: mn, contrast: (mx - mn) / (mx + mn), reversed: I[QC] < I[QL] - 0.02 };
       memoKey = key;
     }
     const thr = 1 / v.dose;
-    const cd = L.clearedWidth(memo.xs, memo.I, thr);
-    // openings within the central period (−p/2 … p/2): a good print has exactly one, the space; more are diffraction fringes
-    let runs = 0; for (let i = Math.round((N - 1) / 4); i <= Math.round(3 * (N - 1) / 4); i++) if (memo.I[i] >= thr && !(i > Math.round((N - 1) / 4) && memo.I[i - 1] >= thr)) runs++;
+    const mid = judge(memo.xs, memo.I, thr), all = memo.planes.every(Ik => (Ik === memo.I ? mid.ok : judge(memo.xs, Ik, thr).ok));
     const k1 = v.hp * v.NA / memo.lamUm;
-    return { ...memo, thr, cd, runs, k1, hpMin: L.minPitch(memo.lamUm, v.NA, v.sigma) / 2, dofv: L.dof(memo.lamUm, v.NA),
+    return { ...memo, thr, cd: mid.cd, runs: mid.runs, k1, hpMin: L.minPitch(memo.lamUm, v.NA, v.sigma) / 2, dofv: L.dof(memo.lamUm, v.NA),
       bmin: L.proximityLimit(memo.lamUm, v.gap, v.resist),
-      printed: !memo.reversed && cd > 0 && isFinite(cd) && memo.Imin < thr && runs === 1 };
+      through: mid.ok && !all,                                              // fine in the middle of the resist, not at every depth
+      printed: mid.ok && all };
   }
   const verdict = v => (v.reversed ? 'contrast-reversed image (Talbot effect) – wrong pattern' : !isFinite(v.cd) ? 'over-exposed: everything cleared' : v.cd === 0 ? (v.Imax < v.thr ? 'not resolved: nothing clears' : 'openings only beside the space – wrong pattern')
-    : isFinite(v.cd) && v.runs > 1 ? 'extra openings from diffraction fringes – wrong pattern' : v.printed ? `printed, space width ${um(v.cd)} (target ${um(v.hp)})` : 'not resolved');
+    : isFinite(v.cd) && v.runs > 1 ? 'extra openings from diffraction fringes – wrong pattern' : v.through ? 'image changes through the resist depth – not printable'
+      : v.printed ? `printed, space width ${um(v.cd)} (target ${um(v.hp)})` : 'not resolved');
 
   MFW.widget('#app', {
     title: 'Optical lithography – resolution limits',
     alt: v => `${v.mode === 'projection' ? 'Projection' : 'Contact/proximity'} printing of ${um(v.hp)} lines and spaces with ${L.LNAME[v.lam]}. Image contrast ${fmt.num(v.contrast, 2)}; ${verdict(v)}.`,
-    source: 'Scalar Fourier optics of an ideal binary chrome mask with equal lines and spaces. Projection: Abbe imaging with a circular partially coherent source (σ) and a circular pupil (NA), defocus as an exact scalar phase; no aberrations, polarisation or resist optics. Contact/proximity: free-space angular-spectrum propagation over gap + d/2, averaged over the collimation cone of the illumination. Resist: threshold model (positive tone). Rules of thumb: Rayleigh R = k₁λ/NA, DOF ≈ ±0.5 λ/NA² (total λ/NA²), minimum pitch λ/(NA(1+σ)) (C. A. Mack, <i>Fundamental Principles of Optical Lithography</i>, Wiley 2007); proximity b<sub>min</sub> = 1.5√(λ(s + d/2)) (M. J. Madou, <i>Manufacturing Techniques for Microfabrication and Nanotechnology</i>, CRC 2011).',
+    source: 'Scalar Fourier optics of an ideal binary chrome mask with equal lines and spaces. Projection: Abbe imaging with a circular partially coherent source (σ) and a circular pupil (NA), defocus as an exact scalar phase; no aberrations, polarisation or resist optics. Contact/proximity: free-space angular-spectrum propagation over gap + d/2, averaged over the collimation cone of the illumination; the verdict also asks for the same clean image at the depths d/6 and 5d/6. Resist: threshold model (positive tone). The sketch of the tool is schematic: the gap and the cone angle of the lens are not drawn to scale. Rules of thumb: Rayleigh R = k₁λ/NA, DOF ≈ ±0.5 λ/NA² (total λ/NA²), minimum pitch λ/(NA(1+σ)) (C. A. Mack, <i>Fundamental Principles of Optical Lithography</i>, Wiley 2007); proximity b<sub>min</sub> = 1.5√(λ(s + d/2)) (M. J. Madou, <i>Manufacturing Techniques for Microfabrication and Nanotechnology</i>, CRC 2011).',
     freeText: v => (v.mode === 'projection'
       ? 'Explore – find the smallest half-pitch that still prints. Then shorten λ or raise NA and σ. How much defocus can you tolerate?'
       : 'Explore – how small a feature can you print in contact? And with a 20 µm gap (to protect the mask)?'),
@@ -84,6 +98,7 @@
         p.material('resist', cx - 2.2, yw - 0.12, cx + 2.2, yw);
         p.material('si', cx - 2.2, yw - 0.55, cx + 2.2, yw - 0.12);
         if (Math.abs(v.defocus) > 0.005) p.text(`defocus ${fmt.num(v.defocus, 2)} µm`, cx, yw - 0.8, { size: 0.2, align: 'center', color: C.gold });
+        p.text('schematic: cone angle θ not to scale', cx, yw - 1.12, { size: 0.19, align: 'center', color: C.muted });
       } else {
         for (let i = -2; i <= 2; i++) {                                  // illumination rays with collimation spread
           const x = cx + i * 0.6, s = Math.tan(v.coll * Math.PI / 180) * 2;
@@ -100,8 +115,9 @@
         p.material('resist', cx - 2.2, yr - 0.3, cx + 2.2, yr);
         p.material('si', cx - 2.2, yr - 0.9, cx + 2.2, yr - 0.3);
         p.text('resist', cx + 2.3, yr - 0.15, { size: 0.19, color: C.muted });
-        if (v.gap > 0) p.dim(cx + 2.5, ym - 0.08, cx + 2.5, yr, `s = ${fmt.num(v.gap, 1)} µm`, { offset: 0.12, align: 'left', size: 0.2 });
-        p.text('gap not to scale', cx, yr - 1.15, { size: 0.19, align: 'center', color: C.muted });
+        // the gap value is written under the sketch: beside the gap it ran into the labels of the mask and the resist
+        if (v.gap > 0) p.dim(cx + 2.1, ym - 0.08, cx + 2.1, yr, '');
+        p.text(v.gap > 0 ? `gap s = ${fmt.num(v.gap, 1)} µm (not drawn to scale)` : 'schematic, not to scale', cx, yr - 1.15, { size: 0.19, align: 'center', color: C.muted });
       }
 
       // ---------------------------------------------------------- mask, aerial image and resist (to scale, two periods)
@@ -120,6 +136,7 @@
         ylabel: 'intensity / open frame', ylabelOffset: 0.6 }).draw();
       ax.hline(1, { color: C.muted, dash: [0.03, 0.06], width: 1.5 });
       ax.area(x => interp(v.xs, v.I, x), -pp, pp, { color: C.yellow, fillAlpha: 0.12, samples: 240 });
+      if (v.through) for (const Ik of v.planes) if (Ik !== v.I) ax.curve(v.xs, Array.from(Ik).map(y => Math.min(y, 1.6)), { color: C.yellow, width: 1.5, alpha: 0.7 });
       ax.curve(v.xs, Array.from(v.I), { color: C.yellow, width: 4 });
       p.layer('thr', () => {
         ax.hline(v.thr, { color: C.gold, width: 2.5, dash: [0.12, 0.08] });
@@ -153,7 +170,7 @@
 
     readout: v => MFW.chars([
       ['image contrast', '', fmt.num(v.contrast, 2), '', { hl: true, f: '(I<sub>max</sub> − I<sub>min</sub>)/(I<sub>max</sub> + I<sub>min</sub>)' }],
-      ['result', '', verdict(v), ''],
+      ['result', '', verdict(v), '', v.through ? { note: 'thin curves: image at d/6 and 5d/6' } : undefined],
       ['resist threshold', 'E₀/E', fmt.num(v.thr, 2), '', { f: '1/dose' }],
       v.mode === 'projection' && ['k₁ factor', 'k₁', fmt.num(v.k1, 2), '', { f: 'half-pitch·NA/λ' }],
       v.mode === 'projection' && ['smallest half-pitch (cut-off)', '', um(v.hpMin)],

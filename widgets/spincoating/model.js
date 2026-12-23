@@ -9,7 +9,17 @@
    reproduced in DTU Nanolab, Litho Tool Package – Spin coating) with α = ½ – the speed exponent that follows from
    spin-off with solvent evaporation (D. Meyerhofer, J. Appl. Phys. 49 (1978) 3993) and that DTU Nanolab reports for
    low- and medium-viscosity resists. k = 90 and the k = 80–100 band are illustrative (the range appears in lecture notes only, no citable source found): with t in Å they give
-   about 1.3–2.3 µm at 3000–6000 rpm for p ≈ 20 %. The absolute value needs a measured spin curve for each resist and spinner.
+   about 1.6–2.8 µm at 2000–4000 rpm for p ≈ 20 %. The absolute value needs a measured spin curve for each resist and spinner.
+
+   Speeds of the recipe (MicroChemicals, application note "Spin-coating", chapter "Basics of Microstructuring"):
+     standard spin speeds "of approx. 2000 - 4000 rpm" (p. 6, "Suitable Spin Profiles"; p. 2: "conventional spin
+     profiles (2000 - 4000 rpm for 20 - 30 seconds)");
+     "Dynamic edge bead removal at about 500 rpm with AZ EBR solvent" (p. 3, "Reduction or Elimination");
+     a two-stage profile distributes the resist "by a short spin-coating at about 500 rpm", which "should not take
+     longer than a few seconds" (p. 4, "Textured Substrates");
+     AZ 1518: 1.8 µm at 4000 rpm (p. 2, the last two digits of the name).
+   STD_RPM below is that standard range. The spin-dry speed, the 60 s coating time and the ramps of the default
+   recipe are choices of this page, not taken from a source.
 
    Soft bake: after coating the film still holds roughly 10–35 % solvent, most of which the soft bake removes, so the
    film thins further (MicroChemicals, application notes "Spin-coating of photoresists" and "Softbake of
@@ -23,6 +33,7 @@
   'use strict';
   const BAKE = 0.75;            // thickness after soft bake (illustrative, see above)
   const BEAD = 1;               // edge-bead height above the film, in units of the film thickness (typical, thin resists)
+  const STD_RPM = [2000, 4000]; // standard spin speeds (MicroChemicals, "Spin-coating", p. 6)
 
   /** Thickness in Å for spin speed rpm, solids p (%), spinner constant k. */
   const thicknessA = (rpm, p, k = 90) => k * p * p / Math.sqrt(rpm / 1000);
@@ -86,7 +97,8 @@
     const dispAt = tp => { const g = seg.find(x => tp < x.p1) || seg[seg.length - 1]; return g.d0 + (Math.min(tp, g.p1) - g.p0) / g.sp; };
     const lapseAt = tp => (seg.find(x => tp < x.p1) || seg[seg.length - 1]).sp;
     const warn = o.ebr && (o.ebrRpm > o.rpm || o.dryRpm > o.rpm);
-    return { T, pts, seg, display: d, rpmAt, procAt, dispAt, lapseAt, hasSpread, ebr: !!o.ebr, warn };
+    const warnSpread = hasSpread && o.spreadRpm > o.rpm;          // the chuck slows down to the coating speed: not a spread step
+    return { T, pts, seg, display: d, rpmAt, procAt, dispAt, lapseAt, hasSpread, ebr: !!o.ebr, warn, warnSpread };
   }
-  return { BAKE, BEAD, thicknessA, thickness, speedFor, state, recipe };
+  return { BAKE, BEAD, STD_RPM, thicknessA, thickness, speedFor, state, recipe };
 }));

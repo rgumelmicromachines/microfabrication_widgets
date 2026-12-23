@@ -14,13 +14,17 @@
   // residual solvent read from Fig. 2 of Gardiner et al. 1997 (marker centres, ±0.1 wt%): [minutes, wt%]
   const DATA = { 70: [[1, 22.2], [2, 20.6], [3, 20.4], [6, 20.1], [10, 19]], 90: [[1, 18.2], [1.5, 17.9], [2.5, 16.4], [4, 16.5], [7, 15.6]], 110: [[0.75, 14.5], [1, 13.2], [1.5, 12.5], [2.5, 11.8]] };
   const TS = M.logspace(5, 3600, 160), TEMPS = M.linspace(60, 130, 71);
+  const OVEN_RUN = 600;                                   // s that "Run bake" continues past the warm-up of the oven
+  const runEnd = v => (v.mode === 'oven' ? Math.max(v.t, v.warmup + OVEN_RUN) : Math.max(30, v.t));
 
   const widget = MFW.widget('#app', {
     title: 'Soft bake: drying the resist without damaging it',
     loop: true,                                                             // the solvent vapour moves all the time
     alt: v => `Soft bake of a 1.15 µm DNQ/novolak resist film, ${MODE[v.mode]} at ${degC(v.T)} for ${timeS(v.t)}: ${wt(v.w)} solvent left of ${SB.W0} wt% after spin coating, film ${pc(1 - v.thick)} thinner, ${pc(v.pacLost)} of the photoactive compound decomposed.`,
     source: 'Residual solvent: empirical desorption law fitted by A. B. Gardiner et al. (<i>Proc. SPIE</i> 3049 (1997) 850) to their measurements of PGMEA in a 1.15 µm novolak/DNQ film on a vacuum hotplate at 70, 90 and 110 °C; outside this range the law is extrapolated. Photoactive compound: first-order decomposition with the parameters of Kodak 820 resist (C. A. Mack, R. T. Carback, Interface ’85; C. A. Mack, <i>Inside PROLITH</i>, 1997). Oven: the film is treated as cold during the warm-up time and at the bake temperature afterwards. Thickness from a mass balance with additive volumes. The picture is schematic except for the film thickness relative to the as-spun film.',
-    freeText: v => `Explore – find a bake that removes the solvent that can be removed without losing photoactive compound. Now: ${wt(v.w)} solvent left, ${pc(v.pacLost)} of the photoactive compound gone. Press <b>▶ Run bake</b> to watch the film dry.`,
+    freeText: v => `Explore – find a bake that removes the solvent that can be removed without losing photoactive compound. Now: ${wt(v.w)} solvent left, ${pc(v.pacLost)} of the photoactive compound gone. ${v.mode === 'oven'
+      ? `Press <b>▶ Run bake</b>: nothing happens during the ${timeS(v.warmup)} of warm-up, then the film dries; the run goes on to ${timeS(runEnd(v))}.`
+      : 'Press <b>▶ Run bake</b> to watch the film dry.'}`,
 
     params: {
       mode: { value: 'hotplate', label: 'Bake', options: { hotplate: 'Hotplate (vacuum contact)', oven: 'Convection oven' } },
@@ -49,9 +53,9 @@
       if (oven) {
         p.box(x0 - 0.9, yP - 0.1, x1 + 0.45, 3.2, { stroke: C.greyB, width: 2 });
         p.line(x0 - 0.2, yW, x1 + 0.2, yW, { color: C.greyB, width: 2 });                      // shelf
-        for (let i = 0; i < 3; i++) {                                                        // hot air circulating
-          const yy = 2.75 - 0.05 * i, xx = x0 + 0.3 + 1.5 * i + 0.25 * Math.sin(tAnim * 0.8 + i);
-          p.arrow(xx, yy + 0.3, xx + 0.7, yy + 0.3, { color: C.red, width: 2, head: 0.12, alpha: heat, noOcc: true });
+        for (let i = 0; i < 3; i++) {                                                        // hot air circulating; ends left of the label
+          const yy = 2.75 - 0.05 * i, xx = x0 + 0.1 + 0.95 * i + 0.2 * Math.sin(tAnim * 0.8 + i);
+          p.arrow(xx, yy + 0.3, xx + 0.6, yy + 0.3, { color: C.red, width: 2, head: 0.12, alpha: heat, noOcc: true });
         }
         p.text(`air at ${degC(v.T)}`, x1 + 0.3, 3.0, { size: 0.18, color: C.red, align: 'right' });
       } else {
@@ -106,6 +110,7 @@
         p.layer('pac', () => ax.curve(TS, TS.map(t => 100 * (1 - SB.pacLeft(v.T, clock(t)))), { color: C.red, width: 3 }));
         if (oven) ax.vline(v.warmup, { color: C.muted, dash: [0.08, 0.06], width: 1.5 });
       });
+      if (oven) ax.place('wafer at temperature', [0.45, 1.0, 1.55, 2.1].flatMap(dy => [[ax.X(v.warmup) - 0.1, ax.y + dy, 'right'], [ax.X(v.warmup) + 0.1, ax.y + dy, 'left']]), { size: 0.18, color: C.muted, key: 'wup' });
       ax.dot(v.t, v.w, { r: 0.1, color: C.yellow });
       p.layer('pac', () => { if (100 * v.pacLost <= 30) ax.dot(v.t, 100 * v.pacLost, { r: 0.085, color: C.red }); });
       // legend row above the plot
@@ -133,7 +138,7 @@
 
     steps: [
       { name: 'Fresh from the spinner', caption: 'A spun film is still more than a quarter solvent', set: { mode: 'hotplate', T: 100, t: 5 }, duration: 1,
-        text: v => `Spin coating leaves a film that looks dry but is not: this 1.15 µm resist still holds about ${SB.W0} wt% of its casting solvent (PGMEA). Such a film is soft and sticky – it would stick to a contact mask, dissolve too fast in the developer even where it was not exposed (dark erosion), and release bubbles during exposure. The <b>soft bake</b> drives the solvent out.` },
+        text: v => `Spin coating leaves a film that looks dry but is not: this 1.15 µm resist comes off the spinner with about ${SB.W0} wt% of its casting solvent (PGMEA), and after the first ${timeS(v.t)} on the hotplate (the shortest bake of this page) it still holds ${wt(v.w)}. Such a film is soft and sticky – it would stick to a contact mask, dissolve too fast in the developer even where it was not exposed (dark erosion), and release bubbles during exposure. The <b>soft bake</b> drives the solvent out.` },
       { name: 'One minute on the hotplate', caption: v => `${degC(v.T)}, ${timeS(v.t)}: ${wt(v.w)} left, film ${pc(1 - v.thick)} thinner`, set: { t: 60 }, duration: 4,
         text: v => `A hotplate with vacuum contact brings the wafer to temperature within a few seconds. After ${timeS(v.t)} at ${degC(v.T)} the solvent content has dropped to ${wt(v.w)}, most of it in the first half minute (the time axis is logarithmic). The film shrinks as the solvent leaves – here by about ${pc(1 - v.thick)}. Spin curves in datasheets give the thickness <i>after</i> this bake.` },
       // interactive tour from here on: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
@@ -160,9 +165,9 @@
 
   // ------------------------------------------------------------ "Run bake" button on the stage
   if (widget && widget.stage && typeof document !== 'undefined') widget.stageBar([
-    { icon: '▶', label: 'Run bake', title: 'Bake from the start to the set time', onClick: () => {
+    { icon: '▶', label: 'Run bake', title: 'Bake from the start to the set time; in the oven at least 10 min past the warm-up', onClick: () => {
       if (widget.mode === 'tour') widget.setMode('explore');
-      const t = Math.max(30, widget.values.t);
+      const t = runEnd(widget.values);                                      // oven: a run that ends inside the warm-up shows nothing
       widget.set({ t: 5 });
       widget.animate({ t }, 6, 'linear');
     } },

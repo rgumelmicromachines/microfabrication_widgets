@@ -27,7 +27,10 @@
   const WAFER = { 100: 525, 150: 675, 200: 725, 300: 775 };        // µm
   /* E (GPa), ν, α (10⁻⁶/K) and the measured stress used to set the default intrinsic stress.
      Bulk elastic data and α: Kaye & Laby, Tables of Physical and Chemical Constants, 16th ed. (1995), §2.2.2 and §2.3.5
-     (thermal SiO₂: fused-quartz values as a proxy; nitride α: bulk ceramic as a proxy). Nitride E and ν: J. J. Vlassak,
+     (thermal SiO₂: fused-quartz values as a proxy – α = 0.49; widgets/alignment/model.js uses 0.54 from a glass-wafer
+     table without a temperature range; Corning's HPFS product information gives 0.52 for 5–35 °C, 0.57 for 0–200 °C and
+     0.48 for −100 to +200 °C, so both are within the spread, and 0.54 would change the oxide stress by 1.4 %;
+     nitride α: bulk ceramic as a proxy). Nitride E and ν: J. J. Vlassak,
      W. D. Nix, J. Mater. Res. 7 (1992) 3242 (LPCVD SiNₓ). Measured stresses: thermal SiO₂ −310 MPa after oxidation at
      1200 °C (R. J. Jaccodine, W. A. Schlegel, J. Appl. Phys. 37 (1966) 2429 – what thermal mismatch alone predicts, so
      σ_int = 0 is used); LPCVD Si₃N₄ at 750 °C ≈ +1 GPa (Ohring, Table 4-3); Si-rich low-stress SiNₓ at 850 °C ≈ +150 MPa

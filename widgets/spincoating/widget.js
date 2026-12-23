@@ -10,7 +10,7 @@
   const VIS_RPM = 3000;                                  // drawn rotation: rpm/3000 rev/s = 50× slower than real at 4000 rpm
   const hash = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const RECIPE_KEYS = ['rpm', 'spinTime', 'spreadRpm', 'spreadTime', 'accel', 'ebr', 'ebrRpm', 'ebrTime', 'dryRpm', 'dryTime'];
-  const DEFAULTS = { rpm: 4000, spinTime: 60, spreadRpm: 500, spreadTime: 8, accel: 2000, ebr: true, ebrRpm: 1000, ebrTime: 5, dryRpm: 2000, dryTime: 15 };
+  const DEFAULTS = { rpm: 4000, spinTime: 60, spreadRpm: 500, spreadTime: 8, accel: 2000, ebr: true, ebrRpm: 500, ebrTime: 5, dryRpm: 2000, dryTime: 15 };
 
   // ------------------------------------------------------------ the recipe of the current parameters (memoised)
   let rKey = null, R = null;
@@ -23,7 +23,7 @@
     R.stages = [
       [T.disp, 'Dispense – resist is dropped on the resting wafer'],
       ...(R.hasSpread ? [[T.spread1, `Spread at ${rpmS(v.spreadRpm)} – the puddle covers the wafer`]] : []),
-      [T.spin0, `Spin-up to ${rpmS(v.rpm)}`],
+      [T.spin0, `${R.warnSpread ? 'Slow-down' : 'Spin-up'} to ${rpmS(v.rpm)}`],
       [T.spin1, 'Coating spin – excess resist flies off, solvent evaporates'],
       ...(R.ebr ? [[T.ebrOff, 'Edge bead removal – a solvent jet at the wafer edge'],
         [T.stop, `Spin dry at ${rpmS(v.dryRpm)} – the solvent dries off`]] : []),
@@ -66,7 +66,7 @@
     title: 'Spin coating of photoresist',
     loop: true,                                                     // redraw every frame (cheap); the clock stops when animation is off
     alt: v => `Spin coating at ${rpmS(v.rpm)} with ${fmt.num(v.p, 0)} % solids and k = ${fmt.num(v.k, 0)}: final resist thickness ${um(v.t)} (${um(v.tBaked)} after soft bake).`,
-    source: 'Final thickness from the empirical spin curve t = k·p²/√w (t in Å, k = spinner constant, p = solids content in %, w = rpm/1000) – a classroom form of the fitted law t = K·C<sup>β</sup>·η<sup>γ</sup>/ω<sup>α</sup> (M. J. Madou, CRC 2011) with the speed exponent α = ½ of D. Meyerhofer (<i>J. Appl. Phys.</i> 49 (1978) 3993) and DTU Nanolab (Litho Tool Package – Spin coating). k = 90 and the k = 80–100 band are illustrative; with t in Å they give about 1.3–2.3 µm at 3000–6000 rpm for 20 % solids. Soft bake: the coated film still holds roughly 10–35 % solvent (MicroChemicals application notes), the −25 % shown is illustrative. Edge bead: typically about as high as the film and several mm wide (DTU Nanolab), higher for thick resists. The animation is schematic. The recipe is configurable; its default (dispense, 8 s spread at 500 rpm, 60 s spin, edge bead removal with a solvent jet at about 1000 rpm, 15 s spin dry at about 2000 rpm, both below the coating speed, ramps at 2000 rpm/s) is a typical one, shown as a time-lapse whose speed depends on the phase; the rotation is slowed down 50×, and the thinning during the spin only illustrates the shape of the Emslie–Bonner–Peck solution (fast at first, then slower), not its numbers.',
+    source: 'Final thickness from the empirical spin curve t = k·p²/√w (t in Å, k = spinner constant, p = solids content in %, w = rpm/1000) – a classroom form of the fitted law t = K·C<sup>β</sup>·η<sup>γ</sup>/ω<sup>α</sup> (M. J. Madou, CRC 2011) with the speed exponent α = ½ of D. Meyerhofer (<i>J. Appl. Phys.</i> 49 (1978) 3993) and DTU Nanolab (Litho Tool Package – Spin coating). k = 90 and the k = 80–100 band are illustrative; with t in Å they give about 1.6–2.8 µm at 2000–4000 rpm for 20 % solids. Standard spin speeds of about 2000–4000 rpm, a spread step at about 500 rpm and edge bead removal at about 500 rpm: MicroChemicals application note “Spin-coating” (pp. 6, 4 and 3). Soft bake: the coated film still holds roughly 10–35 % solvent (MicroChemicals application notes), the −25 % shown is illustrative. Edge bead: typically about as high as the film and several mm wide (DTU Nanolab), higher for thick resists. The animation is schematic. The recipe is configurable; its default (dispense, 8 s spread at 500 rpm, 60 s spin, edge bead removal with a solvent jet at 500 rpm, 15 s spin dry at 2000 rpm, both below the coating speed, ramps at 2000 rpm/s) is an example, shown as a time-lapse whose speed depends on the phase; the rotation is slowed down 50×, and the thinning during the spin only illustrates the shape of the Emslie–Bonner–Peck solution (fast at first, then slower), not its numbers.',
     freeText: v => `Explore – the coating run restarts whenever you change a parameter; open <b>Spin recipe</b> below to set every speed and time. With ${fmt.num(v.p, 0)} % solids and k = ${fmt.num(v.k, 0)}, a 1.5 µm film needs ${S.speedFor(1.5, v.p, v.k) > 10000 ? 'more than 10 000 rpm – beyond a normal spinner, choose a thinner resist' : S.speedFor(1.5, v.p, v.k) < 500 ? 'less than 500 rpm – too slow for a uniform film, choose a thicker resist' : 'about ' + rpmS(Math.round(S.speedFor(1.5, v.p, v.k) / 10) * 10)}.`,
     onInput: () => restart(),
 
@@ -91,7 +91,7 @@
     derived: v => S.state(v),
 
     tex: [
-      { at: [3.85, 3.42], tex: 't = k\\,\\dfrac{p^2}{\\sqrt{w}} = {{k:0}}\\cdot\\dfrac{{{p:1}}^2}{\\sqrt{{{w:2}}}} = {{tA:0}}\\ \\text{Å} = {{t:2}}\\ \\mu\\mathrm{m}', size: 0.31 },
+      { at: [3.8, 3.42], tex: 't = k\\,\\dfrac{p^2}{\\sqrt{w}} = {{k:0}}\\cdot\\dfrac{{{p:1}}^2}{\\sqrt{{{w:2}}}} = {{tA:0}}\\ \\text{Å} = {{t:2}}\\ \\mu\\mathrm{m}', size: 0.29 },
     ],
 
     draw(p, v, w) {
@@ -105,8 +105,9 @@
       const ell = (r, h, n = 72) => M.linspace(0, 2 * Math.PI, n).map(a => P(r * Math.cos(a), r * Math.sin(a), h));
       // stage title and clock
       p.text(R.stageOf(tp), Lx0 + 0.1, 2.75, { size: 0.23, color: C.text, bold: true });
-      p.text(`process time ${fmt.num(tp, 1)} s · ${rpmS(Math.round(rpmNow / 10) * 10)}`, Lx0 + 0.1, 2.4, { size: 0.21, color: C.yellow });
-      p.text(`time-lapse ×${fmt.num(R.lapseAt(tp), R.lapseAt(tp) % 1 ? 1 : 0)}`, Lx1 - 0.2, 2.4, { size: 0.21, align: 'right', color: C.muted });
+      // the two status lines stay clear of the nozzle: the clock above its top, the film state right of it
+      p.text(`process time ${fmt.num(tp, 1)} s · ${rpmS(Math.round(rpmNow / 10) * 10)}`, Lx0 + 0.1, 2.42, { size: 0.21, color: C.yellow });
+      p.text(`time-lapse ×${fmt.num(R.lapseAt(tp), R.lapseAt(tp) % 1 ? 1 : 0)}`, Lx1 - 0.2, 2.42, { size: 0.21, align: 'right', color: C.muted });
       // chuck, shaft and motor
       p.box(cx - 0.45, cy - 1.0, cx + 0.45, cy - 0.12, { fill: C.greyD, stroke: C.greyB, width: 1.5 });
       p.ellipse(cx, cy - 1.0, 0.45, 0.12, { fill: C.greyD, stroke: C.greyB, width: 1.5 });
@@ -150,8 +151,8 @@
       }
       // dispense nozzle and falling drops
       const nTip = 1.85;
-      p.box(cx - 0.12, nTip, cx + 0.12, 2.55, { fill: C.grey, stroke: C.greyB, width: 1.5 });
-      p.text('resist nozzle', cx + 0.25, 2.3, { size: 0.2, color: C.muted });
+      p.box(cx - 0.12, nTip, cx + 0.12, 2.2, { fill: C.grey, stroke: C.greyB, width: 1.5 });
+      p.text('resist nozzle', cx - 0.25, 2.02, { size: 0.2, align: 'right', color: C.muted });
       if (tp < T.disp) {
         for (let j = 0; j < 5; j++) {
           const ph = ((d * 2.2 + j / 5) % 1), y = nTip - ph * (nTip - cy - h);
@@ -224,7 +225,7 @@
         : tp >= T.stop ? `film: dry, ${um(v.t)}, clean edge` : tp >= T.ebrOff ? `film: ${um(v.t)}, edge drying` : tp >= T.ebrOn + 2 ? 'film: dry – edge rinsed'
           : tp >= T.ebrOn ? 'film: dry – EBR clears the edge' : tp >= T.spin1 ? `film: dry, ${um(v.t)}`
             : tp >= T.wetEnd ? 'film: liquid, thinning…' : tp >= T.disp ? 'film: liquid, spreading' : 'film: puddle';
-      p.text(gLabel, Lx0 + 0.1, 1.98, { size: 0.2, color: tp >= T.spin1 ? C.yellow : C.text, bold: tp >= T.spin1 });
+      p.text(gLabel, Lx1 - 0.2, 2.02, { size: 0.2, align: 'right', color: tp >= T.spin1 ? C.yellow : C.text, bold: tp >= T.spin1 });
 
       // ======================================================== radial cross-section: film thickness to scale
       // horizontal: from the wafer centre (left) to the edge (right), not to scale; vertical: thickness to scale
@@ -288,8 +289,7 @@
       const ax = p.axes({ x: 1.0, y: -2.9, w: 5.7, h: 2.55, xr: [1000, 8000], yr: [0, ymax], grid: true, size: 0.19, nticks: 7,
         xfmt: x => String(Math.round(x)), xlabel: 'final spin speed (rpm)', ylabel: 'thickness t (µm)', ylabelOffset: 0.7 }).draw();
       p.layer('window', () => {
-        p.rect(ax.X(3000), ax.y, ax.X(6000) - ax.X(3000), ax.h, { fill: C.blue, fillAlpha: 0.08, stroke: null, noOcc: true });
-        p.rect(ax.x, ax.Y(1), ax.w, ax.Y(Math.min(2, ymax)) - ax.Y(1), { fill: C.green, fillAlpha: 0.1, stroke: null, noOcc: true });
+        p.rect(ax.X(S.STD_RPM[0]), ax.y, ax.X(S.STD_RPM[1]) - ax.X(S.STD_RPM[0]), ax.h, { fill: C.green, fillAlpha: 0.12, stroke: null, noOcc: true });
       });
       p.layer('band', () => {
         const xs = M.linspace(1000, 8000, 120);
@@ -303,7 +303,7 @@
         { label: `spin curve, p = ${fmt.num(v.p, 1)} %, k = ${fmt.num(v.k, 0)}`, color: C.yellow, width: 4 },
         { label: 'k = 80 … 100', color: C.yellow, width: 9, alpha: 0.35 * p.vis('band') },
         { label: 'after soft bake (illustrative −25 %)', color: C.gold, dash: [0.1, 0.07], alpha: p.vis('bake') },
-        { label: 'typical 3000–6000 rpm, 1–2 µm', color: C.green, width: 9, alpha: 0.5 * p.vis('window') },
+        { label: `standard speeds ${S.STD_RPM[0]}–${S.STD_RPM[1]} rpm`, color: C.green, width: 9, alpha: 0.5 * p.vis('window') },
       ], { corner: 'tr', size: 0.17 });
     },
 
@@ -314,6 +314,7 @@
       if (v.ebr) parts.push(`EBR ${rpmS(v.ebrRpm)} ${secS(v.ebrTime)}`, `dry ${rpmS(v.dryRpm)} ${secS(v.dryTime)}`);
       return MFW.chars([
         { text: `Recipe: ${parts.join(' → ')} · total ${secS(Math.round(Rr.T.stop))}` },
+        Rr.warnSpread && { warn: `The spread speed (${rpmS(v.spreadRpm)}) is above the coating speed (${rpmS(v.rpm)}): the chuck slows down for the coating spin. A spread step is meant to be the slow one (about 500 rpm). The thickness shown is still the spin-curve value for ${rpmS(v.rpm)}; thinning during the faster first step is not modelled.` },
         Rr.warn && { warn: 'EBR or spin-dry speed is not below the coating speed. A film that has already set hardly thins any more, but one that is still wet would (not modelled).' },
         ['final thickness', 't', um(v.t), undefined, { hl: true, f: 'k·p²/√w', note: `${fmt.num(v.tA, 0)} Å` }],
         ['range for k = 80 … 100', '', `${um(v.tLo)} … ${um(v.tHi)}`, ''],
@@ -341,8 +342,8 @@
           options: ['1.5 times: 2.7 µm', '2.25 times: 4.05 µm', 'About 3.4 times: 6.1 µm'], correct: 1 },
         text: v => `The solids content p (and with it the viscosity) enters squared: 30 % instead of 20 % gives (30/20)² = 2.25× thicker film, ${um(S.thickness(4000, 30, v.k))}. The resist formulation is the <b>coarse</b> adjustment of thickness.` },
       { name: 'Choosing resist and speed', caption: v => `p = ${fmt.num(v.p, 1)} %, ${rpmS(v.rpm)}: film ${um(v.t)}`, set: { rpm: 4000, p: 30, k: 90 }, show: ['window'], duration: 1, enter: () => restart(),
-        task: 'A film of 1.5 µm is wanted, spun at a speed inside the usual range of 3000–6000 rpm (shaded). Find a combination of <b>Solids content of the resist <i>p</i></b> and <b>Coating (final) spin speed</b> that gives it.',
-        goal: v => Math.abs(v.t - 1.5) <= 0.08 && v.rpm >= 3000 && v.rpm <= 6000, solution: { p: 20, rpm: 5750 },
+        task: 'A film of 1.5 µm is wanted, spun at a speed inside the standard range of 2000–4000 rpm (shaded). Find a combination of <b>Solids content of the resist <i>p</i></b> and <b>Coating (final) spin speed</b> that gives it.',
+        goal: v => Math.abs(v.t - 1.5) <= 0.08 && v.rpm >= S.STD_RPM[0] && v.rpm <= S.STD_RPM[1], solution: { p: 18, rpm: 3800 },
         text: v => `${fmt.num(v.p, 1)} % solids at ${rpmS(v.rpm)} gives ${um(v.t)}. Speed alone could not do it: the 30 % resist is still ${um(S.thickness(8000, 30, v.k))} thick at 8000 rpm, the highest speed here. That is why resists are sold in several viscosities – you choose the resist for the thickness range and fine-tune with the spin speed.` },
       { name: 'Spinner constant', caption: 'k is a calibration: every spinner and resist needs its own spin curve', set: { rpm: 4000, p: 20, k: 90 }, show: ['band', 'window'], duration: 1,
         text: v => `The constant k lumps together everything the formula leaves out – spin time, acceleration, solvent, exhaust, temperature. A change of k by ±11 % (80–100) alone moves the thickness between ${um(v.tLo)} and ${um(v.tHi)} (shaded band). In a real lab you measure a spin curve for each resist on your spinner and read the speed from it.` },

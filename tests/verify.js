@@ -112,6 +112,20 @@ const img = o => { const p = 2 * o.hp, xs = []; for (let i = 0; i <= 360; i++) x
 // tour-step claims (review E2, E3)
 { const a = img({ mode: 'projection', lambda: 0.193, NA: 0.85, sigma: 0.5, defocus: 0.2, hp: 0.12 }); n++; const cd = LI.clearedWidth(a.xs, a.I, 0.4); const ok = cd === 0; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  tour “Depth of focus”: nothing prints at 0.2 µm defocus, dose 2.5 (cleared width ${cd})`); }
 { const a = img({ mode: 'proximity', lambda: 0.365, gap: 20, resist: 1.4, collimation: 2, hp: 2 }); n++; const c = (a.max - a.min) / (a.max + a.min); const ok = c < 0.2; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  tour “Too large a gap”: contrast < 0.2 at s = 20 µm (got ${c.toFixed(2)})`); }
+{ // contact/proximity verdict of the page: the image must give one clean opening per period at the depths d/6, d/2 and 5d/6
+  // (the model images at gap + resist/2, so the depth f·d is asked for as resist = 2·f·d)
+  const plane = (hp, f, gap = 0, d = 1.4) => { const a = img({ mode: 'proximity', lambda: 0.365, gap, resist: 2 * f * d, collimation: 2, hp }); let runs = 0;
+    for (let i = 90; i <= 270; i++) if (a.I[i] >= 0.4 && !(i > 90 && a.I[i - 1] >= 0.4)) runs++;
+    const cd = LI.clearedWidth(a.xs, a.I, 0.4), rev = a.I[180] < a.I[90] - 0.02; return { cd, runs, rev, ok: !rev && cd > 0 && isFinite(cd) && a.min < 0.4 && runs === 1 }; };
+  const three = (hp, gap) => [1 / 6, 1 / 2, 5 / 6].map(f => plane(hp, f, gap));
+  const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  { const q = three(0.2, 0); yes('contact, 200 nm lines, i-line, d = 1.4 µm, dose 2.5: the mid-plane alone would print, the plane at d/6 is reversed → not printable', q[1].ok && q[0].rev && !q.every(x => x.ok)); }
+  yes('same for 220 nm lines (reversed at d/6 and at 5d/6)', (q => q[1].ok && q[0].rev && q[2].rev)(three(0.22, 0)));
+  yes('contact, 2 µm lines: one clean opening at all three depths', three(2, 0).every(x => x.ok));
+  yes('tour “Proximity gap”: 2 µm lines at s = 10 µm still print at all three depths', three(2, 10).every(x => x.ok));
+  yes('tour “Too large a gap”: at s = 20 µm no depth prints', three(2, 20).every(x => !x.ok));
+  yes('contact: lines of 0.7 µm and wider print at all depths, 0.6 µm and narrower do not (rule of thumb b_min = 0.76 µm)', [0.7, 0.8, 1, 1.5].every(hp => three(hp, 0).every(x => x.ok)) && [0.3, 0.4, 0.5, 0.6].every(hp => !three(hp, 0).every(x => x.ok)));
+  check('projection sketch: true cone half-angle for NA = 0.5 (°)', Math.asin(0.5) * 180 / Math.PI, 30, 1e-9); }
 check('page task: proximity contact b_min (µm)', LI.proximityLimit(0.365, 0, 1.4), 0.76, 0.01);
 check('page task: proximity 10 µm b_min (µm)', LI.proximityLimit(0.365, 10, 1.4), 2.96, 0.01);
 check('page task: i-line NA0.5 σ0.5 min pitch (µm)', LI.minPitch(0.365, 0.5, 0.5), 0.487, 0.005);
@@ -181,6 +195,13 @@ section('Spin coating (empirical spin curve t = k·p²/√w, t in Å)');
 check('typical values: k 90, 20 %, 4000 rpm → 1.8 µm (within the quoted 1–2 µm)', SP.thickness(4000, 20, 90), 1.8, 1e-12);
 check('20 % at 3000 rpm (µm)', SP.thickness(3000, 20, 90), 2.078, 1e-3);
 check('20 % at 6000 rpm (µm)', SP.thickness(6000, 20, 90), 1.470, 1e-3);
+// standard spin speeds "of approx. 2000 - 4000 rpm" (MicroChemicals, "Spin-coating", p. 6); AZ 1518: 1.8 µm at 4000 rpm (p. 2)
+check('standard speed range, lower end (rpm)', SP.STD_RPM[0], 2000, 0); check('standard speed range, upper end (rpm)', SP.STD_RPM[1], 4000, 0);
+check('source text: k = 80, 20 % at 4000 rpm (µm)', SP.thickness(4000, 20, 80), 1.6, 1e-9);
+check('source text: k = 100, 20 % at 2000 rpm (µm)', SP.thickness(2000, 20, 100), 2.83, 2e-3);
+check('tour “Choosing resist and speed”: 18 % at 3800 rpm gives 1.5 µm (µm)', SP.thickness(3800, 18, 90), 1.5, 0, 0.08);
+check('tour “Choosing resist and speed”: the 30 % resist at 8000 rpm (µm)', SP.thickness(8000, 30, 90), 2.86, 2e-3);
+check('page task 1: solids for 2.5 µm at 4000 rpm (%)', Math.sqrt(25000 * 2 / 90), 23.6, 2e-3);
 check('double speed → 1/√2', SP.thickness(8000, 20) / SP.thickness(4000, 20), Math.SQRT1_2, 1e-12);
 check('30 % vs 20 % solids → 2.25×', SP.thickness(4000, 30) / SP.thickness(4000, 20), 2.25, 1e-12);
 check('speedFor inverts thickness', SP.thickness(SP.speedFor(1.5, 20, 90), 20, 90), 1.5, 1e-12);
@@ -193,12 +214,13 @@ check('page task 3: edge bead ≈ film thickness (µm)', SP.state({ rpm: 4000, p
   check('page task 3: b_min on a 1.8 µm edge bead (µm)', bmin(1.8, 1.8), 1.49, 0.005); }
 check('tour: soft bake 1.8 µm → 1.35 µm', SP.state({ rpm: 4000, p: 20, k: 90 }).tBaked, 1.35, 1e-12);
 { // the animated recipe: phase times, ramps, speed profile, time-lapse mapping, warnings
-  const D = { rpm: 4000, spinTime: 60, spreadRpm: 500, spreadTime: 8, accel: 2000, ebr: true, ebrRpm: 1000, ebrTime: 5, dryRpm: 2000, dryTime: 15 };
+  const D = { rpm: 4000, spinTime: 60, spreadRpm: 500, spreadTime: 8, accel: 2000, ebr: true, ebrRpm: 500, ebrTime: 5, dryRpm: 2000, dryTime: 15 };
   const R = SP.recipe(D), T = R.T;
   check('recipe: coating spin lasts spinTime', T.spin1 - T.spin0, 60, 1e-12);
   check('recipe: ramp 500 → 4000 rpm at 2000 rpm/s takes 1.75 s', T.spin0 - T.spread1, 1.75, 1e-12);
   check('recipe: speed in the middle of the spin', R.rpmAt((T.spin0 + T.spin1) / 2), 4000, 1e-12);
-  check('recipe: speed during the rinse', R.rpmAt((T.ebrOn + T.ebrOff) / 2), 1000, 1e-12);
+  check('recipe: speed during the rinse (edge bead removal “at about 500 rpm”, MicroChemicals p. 3)', R.rpmAt((T.ebrOn + T.ebrOff) / 2), 500, 1e-12);
+  check('recipe: edge bead removal is shown about 3× faster', R.lapseAt((T.ebrOn + T.ebrOff) / 2), 3.2, 1e-9);
   check('recipe: speed during the spin dry', R.rpmAt((T.dry0 + T.dry1) / 2), 2000, 1e-12);
   check('recipe: spin dry lasts dryTime', T.dry1 - T.dry0, 15, 1e-12);
   let e = 0; for (let i = 0; i <= 400; i++) { const tp = T.end * i / 400; e = Math.max(e, Math.abs(R.procAt(R.dispAt(tp)) - tp)); }
@@ -208,7 +230,11 @@ check('tour: soft bake 1.8 µm → 1.35 µm', SP.state({ rpm: 4000, p: 20, k: 90
   check('recipe without spread: spin-up starts right after dispensing', N.T.spin0 - N.T.disp, 2, 1e-12);
   check('recipe without EBR: no rinse phase', N.T.dry1 - N.T.spin1, 0, 0, 1e-12);
   n++; const okW = !R.warn && SP.recipe({ ...D, rpm: 1500 }).warn; if (!okW) fails++;
-  console.log(`${okW ? 'ok  ' : 'FAIL'}  recipe: warning only when the spin-dry or rinse speed is not below the coating speed`); }
+  console.log(`${okW ? 'ok  ' : 'FAIL'}  recipe: warning only when the spin-dry or rinse speed is not below the coating speed`);
+  const Sp = SP.recipe({ ...D, rpm: 1000, spreadRpm: 1500 });
+  n++; const okS = !R.warnSpread && Sp.warnSpread && !SP.recipe({ ...D, rpm: 1000, spreadRpm: 1000 }).warnSpread && !SP.recipe({ ...D, rpm: 1000, spreadRpm: 0 }).warnSpread; if (!okS) fails++;
+  console.log(`${okS ? 'ok  ' : 'FAIL'}  recipe: a spread speed above the coating speed is flagged (and only that)`);
+  check('recipe: with spread 1500 rpm and coating 1000 rpm the chuck slows down after the spread', Sp.rpmAt(Sp.T.spread1 - 0.01) - Sp.rpmAt(Sp.T.spin0 + 0.01), 500, 1e-9); }
 
 // ------------------------------------------------------------------ dry etching
 const DE = W('dryetch');
@@ -601,6 +627,9 @@ section('Soft bake (residual solvent, PAC decomposition)');
   check('page task 3: rate ratio 110/100 °C', SB.kPac(110) / SB.kPac(100), 2.9, 0.01);
   check('page task 4: plateau at 70 °C (wt%)', SB.state({ mode: 'hotplate', T: 70, t: 600 }).plateau, 19.8, 3e-3);
   check('oven: nothing happens during the warm-up', SB.state({ mode: 'oven', T: 90, t: 200, warmup: 300 }).w, SB.W0, 1e-12);
+  check('tour “Fresh from the spinner”: solvent after the first 5 s at 100 °C (wt%)', SB.solvent(100, 5), 23.7, 3e-3);
+  check('“Run bake” in the oven (default 100 °C, warm-up 300 s) ends 600 s past the warm-up: at the plateau (wt%)', SB.state({ mode: 'oven', T: 100, t: 900, warmup: 300 }).w, 13.8, 5e-3);
+  check('the default 60 s lie inside the warm-up of the oven: film unchanged (wt%)', SB.state({ mode: 'oven', T: 100, t: 60, warmup: 300 }).w, SB.W0, 1e-12);
   check('as-spun film: relative thickness 1', SB.thickness(SB.W0), 1, 1e-12);
 }
 
@@ -665,12 +694,39 @@ section('Development (Dill exposure, Mack rate, front propagation)');
     const step = flat.map((x, i) => (i <= 10 ? 1e3 : 0)), R3 = DV.develop2D({ I: step, E: 1, d: 0.6, S, X: 2, nz: 32 });
     const t0 = 0.6 / (S.rmax + S.rmin), tt = 600; check('sharp edge: lateral creep r_min·(t − t_clear) (µm)', DV.footEdge(R3, tt) - 1.0, S.rmin * (tt - t0), 0.15, 0.02); }
   // tour claims with the real image of a 2 µm line in contact
-  { const xs = []; for (let i = 0; i < 41; i++) xs.push(2 * i / 40);
-    const I = LI.aerialImage({ mode: 'proximity', lambda: 0.365, hp: 2, xs, gap: 0, resist: 1.2, collimation: 2 });
-    const cd = (E, t) => 2 * (2 - DV.footEdge(DV.develop2D({ I, E, d: 1.2, S, X: 2, nz: 32 }), t));
-    check('tour “Dose to size”: 150 mJ/cm² prints 2 µm (µm)', cd(150, 60), 2, 0.02);
-    check('tour “Too long in the developer”: 180 s narrows the line by ≈ 0.1 µm', cd(150, 60) - cd(150, 180), 0.1, 0.25);
-    truth('the line narrows with dose', cd(100, 60) > cd(200, 60) && cd(200, 60) > cd(400, 60)); }
+  // (the page uses columns 0.025 µm wide: 81 across half a period of 2 µm lines)
+  { const HX = 0.025, image = (hp, nx, gap = 0, d = 1.2) => { const xs = []; for (let i = 0; i < nx; i++) xs.push(hp * i / (nx - 1)); return LI.aerialImage({ mode: 'proximity', lambda: 0.365, hp, xs, gap, resist: d, collimation: 2 }); };
+    const nxOf = hp => Math.max(41, Math.round(hp / HX) + 1);
+    const run = (hp, E, nx = nxOf(hp), SS = S) => DV.develop2D({ I: image(hp, nx), E, d: 1.2, S: SS, X: hp, nz: 32 });
+    const cdw = (hp, E, t, nx) => 2 * (hp - DV.footEdge(run(hp, E, nx), t)), cd = (E, t) => cdw(2, E, t);
+    check('tour “Dose to size”: 140 mJ/cm² prints 2 µm (µm)', cd(140, 60), 2, 0.005);
+    check('tour “Dose to size”: 140 mJ/cm² is 3.2 times the dose to clear', 140 / DV.doseToClear(1.2, 60, S), 3.2, 0.01);
+    check('tour “Too long in the developer”: 180 s narrows the 140 mJ/cm² line by ≈ 0.1 µm', cd(140, 60) - cd(140, 180), 0.1, 0.25);
+    truth('the line narrows with dose', cd(100, 60) > cd(200, 60) && cd(200, 60) > cd(400, 60));
+    // grid: with columns of fixed width the line-width bias no longer grows with the mask width
+    const bias = [2, 3, 5].map(hp => cdw(hp, 60, 60) - hp);
+    check('bias cd − hp at 60 mJ/cm², 60 s: 3 µm lines against 2 µm lines (µm)', bias[1], bias[0], 0, 0.02);
+    check('bias cd − hp: 5 µm lines against 2 µm lines (µm)', bias[2], bias[0], 0, 0.02);
+    check('page (limitations): columns four times narrower make the default line 0.02 µm narrower (µm)', cdw(2, 60, 60) - cdw(2, 60, 60, 321), 0.02, 0, 0.005);
+    truth('the old fixed 41 columns gave 5 µm lines a bias 0.1 µm larger than 2 µm lines', (cdw(5, 60, 60, 41) - 5) - (cdw(2, 60, 60, 41) - 2) > 0.1);
+    // dose at which the resist first opens at the substrate (the break of the line-width curve), by bisection as on the page
+    { const opens = E => DV.footEdge(run(2, E), 60) > 0; let lo = Math.log(20), hi = Math.log(60);
+      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (opens(Math.exp(mid))) hi = mid; else lo = mid; }
+      const Eo = Math.exp(hi), R = run(2, Eo), row = Array.from(R.T.slice(32 * 81, 33 * 81)), iMin = row.indexOf(Math.min(...row)), I = image(2, 81);
+      truth('2 µm lines in contact: the resist opens first under the diffraction fringe beside the mask edge, not in the middle of the space', iMin > 10 && iMin < 40 && I[iMin] > I[0]);
+      check('opening dose × relative intensity at that place = dose to clear of an open area (mJ/cm²)', Eo * I[iMin], DV.doseToClear(1.2, 60, S), 0.06);
+      truth('the line width jumps at the opening dose: just above it the line is narrower than the pitch by more than 1 µm', 4 - cdw(2, Eo * 1.001, 60) > 1 && cdw(2, Eo * 0.999, 60) === 4); }
+    // reversed image (Talbot effect) with narrow lines and a gap: the page reports it instead of a line width
+    { const rev = gap => { const I = image(1, 41, gap); return I[40] > I[0] + 0.02; };
+      truth('1 µm lines: image reversed at gaps of 6, 8, 10 and 13 µm, not in contact and not at 20 µm', [6, 8, 10, 13].every(rev) && !rev(0) && !rev(20)); }
+    // tour “A weaker rate ratio”: what the 100 °C set can do in 60 s and in 120 s
+    check('100 °C set: fastest rate r(m = 0) (nm/s)', 1000 * DV.rate(0, S2), 23, 1e-9);
+    check('100 °C set: 1.2 µm cannot clear in less than (s)', 1.2 / DV.rate(0, S2), 52, 0.005);
+    check('100 °C set, 60 s: contrast', DV.contrast(1.2, 60, S2).gamma, 1.0, 0.05); check('100 °C set, 60 s: dose to clear (mJ/cm²)', DV.contrast(1.2, 60, S2).Dc, 70.2, 0.005);
+    check('100 °C set, 120 s: contrast', DV.contrast(1.2, 120, S2).gamma, 1.8, 0.03); check('70 °C set, 120 s: contrast', DV.contrast(1.2, 120, S).gamma, 2.1, 0.03);
+    // tour “Aluminium under the resist” (140 mJ/cm², 60 s): the middle of the space opens when the open area does
+    { const tb0 = run(2, 140).T[32 * 81]; check('middle of the 2 µm space opens after (s)', tb0, 22, 0.02); check('large open area clears after (s)', DV.clearTime(140, 1.2, S), 22, 0.02);
+      check('aluminium lost there at 70 nm/min (nm)', DV.alLoss('mif', 60 - tb0)[1], 45, 0.02); } }
   check('page task 6: Al lost in 65 s at 10 nm/min (nm)', DV.alLoss('mif', 65)[0], 11, 0.02);
   check('page task 6: Al lost in 65 s at 70 nm/min (nm)', DV.alLoss('mif', 65)[1], 76, 0.01);
   check('AZ Developer: no attack on Al', DV.alLoss('azdev', 600)[1], 0, 0, 0);

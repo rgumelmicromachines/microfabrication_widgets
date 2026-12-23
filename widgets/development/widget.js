@@ -3,44 +3,87 @@
 (function () {
   const { C, M, fmt, MAT } = MFW;
   const DV = MFW_DEV, LI = MFW_LITHO;
-  const NX = 41, NZ = 32, H_AL = 0.3;                                         // grid of the cross-section; Al film drawn (µm)
-  const DOSES = M.logspace(2, 500, 33);                                       // doses of the line-width curve
+  const NZ = 32, H_AL = 0.3;                                                  // rows of the grid; Al film drawn (µm)
+  // Columns of the grid: 0.025 µm wide for every mask width (at least 41). With a fixed number of columns the
+  // numerical line-width bias grew with the mask width.
+  const HX = 0.025, nxOf = hp => Math.max(41, Math.round(hp / HX) + 1);
+  const DOSES = M.logspace(2, 500, 25);                                       // base doses of the line-width curve; refined where it is steep
   const um = x => `${fmt.sig(x, 3)} µm`;
   const nm = x => `${fmt.num(x * 1000, 0)} nm`;
   const mj = x => `${fmt.sig(x, 3)} mJ/cm²`;
 
-  let kImg = null, img = null, kSet = null, set = null, kMain = null, main = null;
+  let kImg = null, img = null, kSet = null, rows = null, kMain = null, main = null, kCurve = null, curve = null;
+  /** Line width against dose at the development time t, as two pieces: "not opened" (drawn at the pitch 2·hp) up to
+      the dose at which the substrate is first reached, and the width from there on. The opening dose is bisected; the
+      width piece gets extra doses wherever it is steep, so that straight segments between the samples follow it.
+      cd(E) is the exact width of the model for the dose E. */
+  function lineCurve(cd, hp) {
+    const top = 2 * hp, pts = DOSES.map(E => [E, cd(E)]), k = pts.findIndex(q => q[1] < top), n = DOSES.length;
+    if (k < 0) return { closed: [[DOSES[0], top], [DOSES[n - 1], top]], width: [], Eopen: Infinity };
+    let Eo = DOSES[0];
+    if (k > 0) {
+      let lo = Math.log(DOSES[k - 1]), hi = Math.log(DOSES[k]);
+      for (let i = 0; i < 10; i++) { const mid = (lo + hi) / 2; if (cd(Math.exp(mid)) < top) hi = mid; else lo = mid; }
+      Eo = Math.exp(hi);
+    }
+    const base = (k > 0 ? [[Eo, cd(Eo)]] : []).concat(pts.slice(k)), width = [base[0]];
+    const sub = (a, b, depth) => {                                            // halve (in log E) until no segment is steep
+      if (depth >= 6 || Math.abs(b[1] - a[1]) <= 0.08 * hp) return;
+      const E = Math.sqrt(a[0] * b[0]), m = [E, cd(E)];
+      sub(a, m, depth + 1); width.push(m); sub(m, b, depth + 1);
+    };
+    for (let i = 1; i < base.length; i++) { sub(base[i - 1], base[i], 0); width.push(base[i]); }
+    return { closed: k > 0 ? [[DOSES[0], top], [Eo, top]] : [], width, Eopen: k > 0 ? Eo : 0 };
+  }
   function compute(v) {
-    const S = DV.MACK[v.pb], hp = v.hp, d = v.d;
+    const S = DV.MACK[v.pb], hp = v.hp, d = v.d, NX = nxOf(hp);
     const ki = [hp, v.gap, d].join('|');
     if (ki !== kImg) {
       img = LI.aerialImage({ mode: 'proximity', lambda: DV.DILL.lambda, hp, xs: M.linspace(0, hp, NX), gap: v.gap, resist: d, collimation: 2 });
       kImg = ki;
     }
     const ks = ki + '|' + v.pb;
-    if (ks !== kSet) { set = DOSES.map(E => DV.develop2D({ I: img, E, d, S, X: hp, nz: NZ })); kSet = ks; }
+    if (ks !== kSet) { rows = new Map(); kSet = ks; kCurve = null; }
     const km = ks + '|' + v.E;
     if (km !== kMain) { main = DV.develop2D({ I: img, E: v.E, d, S, X: hp, nz: NZ }); kMain = km; }
     const R = main, t = v.t;
+    const kc = ks + '|' + t;
+    if (kc !== kCurve) {
+      // arrival times at the substrate for a dose: all the line width needs, kept for the doses already asked for
+      const row = E => {
+        let r = rows.get(E);
+        if (!r) {
+          const Rk = DV.develop2D({ I: img, E, d, S, X: hp, nz: NZ });
+          r = { T: Rk.T.slice(NZ * NX, NZ * NX + NX), nx: NX, nz: 0, hx: Rk.hx, X: hp };
+          if (rows.size > 4000) rows.clear();
+          rows.set(E, r);
+        }
+        return r;
+      };
+      curve = lineCurve(E => 2 * (hp - DV.footEdge(row(E), t)), hp);
+      kCurve = kc;
+    }
     const foot = DV.footEdge(R, t), cd = 2 * (hp - foot);
     const ct = DV.contrast(d, t, S);
     const depthOpen = DV.depth(v.E, d, t, S);
-    const tb0 = R.T[NZ * NX];                                                 // the developer reaches the substrate here first
+    const tb0 = R.T[NZ * NX];                                                 // arrival of the developer at the substrate in the middle of the space
     const alL = DV.alLoss(v.dev, t - tb0);
-    return { S, I: img, R, prof: DV.profile(R, t), foot, cd, notOpen: foot <= 0, gone: foot >= hp,
+    // with narrow lines and a gap the image can be reversed (Talbot effect): more light under the chrome than in the space
+    const reversed = img[NX - 1] > img[0] + 0.02;
+    return { S, I: img, R, prof: DV.profile(R, t), foot, cd, notOpen: foot <= 0, gone: foot >= hp, reversed,
       Dc: ct.Dc, gamma: ct.gamma, D0: ct.D0, depthOpen, leftOpen: Math.max(0, d - depthOpen), tClear: DV.clearTime(v.E, d, S),
       mS: DV.mSurface(v.E), mB: DV.pacProfile(v.E, d)[40], dark: Math.min(d, S.rmin * t), tb0, alLo: alL[0], alHi: alL[1],
-      cdCurve: set.map(Rk => 2 * (hp - DV.footEdge(Rk, t))) };
+      curve };
   }
   const interp = (arr, x, h) => { const q = Math.min(arr.length - 1, Math.max(0, x / h)), i = Math.min(arr.length - 2, Math.floor(q)); return arr[i] + (arr[i + 1] - arr[i]) * (q - i); };
-  const cdText = v => (v.notOpen ? 'not opened at the substrate' : v.gone ? 'line washed away' : um(v.cd));
+  const cdText = v => (v.reversed ? 'image reversed at this gap' : v.notOpen ? 'not opened at the substrate' : v.gone ? 'line washed away' : um(v.cd));
   const alText = v => (v.dev === 'azdev' ? 'taken as 0' : v.alHi <= 0 ? '0 nm' : v.alLo === null ? `≈ ${fmt.num(v.alHi, 0)} nm` : `${fmt.num(v.alLo, 0)}–${fmt.num(v.alHi, 0)} nm`);
 
   const widget = MFW.widget('#app', {
     title: 'Development: from exposure dose to resist profile',
-    alt: v => `Positive resist, ${um(v.d)} thick, exposed with ${mj(v.E)} through a mask of ${um(v.hp)} lines and spaces and developed for ${fmt.num(v.t, 0)} s. Large open area: ${v.leftOpen > 0 ? nm(v.leftOpen) + ' of resist left' : 'cleared'}; ${isFinite(v.Dc) ? `dose to clear ${mj(v.Dc)}, contrast ${fmt.num(v.gamma, 1)}` : 'the film cannot clear in this time at any dose'}. Resist line at the substrate: ${cdText(v)}. Unexposed resist lost: ${nm(v.dark)}.`,
-    source: 'Exposure: Dill’s equations for the photoactive compound, reduced to one equation in depth for a substrate that reflects nothing (Dill et al. 1975; Babu &amp; Barouch 1986); Dill parameters of the AZ 1500 series at 365 nm from MicroChemicals. Development rate: Mack’s model with the two parameter sets he measured for <b>AZ 1350J in AZ Developer 1:1</b> (Mack 1987, Table I) – not an AZ 1500 resist; no published set for AZ 1500 was found. Front propagation in the cross-section: eikonal equation, fast sweeping method (Zhao 2005). Image at the mask edge: the contact/proximity image of the lithography lesson (scalar diffraction, 2° collimation half-angle), taken as constant through the resist apart from absorption. Attack on aluminium: Merck data sheet and MicroChemicals product page; they disagree for TMAH (10 against 70 nm/min). For AZ Developer no rate is published; it is taken as zero. The cross-section is to scale; the mask is drawn above it without its true distance.',
-    freeText: v => `Explore – the dose sets how much photoactive compound is left, the developer does the rest. At ${mj(v.E)} and ${fmt.num(v.t, 0)} s the resist line is ${v.notOpen || v.gone ? cdText(v) : um(v.cd) + ' wide at the substrate'}; the mask line is ${um(v.hp)}. Press <b>Develop</b> on the figure to watch the front move.`,
+    alt: v => `Positive resist, ${um(v.d)} thick, exposed with ${mj(v.E)} through a mask of ${um(v.hp)} lines and spaces and developed for ${fmt.num(v.t, 0)} s. Large open area: ${v.leftOpen > 0 ? nm(v.leftOpen) + ' of resist left' : 'cleared'}; ${isFinite(v.Dc) ? `dose to clear ${mj(v.Dc)}, contrast ${fmt.num(v.gamma, 1)}` : 'the film cannot clear in this time at any dose'}. Resist line at the substrate: ${cdText(v)}.${v.reversed ? ' The image is reversed (Talbot effect): the resist opens under the chrome.' : ''} Unexposed resist lost: ${nm(v.dark)}.`,
+    source: 'Exposure: Dill’s equations for the photoactive compound, reduced to one equation in depth for a substrate that reflects nothing (Dill et al. 1975; Babu &amp; Barouch 1986); Dill parameters of the AZ 1500 series at 365 nm from MicroChemicals. Development rate: Mack’s model with the two parameter sets he measured for <b>AZ 1350J in AZ Developer 1:1</b> (Mack 1987, Table I) – not an AZ 1500 resist; no published set for AZ 1500 was found. Front propagation in the cross-section: eikonal equation, fast sweeping method (Zhao 2005), on columns 0.025 µm wide. Image at the mask edge: the contact/proximity image of the lithography lesson (scalar diffraction, 2° collimation half-angle), taken as constant through the resist apart from absorption. Attack on aluminium: Merck data sheet and MicroChemicals product page; they disagree for TMAH (10 against 70 nm/min). For AZ Developer no rate is published; it is taken as zero. The cross-section is to scale; the mask is drawn above it without its true distance.',
+    freeText: v => `Explore – the dose sets how much photoactive compound is left, the developer does the rest. At ${mj(v.E)} and ${fmt.num(v.t, 0)} s ${v.reversed ? 'the image is reversed at this gap (Talbot effect): the dose peaks under the chrome' : 'the resist line is ' + (v.notOpen || v.gone ? cdText(v) : um(v.cd) + ' wide at the substrate')}; the mask line is ${um(v.hp)}. Press <b>Develop</b> on the figure to watch the front move.`,
 
     params: {
       E: { value: 60, min: 2, max: 500, log: true, label: 'Exposure dose <i>E</i> (at 365 nm)', format: mj },
@@ -84,18 +127,18 @@
 
       // ======================================================== cross-section, to scale
       const yRes = TOP - 0.3, yAl = yRes - d * k, ySi = yAl - (v.al ? H_AL * k : 0);
-      const depthAt = u => interp(v.prof, fold(u), R.hx), tBot = u => interp(R.T.subarray(NZ * NX, NZ * NX + NX), fold(u), R.hx);
+      const NX = R.nx, depthAt = u => interp(v.prof, fold(u), R.hx), tBot = u => interp(R.T.subarray(NZ * NX, NZ * NX + NX), fold(u), R.hx);
       p.clip(X0, BOT, X1, TOP, () => {
         p.material('si', X0, BOT, X1, ySi, { stroke: null });
         if (v.al) p.box(X0, ySi, X1, yAl, { fill: MAT.metal.fill, stroke: null });
         p.material('resist', X0, yAl, X1, yRes, { stroke: null });
         // latent image: the lighter, the more of the photoactive compound is destroyed
         p.layer('latent', () => {
-          const stride = Math.max(1, Math.ceil(us.length / 81)), du = (us[1] - us[0]) * stride, rows = 16, dz = d / rows;
+          const stride = Math.max(1, Math.ceil(us.length / 81)), du = (us[1] - us[0]) * stride, nRows = 16, dz = d / nRows;
           for (let a = 0; a < us.length - 1; a += stride) {
             const i = Math.round(fold(us[a] + du / 2) / R.hx);
-            for (let j = 0; j < rows; j++) {
-              const e = 1 - R.m[Math.round((j + 0.5) * NZ / rows) * NX + i];
+            for (let j = 0; j < nRows; j++) {
+              const e = 1 - R.m[Math.round((j + 0.5) * NZ / nRows) * R.nx + i];
               if (e > 0.03) p.rect(sx(us[a]), yRes - (j + 1) * dz * k, du * k * 1.03, dz * k * 1.03, { fill: C.yellow, fillAlpha: 0.75 * e, stroke: null, noOcc: true });
             }
           }
@@ -117,7 +160,7 @@
           if (Math.abs(u) < U) p.line(sx(u), TOP, sx(u), yAl, { color: C.muted, width: 1, dash: [0.05, 0.06], noOcc: true });
         }
       });
-      if (!v.notOpen && !v.gone && t > 0) p.dim(sx(-v.cd / 2), ySi - 0.2, sx(v.cd / 2), ySi - 0.2, `resist line ${um(v.cd)}`, { size: 0.18, offset: -0.2, color: C.white, labelColor: C.text });
+      if (!v.notOpen && !v.gone && !v.reversed && t > 0) p.dim(sx(-v.cd / 2), ySi - 0.2, sx(v.cd / 2), ySi - 0.2, `resist line ${um(v.cd)}`, { size: 0.18, offset: -0.2, color: C.white, labelColor: C.text });
       // legend and scale bar
       let lx = X0;
       [['resist', MAT.resist.fill, MAT.resist.stroke], ['exposed', MFW.mix(MAT.resist.fill, C.yellow, 0.6), C.yellow], v.al && ['Al', MAT.metal.fill, MAT.metal.stroke], ['Si', MAT.si.fill, MAT.si.stroke]]
@@ -145,7 +188,9 @@
           a1.curve([v.D0, v.Dc], [1, 0], { color: C.teal, width: 2, dash: [0.08, 0.07] });
           a1.dot(v.D0, 1, { color: C.teal, r: 0.06 }); a1.dot(v.Dc, 0, { color: C.teal, r: 0.06 });
           a1.place(`D_0 = ${fmt.sig(v.D0, 2)}`, [[a1.X(v.D0), a1.Y(1.08), 'center', 'bottom'], [a1.X(v.D0) + 0.1, a1.Y(1.08), 'left', 'bottom'], [a1.X(v.D0) - 0.1, a1.Y(1.08), 'right', 'bottom'], [a1.X(v.D0) - 0.15, a1.Y(0.7), 'right']], { size: 0.18, color: C.teal, key: 'd0' });
-          a1.place(`D_c = ${fmt.sig(v.Dc, 2)}`, [0.22, 0.4, 0.58, 0.76].flatMap(y => [[a1.X(v.Dc) + 0.14, a1.Y(y), 'left'], [a1.X(v.Dc) + 0.6, a1.Y(y), 'left'], [a1.X(v.Dc) + 1.2, a1.Y(y), 'left']]), { size: 0.18, color: C.teal, key: 'dc' });
+          a1.place(`D_c = ${fmt.sig(v.Dc, 2)}`, [0.22, 0.4, 0.58, 0.76].flatMap(y => [[a1.X(v.Dc) + 0.14, a1.Y(y), 'left'], [a1.X(v.Dc) + 0.6, a1.Y(y), 'left'], [a1.X(v.Dc) + 1.2, a1.Y(y), 'left']])
+            .concat(E > v.Dc ? [0.22, 0.4, 0.58, 0.76].map(y => [a1.X(E) + 0.12, a1.Y(y), 'left']) : []),   // right of the dose line when that line takes the places beside D_c
+            { size: 0.18, color: C.teal, key: 'dc' });
           a1.place(`γ = ${fmt.num(v.gamma, 1)}`, [[a1.X(Math.sqrt(v.D0 * v.Dc)) + 0.15, a1.Y(0.62), 'left'], [a1.X(Math.sqrt(v.D0 * v.Dc)) + 0.15, a1.Y(0.8), 'left'], [a1.X(Math.sqrt(v.D0 * v.Dc)) - 0.15, a1.Y(0.35), 'right'], [a1.X(v.Dc) + 0.12, a1.Y(0.75), 'left']], { size: 0.2, color: C.teal, bold: true, key: 'gm' });
         }
       });
@@ -155,11 +200,13 @@
       const a2 = p.axes({ x: 0.95, y: -3.05, w: 5.8, h: 2.55, xr: [2, 500], xlog: true, yr: [0, yMax * 1.08], grid: true, size: 0.18, xticks: xt, xfmt: x => String(x), nticks: 4,
         xlabel: 'exposure dose E (mJ/cm²)', ylabel: 'resist line at the substrate (µm)', ylabelOffset: 0.62 }).draw();
       a2.hline(hp, { color: C.muted, width: 1.5 });
-      a2.curve(DOSES, v.cdCurve.map(c => Math.min(c, yMax)), { color: C.blue, width: 3.5 });
+      // "not opened" and the width are two pieces: the width starts at the dose that first reaches the substrate
+      if (!v.reversed) for (const piece of [v.curve.closed, v.curve.width]) if (piece.length > 1) a2.curve(piece.map(q => q[0]), piece.map(q => Math.min(q[1], yMax)), { color: C.blue, width: 3.5 });
       a2.vline(E, { color: C.yellow, width: 1.5, dash: null });
-      a2.dot(E, Math.min(v.cd, yMax), { r: 0.08 });
+      if (!v.reversed) a2.dot(E, Math.min(v.cd, yMax), { r: 0.08 });
+      else a2.place('image reversed', [0.78, 0.62, 0.3].flatMap(f => [[a2.x + a2.w - 0.15, a2.y + f * a2.h, 'right'], [a2.x + 0.15, a2.y + f * a2.h, 'left']]), { size: 0.18, color: C.red, key: 'rev' });
       a2.place('mask line width', [0.04, 0.3, 0.55].flatMap(f => [[a2.x + f * a2.w, a2.Y(hp) - 0.06, 'left', 'top'], [a2.x + f * a2.w, a2.Y(hp) + 0.06, 'left', 'bottom']]), { size: 0.17, color: C.muted, key: 'mw' });
-      a2.place('not opened', [0.1, 0.9, 1.7, 2.5].flatMap(dx => [[a2.x + dx, a2.Y(yMax) - 0.08, 'left', 'top']]), { size: 0.17, color: C.blue, key: 'no' });
+      if (!v.reversed) a2.place('not opened', [0.1, 0.9, 1.7, 2.5].flatMap(dx => [[a2.x + dx, a2.Y(yMax) - 0.08, 'left', 'top']]), { size: 0.17, color: C.blue, key: 'no' });
     },
 
     readout: v => MFW.chars([
@@ -169,8 +216,9 @@
       ['resist left in the open area', '', v.leftOpen > 0 ? nm(v.leftOpen) : `none (cleared after ${fmt.num(v.tClear, 0)} s)`],
       ['resist line at the substrate', '', cdText(v), undefined, { hl: true, note: `mask ${um(v.hp)}` }],
       ['unexposed resist lost (dark erosion)', '', nm(v.dark), undefined, { f: 'r<sub>min</sub>·t' }],
-      v.al && ['aluminium removed in the middle of the space', '', alText(v), undefined, { note: v.dev === 'mif' ? 'sources give 10 and 70 nm/min' : v.dev === 'naoh' ? 'at 100 nm/min; quoted as “several 10 to over 100”' : 'made for minimal attack; no rate is published' }],
-      v.gone && { warn: 'The resist line is developed away: too much dose or too long in the developer.' }]),
+      v.al && ['aluminium removed in the middle of the space', '', alText(v), undefined, { f: v.tb0 < v.t ? `resist there gone after ${fmt.num(v.tb0, 0)} s: ${fmt.num(v.t - v.tb0, 0)} s in the developer` : 'resist there not yet open', note: v.dev === 'mif' ? 'sources give 10 and 70 nm/min' : v.dev === 'naoh' ? 'at 100 nm/min; quoted as “several 10 to over 100”' : 'made for minimal attack; no rate is published' }],
+      v.reversed ? { warn: 'Image reversed at this gap (Talbot effect, see the lithography lesson): more light arrives under the chrome than in the space, so the resist opens under the chrome and stays in the spaces. The width of a resist line has no meaning here.' }
+        : v.gone && { warn: 'The resist line is developed away: too much dose or too long in the developer.' }]),
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
     steps: [
@@ -190,20 +238,20 @@
         text: v => `It drops only from 44 to ${mj(v.Dc)}. The development rate rises steeply with the amount of PAC destroyed, so time is a poor substitute for dose. The steepness is the <b>contrast</b>: the film starts to thin near D<sub>0</sub> = ${mj(v.D0)} and clears at D<sub>c</sub>, γ = 1/log<sub>10</sub>(D<sub>c</sub>/D<sub>0</sub>) = ${fmt.num(v.gamma, 1)} (dashed tangent). A high contrast turns a blurred image into a steep resist edge.` },
       { name: 'Dose to size', caption: v => `Resist line ${cdText(v)} – mask ${um(v.hp)}`, set: { E: 46, t: 60 }, duration: 1,
         task: 'Clearing the open area is not enough. Raise the <b>dose</b> until the resist line at the substrate is as wide as the 2 µm chrome line (within 0.1 µm). The lower right plot shows where you are.',
-        goal: v => !v.notOpen && !v.gone && Math.abs(v.cd - v.hp) <= 0.1, solution: { E: 150 },
+        goal: v => !v.notOpen && !v.gone && !v.reversed && Math.abs(v.cd - v.hp) <= 0.1, solution: { E: 140 },
         text: v => `At ${mj(v.E)} the line measures ${cdText(v)}: the <b>dose to size</b> is ${fmt.num(v.E / v.Dc, 1)} times the dose to clear here. Every further increase of the dose moves the edge under the chrome and narrows the line, so the line width has to be controlled through the dose.` },
-      { name: 'Too long in the developer', caption: v => `180 s: line ${cdText(v)}, ${nm(v.dark)} lost on top`, from: { t: 60 }, set: { t: 180 }, duration: 3,
-        ask: { q: 'The wafer stays in the developer three times as long, 180 s instead of 60 s. What happens to the 2 µm resist line?',
+      { name: 'Too long in the developer', caption: v => `180 s: line ${cdText(v)}, ${nm(v.dark)} lost on top`, from: { E: 140, t: 60 }, set: { E: 140, t: 180 }, duration: 3,
+        ask: { q: 'At 140 mJ/cm² the resist line has its 2 µm. Now the wafer stays in the developer three times as long, 180 s instead of 60 s. What happens to the line?',
           options: ['Nothing, it is unexposed', 'It gets about 0.1 µm narrower', 'It is washed away'], correct: 1 },
         text: v => `The line shrinks to ${cdText(v)}. Its flanks received some light and keep dissolving slowly, and unexposed resist dissolves too: it loses r<sub>min</sub>·t = ${nm(v.dark)} in thickness (<b>dark erosion</b>). The exposed resist dissolved ${fmt.num(v.S.rmax / v.S.rmin, 0)} times faster than that, which is why the pattern survives.` },
       { name: 'A weaker rate ratio', caption: v => `r_max/r_min = ${fmt.num(v.S.rmax / v.S.rmin, 0)}: ${nm(v.dark)} of unexposed resist lost`, from: { t: 60 }, set: { pb: 'pb100', t: 60 }, show: ['gamma'], duration: 1,
         ask: { q: 'After a hotter prebake Mack measured for the same resist a maximum rate of 21 instead of 55 nm/s, and a rate of unexposed resist of 2 instead of 0.15 nm/s. How much unexposed resist is lost in 60 s now?',
           options: ['9 nm, as before', 'About 120 nm, a tenth of the film', 'None'], correct: 1 },
-        text: v => `${nm(v.dark)}: the ratio of the two rates fell from 367 to ${fmt.num(v.S.rmax / v.S.rmin, 1)}. The contrast drops to ${fmt.num(v.gamma, 1)} and the dose to clear rises to ${mj(v.Dc)}. Both numbers describe one resist in one developer; a different developer, dilution or bake gives a different pair, and the data sheet of a resist rarely states them.` },
+        text: v => `${nm(v.dark)}: the ratio of the two rates fell from 367 to ${fmt.num(v.S.rmax / v.S.rmin, 1)}. The dose to clear rises to ${mj(v.Dc)} and the contrast reads ${fmt.num(v.gamma, 1)}, but most of that drop comes from the time limit: with this set even fully exposed resist dissolves at only ${fmt.num(1000 * DV.rate(0, v.S), 0)} nm/s, so the ${um(v.d)} film needs at least ${fmt.num(v.d / DV.rate(0, v.S), 0)} s and ${fmt.num(v.t, 0)} s is barely enough at any dose. Given 120 s the same set reaches γ = ${fmt.num(DV.contrast(v.d, 120, v.S).gamma, 1)}, against ${fmt.num(DV.contrast(v.d, 120, DV.MACK.pb70).gamma, 1)} for the 70 °C set. Both parameter sets describe one resist in one developer; a different developer, dilution or bake gives a different pair, and the data sheet of a resist rarely states them.` },
       { name: 'Aluminium under the resist', caption: v => `${DV.DEVELOPERS[v.dev].name}: aluminium removed ${alText(v)}`, set: { pb: 'pb70', al: true, dev: 'mif', t: 60 }, duration: 1,
         task: 'The wafer now carries an aluminium film, and the developer is 0.26 N TMAH. As soon as the resist is open the developer etches the aluminium. Open <b>Substrate and developer</b> and choose the developer that is made for aluminium.',
         goal: v => v.al && v.dev === 'azdev', solution: { dev: 'azdev' },
-        text: v => `Aluminium dissolves in alkaline solutions. For 0.26 N TMAH one manufacturer document gives about 10 nm/min and another about 70 nm/min; for NaOH- and KOH-based developers “several 10 to over 100 nm/min” is quoted. AZ Developer is formulated for minimal attack on aluminium; its manufacturer gives no rate, and the model takes it as zero. The middle of the space was exposed to the developer for ${fmt.num(Math.max(0, v.t - v.tb0), 0)} s here. Now switch to <b>Explore</b>: thicker resist, a gap under the mask, another line width.` },
+        text: v => `Aluminium dissolves in alkaline solutions. For 0.26 N TMAH one manufacturer document gives about 10 nm/min and another about 70 nm/min; for NaOH- and KOH-based developers “several 10 to over 100 nm/min” is quoted. AZ Developer is formulated for minimal attack on aluminium; its manufacturer gives no rate, and the model takes it as zero. ${v.tb0 < v.t ? `Here the resist in the middle of the space was gone after ${fmt.num(v.tb0, 0)} s (a large open area clears after ${fmt.num(v.tClear, 0)} s at this dose), so the aluminium there was in the developer for the remaining ${fmt.num(v.t - v.tb0, 0)} s.` : 'Here the resist in the middle of the space is not yet open, so the aluminium has not been touched.'} Now switch to <b>Explore</b>: thicker resist, a gap under the mask, another line width.` },
     ],
   });
 

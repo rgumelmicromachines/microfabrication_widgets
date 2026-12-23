@@ -1704,6 +1704,100 @@ section('Silicon crystal (diamond-cubic geometry; CODATA 2022 lattice parameter;
   truth('exercise 6: opposite flats of 32.5 and 18 mm on a 100 mm wafer are n-type (100)', XT.flatCode(180).type === 'n' && XT.flatCode(180).wafer === '100' && XT.SIZES[100].primary === 32.5 && XT.SIZES[100].secondary === 18);
 }
 
+// ------------------------------------------------------------------ ellipsometry
+section('Ellipsometry (McCrackin et al. 1963, eqs. 40–48; NIST SP 260-109, eqs. 3–10 and Tables III, IV)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const EL = W('ellipsometry'), TF = W('interference');
+  const H = EL.LINES.hene, G = EL.LINES.hg, pd = (film, d, l = H, phi = 70) => EL.psiDelta(film, d, l, phi);
+  // the primary source's own numbers
+  { const r = EL.reflect(1.359, [1.456, 0], [3.316, 4.383], 660, 5460.73, 60);
+    check('McCrackin Table 6: BaF₂ film (1.456, 660 Å) on chrome in acetone at 60°: Δ (°)', r.delta, 133.96, 0, 0.02);
+    check('… ψ (°)', r.psi, 36.30, 0, 0.02); }
+  truth('lines: He–Ne 632.8 nm (NIST: 632.82 nm), mercury green 546.1 nm (McCrackin: 5460.73 Å)', Math.abs(H - EL.NIST.lambda) < 0.05 && Math.abs(G - 546.073) < 0.05);
+  check('optical constants at 632.8 nm against the NIST model: oxide 1.461', OX.nSiO2(H), EL.NIST.nOxide, 0, 0.005);
+  check('… silicon n = 3.875', OX.nkSi(H)[0], EL.NIST.nSi, 0, 0.005);
+  check('… silicon k = 0.018', OX.nkSi(H)[1], EL.NIST.kSi, 0, 0.003);
+  // limiting cases
+  { const s = 70 * Math.PI / 180, n3 = OX.nkSi(H)[0], r = EL.reflect(1, [1.457, 0], [n3, 0], 0, H, 70);
+    const c3 = Math.sqrt(1 - (Math.sin(s) / n3) ** 2), rp = (n3 * Math.cos(s) - c3) / (n3 * Math.cos(s) + c3), rs = (Math.cos(s) - n3 * c3) / (Math.cos(s) + n3 * c3);
+    check('no film, real substrate: ρ equals the ratio of the two Fresnel coefficients', r.rho[0], rp / rs, 1e-12);
+    truth('… and is real: Δ = 180° below the Brewster angle, 0° above it', Math.abs(r.delta - 180) < 1e-9 && EL.reflect(1, [1.457, 0], [n3, 0], 0, H, 80).delta < 1e-9);
+    check('… and vanishes at the Brewster angle arctan n (Ψ, °)', EL.reflect(1, [1.457, 0], [n3, 0], 0, H, EL.brewster(n3)).psi, 0, 0, 1e-9); }
+  truth('a film with the index of air changes nothing', Math.abs(EL.reflect(1, [1, 0], OX.nkSi(H), 137, H, 70).psi - pd('sio2', 0).psi) < 1e-9);
+  truth('a film with the index of the substrate changes nothing', (() => { const N = OX.nkSi(H), a = EL.reflect(1, N, N, 137, H, 70), b = pd('sio2', 0); return Math.abs(a.psi - b.psi) < 1e-9 && Math.abs(a.delta - b.delta) < 1e-9; })());
+  check('normal incidence: p and s cannot be told apart, Ψ = 45°', EL.psiDelta('sio2', 123, H, 0).psi, 45, 0, 1e-9);
+  { const a = EL.psiDelta('sio2', 300, 550, 40), b = TF.stack('sio2', 300, 550, 40);
+    check('intensity reflectances equal those of the interference lesson (s)', a.RsI, b.Rs, 1e-10); check('… (p)', a.RpI, b.Rp, 1e-10); }
+  { const b = pd('sio2', 0), N = EL.substrateIndex(b.psi, b.delta, 70);
+    check('eq. 48 returns the silicon index from the bare-surface Ψ, Δ (n)', N[0], OX.nkSi(H)[0], 1e-9); check('… (k)', N[1], OX.nkSi(H)[1], 1e-6); }
+  // period
+  check('period of SiO₂ at 70°, 632.8 nm (nm)', EL.period('sio2', H, 70), 284, 0, 0.5);
+  check('… 546.1 nm', EL.period('sio2', G, 70), 244, 0, 0.5);
+  check('… at 45° (exercise 1)', EL.period('sio2', H, 45), 248, 0, 0.5);
+  check('period of Si₃N₄ at 70°, 632.8 nm', EL.period('si3n4', H, 70), 178, 0, 0.5);
+  check('… 546.1 nm', EL.period('si3n4', G, 70), 152, 0, 0.5);
+  { const D = EL.period('sio2', H, 70), a = pd('sio2', 37), b = pd('sio2', 37 + D);
+    truth('Ψ and Δ repeat exactly after one period', Math.abs(a.psi - b.psi) < 1e-9 && Math.abs(a.delta - b.delta) < 1e-7); }
+  // table on the page
+  check('table: SiO₂ index at 632.8 nm', OX.nSiO2(H), 1.457, 0, 0.0005); check('table: at 546.1 nm', OX.nSiO2(G), 1.460, 0, 0.0005);
+  check('table: Si₃N₄ index at 632.8 nm', TF.nSi3N4(H), 2.010, 0, 0.0006); check('table: at 546.1 nm', TF.nSi3N4(G), 2.024, 0, 0.0005);
+  check('table: Si n at 632.8 nm', OX.nkSi(H)[0], 3.877, 0, 0.0005); check('table: Si k', OX.nkSi(H)[1], 0.016, 0, 0.0005);
+  check('table: Si n at 546.1 nm', OX.nkSi(G)[0], 4.094, 0, 0.0005); check('table: Si k', OX.nkSi(G)[1], 0.029, 0, 0.0005);
+  check('table and tour: bare Si at 70°, 632.8 nm, Ψ (°)', pd('sio2', 0).psi, 10.5, 0, 0.05); check('… Δ (°)', pd('sio2', 0).delta, 179.3, 0, 0.05);
+  check('table: bare Si at 546.1 nm, Ψ (°)', pd('sio2', 0, G).psi, 12.1, 0, 0.05); check('… Δ (°)', pd('sio2', 0, G).delta, 179.0, 0, 0.05);
+  // rotating analyser
+  { const r = pd('sio2', 100), f = EL.fourier(r.psi, r.delta, 45), b = EL.fromFourier(f.alpha, f.beta, 45);
+    check('polariser at 45°: α = −cos 2Ψ', f.alpha, -Math.cos(2 * r.psi * Math.PI / 180), 1e-12);
+    check('… β = sin 2Ψ·cos Δ', f.beta, Math.sin(2 * r.psi * Math.PI / 180) * Math.cos(r.delta * Math.PI / 180), 1e-12);
+    check('NIST eqs. 9, 10 return Ψ', b.psi, r.psi, 1e-9); check('… and Δ up to its sign', b.delta, r.delta, 1e-9);
+    truth('the signal is the same for Δ and 360° − Δ', Math.abs(EL.signal(EL.fourier(30, 100), 37) - EL.signal(EL.fourier(30, 260), 37)) < 1e-12);
+    truth('signal between 0 and 2, mean 1', [0, 30, 77, 120, 179].every(A => EL.signal(f, A) >= 0 && EL.signal(f, A) <= 2) && Math.abs(EL.signal(f, 20) + EL.signal(f, 110) - 2) < 1e-12);
+    check('exercise 3 and tour step 7: α of the 100 nm oxide', f.alpha, -0.14, 0, 0.005); check('… β', f.beta, 0.18, 0, 0.005);
+    check('exercise 3: swing √(α² + β²)', Math.hypot(f.alpha, f.beta), 0.22, 0, 0.005);
+    check('exercise 3: axis ratio of the ellipse', EL.ellipse(r.psi, r.delta).axisRatio, 0.80, 0, 0.005); }
+  truth('ellipse: linear light stays linear for Δ = 180°, circular for Ψ = 45°, Δ = 90°', EL.ellipse(20, 180).axisRatio < 1e-9 && Math.abs(EL.ellipse(45, 90).axisRatio - 1) < 1e-9);
+  // tour
+  check('step 1: 100 nm oxide, Ψ (°)', pd('sio2', 100).psi, 41.0, 0, 0.05); check('… Δ (°)', pd('sio2', 100).delta, 79.7, 0, 0.05);
+  check('step 2: reflectance of bare Si at normal incidence, 632.8 nm (%)', 100 * TF.reflectance('sio2', 0, H, 0), 34.80, 0, 0.005);
+  check('… with 2 nm of oxide (%)', 100 * TF.reflectance('sio2', 2, H, 0), 34.78, 0, 0.005);
+  check('step 2: 2 nm of oxide lower Δ by about 6° (°)', pd('sio2', 0).delta - pd('sio2', 2).delta, 5.7, 0, 0.05);
+  check('step 2 and exercise 5: dΔ/dd near d = 0 (°/nm)', EL.sensitivity('sio2', 0, H, 70).dDelta, -2.87, 0, 0.005);
+  check('exercise 5: ±0.042° in Δ as a thickness (nm)', EL.NIST.dDelta / 2.87, 0.015, 0, 0.0005);
+  { const b = pd('sio2', 0), miss = d => { const r = pd('sio2', d); return EL.mismatch(r.psi, r.delta, b.psi, b.delta); };
+    truth('step 3: the goal (within 4° of bare Si, d > 50) holds at 283–285 nm and one period later only; the step starts at 2 nm', [283, 284, 285, 568].every(d => miss(d) < 4) && [51, 100, 200, 282, 286, 400, 566, 571].every(d => miss(d) >= 4)); }
+  check('step 4: Brewster angle of silicon at 632.8 nm (°)', EL.brewster(OX.nkSi(H)[0]), 75.5, 0, 0.05);
+  check('step 4: principal angle (Δ = 90°) of bare silicon (°)', EL.principalAngle(H), 75.5, 0, 0.05);
+  check('step 4: at 75° the 2 nm oxide shifts Δ by 41° (°)', pd('sio2', 0, H, 75).delta - pd('sio2', 2, H, 75).delta, 41, 0, 0.5);
+  check('step 4 and exercise 7: Ψ of bare silicon at 75° (°)', pd('sio2', 0, H, 75).psi, 1.17, 0, 0.01);
+  check('exercise 7: p intensity over s intensity at 75°', Math.tan(1.17 * Math.PI / 180) ** 2, 4.2e-4, 0.01);
+  check('exercise 7: Brewster angle of SiO₂ (°)', EL.brewster(OX.nSiO2(H)), 55.5, 0, 0.05);
+  check('step 5: the measurement is that of 200 nm of oxide, Ψ (°)', pd('sio2', 200).psi, 33.9, 0, 0.05); check('… Δ (°)', pd('sio2', 200).delta, 279.0, 0, 0.05);
+  { const miss = d => { const r = pd('sio2', d); return EL.mismatch(r.psi, r.delta, 33.9, 279.0); };
+    truth('step 5: goal (within 1°) at 198–202 nm and again one period later, not at the start (20 nm)', [198, 200, 202, 484].every(d => miss(d) < 1) && [20, 84, 196, 204, 340].every(d => miss(d) >= 1));
+    check('step 5: the fit of the model returns 200 nm', EL.thicknessFrom(33.9, 279.0, 'sio2', H, 70).d, 200, 0, 0.3);
+    check('step 5 and 6: the second solution (nm)', 200 + EL.period('sio2', H, 70), 484, 0, 0.5); }
+  check('step 6: mercury line on 200 nm, Ψ (°)', pd('sio2', 200, G).psi, 24.0, 0, 0.05); check('… Δ (°)', pd('sio2', 200, G).delta, 262.7, 0, 0.05);
+  check('step 6: mercury line on 484 nm, Ψ (°)', pd('sio2', 484, G).psi, 12.3, 0, 0.05); check('… Δ (°)', pd('sio2', 484, G).delta, 193.2, 0, 0.05);
+  { const ref = EL.fourier(pd('sio2', 100).psi, pd('sio2', 100).delta), ok = d => { const r = pd('sio2', d), f = EL.fourier(r.psi, r.delta); return d < 284 && Math.abs(d - 100) > 20 && Math.abs(f.alpha - ref.alpha) < 0.03 && Math.abs(f.beta - ref.beta) < 0.03; };
+    const hits = []; for (let d = 0; d <= 600; d++) if (ok(d)) hits.push(d);
+    truth('step 7: the goal holds at 183–185 nm only (start 60 nm, solution 184 nm)', hits.join() === '183,184,185');
+    check('step 7: Δ at 184 nm and at 100 nm add up to about 360° (°)', pd('sio2', 184).delta + pd('sio2', 100).delta, 360, 0, 0.5); }
+  // exercises
+  check('exercise 2: index of silicon from Ψ = 10.54°, Δ = 180° at 70°', EL.substrateIndex(10.54, 180, 70)[0], 3.88, 0, 0.005);
+  check('exercise 2: imaginary part with Δ = 179.34°', EL.substrateIndex(10.54, 179.34, 70)[1], 0.016, 0, 0.0005);
+  { const b = EL.fromFourier(-0.70, -0.07);
+    check('exercise 4: Ψ from α = −0.70 (°)', b.psi, 22.8, 0, 0.05); check('… Δ (°)', b.delta, 95.6, 0, 0.05);
+    check('exercise 4: 50 nm of oxide, Ψ (°)', pd('sio2', 50).psi, 22.8, 0, 0.05); check('… Δ (°)', pd('sio2', 50).delta, 95.8, 0, 0.05);
+    check('exercise 4: 233 nm of oxide, Ψ (°)', pd('sio2', 233).psi, 23.1, 0, 0.05); check('… Δ (°)', pd('sio2', 233).delta, 264.6, 0, 0.05); }
+  { const r = EL.reflect(1, [EL.NIST.nOxide, 0], [EL.NIST.nSi, EL.NIST.kSi], EL.NIST.certified[1], EL.NIST.lambda, 70);
+    check('exercise 5 and limitations: the NIST 98.9 nm film read with the constants of this page (nm)', EL.thicknessFrom(r.psi, r.delta, 'sio2', H, 70).d, 99.3, 0, 0.05); }
+  check('exercise 6: Ψ = 26.0°, Δ = 89.5° is 60 nm of oxide (nm)', EL.thicknessFrom(26.0, 89.5, 'sio2', H, 70).d, 60, 0, 0.3);
+  truth('exercise 6: further solutions 344, 628, 912 nm', [1, 2, 3].map(m => Math.round(60 + m * EL.period('sio2', H, 70))).join() === '344,628,912');
+  // figure
+  truth('figure: Ψ stays within 0–90° and Δ within 0–360° for every state of the sliders', (() => { for (const film of ['sio2', 'si3n4']) for (const l of [H, G]) for (let phi = 45; phi <= 80; phi += 5) for (let d = 0; d <= 600; d += 7) { const r = EL.psiDelta(film, d, l, phi); if (!(r.psi >= 0 && r.psi <= 90 && r.delta >= 0 && r.delta < 360)) return false; } return true; })());
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -1725,7 +1819,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 30, 0, 0);
+    check('number of lessons with a tour', lessons.length, 31, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

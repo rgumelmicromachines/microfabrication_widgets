@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hard bake, reflow &amp; resist removal · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive hard bake of a developed photoresist structure: softening and reflow into a circular profile from volume conservation, contact angle, radius and focal length of a reflowed microlens, thermal cross-linking and which remover still works after the bake.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=3fd0b132e2">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Lithography</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Hard bake, reflow &amp; resist removal</h1>
+    <p class="lede">Heat makes a developed resist structure more stable, then rounds it, then cross-links it. The figure gives the rounded profile from the conserved volume and shows, for each bake temperature, what still removes the resist afterwards.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key relations</h2>
+      <h3>Reflowed profile</h3>
+      <p>A melted structure keeps its footprint of width <span class="tex">w = 2a</span> and its volume; surface tension makes the free surface a circular arc. Apex height <span class="tex">s</span>, radius of curvature <span class="tex">R</span> and contact angle <span class="tex">\theta</span> at the edge are tied by</p>
+      <div class="tex-display">R = \frac{s^2 + a^2}{2s}, \qquad \sin\theta = \frac{a}{R}, \qquad \tan\frac{\theta}{2} = \frac{s}{a}</div>
+      <p>A long line of height <span class="tex">h</span> keeps its cross-section area <span class="tex">w\,h</span> and becomes a circular segment:</p>
+      <div class="tex-display">w\,h = R^2\left(\theta - \sin\theta\cos\theta\right) \;\;\Longrightarrow\;\; \frac{\theta - \sin\theta\cos\theta}{4\sin^2\theta} = \frac{h}{w}</div>
+      <p>A cylinder of diameter <span class="tex">w</span> and height <span class="tex">h</span> keeps its volume and becomes a spherical cap:</p>
+      <div class="tex-display">\pi a^2 h = \frac{\pi}{6}\,s\left(3a^2 + s^2\right) \;\;\Longrightarrow\;\; h = \frac{s}{2} + \frac{s^3}{6a^2}</div>
+      <p>For flat structures <span class="tex">s \approx 1.5\,h</span> (line) and <span class="tex">s \approx 2\,h</span> (cylinder). A semicircle needs <span class="tex">h = \pi w/8</span>, a hemisphere <span class="tex">h = w/3</span>.</p>
+      <h3>Microlens</h3>
+      <div class="tex-display">f = \frac{R}{n - 1}, \qquad n(\lambda) = A + \frac{B}{\lambda^2} + \frac{C}{\lambda^4}</div>
+      <p class="note">Focal length of a plano-convex lens in air, measured from the vertex, for rays near the axis (Nussbaum et al. 1997, eq. 3). Cauchy constants of unexposed AZ 1500: <span class="tex">A = 1.5996</span>, <span class="tex">B = 0.013498\ \mathrm{\mu m^2}</span>, <span class="tex">C = 1.90\times10^{-4}\ \mathrm{\mu m^4}</span>, which gives <span class="tex">n = 1.634</span> at 633 nm (data sheet). The constants hold in the visible range only.</p>
+      <h3>What a bake of a few minutes starts</h3>
+      <table>
+        <tr><th>Temperature</th><th>Effect</th><th>Source</th></tr>
+        <tr><td>80–100 °C</td><td>bake after development that removes water from the film, below the softening point</td><td>MicroChemicals, dry etching</td></tr>
+        <tr><td>100–110 °C</td><td>recommended hard bake of the AZ 1500 series, “minimal thermal distortion of the pattern”</td><td>Merck data sheet</td></tr>
+        <tr><td>from 100–110 °C</td><td>AZ 1500, AZ 4500 and AZ 9260 soften: the upper edges round, the contact line largely stays</td><td>MicroChemicals, hard bake</td></tr>
+        <tr><td>from 110–120 °C</td><td>AZ ECI 3000 softens</td><td>same</td></tr>
+        <tr><td>from 130–135 °C</td><td>AZ 701 MiR and AZ 5214 E soften; cross-linked negative resists do not reflow at all</td><td>same</td></tr>
+        <tr><td>from about 120 °C</td><td>positive resists: a significant fraction of the photoinitiator decomposes within a few minutes</td><td>same</td></tr>
+        <tr><td>from about 120–130 °C</td><td>the film reacts with oxygen and turns brittle; thick films can crack on fast cooling</td><td>same</td></tr>
+        <tr><td>from about 130–140 °C</td><td>positive resists: the resin cross-links increasingly, which raises the stability against alkaline media and solvents</td><td>same; “about 140 °C” in the removal note and the data sheet</td></tr>
+        <tr><td>from 150–160 °C</td><td>positive resists: conventional strippers and organic solvents reach their limit (cross-linked negative resists: from 130–140 °C)</td><td>MicroChemicals, hard bake</td></tr>
+        <tr><td>150–200 °C</td><td>resist cylinders melted into microlenses on a hotplate or in an oven</td><td>Nussbaum et al. 1997</td></tr>
+      </table>
+      <h3>Removers</h3>
+      <table>
+        <tr><th>Remover</th><th>Use</th><th>Boiling point</th><th>Vapour pressure, 20 °C</th><th>Flash point</th></tr>
+        <tr><td>Acetone</td><td>not recommended: it evaporates fast and leaves streaks; rinse with isopropanol before it dries; do not heat</td><td>56 °C</td><td>246 hPa</td><td>−18 °C</td></tr>
+        <tr><td>NMP</td><td>can be heated to 80 °C for more strongly cross-linked films; classified as toxic</td><td>203 °C</td><td>0.32 hPa</td><td>86 °C</td></tr>
+        <tr><td>DMSO</td><td>at 60–80 °C comparable to NMP, the safer substitute</td><td>189 °C</td><td>0.06 hPa</td><td>88 °C</td></tr>
+        <tr><td>2–3 % KOH or NaOH</td><td>at room temperature, if the substrate tolerates it; attacks many metals</td><td colspan="3"></td></tr>
+        <tr><td>AZ 100 Remover</td><td>amine and solvent mixture, standard remover, 60–80 °C</td><td colspan="3"></td></tr>
+        <tr><td>TechniStrip P1316</td><td>at about 75 °C dissolves strongly cross-linked resist, also after dry etching or implantation</td><td colspan="3"></td></tr>
+        <tr><td>O₂ plasma</td><td>burns the resist when wet removers fail or are not wanted</td><td colspan="3"></td></tr>
+      </table>
+      <p class="note">MicroChemicals, “Photoresist removal” and “Solvents and solubilities” (Table 5).</p>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>A resist line 10 µm wide and 2 µm high flows completely. Find its apex height, contact angle and radius of curvature.
+          <details><summary>Answer</summary><span class="tex">h/w = 0.2</span>. The condition <span class="tex">(\theta - \sin\theta\cos\theta)/(4\sin^2\theta) = 0.2</span> is met at <span class="tex">\theta = 59.0^\circ</span> (try 60°: 0.205). Then <span class="tex">s = a\tan(\theta/2) = 5\cdot\tan 29.5^\circ = 2.83\ \mathrm{\mu m}</span> and <span class="tex">R = a/\sin\theta = 5.84\ \mathrm{\mu m}</span>. Check it in Explore mode.</details></li>
+        <li>The same 1.5 µm film carries a 5 µm line and a 50 µm line. Compare their contact angles after a complete reflow.
+          <details><summary>Answer</summary>5 µm line: <span class="tex">h/w = 0.3</span>, <span class="tex">\theta = 77.6^\circ</span>, still a steep edge. 50 µm line: <span class="tex">h/w = 0.03</span>; for a flat segment <span class="tex">s \approx 1.5\,h = 2.25\ \mathrm{\mu m}</span> and <span class="tex">\theta = 2\arctan(s/a) = 10.3^\circ</span>. One bake leaves narrow lines nearly steep and turns the edges of wide ones into flat wedges. At about 10° a real structure no longer reaches the circular arc.</details></li>
+        <li>A resist cylinder 50 µm in diameter and 5 µm high melts into a lens. Find the lens height, the radius of curvature and the focal length at 633 nm.
+          <details><summary>Answer</summary><span class="tex">s^3 + 3a^2 s - 6a^2 h = 0</span> with <span class="tex">a = 25</span>, <span class="tex">h = 5</span>: <span class="tex">s = 9.54\ \mathrm{\mu m}</span>. <span class="tex">R = (9.54^2 + 25^2)/(2\cdot 9.54) = 37.5\ \mathrm{\mu m}</span>, <span class="tex">f = 37.5/0.634 = 59\ \mathrm{\mu m}</span>.</details></li>
+        <li>Design a lens 100 µm in diameter with a focal length of 300 µm. How thick must the resist be?
+          <details><summary>Answer</summary><span class="tex">R = 300\cdot 0.634 = 190\ \mathrm{\mu m}</span>, <span class="tex">s = R - \sqrt{R^2 - a^2} = 6.68\ \mathrm{\mu m}</span>, <span class="tex">h = s/2 + s^3/(6a^2) = 3.36\ \mathrm{\mu m}</span>. The contact angle is 15°, above the lower limit of about 10°.</details></li>
+        <li>Measured lenses are 1.3 to 1.7 times as high as the cylinders they were melted from. What does that say about the volume, for the cylinder of exercise 3?
+          <details><summary>Answer</summary>Volume conservation gives 9.54 µm, 1.91 times the cylinder. A lens of <span class="tex">1.5\cdot 5 = 7.5\ \mathrm{\mu m}</span> on the same footprint holds <span class="tex">\frac{\pi}{6}\,7.5\,(3\cdot 25^2 + 7.5^2) = 7580\ \mathrm{\mu m^3}</span>, 77 % of the cylinder's 9820 µm³; factors of 1.3 and 1.7 correspond to 66 % and 88 %. The resist loses solvent and shrinks while it melts, so the cylinder has to be made higher than this page calculates, by an amount found by experiment.</details></li>
+        <li>An aluminium film is wet-etched with an AZ 1518 mask and the resist is stripped in a solvent afterwards. Which hard bake fits, and what would 150 °C change?
+          <details><summary>Answer</summary>100–110 °C, as the data sheet recommends: adhesion and stability improve and the shape stays. At 150 °C the lines have flowed (a wet etch would tolerate that), the resin has cross-linked since about 130–140 °C, and solvents and conventional strippers are at their limit. The cleanroom run uses the same limit.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>The reflowed profile is geometry: the edge of the footprint stays in place, the volume is kept, the surface is a circular arc. The formulas for the cap and the lens are those of Nussbaum et al.; the segment of a line follows in the same way. No property of the resist enters.</li>
+        <li>Real resist loses solvent and volume while it melts and cross-links as it does, which slows the flow down and can freeze the shape before the arc is reached (MicroChemicals). Measured lenses are 1.3–1.7 times as high as their cylinders, where the conserved volume gives 1.5–2 times (Nussbaum et al.).</li>
+        <li>Flat structures do not reach the arc. Below a contact angle of about 10° (a lens on a resist base layer) the profile is deformed in the middle, and structures of small aspect ratio can end with a raised rim and a central dip. The page still calculates the arc and prints a warning.</li>
+        <li>Contact angles above 90° are calculated with the same geometry. Lenses higher than half their diameter have been made, but whether the edge stays in place depends on wetting, which is not modelled.</li>
+        <li><b>Free parameter φ.</b> The sources give no rate for the reflow. The degree of reflow φ (0 = as developed, 1 = fully rounded) is set by hand, and the shapes between the two ends are an interpolation that keeps the volume. A real profile rounds its upper corners first.</li>
+        <li>The temperatures are the manufacturer's statements “from about …” for a bake of a few minutes. The figure lets the profile flow above the upper end of the softening range and draws it as developed inside and below it; removal changes at the lower ends of the ranges (130 °C and 150 °C for positive resists). The bake time, the film thickness and the residual solvent, which all shift these temperatures, are not parameters. The softening point can lie 10–20 °C lower where stress from the soft bake and the exposure relaxes.</li>
+        <li>Plasma etching, sputtering, evaporation and ion implantation heat the resist and expose it to deep-UV light or ions, which cross-links its surface without a hard bake. Deep-UV hardening uses this on purpose: a crust a few 10 nm thick that protects the shape against flow and makes removal harder. Neither is modelled.</li>
+        <li>The focal length uses the refractive index of unexposed AZ 1500 at 633 nm. A baked or bleached film and other resists differ; resist absorbs in the blue and ultraviolet, which is why lenses for those wavelengths are transferred into fused silica by dry etching.</li>
+        <li>The cross-section is to scale. The temperature chart shows the ranges of the sources, pale where a range begins.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>MicroChemicals GmbH, “Hardbake, reflow and DUV hardening”, application note (softening temperatures, photoinitiator, embrittlement, cross-linking, limits of strippers, shape after reflow), <a href="https://www.microchemicals.com/downloads/application_notes.html">microchemicals.com</a>.</li>
+        <li>MicroChemicals GmbH, “Photoresist removal”, application note (solvents, alkaline media, strippers, O₂ plasma).</li>
+        <li>MicroChemicals GmbH, “Solvents and solubilities”, application note (Table 5: boiling point, vapour pressure, flash point).</li>
+        <li>MicroChemicals GmbH, “Dry etching with photoresist masks” and “Ion implantation with photoresist masks”, application notes (softening and surface cross-linking during the process, removal afterwards).</li>
+        <li>MicroChemicals GmbH, “Optical parameters of photoresists”, application note (Cauchy formula and its range of validity).</li>
+        <li>Merck Performance Materials, technical data sheet “AZ 1500 Series – Positive Tone Photoresist”, Rev. 03/21, <a href="https://www.microchemicals.com/dokumente/datenblaetter/tds/merck/en/tds_az_1500_series.pdf">microchemicals.com</a> (hard bake, stripping, optical constants).</li>
+        <li>Ph. Nussbaum, R. Völkel, H. P. Herzig, M. Eisner, S. Haselbeck, “Design, fabrication and testing of microlens arrays for sensors and microsystems”, <i>Pure Appl. Opt.</i> 6 (1997) 617–636 (eqs. 2, 3, 10–12; sections 3.1–3.2).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=8d71feffe5"></script>
+<script src="model.js?v=45703a498e"></script>
+<script src="widget.js?v=0d5d815941"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

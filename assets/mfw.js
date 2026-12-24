@@ -958,7 +958,8 @@
       { slug: 'fourpoint', title: 'Four-point probe' },
       { slug: 'interference', title: 'Film colour & reflectometry' },
       { slug: 'ellipsometry', title: 'Ellipsometry' },
-      { slug: 'profilometer', title: 'Stylus profilometry' }] },
+      { slug: 'profilometer', title: 'Stylus profilometry' },
+      { slug: 'xrd', title: 'X-ray diffraction' }] },
     { id: 'game', title: 'Cleanroom run', game: true, pages: [
       { slug: 'processgame', title: 'Lithography run' }] },
   ].filter(m => m.pages.length);

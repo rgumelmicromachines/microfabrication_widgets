@@ -2646,6 +2646,145 @@ section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 19
 
 }
 
+// ------------------------------------------------------------------ X-ray diffraction
+section('X-ray diffraction (Bragg equation and structure factor: Birkholz 2006 ch. 1; Scherrer formula, powder intensities and scattering factors: Cullity 1956; line positions: NIST SRM 640f certificate)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const XR = W('xrd'), XT = W('crystal'), EP = W('epitaxy'), RAD = Math.PI / 180, CU = XR.ANODES.cu.lam;
+  const r2 = x => Math.round(x * 100) / 100;
+  // constants as the sources give them
+  check('Cu Kα₁ wavelength of the NIST table (Å)', CU, 1.5405929, 0, 1e-12);
+  check('Co Kα₁ (Birkholz, Table i2.1; Å)', XR.ANODES.co.lam, 1.789, 0, 1e-12); check('Cr Kα₁ (Å)', XR.ANODES.cr.lam, 2.28975, 0, 1e-12);
+  check('silicon: the lattice parameter of the crystal lesson (Å)', XR.A_SI, XT.A_SI, 0, 0);
+  check('lattice parameter of the NIST powder (Å)', XR.A_SRM, 5.431144, 0, 1e-12); check('aluminium (Birkholz p. 13; Å)', XR.A_AL, 4.049, 0, 1e-12);
+  check('scattering factor at sin θ/λ = 0 is the atomic number: Si', XR.formFactor('si', 0), 14, 0, 0); check('… Al', XR.formFactor('al', 0), 13, 0, 0);
+  check('scattering factor of Si at 0.5 Å⁻¹ (Cullity, Appendix 8)', XR.formFactor('si', 0.5), 6.1, 0, 1e-12);
+  check('… linear between two columns (0.15 Å⁻¹)', XR.formFactor('si', 0.15), (11.35 + 9.4) / 2, 1e-12);
+  truth('scattering factors fall with sin θ/λ', ['si', 'al'].every(e => XR.F_TAB[e].every((f, i, a) => i === 0 || f < a[i - 1])));
+
+  // Bragg's law
+  check('Si 111 with Cu Kα₁: 2θ (°)', XR.twoTheta(XT.A_SI / Math.sqrt(3), CU), 28.442, 0, 0.001);
+  check('spacingAt inverts twoTheta (Å)', XR.spacingAt(XR.twoTheta(1.9202, CU), CU), 1.9202, 1e-12);
+  truth('no reflection for λ > 2d', Number.isNaN(XR.twoTheta(1, 2.1)));
+  check('detour 2d·sin θ at the Bragg angle is one wavelength', XR.pathDiff(1.9202, CU, XR.twoTheta(1.9202, CU)), 1, 1e-12);
+  { // the table of the certificate
+    const pow = XR.reflections('diamond', XR.A_SRM, CU, 'si').filter(r => !r.cancelled), cod = XR.reflections('diamond', XR.A_SI, CU, 'si').filter(r => !r.cancelled);
+    truth('silicon powder, Cu Kα₁, 20–140°: the eleven lines of the NIST table and no other', pow.length === 11 && pow.every((r, i) => r.label.split('/')[0] === XR.SRM_TABLE[i][0]));
+    check('largest deviation from the NIST table with the powder\'s lattice parameter (°)', Math.max(...pow.map((r, i) => Math.abs(r.tt - XR.SRM_TABLE[i][1]))), 0, 0, 0.001);
+    check('… with the CODATA lattice parameter of the page (°)', Math.max(...cod.map((r, i) => Math.abs(r.tt - XR.SRM_TABLE[i][1]))), 0, 0, 0.007);
+    truth('the larger lattice of the powder puts every line at a smaller angle', pow.every((r, i) => r.tt < cod[i].tt));
+  }
+  // which reflections exist
+  check('|F|/f of silicon: 220 (all 8 atoms in step)', XR.structure([2, 2, 0], 'diamond'), 8, 1e-12);
+  check('… 111 (4√2)', XR.structure([1, 1, 1], 'diamond'), 4 * Math.SQRT2, 1e-12);
+  truth('… 200, 222, 420 are missing (Cullity p. 121)', [[2, 0, 0], [2, 2, 2], [4, 2, 0]].every(q => XR.structure(q, 'diamond') === 0));
+  truth('face-centred cubic: 4 for unmixed, 0 for mixed indices (Birkholz eq. 1.24)', XR.structure([1, 1, 1], 'fcc') === 4 && XR.structure([2, 0, 0], 'fcc') === 4 && XR.structure([1, 0, 0], 'fcc') === 0 && XR.structure([2, 1, 0], 'fcc') === 0);
+  truth('the closed form |1 + e^{iπ(h+k+l)/2}|·4 equals the sum over the eight atoms', [[1, 1, 1], [2, 2, 0], [3, 1, 1], [4, 0, 0], [3, 3, 1], [2, 0, 0], [4, 2, 2], [5, 3, 1], [6, 2, 0]].every(q => { const a = Math.PI * (q[0] + q[1] + q[2]) / 2; return Math.abs(4 * Math.hypot(1 + Math.cos(a), Math.sin(a)) - XR.structure(q, 'diamond')) < 1e-9; }));
+  truth('planes of the second atom: half-way for 200, on the same planes for 220, at ¾ for 111', XR.basisShift([2, 0, 0]) === 0.5 && XR.basisShift([2, 2, 0]) === 0 && XR.basisShift([1, 1, 1]) === 0.75);
+  truth('multiplicity: 8 for 111, 6 for 200 (Birkholz p. 24), 12 for 220, 24 for 311, 48 for 531', XR.multiplicity([1, 1, 1]) === 8 && XR.multiplicity([2, 0, 0]) === 6 && XR.multiplicity([2, 2, 0]) === 12 && XR.multiplicity([3, 1, 1]) === 24 && XR.multiplicity([5, 3, 1]) === 48);
+  truth('h² + k² + l² = 27 has two families, 511 and 333', XR.families(27).map(q => q.join('')).join() === '511,333');
+  { const si = XR.reflections('diamond', XT.A_SI, CU, 'si');
+    truth('cancelled in silicon below 140°: 200, 222, 420, 600/442', si.filter(r => r.cancelled).map(r => r.label).join() === '200,222,420,600/442');
+    truth('every line has unmixed indices', si.every(r => r.fams.every(XR.unmixed)));
+    const al = XR.reflections('fcc', XR.A_AL, CU, 'al');
+    truth('aluminium film: eight reflections between 25° and 125°, 111 … 420 (Birkholz p. 13, Fig. 1.10)', al.filter(r => r.tt > 25 && r.tt < 125).map(r => r.label).join() === '111,200,220,311,222,400,331,420');
+    truth('aluminium has no cancelled line', al.every(r => !r.cancelled));
+    // intensities: Cullity eq. 4-12, worked by hand for Si 220 against 111
+    check('Lorentz-polarization factor at θ = 45°', XR.lorentzPol(45), 1 / (0.5 * Math.SQRT1_2), 1e-12);
+    const I = (m, F2, th, a) => { const f = XR.formFactor('si', Math.sin(th * RAD) / CU); return m * F2 * f * f * (1 + Math.cos(2 * th * RAD) ** 2) / (Math.sin(th * RAD) ** 2 * Math.cos(th * RAD)); };
+    const r111 = si.find(r => r.label === '111'), r220 = si.find(r => r.label === '220');
+    check('relative intensity of Si 220 against 111 (eq. 4-12 by hand)', r220.rel, I(12, 64, r220.th) / I(8, 32, r111.th), 1e-12);
+    check('… about 0.71', r220.rel, 0.71, 0, 0.005);
+    truth('111 is the strongest line of silicon and of aluminium', r111.rel === 1 && al[0].rel === 1);
+    check('multiplicity of 511 + 333', si.find(r => r.N === 27).m, 32, 0, 0);
+  }
+  // line width
+  check('Scherrer: Cullity\'s example, 500 Å at θ = 49°, λ = 1.5 Å gives about 4 × 10⁻³ rad', XR.scherrer(50, 1.5, 49) * RAD, 4e-3, 0.05);
+  check('… "0.2°"', XR.scherrer(50, 1.5, 49), 0.2, 0, 0.05);
+  check('… a crystal of 1 mm: about 2 × 10⁻⁷ rad', XR.scherrer(1e6, 1.5, 49) * RAD, 2e-7, 0.05);
+  check('size width grows as 1/cos θ', XR.scherrer(100, CU, 60) / XR.scherrer(100, CU, 0), 2, 1e-9);
+  check('sizeFromWidth inverts scherrer (nm)', XR.sizeFromWidth(XR.scherrer(37, CU, 20), CU, 20), 37, 1e-12);
+  check('the NIST powder (0.4 µm domains): size width of 111 (°)', XR.scherrer(XR.SRM_DOMAIN, CU, 14.221), 0.0205, 0, 0.0005);
+  check('Lorentzian: half the height at half the width from the centre', XR.lorentz(10.25, 10, 0.5), 0.5, 1e-12);
+
+  // samples
+  const S0 = { sample: 'powder', anode: 'cu', tt: 28.44, L: 400, wi: 0.05, marks: false, x: 0.2, R: 0, hf: 100 };
+  const st = o => XR.state({ ...S0, ...o }), lines = s => s.all.filter(r => r.present).map(r => r.name).join();
+  truth('(100) wafer shows 400 only', lines(st({ sample: 'w100' })) === '400');
+  truth('(110) wafer shows 220 and 440', lines(st({ sample: 'w110' })) === '220,440');
+  truth('(111) wafer shows 111 and 333', lines(st({ sample: 'w111' })) === '111,333');
+  truth('… and for 333 the planes of the second atom are drawn a quarter spacing below (511 of the powder: three quarters)', st({ sample: 'w111', tt: 94.95 }).sel.shift === 0.25 && st({ tt: 94.95 }).sel.shift === 0.75);
+  truth('with a chromium tube the (111) wafer keeps 111 only, the powder five lines', lines(st({ sample: 'w111', anode: 'cr' })) === '111' && st({ anode: 'cr' }).all.filter(r => r.present).length === 5);
+  truth('every wafer has a line with every tube', ['w100', 'w110', 'w111', 'sige'].every(s => ['cu', 'co', 'cr'].every(a => st({ sample: s, anode: a }).all.some(r => r.present))));
+  check('exercise 4: Si 400 with Cr Kα₁ (°)', st({ sample: 'w100', anode: 'cr' }).all.find(r => r.present).tt, 114.96, 0, 0.005);
+  check('{220} planes are tilted 45° to a (100) surface', XR.minTilt([2, 2, 0], [1, 0, 0]), 45, 1e-9);
+  check('{111} planes: 54.74° to (100)', XR.minTilt([1, 1, 1], [1, 0, 0]), Math.atan(Math.SQRT2) / RAD, 1e-9);
+  { const s = st({ sample: 'w100', tt: 47.3 });
+    truth('(100) wafer at the 220 angle: no line, and the remark names the tilted planes', s.kind === 'off' && s.remark && s.remark.label === '220' && Math.abs(s.remark.tilt - 45) < 1e-6); }
+  truth('line heights of a wafer are all 1 (not modelled), those of the powder are the relative intensities', st({ sample: 'w111' }).all.filter(r => r.present).every(r => r.height === 1) && st({}).all.filter(r => r.present).every(r => r.height === r.rel));
+  truth('marks add the cancelled lines to the detector\'s choice, in silicon only', st({ marks: true }).cands.length === 15 && st({}).cands.length === 11 && st({ sample: 'al', marks: true }).cands.every(r => !r.cancelled));
+  // nearest reflection: kept until another one is clearly nearer
+  { const s = st({}), L = s.cands;
+    truth('nearest line: plain choice without a previous one', XR.nearest(L, 37, null).label === '111' && XR.nearest(L, 39, null).label === '220');
+    truth('… the previous choice holds 0.6° beyond the midpoint, not further', XR.nearest(L, 38.4, 3).label === '111' && XR.nearest(L, 38.6, 3).label === '220' && XR.nearest(L, 37.4, 8).label === '220' && XR.nearest(L, 37.2, 8).label === '111');
+    truth('… a detector on a line always has that line', L.every(r => L.every(q => XR.nearest(L, r.tt, q.N) === r))); }
+  // line shape
+  { const s = st({ tt: 28.442 }), sel = s.sel;
+    check('enlarged line: 1 at its centre', XR.profile(s, sel.tt).sum, 1, 0.001); check('… one half at half the width', XR.profile(s, sel.tt + sel.fwhm / 2).sum, 0.5, 0.002);
+    check('width = instrument + size (°)', sel.fwhm, 0.05 + XR.scherrer(400, CU, sel.th), 1e-12);
+    truth('a wafer line has the instrument width', st({ sample: 'w100', tt: 69.13 }).sel.fwhm === 0.05);
+    truth('smaller grains: broader line', st({ L: 20 }).sel.fwhm > st({ L: 200 }).sel.fwhm);
+    truth('at 32.96° with the marks: cancelled, detour one wavelength, no intensity', (q => q.kind === 'cancelled' && Math.abs(q.pd - 1) < 1e-3 && q.sel.shift === 0.5 && XR.profile(q, q.tt).sum < 1e-3)(st({ tt: 32.96, marks: true }))); }
+
+  // strained layer
+  { const a = XR.layer(0.2, 0, CU), b = XR.layer(0.2, 1, CU), f = EP.film(0.2, 10, false);
+    check('x = 0: the layer line is the silicon line', XR.layer(0, 0, CU).dtt, 0, 0, 1e-12);
+    check('coherent layer: a⊥ of the epitaxy model, scaled to the CODATA lattice parameter (Å)', a.aPerp, f.aPerp * XT.A_SI / EP.A0, 1e-12);
+    check('… in-plane lattice parameter is that of silicon (Å)', a.aPar, XT.A_SI, 1e-12);
+    check('… tetragonal distortion (a⊥ − a∥)/a = (1 + ν)/(1 − ν)·f (Fiory eq. 2)', (a.aPerp - a.aPar) / a.aRel, EP.tetragonal(0.2, a.f), 0.01);
+    check('exercise 5: coherent Si₀.₈Ge₀.₂, a⊥ (Å)', a.aPerp, 5.504, 0, 0.0005); check('… 400 line (°)', a.tt, 68.09, 0, 0.005); check('… distance from the Si line (°)', a.dtt, -1.04, 0, 0.005);
+    check('… relaxed: a⊥ = a(x) (Å)', b.aPerp, a.aRel, 1e-12); check('… distance (°)', b.dtt, -0.59, 0, 0.005);
+    check('… small-shift formula −2·tan θ·Δd/d (°)', -2 * Math.tan(a.ttSi / 2 * RAD) * a.strain / RAD, -1.06, 0, 0.005);
+    truth('more germanium: line further below silicon; relaxation: back towards it', XR.layer(0.3, 0, CU).tt < a.tt && a.tt < b.tt && b.tt < a.ttSi && XR.layer(0.2, 0.5, CU).tt > a.tt && XR.layer(0.2, 0.5, CU).tt < b.tt);
+    check('xFromSplit inverts the distance', XR.layer(XR.xFromSplit(-1, CU), 0, CU).dtt, -1, 1e-9);
+    truth('the enlarged window holds both lines up to x = 0.5 with every tube', ['cu', 'co', 'cr'].every(an => { const s = st({ sample: 'sige', anode: an, x: 0.5, tt: 60 }), q = XR.nearest(s.cands, s.lay.tt, null); const z = st({ sample: 'sige', anode: an, x: 0.5, tt: s.lay.tt }); return q.N === 16 && z.win[0] < z.lay.tt && z.win[1] > z.sel.tt && z.kind === 'layer'; }));
+    truth('layer line: instrument width plus the size width of the layer thickness', Math.abs(st({ sample: 'sige' }).lay.fwhm - 0.05 - XR.scherrer(100, CU, a.th)) < 1e-12);
+    truth('readout: 100 nm of Si₀.₈Ge₀.₂ lies between the two limits of the epitaxy lesson', st({ sample: 'sige' }).lay.zone === 'meta'); }
+
+  // assumption (3): absorption factor of a 500 nm Al film, Birkholz eq. 1.32 with μ = 1.31 × 10⁶ m⁻¹
+  { const A = tt => 1 - Math.exp(-2 * 1.31e6 * 500e-9 / Math.sin(tt / 2 * RAD));
+    check('absorption factor at the Al 111 line', A(38.48), 0.98, 0, 0.005); check('… at the 420 line', A(116.6), 0.79, 0, 0.005); }
+
+  // numbers of the tour (widgets/xrd/widget.js computes them the same way)
+  { const si = XR.reflections('diamond', XT.A_SI, CU, 'si'), by = l => si.find(r => r.label === l), al = XR.reflections('fcc', XR.A_AL, CU, 'al');
+    const T111 = r2(by('111').tt), T200 = r2(by('200').tt), T220 = r2(by('220').tt), T400 = r2(by('400').tt), TAL = r2(al[0].tt), TLAY = r2(XR.layer(0.2, 0, CU).tt);
+    truth('tour: detector angles 28.44°, 32.96°, 47.30°, 69.13° (Si), 38.48° (Al 111), 68.09° (layer)', T111 === 28.44 && T200 === 32.96 && T220 === 47.3 && T400 === 69.13 && TAL === 38.48 && TLAY === 68.09);
+    check('tour 1, 2: d of (111) and (220) (Å)', by('111').d, 3.136, 0, 0.0005); check('…', by('220').d, 1.920, 0, 0.0005); check('tour 3: d of (200) (Å)', by('200').d, 2.716, 0, 0.0005);
+    truth('tour 1: on the 111 line', (s => s.kind === 'peak' && s.sel.label === '111')(st({ tt: T111 })));
+    truth('tour 2: closer planes, larger angle: on 220', (s => s.kind === 'peak' && s.sel.label === '220' && s.sel.d < by('111').d && s.sel.tt > T111)(st({ tt: T220 })));
+    truth('tour 3: at 32.96° nothing without the marks, "cancelled" with them', st({ tt: T200 }).kind === 'off' && st({ tt: T200, marks: true }).kind === 'cancelled');
+    truth('tour 4: the powder has 11 lines, the (100) wafer one, and the detector stands on it', st({ tt: T220 }).all.filter(r => r.present).length === 11 && (s => s.kind === 'peak' && s.sel.name === '400' && lines(s) === '400')(st({ sample: 'w100', tt: T400 })));
+    const g5 = s => !!s.S.wafer && !s.S.layer && s.kind === 'peak';
+    truth('tour 5: at 47.30° the (100) and the (111) wafer give nothing, the (110) wafer its 220 line', !g5(st({ sample: 'w100', tt: T220 })) && !g5(st({ sample: 'w111', tt: T220 })) && g5(st({ sample: 'w110', tt: T220 })));
+    truth('tour 6: detector on the silicon line, then on the layer line, which lies below', st({ sample: 'sige', tt: T400 }).kind === 'peak' && st({ sample: 'sige', tt: TLAY }).kind === 'layer' && TLAY < T400);
+    check('tour 6: misfit of Si₀.₈Ge₀.₂ (%)', 100 * XR.layer(0.2, 0, CU).f, 0.76, 0, 0.005);
+    const XS = Math.round(XR.xFromSplit(-1, CU) / 0.005) * 0.005;
+    check('tour 7: "Show me" sets x', XS, 0.19, 0, 1e-9);
+    truth('tour 7: 1.00° ± 0.03° is reached at x = 0.19 and 0.195, not at the start (0.05) nor at 0.185 or 0.2', [0.19, 0.195].every(x => Math.abs(XR.layer(x, 0, CU).dtt + 1) <= 0.03) && [0.05, 0.185, 0.2].every(x => Math.abs(XR.layer(x, 0, CU).dtt + 1) > 0.03));
+    const LS = XR.sizeFromWidth(0.5 - XR.WI_DEFAULT, CU, al[0].th);
+    check('tour 8, exercise 6: 0.50° wide with 0.05° of the instrument: 18.7 nm', LS, 18.7, 0, 0.05);
+    truth('tour 8: the line is 0.50° ± 0.03° wide at that size, not at the start (400 nm)', Math.abs(st({ sample: 'al', tt: TAL, L: LS }).sel.fwhm - 0.5) <= 0.03 && Math.abs(st({ sample: 'al', tt: TAL }).sel.fwhm - 0.5) > 0.03 && st({ sample: 'al', tt: TAL }).sel.N === 3);
+    check('tour 8: a 400 nm grain adds 0.021° at Al 111', st({ sample: 'al', tt: TAL }).sel.size, 0.021, 0, 0.0005);
+  }
+  // exercises
+  check('exercise 1: a from the line at 47.30° indexed as 220 (Å)', XR.spacingAt(47.30, CU) * Math.sqrt(8), 5.431, 0, 0.0005);
+  { const al = XR.reflections('fcc', XR.A_AL, CU, 'al'), s2 = al.slice(0, 3).map(r => Math.sin(r.th * RAD) ** 2);
+    truth('exercise 2: lines at 38.48°, 44.73°, 65.11° with sin²θ = 0.1086, 0.1448, 0.2895 (3 : 4 : 8)', al.slice(0, 3).map(r => r.tt.toFixed(2)).join() === '38.48,44.73,65.11' && s2.map(x => x.toFixed(4)).join() === '0.1086,0.1448,0.2895' && Math.abs(s2[1] / s2[0] - 4 / 3) < 1e-9 && Math.abs(s2[2] / s2[0] - 8 / 3) < 1e-9); }
+  truth('exercise 4: 220 at 47.30°, 440 at 106.71°, 333 at 94.95°', (L => L.find(r => r.N === 8).tt.toFixed(2) === '47.30' && L.find(r => r.N === 32).tt.toFixed(2) === '106.71' && L.find(r => r.N === 27).tt.toFixed(2) === '94.95')(XR.reflections('diamond', XT.A_SI, CU, 'si')));
+  check('exercise 7: smallest spacing below 140° with Cu (Å)', XR.spacingAt(140, CU), 0.820, 0, 0.0005); check('… with Cr (Å)', XR.spacingAt(140, XR.ANODES.cr.lam), 1.218, 0, 0.0005);
+  truth('… h² + k² + l² up to 43 and 19', Math.floor((XT.A_SI / XR.spacingAt(140, CU)) ** 2) === 43 && Math.floor((XT.A_SI / XR.spacingAt(140, XR.ANODES.cr.lam)) ** 2) === 19);
+}
+
 // ------------------------------------------------------------------ stylus profilometry
 section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs. 1–5; styli: ISO 3274:1996, Vorburger & Raja 1990, Bruker AN526 and DektakXT brochure)');
 {
@@ -3186,7 +3325,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 39, 0, 0);
+    check('number of lessons with a tour', lessons.length, 40, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

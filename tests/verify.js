@@ -3890,7 +3890,10 @@ section('Metal–semiconductor contact (Hu 2010 ch. 4; Padovani & Stratton 1966;
   check('tour step 7: PtSi on n⁺ against titanium on n⁺ at 2e20 cm⁻³', con('ptsi', 'n', 2e20).rhoc / con('ti', 'n', 2e20).rhoc, 10, 0.02);
   check('tour step 4: gold, E_g − φ_Bn (eV) against the measured φ_Bp = 0.3 V', CT.Eg - 0.8, 0.3, 0, 0.03);
   check('tour step 4: J_0 of gold on p-type over gold on n-type', con('au', 'p', 1e16).J0 / con('au', 'n', 1e16).J0, 3e8, 0.2);
-  check('Your turn: J_0 of PtSi on p-type, "about a thousand A/cm²"', con('ptsi', 'p', 1e16).J0, 1.2e3, 0.03);
+  check('Your turn: J_0 of titanium over PtSi on n-type, 1.6e6', con('ti', 'n', 1e16).J0 / con('ptsi', 'n', 1e16).J0, 1.6e6, 0.03);
+  truth('Your turn: the states it names are ones the model describes – aluminium on n-type at 1e17 cm⁻³ (the start) is thermionic, and at 1e16 cm⁻³ every contact on n-type silicon has a depletion layer over the whole bias slider (V_bi > 0.2 V)', con('al', 'n', 1e17).regime === 'TE' && Object.keys(CT.CONTACTS).every(m => con(m, 'n', 1e16).regime === 'TE' && con(m, 'n', 1e16).Vbi > 0.2));
+  check('tour step 2: the Richardson constant named in the text, A/(cm²K²)', CT.A_STAR, 100, 0, 0);
+  truth('figure: a bulk band edge leaves the ±1.4 eV window only at heavy doping under reverse bias (its label is then hidden): aluminium on n-type, 5e20 cm⁻³, −0.2 V yes; 1e20 cm⁻³ no', (() => { const ev = (N, V) => V - con('al', 'n', N).xi - CT.Eg; return ev(5e20, -0.2) < -1.4 && ev(1e20, -0.2) > -1.4 && ev(5e20, 0) > -1.4; })());
   // exercises 3 and 6
   { const N = 2 * SC.EPS_S * 0.65 / (SC.Q * (10e-7) ** 2);
     check('exercise 3: doping for W = 10 nm at 0.65 V (cm⁻³)', N, 8.4e18, 0.005); check('exercise 3: E_00 there (meV)', CT.E00(N) * 1e3, 30.9, 0, 0.05);

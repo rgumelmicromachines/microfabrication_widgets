@@ -3151,7 +3151,7 @@ section('Cleanroom air (ISO 14644-1 class limits, settling with slip correction,
     check('10 mm dies: λ', s.lam, 0.1239, 1e-3);
     check('expected yield e^(−λ)', s.yP, 0.8835, 1e-3);
     check('figure: 148 complete 10 mm dies on a 150 mm wafer', s.map.n, 148, 0, 0);
-    truth('figure, wafer no. 1: 23 particles, 129 dies without one', s.map.K === 23 && s.map.good === 129);
+    truth('figure, wafer no. 1: 20 particles, 133 dies without one', s.map.K === 20 && s.map.good === 133);
     truth('every particle of the map lies on the wafer', (() => { const p = CR.particleSet(1); for (let i = 0; i < CR.M_SIM; i++) if (p.x[i] ** 2 + p.y[i] ** 2 > 1 + 1e-6) return false; return true; })());
     { const p = CR.particleSet(1); let inner = 0; for (let i = 0; i < CR.M_SIM; i++) if (p.x[i] ** 2 + p.y[i] ** 2 < 0.25) inner++;
       check('particles are uniform over the wafer: a quarter within half the radius', inner / CR.M_SIM, 0.25, 0, 0.012);
@@ -3202,14 +3202,38 @@ section('Cleanroom air (ISO 14644-1 class limits, settling with slip correction,
     check('tour 6: four times the area, the yield to the fourth power', CR.state(6, 0.5, 60, 20, 1).yP, b.yP ** 4, 1e-12);
     check('tour 6: 60.9 %', b.yP ** 4, 0.609, 1e-3);
     check('tour 6: wrong option “four times the loss” is 53.4 %', 1 - 4 * (1 - b.yP), 0.534, 2e-3);
-    { const m = CR.state(6, 0.5, 60, 20, 1).map; truth('tour 6, wafer no. 1: 19 of 32 dies of 20 mm are free', m.n === 32 && m.good === 19); }
+    { const m = CR.state(6, 0.5, 60, 20, 1).map; truth('tour 6, wafer no. 1: 20 of 32 dies of 20 mm are free', m.n === 32 && m.good === 20); }
     const shown = y => Math.round(y * 1000) / 10;
     check('tour 7: ISO 7, open for 2 h – 8.4 % expected', CR.state(7, 0.5, 120, 10, 1).yP, 0.0839, 2e-3);
-    truth('tour 7: the task is not solved at its start and is solved by its solution (4.8 min → 90.6 %)', shown(CR.state(7, 0.5, 120, 10, 1).yP) < 90 && shown(CR.state(7, 0.5, 4.8, 10, 1).yP) === 90.6);
-    { let k = 0; for (let i = 0; i <= 300; i++) { const y = shown(CR.state(7, 0.5, 1440 ** (i / 300), 10, 1).yP); if (y >= 90 && y <= 92) k++; }
-      truth('tour 7: at least four positions of the slider lie in the window of 90 to 92 %', k >= 4); }
+    // the task asks for the longest stop of the time slider that leaves at least 90 % expected (widget.js: longest)
+    { const yAt = t => shown(CR.yPoisson(CR.perDie(7, 0.5, t, 10))), longest = [...CR.TIME_STEPS].reverse().find(t => yAt(t) >= 90);
+      truth('tour 7: the longest stop with at least 90 % expected is 5 min (90.2 %); the task starts at 2 h, unsolved', longest === 5 && yAt(5) === 90.2 && yAt(120) < 90);
+      truth('tour 7: the next stop, 6 min, gives 88.3 %, and 4 min gives 92.1 %', yAt(6) === 88.3 && yAt(4) === 92.1);
+      check('tour 7: after 5 min λ = 0.103 per die', CR.state(7, 0.5, 5, 10, 1).lam, 0.103, 3e-3); }
     check('tour 7: 1.2 particles per cm² and hour in ISO 7 air', CR.flux(7, 0.5) * 3600 * 1e-4, 1.24, 0.003);
     truth('“Your turn”: 10 mm dies are the first below 90 % in ISO 6 after 1 h (9 mm: 90.5 %)', CR.state(6, 0.5, 60, 10, 1).yP < 0.9 && shown(CR.state(6, 0.5, 60, 9, 1).yP) === 90.5); }
+  // what the sliders offer: every number of the standard's table, of the tour and of the exercises can be set exactly
+  { const S = CR.SIZE_STEPS, T = CR.TIME_STEPS, rising = l => l.every((x, i) => i === 0 || x > l[i - 1]);
+    truth('size slider: rising, from 0.1 to 5 µm, with the six sizes of Table 1 among its 13 stops', rising(S) && S.length === 13 && S[0] === CR.D_MIN && S[S.length - 1] === CR.D_MAX && CR.SIZES.every(x => CR.stepIndex(S, x) >= 0));
+    truth('time slider: rising, from 1 min to 24 h, with 5 min, 30 min, 1 h and 2 h among its 21 stops', rising(T) && T.length === 21 && T[0] === 1 && T[T.length - 1] === 1440 && [5, 30, 60, 120].every(x => CR.stepIndex(T, x) >= 0));
+    truth('a whole slider position gives the listed value exactly (0.5 µm is 0.5, not 0.4995)', S.every((x, i) => CR.stepValue(S, i) === x) && T.every((x, i) => CR.stepValue(T, i) === x));
+    check('between two positions the value glides geometrically: halfway from 0.5 to 0.7 µm', CR.stepValue(S, CR.stepIndex(S, 0.5) + 0.5), Math.sqrt(0.5 * 0.7), 1e-12);
+    truth('beyond the ends the value stays at the end; a size that is not offered has no position', CR.stepValue(S, -1) === 0.1 && CR.stepValue(S, 99) === 5 && CR.stepIndex(S, 0.25) === -1 && CR.stepIndex(T, 4.8) === -1);
+    truth('at every stop of the size slider the limit is the table entry where the 2015 table has one', [3, 6, 8].every(N => CR.SIZES.every(x => CR.tabulated(N, x) === null || CR.limitRounded(N, CR.stepValue(S, CR.stepIndex(S, x))) === CR.tabulated(N, x))));
+    check('perDie is the λ of state()', CR.perDie(7, 0.5, 30, 20), CR.state(7, 0.5, 30, 20, 1).lam, 1e-12); }
+  // wafer no. 1, the wafer of the tour, is a typical draw: within one standard deviation in every state of the tour,
+  // of the exercises and of "Your turn" ([class, size, minutes, die edge])
+  { const states = [[6, 0.5, 60, 10], [6, 5, 60, 10], [6, 0.5, 60, 20], [7, 0.5, 120, 10], [7, 0.5, 5, 10], [7, 0.5, 30, 5], [7, 0.5, 30, 20], [8, 0.5, 60, 10], [5, 0.5, 60, 10], [6, 0.5, 60, 9], [7, 0.1, 60, 10]];
+    let zK = 0, zG = 0;
+    for (const [N, D, t, a] of states) { const s = CR.state(N, D, t, a, 1), m = s.map;
+      zK = Math.max(zK, Math.abs(m.K - s.nbar) / Math.sqrt(s.nbar));
+      zG = Math.max(zG, Math.abs(m.good - m.n * s.yP) / Math.max(1, Math.sqrt(m.n * s.yP * (1 - s.yP)))); }
+    truth('wafer no. 1: the number of particles is within one standard deviation of the expected number in all of them', zK < 1);
+    truth('wafer no. 1: so is the number of dies without a particle', zG < 1);
+    { const m = CR.state(7, 0.5, 120, 10, 1); truth('tour 7 starts with 434 particles landed for 438 expected, 15 of 148 dies free (10.1 % against 8.4 %)', m.map.K === 434 && Math.round(m.nbar) === 438 && m.map.good === 15); }
+    { const m = CR.state(7, 0.5, 5, 10, 1); truth('tour 7 solved, and “Your turn”: 18 particles for 18.2 expected, 134 of 148 dies free', m.map.K === 18 && m.map.good === 134); }
+    { const m = CR.state(6, 5, 60, 10, 1); truth('tour 5: 14 particles ≥ 5 µm landed for 14.3 expected', m.map.K === 14); }
+    truth('the first particle of wafer no. 1 arrives after 0.8 expected particles: none where 0.34 are expected', CR.particleSet(1).tau[0] > 0.8 && CR.waferMap(0.34, 10, 1).K === 0); }
   // page task 4
   { const s5 = CR.state(7, 0.5, 30, 5, 1), s20 = CR.state(7, 0.5, 30, 20, 1);
     check('page task 4: 110 particles', s5.nbar, 110, 0.006);
@@ -3435,8 +3459,14 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
     const ne = span('Ne'), ar = span('Ar'), xe = span('Xe'), xe2 = span('Xe', 2000);
     truth('curve over the NPL table at normal incidence: 0.53 to 1.67 for Ne, Ar and Xe on the twelve targets (page)', Math.abs(Math.min(ne.a0, ar.a0, xe.a0) - 0.53) < 0.005 && Math.abs(Math.max(ne.b0, ar.b0, xe.b0) - 1.67) < 0.005);
     truth('… argon alone: 0.60 to 1.18', Math.abs(ar.a0 - 0.60) < 0.005 && Math.abs(ar.b0 - 1.18) < 0.005);
-    truth('angular factor at 45° over the NPL ratio: within 23 % for Ne and Ar (page)', Math.min(ne.a45, ar.a45) > 0.93 && Math.max(ne.b45, ar.b45) < 1.23);
-    truth('… within 17 % for Xe from 2 keV; down to 0.58 (42 % lower) for Xe at 500 eV (page)', xe2.a45 > 0.85 && xe2.b45 < 1.17 && Math.abs(xe.a45 - 0.578) < 0.005);
+    truth('angular factor at 45° over the NPL ratio, with the f_s of each target: argon within 0.3 % (page)', ar.a45 > 0.997 && ar.b45 < 1.003);
+    const at45 = (ion, k, from = 0) => NPL_E.map((E, j) => (E >= from ? SP.angular(45, E, I[ion], T[k]) / (NPL[ion + '45'][k][j] / NPL[ion + '0'][k][j]) : 1)), low = (ion, k, from) => 1 - Math.min(...at45(ion, k, from)), off = (ion, k) => Math.max(...at45(ion, k).map(q => Math.abs(q - 1)));
+    truth('… neon within 0.3 % on Ti to Au, up to 3.2 % low on Al and 4.9 % low on Si, both at 500 eV (page: 3 % and 5 %)', ['Ti', 'Cr', 'Ni', 'Cu', 'Mo', 'Ag', 'Ta', 'W', 'Pt', 'Au'].every(k => off('Ne', k) < 0.003)
+      && Math.abs(low('Ne', 'Al') - 0.032) < 0.0006 && Math.abs(low('Ne', 'Si') - 0.049) < 0.0006 && at45('Ne', 'Al')[0] === Math.min(...at45('Ne', 'Al')) && at45('Ne', 'Si')[0] === Math.min(...at45('Ne', 'Si')) && ne.b45 < 1.003);
+    truth('… xenon within 0.5 % on Al, Si, Ta, W, Pt and Au (page)', ['Al', 'Si', 'Ta', 'W', 'Pt', 'Au'].every(k => off('Xe', k) < 0.0055) && xe.b45 < 1.003);
+    truth('… xenon low by up to 1.7 % on Ag, 6.6 % on Mo, 13 % on Cu, 19 % on Ni, 26 % on Cr and 43 % on Ti, each at 500 eV (page: 2, 7, 13, 19, 26, 43 %)', [['Ag', 0.017], ['Mo', 0.066], ['Cu', 0.129], ['Ni', 0.193], ['Cr', 0.261], ['Ti', 0.426]].every(([k, d]) => Math.abs(low('Xe', k) - d) < 0.0006 && at45('Xe', k)[0] === Math.min(...at45('Xe', k))));
+    truth('… from 2 keV xenon is at most 16 % low (Ti at 2 keV: 15.5 %)', Math.abs(1 - xe2.a45 - 0.155) < 0.0006 && Math.abs(low('Xe', 'Ti', 2000) - 0.155) < 0.0006);
+    truth('… Ta, W, Pt and Au: within 0.3 % for all three gases (page)', ['Ta', 'W', 'Pt', 'Au'].every(k => ['Ne', 'Ar', 'Xe'].every(ion => off(ion, k) < 0.003)));
     truth('… the three pairs more than 15 % low at 500 eV are Xe on Ti, Cr and Ni', Object.keys(T).filter(k => SP.angular(45, 500, I.Xe, T[k]) / (NPL.Xe45[k][0] / NPL.Xe0[k][0]) < 0.85).join() === 'Ti,Cr,Ni'); }
   // ---- thresholds
   check('threshold of the fit, Ar → Cu (eV; exercise 2: 16.9, measured 17)', SP.threshold(I.Ar, T.Cu), 16.9, 0, 0.05);
@@ -3458,27 +3488,33 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
   // ---- angle of incidence: the example of Gorrilla et al. (Xe → Al, 220 eV, f_s = 1.8, a = 0.1052 Å, R₀ = 2.56 Å)
   check('screening length a for Xe–Al (Å)', SP.screening(I.Xe, T.Al), 0.1052, 0, 5e-5);
   check('R₀ = N^(−1/3) for Al (Å; the example rounds to 2.56)', SP.R0(T.Al), 2.56, 0, 0.01);
-  check('example: f = 7.84', SP.fExp(220, I.Xe, T.Al), 7.84, 0, 5e-3);
-  check('example: Σ = f·cos θ_opt = 4.01 with R₀ = 2.56 Å', SP.fExp(220, I.Xe, T.Al) * Math.cos(SP.thetaOpt(220, I.Xe, T.Al, 2.56) * RAD), 4.01, 0, 5e-3);
+  check('example: f = 7.84 with the f_s = 1.8 of the example', SP.fExp(220, I.Xe, T.Al, SP.FS_EXAMPLE), 7.84, 0, 5e-3);
+  check('example: Σ = f·cos θ_opt = 4.01 with R₀ = 2.56 Å', SP.fExp(220, I.Xe, T.Al, SP.FS_EXAMPLE) * Math.cos(SP.thetaOpt(220, I.Xe, T.Al, 2.56) * RAD), 4.01, 0, 5e-3);
   check('… ζ of the example (0.43; the page uses the formula for ζ ≥ 0.4)', SP.zeta(220, I.Xe, T.Al), 0.427, 0, 1e-3);
-  truth('f_s = 1.8 and ζ ≥ 0.4, i.e. E ≥ 2.78 × E_th-ang', SP.F_S === 1.8 && SP.ZETA_MIN === 0.4 && Math.abs(SP.eAngMin(I.Ar, T.Cu) / SP.thresholdAng(I.Ar, T.Cu) - 1 / 0.36) < 1e-9);
+  truth('f_s of the twelve targets (back-calculated, see below; table of the page): 1.85, 1.85, 1.78, 1.76, 1.73, 1.71, 1.57, 1.52, 1.29, 1.28, 1.25, 1.25; the example value 1.8 is kept for the test only', Object.values(T).map(t => t.fs.toFixed(2)).join() === '1.85,1.85,1.78,1.76,1.73,1.71,1.57,1.52,1.29,1.28,1.25,1.25' && SP.FS_EXAMPLE === 1.8);
+  truth('the exponent f uses the f_s of the target for every ion', Object.keys(I).every(i => Object.keys(T).every(k => Math.abs(SP.fExp(1000, I[i], T[k]) / SP.fExp(1000, I[i], T[k], 1) - T[k].fs) < 1e-12)));
+  truth('ζ ≥ 0.4, i.e. E ≥ 2.78 × E_th-ang', SP.ZETA_MIN === 0.4 && Math.abs(SP.eAngMin(I.Ar, T.Cu) / SP.thresholdAng(I.Ar, T.Cu) - 1 / 0.36) < 1e-9);
   truth('angular factor: 1 at 0°, 0 at 90°, NaN below the limit, largest at θ_opt for every pair at 500 eV and 5 keV', Object.keys(I).every(i => Object.keys(T).every(k => [500, 5000].every(E => {
     if (!SP.angValid(E, I[i], T[k])) return isNaN(SP.angular(30, E, I[i], T[k]));
     const pk = SP.peak(E, I[i], T[k]); return SP.angular(0, E, I[i], T[k]) === 1 && SP.angular(90, E, I[i], T[k]) === 0 && Math.abs(pk.theta - SP.thetaOpt(E, I[i], T[k])) < 0.11 && pk.factor >= 1; }))));
-  truth('the factor never exceeds 8.3 between 10 eV and 50 keV (the angle plot ranges up to 10)', Object.keys(I).every(i => Object.keys(T).every(k => { for (let j = 0; j <= 60; j++) { const E = 10 * 5000 ** (j / 60); if (SP.angValid(E, I[i], T[k]) && SP.peak(E, I[i], T[k]).factor > 8.3) return false; } return true; })));
+  truth('the factor never exceeds 8.8 between 10 eV and 50 keV (the angle plot ranges up to 10, and 8.8 × 1.06 < 10)', Object.keys(I).every(i => Object.keys(T).every(k => { for (let j = 0; j <= 60; j++) { const E = 10 * 5000 ** (j / 60); if (SP.angValid(E, I[i], T[k]) && SP.peak(E, I[i], T[k]).factor > 8.8) return false; } return true; })) && SP.peak(5e4, I.Ne, T.Si).factor > 8.6);
   truth('with a tilted beam and an energy below the limit the yield is not a number (the page then shows the normal-incidence value)', isNaN(SP.yieldAt(40, 30, I.Ar, T.Cu)) && SP.yieldAt(40, 0, I.Ar, T.Cu) > 0 && SP.yieldAt(10, 30, I.Ar, T.Cu) === 0);
   // ---- copper under argon near 37 keV against the angle (Cheney et al., Appendix A)
   { const MA = SP.MEAS_ANGLE, at = th => { const r = MA.runs.filter(q => q[2] === th); return r.reduce((a, q) => a + q[3], 0) / r.length; };
     truth('ten runs: five at normal incidence (7.5, 5.5, 6.5, 6.1, 6.5), then 45°: 10.5, 60°: 16.9, 70°: 24.4, 80°: 15.2 and 14.5', MA.runs.map(r => `${r[2]}:${r[3]}`).join() === '0:7.5,0:5.5,0:6.5,0:6.1,0:6.5,45:10.5,60:16.9,70:24.4,80:15.2,80:14.5' && MA.ion === 'Ar' && MA.target === 'Cu');
     check('mean measured yield at normal incidence', MA.Y0, 6.42, 0, 1e-9);
     check('model at normal incidence, 37.9 keV: within 2 % of it', Y('Ar', 'Cu', 37900), MA.Y0, 0.02);
-    for (const th of [45, 60, 70]) check(`Y(${th}°)/Y(0): model against measurement`, SP.angular(th, 37000, I.Ar, T.Cu), at(th) / MA.Y0, 0.05);
-    check('at 80° the measurement is 2.3 times the normal yield (page, tour)', at(80) / MA.Y0, 2.3, 0, 0.05); check('… where the formula gives 5.2', SP.angular(80, 37000, I.Ar, T.Cu), 5.2, 0, 0.05);
+    for (const th of [45, 60, 70]) check(`Y(${th}°)/Y(0): model within 5 % of the measurement (tour step 8)`, SP.angular(th, 37000, I.Ar, T.Cu), at(th) / MA.Y0, 0.05);
+    [[45, 1.63, 1.64, 0.003], [60, 2.51, 2.63, 0.048], [70, 3.65, 3.80, 0.039]].forEach(([th, mod, meas, lowBy]) => { check(`… at ${th}°: model ${mod} (page)`, SP.angular(th, 37000, I.Ar, T.Cu), mod, 0, 0.005); check(`… measured ${meas}`, at(th) / MA.Y0, meas, 0, 0.005);
+      check(`… the model is ${(100 * lowBy).toFixed(1)} % low`, 1 - SP.angular(th, 37000, I.Ar, T.Cu) / (at(th) / MA.Y0), lowBy, 0, 0.0006); });
+    { const g18 = th => { const z = SP.zeta(37000, I.Ar, T.Cu), f = 1.8 * (1 + 2.5 * (1 - z) / z), c = Math.cos(th * RAD); return c ** -f * Math.exp(-f * Math.cos(SP.thetaOpt(37000, I.Ar, T.Cu) * RAD) * (1 / c - 1)); };
+      truth('… with f_s = 1.8 the formula would give 1.67, 2.63 and 3.91 (header of model.js)', [g18(45), g18(60), g18(70)].map(x => x.toFixed(2)).join() === '1.67,2.63,3.91'); }
+    check('at 80° the measurement is 2.3 times the normal yield (page, tour)', at(80) / MA.Y0, 2.3, 0, 0.05); check('… where the formula gives 4.8', SP.angular(80, 37000, I.Ar, T.Cu), 4.8, 0, 0.05);
     truth('the highest measured yield is at 70°, 3.8 times the normal yield (tour)', MA.runs.reduce((a, q) => (q[3] > a[3] ? q : a))[2] === 70 && Math.abs(at(70) / MA.Y0 - 3.80) < 0.005);
     truth('the measured points are shown for Ar → Cu between 30 and 45 keV, which holds all ten runs', MA.runs.every(r => r[1] * 1000 >= 30000 && r[1] * 1000 <= 45000) && MA.Emin === 36000 && MA.Emax === 38500);
     // same report, block "Xenon, Copper": 13, 16.4, 15.3, 18.2, 16.5 at normal incidence and 30 keV, 26.5 at 45°
     check('Xe → Cu at 30 keV: the curve is 0.72 times the mean of five measured runs (15.9)', Y('Xe', 'Cu', 30000) / ((13 + 16.4 + 15.3 + 18.2 + 16.5) / 5), 0.72, 0, 0.02);
-    check('… measured 45° over normal 1.67, model', SP.angular(45, 30000, I.Xe, T.Cu), 26.5 / 15.88, 0.05); }
+    check('… measured 45° over normal 1.67, model within 5 %', SP.angular(45, 30000, I.Xe, T.Cu), 26.5 / 15.88, 0.05); check('… model 1.62', SP.angular(45, 30000, I.Xe, T.Cu), 1.62, 0, 0.005); }
   // ---- erosion rate
   check('copper atoms per cm³', SP.density(T.Cu), 8.47e22, 1e-3);
   check('1 mA/cm² is 6.24e15 ions per cm² and second', 1e-3 / SP.E_CHARGE, 6.24e15, 1e-3);
@@ -3491,8 +3527,11 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
     check('… deposit of 1.6 mm in 160 h (Å/min)', 1.6e7 / (160 * 60), 1700, 0.02); }
   check('exercise 1: γ for Ar on Cu', SP.gamma(I.Ar, T.Cu), 0.95, 0, 0.005); check('… Ar on W', SP.gamma(I.Ar, T.W), 0.59, 0, 0.005); check('… Xe on W', SP.gamma(I.Xe, T.W), 0.97, 0, 0.005);
   check('… yields at 500 eV on tungsten: Ar', Y('Ar', 'W', 500), 0.44, 0, 0.005); check('… Xe', Y('Xe', 'W', 500), 0.59, 0, 0.005);
-  check('exercise 6: Ar → Cu, 500 eV, 60°: factor', SP.angular(60, 500, I.Ar, T.Cu), 1.91, 0, 0.005); check('… depth per time changes by 0.96', SP.angular(60, 500, I.Ar, T.Cu) * 0.5, 0.96, 0, 0.005);
-  { const pk = SP.peak(500, I.Ar, T.Si); check('… silicon at 500 eV: largest yield at 66°', pk.theta, 66, 0, 0.3); check('… factor 3.1', pk.factor, 3.1, 0, 0.05); }
+  check('exercise 6: Ar → Cu, 500 eV, 60°: factor', SP.angular(60, 500, I.Ar, T.Cu), 1.85, 0, 0.005); check('… 1.849 before rounding', SP.angular(60, 500, I.Ar, T.Cu), 1.849, 0, 0.0005); check('… depth per time changes by 0.92', SP.angular(60, 500, I.Ar, T.Cu) * 0.5, 0.92, 0, 0.005);
+  { const v0 = 60 * SP.erosionRate(1, Y('Ar', 'Cu', 500), T.Cu), v60 = 60 * SP.erosionRate(1, Y('Ar', 'Cu', 500, 60), T.Cu);       // nm/min; J is the current density on the target surface
+    check('… (a) same current density on the surface: 74 nm/min at 0°', v0, 74, 0, 0.5); check('… 137 nm/min at 60° (also tour step 7)', v60, 137, 0, 0.5);
+    check('… (b) same beam, J·cos 60° on the surface: 69 nm/min (tour step 7: 68.6)', v60 * Math.cos(60 * RAD), 68.6, 0, 0.05); }
+  { const pk = SP.peak(500, I.Ar, T.Si); check('… silicon at 500 eV: largest yield at 66°', pk.theta, 66, 0, 0.3); check('… factor 3.2', pk.factor, 3.2, 0, 0.05); }
   // ---- tour: every number of a question or a task
   check('step 1: ten Ar ions of 500 eV remove 17 Cu atoms', Math.round(10 * Y('Ar', 'Cu', 500)), 17, 0, 0);
   truth('step 2: 12 eV is more than three times U_s of copper, below the threshold of the fit and below the measured one', 12 > 3 * T.Cu.Us && 12 < 4 * T.Cu.Us && 12 < SP.threshold(I.Ar, T.Cu) && 12 < SP.MEAS_TH.Cu.Ar && Y('Ar', 'Cu', 12) === 0);
@@ -3504,16 +3543,17 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
     check('… the search finds the minimum of a fine scan', best.cost, brute, 1e-5);
     const step = j => 10 * 5000 ** (j / 300), near = step(Math.round(300 * Math.log(best.E / 10) / Math.log(5000)));       // the log slider has 300 steps
     truth('… the slider step nearest to it solves the task (within 2 %), and so do at least five steps; the start at 5 keV does not', cost(near) <= 1.02 * best.cost && Array.from({ length: 301 }, (_, j) => step(j)).filter(E => cost(E) <= 1.02 * best.cost).length >= 5 && cost(5000) > 4 * best.cost);
-    check('… 68 times the binding energy', best.cost / T.Cu.Us, 68, 0, 0.5); check('… 1080 eV per atom at 5 keV', cost(5000), 1080, 0, 5); }
+    check('… 68 times the binding energy', best.cost / T.Cu.Us, 68, 0, 0.5); check('… 1.08 keV per atom at 5 keV', cost(5000), 1080, 0, 5); }
   { const r = Y('Ar', 'W', 500) / Y('Ar', 'Cu', 500); check('step 5: tungsten against copper at 500 eV ("about a quarter")', r, 0.27, 0, 0.01);
     check('… bound 2.6 times as strongly', T.W.Us / T.Cu.Us, 2.6, 0, 0.05); check('… 2.9 times as heavy', T.W.M / T.Cu.M, 2.9, 0, 0.05);
     truth('… the measured table agrees: 0.6 against 2.3 at 600 eV', SP.MEASURED.W[1].join() === '600,0.6' && SP.MEASURED.Cu[1].join() === '600,2.3'); }
   { const r = Y('Xe', 'Al', 500) / Y('Ar', 'Al', 500); check('step 6: xenon against argon on aluminium ("falls by about a fifth")', r, 0.82, 0, 0.01);
     truth('… the NPL tables agree in direction (0.804 against 0.992); on tungsten xenon gives more in both', NPL.Xe0.Al[0] < NPL.Ar0.Al[0] && Y('Xe', 'W', 500) > Y('Ar', 'W', 500) && NPL.Xe0.W[0] > NPL.Ar0.W[0]);
     check('… γ: 96 % for Ar on Al', SP.gamma(I.Ar, T.Al), 0.96, 0, 0.005); check('… 57 % for Xe on Al', SP.gamma(I.Xe, T.Al), 0.57, 0, 0.005); }
-  { const g = SP.angular(60, 500, I.Ar, T.Cu); truth('step 7: at 60° the yield "nearly doubles" (1.91), and the question is asked where the formula is used', g > 1.8 && g < 2 && SP.angValid(500, I.Ar, T.Cu));
-    check('… largest at 61.7°', SP.peak(500, I.Ar, T.Cu).theta, 61.7, 0, 0.11); }
-  truth('step 8: 70° is a whole step of the angle slider, inside ± 2° of itself and inside the 0–85° range; the model there is within 5 % of the measurement', Number.isInteger(SP.MEAS_ANGLE.runs[7][2]) && SP.MEAS_ANGLE.runs[7][2] === 70 && Math.abs(SP.angular(70, 37000, I.Ar, T.Cu) / 3.80 - 1) < 0.05);
+  { const g = SP.angular(60, 500, I.Ar, T.Cu); truth('step 7: at 60° the yield "nearly doubles" (1.85), and the question is asked where the formula is used', g > 1.8 && g < 2 && SP.angValid(500, I.Ar, T.Cu));
+    check('… largest at 61.7°', SP.peak(500, I.Ar, T.Cu).theta, 61.7, 0, 0.11); check('… × 1.86 there', SP.peak(500, I.Ar, T.Cu).factor, 1.86, 0, 0.005); check('… ten ions remove 31 atoms at 60°', Math.round(10 * Y('Ar', 'Cu', 500, 60)), 31, 0, 0); }
+  truth('step 8: 70° is a whole step of the angle slider, inside ± 2° of itself and inside the 0–85° range; the model there is within 5 % of the measurement (text: “within 5 % of the measured values” up to 70°)', Number.isInteger(SP.MEAS_ANGLE.runs[7][2]) && SP.MEAS_ANGLE.runs[7][2] === 70 && Math.abs(SP.angular(70, 37000, I.Ar, T.Cu) / 3.80 - 1) < 0.05);
+  truth('step 9 keeps the angle of step 8 (70°) and its energy', SP.MEAS_ANGLE.runs.reduce((a, q) => (q[3] > a[3] ? q : a))[2] === 70);
   truth('step 9: silver erodes fastest and tungsten slowest under 500 eV argon', SP.fastestTarget(500, I.Ar) === 'Ag' && Object.keys(T).every(k => SP.erosionRate(1, Y('Ar', k, 500), T[k]) >= SP.erosionRate(1, Y('Ar', 'W', 500), T.W)));
   truth('… and the angle plot goes blank on silicon below 121 eV', Math.abs(SP.eAngMin(I.Ar, T.Si) - 121) < 1);
   // ---- independent re-check (second reader): statements added to the page and to the header of model.js
@@ -3530,18 +3570,19 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
     truth('… at 5 keV the curve is 0.67 to 0.84 times NPL, and NPL 1.8 to 2.1 times the handbook', Math.abs(Math.min(...n5) - 0.67) < 0.005 && Math.abs(Math.max(...n5) - 0.84) < 0.005 && Math.min(...nh) > 1.8 && Math.max(...nh) < 2.15);
     truth('… these three hold the smallest and the largest ratio of the whole measured table', three.includes(Object.keys(SP.MEASURED).reduce((a, k) => (Math.min(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y)) < a[1] ? [k, Math.min(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y))] : a), ['', 9])[0])
       && three.includes(Object.keys(SP.MEASURED).reduce((a, k) => (Math.max(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y)) > a[1] ? [k, Math.max(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y))] : a), ['', 0])[0])); }
-  { // f_s: what the NPL tables imply (a back-calculation; the angular factor written out here with a free f_s)
+  { // f_s of each target: back-calculated from the NPL tables for argon. In eq. (1) ln[Y(45°)/Y(0°)] is proportional to
+    // f_s, so every table entry gives one value: ln(ratio) / ln(factor with f_s = 1). The factor is written out here.
     const g = (th, E, i, t, fs) => { const z = SP.zeta(E, i, t), f = fs * (1 + 2.5 * (1 - z) / z), c = Math.cos(th * RAD); return c ** -f * Math.exp(-f * Math.cos(SP.thetaOpt(E, i, t) * RAD) * (1 / c - 1)); };
-    check('the angular factor written out with f_s = 1.8 is the model', g(45, 1000, I.Ar, T.Cu, 1.8), SP.angular(45, 1000, I.Ar, T.Cu), 1e-12);
-    const FS = { Al: 1.85, Si: 1.85, Ti: 1.78, Cr: 1.76, Ni: 1.73, Cu: 1.71, Mo: 1.57, Ag: 1.52, Ta: 1.29, W: 1.28, Pt: 1.25, Au: 1.25 };
-    const dev = ion => { let w = 0; for (const k of Object.keys(T)) NPL_E.forEach((E, j) => { w = Math.max(w, Math.abs(g(45, E, I[ion], T[k], FS[k]) / (NPL[ion + '45'][k][j] / NPL[ion + '0'][k][j]) - 1)); }); return w; };
-    truth('NPL ratios Y(45°)/Y(0°) for argon follow from the formula with one f_s per target (1.85 for Al … 1.25 for Au) to 0.3 %, at all five energies', dev('Ar') < 0.003);
-    truth('… the same values fit neon to 5 % (worst: Si at 500 eV) and xenon on Al, Si, Ta, W, Pt, Au to 0.6 %', dev('Ne') < 0.05 && ['Al', 'Si', 'Ta', 'W', 'Pt', 'Au'].every(k => NPL_E.every((E, j) => Math.abs(g(45, E, I.Xe, T[k], FS[k]) / (NPL.Xe45[k][j] / NPL.Xe0[k][j]) - 1) < 0.006)));
-    const pk = (E, i, t, fs) => { let b = 1; for (let th = 0; th < 90; th += 0.1) b = Math.max(b, g(th, E, i, t, fs)); return b; };
-    const excess = ks => { let lo = 9, hi = 0; for (const k of ks) for (const i of Object.keys(I)) for (const E of NPL_E) if (SP.angValid(E, I[i], T[k])) { const r = pk(E, I[i], T[k], 1.8) / pk(E, I[i], T[k], FS[k]); lo = Math.min(lo, r); hi = Math.max(hi, r); } return [lo, hi]; };
-    const light = excess(['Al', 'Si', 'Ti', 'Cr', 'Ni', 'Cu']), mid = excess(['Mo', 'Ag']), heavy = excess(['Ta', 'W', 'Pt', 'Au']);
-    truth('with f_s = 1.8 the largest factor of a curve is within 8 % of that for Al to Cu (page)', light[0] > 0.95 && light[1] < 1.08);
-    truth('… 10 to 26 % too high for Mo and Ag, 19 to 59 % too high for Ta, W, Pt and Au (page)', Math.abs(mid[0] - 1.10) < 0.006 && Math.abs(mid[1] - 1.26) < 0.006 && Math.abs(heavy[0] - 1.19) < 0.006 && Math.abs(heavy[1] - 1.59) < 0.006); }
+    truth('the angular factor written out with the f_s of the target is the model, for every pair at 1 keV and 45°', Object.keys(I).every(i => Object.keys(T).every(k => Math.abs(g(45, 1000, I[i], T[k], T[k].fs) / SP.angular(45, 1000, I[i], T[k]) - 1) < 1e-12)));
+    const implied = (ion, k) => NPL_E.map((E, j) => Math.log(NPL[ion + '45'][k][j] / NPL[ion + '0'][k][j]) / Math.log(g(45, E, I[ion], T[k], 1)));
+    truth('argon: the five energies of a target imply the same f_s to 0.006, and their mean rounded to two decimals is the value of the model', Object.keys(T).every(k => { const v = implied('Ar', k); return Math.max(...v) - Math.min(...v) < 0.0065 && (v.reduce((a, b) => a + b) / 5).toFixed(2) === T[k].fs.toFixed(2); }));
+    truth('… Al 1.851–1.855, Si 1.851–1.857, W 1.274–1.279 (header of model.js)', ['Al', 'Si', 'W'].map(k => { const v = implied('Ar', k); return `${Math.min(...v).toFixed(3)}–${Math.max(...v).toFixed(3)}`; }).join() === '1.851–1.855,1.851–1.857,1.274–1.279');
+    const dev = ion => { let w = 0, at = ''; for (const k of Object.keys(T)) NPL_E.forEach((E, j) => { const d = Math.abs(SP.angular(45, E, I[ion], T[k]) / (NPL[ion + '45'][k][j] / NPL[ion + '0'][k][j]) - 1); if (d > w) { w = d; at = `${k} ${E}`; } }); return { w, at }; };
+    truth('NPL ratios Y(45°)/Y(0°) for argon follow from the model to 0.3 % for all twelve targets at all five energies; largest deviation 0.26 %, Si at 500 eV', dev('Ar').w < 0.003 && Math.abs(dev('Ar').w - 0.0026) < 0.0001 && dev('Ar').at === 'Si 500');
+    truth('xenon on titanium: the NPL tables imply f_s = 3.2 at 500 eV and 2.0 at 10 keV (header of model.js); the model has 1.78', implied('Xe', 'Ti')[0].toFixed(1) === '3.2' && implied('Xe', 'Ti')[4].toFixed(1) === '2.0' && T.Ti.fs === 1.78);
+    truth('neon and xenon imply the argon value to 0.01 on Ta, W, Pt and Au', ['Ta', 'W', 'Pt', 'Au'].every(k => ['Ne', 'Xe'].every(ion => implied(ion, k).every(x => Math.abs(x - T[k].fs) < 0.01))));
+    truth('largest factor of the curve under 500 eV argon: 3.2 for Si, 1.9 for Cu, 1.6 for Au; the four heaviest targets have the smallest f_s (1.25 to 1.29) (page)', SP.peak(500, I.Ar, T.Si).factor.toFixed(1) === '3.2' && SP.peak(500, I.Ar, T.Cu).factor.toFixed(1) === '1.9' && SP.peak(500, I.Ar, T.Au).factor.toFixed(1) === '1.6'
+      && ['Ta', 'W', 'Pt', 'Au'].every(k => T[k].fs >= 1.25 && T[k].fs <= 1.29) && Object.keys(T).filter(k => !['Ta', 'W', 'Pt', 'Au'].includes(k)).every(k => T[k].fs > 1.29)); }
   { // two readings of the report that the model does not follow, and what they would change
     const span = (f) => { let w = 0; for (const i of Object.keys(I)) for (const k of Object.keys(T)) for (let j = 0; j <= 60; j++) { const E = 10 * 5000 ** (j / 60), a = SP.yield0(E, I[i], T[k]); if (a > 0) w = Math.max(w, Math.abs(f(E, I[i], T[k]) / a - 1)); } return w; };
     const alt = (E, i, t) => { const r = t.M / i.M, a = r >= 1 ? SP.alphaStar(r) : 0.0875 * r ** -0.15 + 0.165 * r; return SP.yield0(E, i, t) * a / SP.alphaStar(r); };
@@ -3593,7 +3634,10 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('… = 0.42', 0.73 / 1.73, 0.42, 0, 0.005);
     check('dose inside r = 50 nm (closed form against the integral)', EB.cdf2G(0.05, a, b, eta), ring(x => EB.psf2G(x, a, b, eta).total, 1e-6, 0.05), 1e-6);
     check('standard deviation of the forward part is α/√2', Math.sqrt(ring(x => x * x * EB.psf2G(x, a, b, 0).fwd, 1e-6, 1) / 2), a / Math.SQRT2, 1e-5);
-    check('tour step 1: the plateau is 6.7 orders of magnitude under the peak (α = 15 nm, 100 kV)', Math.log10(EB.psf2G(0, a, b, eta).fwd / EB.psf2G(0, a, b, eta).back), 6.7, 0, 0.05); }
+    check('the plateau is 6.7 orders of magnitude under the peak (α = 15 nm, 100 kV)', Math.log10(EB.psf2G(0, a, b, eta).fwd / EB.psf2G(0, a, b, eta).back), 6.7, 0, 0.05);
+    check('tour step 1 (25 kV, α = 15 nm): the plateau is 4.6 orders under the peak, at the first radius of the plot (1 nm) as at r = 0', Math.log10(EB.psf2G(1e-3, a, S.si25.beta, S.si25.eta).fwd / EB.psf2G(1e-3, a, S.si25.beta, S.si25.eta).back), 4.6, 0, 0.05);
+    check('… it holds η = 0.72 times the energy of the peak, 42 % of the total', S.si25.eta / (1 + S.si25.eta), 0.42, 0, 0.005);
+    check('… wavelength at 25 kV: 7.7 pm (readout: 7.66)', EB.wavelength(25), 7.66, 0, 0.005); }
   // power law plus Gaussian, eq. (10)
   for (const k of KEYS) {
     const s = S[k], g = s.gamma * 1e-3;
@@ -3714,19 +3758,27 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('step 2: β grows "about 11 times" from 25 to 100 kV', S.si100.beta / S.si25.beta, 11, 0, 0.5); check('… the area 120 times', (S.si100.beta / S.si25.beta) ** 2, 120, 0, 5);
     check('step 3: the block centre receives 78 %', EB.energy(EB.geometry(o, 'centre'), 0), 0.78, 0, 0.006); check('… the edge 68 %', EB.energy(EB.geometry(o, 'edge'), 0), 0.68, 0, 0.006); check('… the isolated line 58 % = 1/(1+η)', EB.energy(EB.geometry(o, 'iso'), 0), 0.58, 0, 0.006);
     check('… the spaces in the block 21 %', EB.energy(EB.geometry(o, 'centre'), 0.1), 0.21, 0, 0.006); check('… 501 lines', EB.lineCount(100, 0.2), 501, 0, 0);
-    check('step 4 starts at 1.5 D₀ with a centre line of 82 nm', wAt(o, 'centre', 1.5), 82, 0, 0.6);
+    check('steps 1 to 4 run at 1.5 D₀ (step 3 reveals, step 4 starts): centre line 82 nm, not yet the 100 nm that step 4 asks for', wAt(o, 'centre', 1.5), 82, 0, 0.6); check('… edge line 59 nm', wAt(o, 'edge', 1.5), 59, 0, 0.6);
+    truth('… nothing before step 4 is at size: at 1.5 D₀ no line is within 3 % of its written width', ['centre', 'edge', 'iso'].every(pl => Math.abs(wAt(o, pl, 1.5) - 100) > 3));
     truth('… where the edge line is open and the isolated line is not', EB.printed(EB.geometry(o, 'edge'), 1.5).state === 'line' && EB.printed(EB.geometry(o, 'iso'), 1.5).state === 'none');
     truth('step 4: the goal (100 ± 3 nm) holds at the solution and not at the start or at 2.3 D₀', Math.abs(wAt(o, 'centre', DC) - 100) <= 3 && Math.abs(wAt(o, 'centre', 1.5) - 100) > 3 && Math.abs(wAt(o, 'centre', 2.3) - 100) > 3);
     check('… the edge line is then 90 nm', wAt(o, 'edge', DC), 90, 0, 0.6); check('… the isolated line 78 nm (question of step 5)', wAt(o, 'iso', DC), 78, 0, 0.6);
     check('step 5: the isolated line needs 71 % more, offered as "about 70 %"', sizeAt('iso') / sizeAt('centre') - 1, 0.71, 0, 0.006); check('… MORE', 5 * Math.round((sizeAt('iso') / sizeAt('centre') - 1) * 20), 70, 0, 0);
+    check('… the ratio is 1.71 against 1 + η = 1.73 for a large block', sizeAt('iso') / sizeAt('centre'), 1.71, 0, 0.005); check('… the block is 3.6 β wide', 100 / S.si100.beta, 3.6, 0, 0.05);
+    { const big = pl => EB.doseToSize(EB.geometry({ ...o, L: 300 }, pl)).dose, gap = 1 + S.si100.eta - sizeAt('iso') / sizeAt('centre');
+      truth(`… which accounts for most of the difference: a 300 µm block closes ${(100 * (big('iso') / big('centre') - sizeAt('iso') / sizeAt('centre')) / gap).toFixed(0)} % of it`, (big('iso') / big('centre') - sizeAt('iso') / sizeAt('centre')) / gap > 0.6 && big('iso') / big('centre') < 1 + S.si100.eta); }
     truth('… and the other two answers are wrong by a wide margin', sizeAt('iso') / sizeAt('centre') > 1.3 && sizeAt('iso') / sizeAt('centre') < 3);
     check('… at 3.45 D₀ the centre lines of the block are 123 nm wide', wAt(o, 'centre', DI), 123, 0, 0.6);
     { const small = { ...o, L: 15 }, r = EB.doseToSize(EB.geometry(small, 'centre')).dose / EB.doseToSize(EB.geometry(small, 'iso')).dose;
       check('step 6: a 15 µm block needs 94 % of the isolated line’s dose (goal: at least 90 %)', r, 0.94, 0, 0.006);
       truth('… the goal does not hold at 100 µm or at 30 µm', sizeAt('centre') / sizeAt('iso') < 0.9 && EB.doseToSize(EB.geometry({ ...o, L: 30 }, 'centre')).dose / EB.doseToSize(EB.geometry({ ...o, L: 30 }, 'iso')).dose < 0.9);
-      check('… centre 3.25 D₀', EB.doseToSize(EB.geometry(small, 'centre')).dose, 3.25, 0, 0.006); }
+      check('… centre 3.25 D₀', EB.doseToSize(EB.geometry(small, 'centre')).dose, 3.25, 0, 0.006);
+      check('… the task names the target: 90 % of the isolated line’s 3.45 D₀ is about 3.1 D₀', 0.9 * sizeAt('iso'), 3.1, 0, 0.05);
+      check('… the isolated line, as long as the block, needs 3.46 D₀ at 15 µm (3.45 at 100 µm)', EB.doseToSize(EB.geometry(small, 'iso')).dose, 3.46, 0, 0.005);
+      truth('… because a shorter line gets less of its own back-scatter: its centre receives less at 15 µm than at 100 µm, by under 0.1 % of the dose', EB.energy(EB.geometry(small, 'iso'), 0) < EB.energy(EB.geometry(o, 'iso'), 0) && EB.energy(EB.geometry(o, 'iso'), 0) - EB.energy(EB.geometry(small, 'iso'), 0) < 1e-3); }
     { const pl = { ...o, model: 'plg' };
       check('step 7: with the power law the isolated line shrinks from 78 to 33 nm at 2.02 D₀ (exact eq. 10: 32.9 nm)', wAt(pl, 'iso', DC), 33, 0, 0.6);
+      truth('… readout: within 2 points of the threshold a line is flagged, with one more digit', Math.abs(EB.energy(EB.geometry(pl, 'iso'), 0) - 1 / DC) < 0.02 && Math.abs(EB.energy(EB.geometry(o, 'centre'), 0) - 1 / DC) > 0.02);
       check('… its centre receives 49.8 % (threshold 49.5 %)', EB.energy(EB.geometry(pl, 'iso'), 0), 0.498, 0, 0.0005); check('… threshold', 1 / DC, 0.495, 0, 0.0005); check('… it needs 3.83 D₀', EB.doseToSize(EB.geometry(pl, 'iso')).dose, 3.83, 0, 0.005);
       check('… Model & limitations: 1 % more dose (2.04 D₀) widens it to 49 nm', wAt(pl, 'iso', 2.04), 49, 0, 0.6);
       check('… the block centre keeps 100 nm', wAt(pl, 'centre', DC), 100, 0, 0.6);
@@ -3738,6 +3790,22 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('explore, default state: 348 µC/cm² on 1 mm² with 1 nA takes 58 min', EB.writeTime(2 * EB.clearingDose('si100'), 1, 1) / 60, 58, 0, 0.5);
     check('step 8: area of a 300 mm wafer (cm²)', Math.PI * 15 * 15, 707, 0, 0.5);
   }
+  // sliders: the grids of the logarithmic sliders (GRID in widget.js; the engine computes 10^(lg min + k·step))
+  { const on = (min, max, n, x) => { const lo = Math.log10(min), span = Math.log10(max) - lo, k = Math.round(n * (Math.log10(x) - lo) / span); return (k <= 0 ? min : k >= n ? max : 10 ** (lo + span * k / n)) / x - 1; };
+    const worst = (min, max, n, xs) => Math.max(...xs.map(x => Math.abs(on(min, max, n, x))));
+    truth(`slider grids hold the round values of the tour and the exercises: line width 50, 100, 200, 500 nm within ${(100 * worst(20, 1000, 316, [50, 100, 200, 500])).toFixed(3)} %, block 3, 10, 30, 100 µm within ${(100 * worst(1, 300, 270, [3, 10, 30, 100])).toFixed(3)} %, α = 10, 15, 20, 50 nm within ${(100 * worst(5, 100, 229, [10, 15, 20, 50])).toFixed(3)} %`,
+      worst(20, 1000, 316, [50, 100, 200, 500]) < 2e-4 && worst(1, 300, 270, [3, 10, 30, 100]) < 2e-4 && worst(5, 100, 229, [10, 15, 20, 50]) < 4e-4);
+    truth('… area: 350 steps of 0.02 decades, every decade from 0.001 to 10 000 mm² exactly; current: 300 steps, 1, 10 and 100 nA exactly', worst(0.001, 10000, 350, [0.01, 0.1, 1, 10, 100, 1000]) < 1e-12 && worst(0.1, 1000, 300, [1, 10, 100]) < 1e-12);
+    const near = { ...base, w: 100 * (1 + on(20, 1000, 316, 100)), L: 100 * (1 + on(1, 300, 270, 100)), alpha: 15 * (1 + on(5, 100, 229, 15)) }, d = pl => EB.doseToSize(EB.geometry(near, pl)).dose, d0 = pl => EB.doseToSize(EB.geometry(base, pl)).dose;
+    truth('… back on the grid values next to 100 nm, 100 µm and α = 15 nm the three doses to size differ by less than 0.0005 D₀ from those of the round values', ['centre', 'edge', 'iso'].every(pl => Math.abs(d(pl) - d0(pl)) < 5e-4)); }
+  // figure: lines that exist around the probed one, and the note of an almost empty plot
+  { const g = EB.geometry({ set: 'si25', model: '2g', alpha: 5, w: 1000, dens: 0.9, L: 1 }, 'centre');
+    truth('a 1 µm block of 1000 nm lines at 90 % holds one line: no neighbours in the plot or on the strips', EB.lineCount(1, g.p) === 1 && EB.extent('centre', 1, g.p).lo === 0 && EB.extent('edge', 1, g.p).lo === 0);
+    truth('… and three lines give the centre two neighbours, the edge one', EB.extent('centre', 3, 1).lo === -1 && EB.extent('centre', 3, 1).hi === 1 && EB.extent('edge', 3, 1).lo === -2 && EB.extent('edge', 3, 1).hi === 0);
+    const low = { set: 'si25', model: '2g', alpha: 100, w: 20, dens: 0.1, L: 1 }; let top = 0;
+    for (const pl of EB.PLACES) { const q = EB.geometry(low, pl); for (let i = 0; i <= 600; i++) top = Math.max(top, EB.energy(q, -1.5 * q.p + 3 * q.p * i / 600)); }
+    check('20 nm lines at 10 % with α = 100 nm at 25 kV: no curve reaches 7 % (note in the plot)', top, 0.07, 0, 0.001);
+    truth('… which is under 1/8, the lowest threshold the Dose slider reaches: no line opens there', top < 1 / 8 && EB.PLACES.every(pl => EB.printed(EB.geometry(low, pl), 8).state === 'none')); }
   // figure: every curve stays inside the fixed axes of the point-spread plot (1 nm to 300 µm, 1e-8 to 1e7 µm⁻²)
   { let top = 0;
     for (const k of KEYS) { top = Math.max(top, EB.psfPLG(1e-3, k).total, EB.psf2G(1e-3, 0.005, S[k].beta, S[k].eta).total); }
@@ -3873,7 +3941,10 @@ section('Metal–semiconductor contact (Hu 2010 ch. 4; Padovani & Stratton 1966;
   check('tour step 7: PtSi on n⁺ against titanium on n⁺ at 2e20 cm⁻³', con('ptsi', 'n', 2e20).rhoc / con('ti', 'n', 2e20).rhoc, 10, 0.02);
   check('tour step 4: gold, E_g − φ_Bn (eV) against the measured φ_Bp = 0.3 V', CT.Eg - 0.8, 0.3, 0, 0.03);
   check('tour step 4: J_0 of gold on p-type over gold on n-type', con('au', 'p', 1e16).J0 / con('au', 'n', 1e16).J0, 3e8, 0.2);
-  check('Your turn: J_0 of PtSi on p-type, "about a thousand A/cm²"', con('ptsi', 'p', 1e16).J0, 1.2e3, 0.03);
+  check('Your turn: J_0 of titanium over PtSi on n-type, 1.6e6', con('ti', 'n', 1e16).J0 / con('ptsi', 'n', 1e16).J0, 1.6e6, 0.03);
+  truth('Your turn: the states it names are ones the model describes – aluminium on n-type at 1e17 cm⁻³ (the start) is thermionic, and at 1e16 cm⁻³ every contact on n-type silicon has a depletion layer over the whole bias slider (V_bi > 0.2 V)', con('al', 'n', 1e17).regime === 'TE' && Object.keys(CT.CONTACTS).every(m => con(m, 'n', 1e16).regime === 'TE' && con(m, 'n', 1e16).Vbi > 0.2));
+  check('tour step 2: the Richardson constant named in the text, A/(cm²K²)', CT.A_STAR, 100, 0, 0);
+  truth('figure: a bulk band edge leaves the ±1.4 eV window only at heavy doping under reverse bias (its label is then hidden): aluminium on n-type, 5e20 cm⁻³, −0.2 V yes; 1e20 cm⁻³ no', (() => { const ev = (N, V) => V - con('al', 'n', N).xi - CT.Eg; return ev(5e20, -0.2) < -1.4 && ev(1e20, -0.2) > -1.4 && ev(5e20, 0) > -1.4; })());
   // exercises 3 and 6
   { const N = 2 * SC.EPS_S * 0.65 / (SC.Q * (10e-7) ** 2);
     check('exercise 3: doping for W = 10 nm at 0.65 V (cm⁻³)', N, 8.4e18, 0.005); check('exercise 3: E_00 there (meV)', CT.E00(N) * 1e3, 30.9, 0, 0.05);

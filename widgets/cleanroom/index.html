@@ -53,24 +53,24 @@
   <section class="article">
     <article class="card">
       <h2>Key equations</h2>
-      <p>ISO 14644-1 gives the largest permitted concentration <span class="tex">C_n</span> (particles per m³ of air) of particles equal to or larger than the considered size <span class="tex">D</span> (in µm) for the class number <span class="tex">N</span>. The 1999 edition prints it as its equation (1):</p>
-      <div class="tex-display">C_n = 10^{N} \times \left(\frac{0{,}1}{D}\right)^{2{,}08}</div>
+      <p>ISO 14644-1 gives the largest permitted concentration <span class="tex">C_n</span> (particles per m³ of air) of particles equal to or larger than the considered size <span class="tex">D</span> (in µm) for the class number <span class="tex">N</span>. The 1999 edition gives it as its equation (1):</p>
+      <div class="tex-display">C_n = 10^{N} \times \left(\frac{0.1}{D}\right)^{2.08}</div>
       <p><span class="tex">N</span> runs from 1 to 9 and <span class="tex">D</span> from 0.1 µm to 5 µm; the result is rounded to a whole number with at most three significant figures. One class is a factor of ten. The count is cumulative: it includes every particle above the size as well.</p>
-      <p>A sphere of diameter <span class="tex">D_p</span> that moves through a gas at the speed <span class="tex">v</span> is braked by the Stokes drag. For particles not much larger than the mean free path <span class="tex">\lambda</span> of the gas molecules the drag is smaller by the slip correction <span class="tex">C</span> (Kim et al. 2005, eq. 1 and the fit of their abstract):</p>
-      <div class="tex-display">F_D = -\frac{3\pi\mu v D_p}{C(Kn)}, \qquad Kn = \frac{2\lambda}{D_p}, \qquad C = 1 + Kn\left(\alpha + \beta\,e^{-\gamma/Kn}\right)</div>
+      <p>A sphere of diameter <span class="tex">D_p</span> that moves through a gas at the speed <span class="tex">v</span> is braked by the Stokes drag. For particles not much larger than the mean free path <span class="tex">\lambda_{air}</span> of the gas molecules the drag is smaller by the slip correction <span class="tex">C</span> (Kim et al. 2005, eq. 1 and the fit of their abstract):</p>
+      <div class="tex-display">F_D = -\frac{3\pi\mu v D_p}{C(Kn)}, \qquad Kn = \frac{2\lambda_{air}}{D_p}, \qquad C = 1 + Kn\left(\alpha + \beta\,e^{-\gamma/Kn}\right)</div>
       <p>Setting the drag equal to the weight of a sphere of density <span class="tex">\rho_p</span> gives the settling speed used on this page (derived here; buoyancy neglected):</p>
       <div class="tex-display">v_s = \frac{\rho_p\, g\, D_p^{2}\, C(Kn)}{18\,\mu}</div>
       <p>Air with <span class="tex">C_n</span> particles per volume, all sinking at <span class="tex">v_s</span>, delivers <span class="tex">C_n v_s</span> particles per area and time to a horizontal surface. On a wafer of area <span class="tex">A</span> left open for the time <span class="tex">t</span>:</p>
-      <div class="tex-display">n = C_n\, v_s\, A\, t, \qquad D_0 = C_n\, v_s\, t, \qquad \lambda_{die} = D_0\, a^{2}</div>
-      <p>with <span class="tex">D_0</span> the defect density and <span class="tex">\lambda_{die}</span> the mean number of particles on a die of edge <span class="tex">a</span>. Particles that land independently of each other follow a Poisson distribution, and the share of dies with none is the yield:</p>
-      <div class="tex-display">Y = e^{-\lambda_{die}}</div>
+      <div class="tex-display">n = C_n\, v_s\, A\, t, \qquad D_0 = C_n\, v_s\, t, \qquad \lambda = D_0\, a^{2}</div>
+      <p>with <span class="tex">D_0</span> the defect density and <span class="tex">\lambda</span> the mean number of particles on a die of edge <span class="tex">a</span>. Particles that land independently of each other follow a Poisson distribution, and the share of dies with none is the yield:</p>
+      <div class="tex-display">Y = e^{-\lambda}</div>
       <p>Defects that come in clusters spare more dies than this at the same mean. Two formulas used for that case, with <span class="tex">\lambda_0</span> the mean number per die: Murphy's, and the negative binomial with the cluster parameter <span class="tex">a_c</span> (typically 0.3 to 7; above 4 or 5 it is close to the Poisson formula):</p>
       <div class="tex-display">Y = \left(\frac{1 - e^{-\lambda_0}}{\lambda_0}\right)^{2}, \qquad Y = \left(1 + \frac{\lambda_0}{a_c}\right)^{-a_c}</div>
-      <p class="note">Symbols: the standard writes the size as <span class="tex">D</span>, Kim et al. as <span class="tex">D_p</span>; the yield review writes <span class="tex">\lambda</span> for the faults per chip and <span class="tex">a</span> for the cluster parameter. <span class="tex">\lambda</span> without an index is the mean free path on this page.</p>
+      <p class="note">Symbols: the standard writes the size as <span class="tex">D</span>, Kim et al. as <span class="tex">D_p</span>; the yield review writes <span class="tex">a</span> for the cluster parameter (<span class="tex">a_c</span> here, because <span class="tex">a</span> is the die edge). <span class="tex">\lambda</span> is the mean number of particles per die everywhere on this page, as in the yield review; the mean free path of the air, also <span class="tex">\lambda</span> in Kim et al., is written <span class="tex">\lambda_{air}</span>.</p>
       <table>
         <tr><th>Quantity</th><th>Value</th><th>Source</th></tr>
         <tr><td>Slip correction, <span class="tex">\alpha,\ \beta,\ \gamma</span></td><td>1.165, 0.483, 0.997</td><td>Kim et al. 2005, abstract</td></tr>
-        <tr><td>Mean free path of air, <span class="tex">\lambda</span></td><td>67.3 nm (101.3 kPa, 23 °C)</td><td>Kim et al. 2005, sec. 3.2</td></tr>
+        <tr><td>Mean free path of air, <span class="tex">\lambda_{air}</span></td><td>67.3 nm (101.3 kPa, 23 °C)</td><td>Kim et al. 2005, sec. 3.2</td></tr>
         <tr><td>Viscosity of air, <span class="tex">\mu</span></td><td>1.83245 × 10⁻⁵ kg m⁻¹ s⁻¹ (23 °C)</td><td>Kim et al. 2005, sec. 3.1 (Birge 1945)</td></tr>
         <tr><td>Standard gravity, <span class="tex">g</span></td><td>9.806 65 m/s²</td><td>NIST, CODATA</td></tr>
         <tr><td>Particle density, <span class="tex">\rho_p</span></td><td>1000 kg/m³</td><td>assumed: the unit density of the aerodynamic diameter (Whyte et al. 2016)</td></tr>
@@ -116,9 +116,9 @@
             <li>Below 0.3 µm no measured value was opened (the paper of Liu and Ahn is listed under References as not read). Towards 0.1 µm the settling speed falls by another factor of five while Brownian motion grows, so the gap is expected to widen.</li>
           </ul></li>
         <li>The wafer lies horizontally, face up; every particle that lands stays. Every such particle counts as one dead die. Which particles really kill depends on the pattern and on what the particle is made of; the page leaves the size that counts to the reader and gives no rule that ties it to the feature size.</li>
-        <li>Particles land independently and uniformly, so the yield is the Poisson one. The wafer in the figure is one random draw of that process; the “Wafer number” selects another draw, and the counted yield scatters around <span class="tex">e^{-\lambda}</span>. Clustered defects (the formulas of Murphy and the negative binomial above) are not drawn.</li>
+        <li>Particles land independently and uniformly, so the yield is the Poisson one. The wafer in the figure is one random draw of that process; the “Wafer number” selects another draw, and the counted yield scatters around <span class="tex">e^{-\lambda}</span>. Wafer no. 1 was picked as a typical draw: its counts stay within one standard deviation of the expected ones in the states of the tour. Clustered defects (the formulas of Murphy and the negative binomial above) are not drawn.</li>
         <li>The wafer is a full disc of 150 mm without flat and without edge exclusion; dies are the complete squares of a grid through the wafer centre. Wafer and dies are to scale. The particles are drawn far larger than they are, and at most 1500 of them.</li>
-        <li>The formula is evaluated for every class and size between 0.1 and 5 µm. The table of the 2015 edition gives no limit for some of these combinations (dotted in the plot): at low concentrations a sound count is not possible, at very high ones the limit is “not applicable”. The readout says so. Only integer classes are offered. ISO 9 is, by a note to that table, “only applicable for the in-operation state”.</li>
+        <li>The formula is evaluated for every class at the six sizes of the standard's table and at seven round sizes between them (0.15, 0.4, 0.7, 1.5, 2, 3 and 4 µm); the open time has round stops from 1 min to 24 h. The table of the 2015 edition gives no limit for some combinations of class and size (dotted in the plot): at low concentrations a sound count is not possible, at very high ones the limit is “not applicable”. The readout says so. Only integer classes are offered. ISO 9 is, by a note to that table, “only applicable for the in-operation state”.</li>
         <li>The 2015 edition refers to its own formula (E.1) for intermediate sizes; that annex is not part of the free preview and was not read. The equation of the 1999 edition reproduces all 33 entries of the 2015 table.</li>
       </ul>
     </article>
@@ -144,8 +144,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=fa107aa4c1"></script>
-<script src="model.js?v=aa18222352"></script>
-<script src="widget.js?v=6c99c4418d"></script>
+<script src="model.js?v=45214215dc"></script>
+<script src="widget.js?v=1ba1d290ba"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

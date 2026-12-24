@@ -38,7 +38,10 @@
     },
 
     tex: [
-      { at: [0, 3.45], tex: 'x_{ox}^2 + A\\,x_{ox} = B\\,(t+\\tau)\\qquad B = {{B:sci2}}\\ \\mathrm{\\mu m^2/h},\\quad B/A = {{BA:sci2}}\\ \\mathrm{\\mu m/h}', size: 0.38 },
+      // one line above each half of the figure (a phone shows one half at a time): the law above the cross-section, its
+      // two rate constants above the curve
+      { at: [-4.45, 3.45], tex: 'x_{ox}^2 + A\\,x_{ox} = B\\,(t+\\tau)', size: 0.36 },
+      { at: [3.4, 3.45], tex: 'B = {{B:sci2}}\\ \\mathrm{\\mu m^2/h},\\ \\ B/A = {{BA:sci2}}\\ \\mathrm{\\mu m/h}', size: 0.28 },
     ],
 
     draw(p, v, w) {

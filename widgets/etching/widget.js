@@ -99,8 +99,11 @@
         if (v.depth > 0) {
           const xd = Math.min(sx(v.top) + 0.35, X1 - 0.1), yd = Math.max(sy(-v.depth), Yb + 0.05), ym = (ys + yd) / 2;
           p.dim(xd, ys, xd, yd, '');
-          p.place(um(v.depth), [[xd + 0.12, ym, 'left'], [xd - 0.12, ym, 'right'], [xd + 0.12, ys - 0.25, 'left'], [xd - 0.12, ys - 0.25, 'right'], [xd - 0.12, yd + 0.3, 'right'], [sx(0), ym, 'center']],
-            { size: 0.22, color: C.greyA, within: view, key: 'depth' });
+          // a phone shows the figure in two halves that meet at x = 0: places that lie wholly in one half come first
+          const dTxt = um(v.depth), dW = p.measure(dTxt, 0.22);
+          const whole = c => { const a = c[2] === 'right' ? c[0] - dW : c[2] === 'center' ? c[0] - dW / 2 : c[0]; return a + dW < -0.06 || a > 0.1; };
+          const dAt = [[xd + 0.12, ym, 'left'], [xd - 0.12, ym, 'right'], [xd + 0.12, ys - 0.25, 'left'], [xd - 0.12, ys - 0.25, 'right'], [xd - 0.12, yd + 0.3, 'right'], [sx(0), ym, 'center'], [xd + 0.05, yd - 0.3, 'right']];
+          p.place(dTxt, dAt.filter(whole).concat(dAt.filter(c => !whole(c))), { size: 0.22, color: C.greyA, within: view, key: 'depth' });
           if (v.W * k >= 0.3) p.dim(sx(-v.W / 2), ys + 0.95, sx(v.W / 2), ys + 0.95, `W = ${um(v.W)}`, { size: 0.22 });
           else p.text(`W = ${um(v.W)}`, sx(0), ys + 0.95 + 0.22, { size: 0.22, align: 'center', color: C.greyA });   // too narrow for arrows at this scale: the label alone, in the same place
           if (v.undercut * k > 0.06) {
@@ -149,7 +152,8 @@
       }
       p.text(E.ETCH[v.etch].name, 3.55 + 3.25 / 2, 2.62, { size: 0.24, align: 'center', color: C.greyA });
       p.text(`Si: ${fmt.sig(v.R, 3)} µm/min`, 3.55 + 3.25 / 2, 2.3, { size: 0.21, align: 'center', color: C.muted });
-      p.text(maskNote(v), (X0 + X1) / 2, 3.35, { size: 0.23, align: 'center', color: (v.mr === null || v.t > v.tFail) ? C.red : C.greyA });
+      // above the plot, where the time the mask lasts is marked: wholly in the right half of the figure (a phone shows one half at a time)
+      p.text(maskNote(v), 6.85, 3.35, { size: 0.21, align: 'right', color: (v.mr === null || v.t > v.tFail) ? C.red : C.greyA });
     },
 
     readout: v => MFW.chars([

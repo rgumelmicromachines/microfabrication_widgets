@@ -106,7 +106,7 @@
         }
       });
       const good = !v.gone && !v.lifted && v.open;
-      p.text(stage === 'dev' ? state(v) : stage === 'exp' ? `exposed share: ${pct(v.expS)} at the surface, ${pct(v.expB)} at the substrate` : stage === 'bake' ? `converted: ${pct(v.cS)} at the surface, ${pct(v.cB)} at the substrate` : `photoactive compound left at the bottom of the opening: ${pct(v.pOpen)}`,
+      p.text(stage === 'dev' ? `${state(v)}${v.gone ? '' : ` · ${um(v.left)} of resist left`}` : stage === 'exp' ? `exposed share: ${pct(v.expS)} at the surface, ${pct(v.expB)} at the substrate` : stage === 'bake' ? `converted: ${pct(v.cS)} at the surface, ${pct(v.cB)} at the substrate` : `photoactive compound left at the bottom of the opening: ${pct(v.pOpen)}`,
         X0, ySub - 0.72, { size: 0.2, bold: true, color: stage !== 'dev' ? C.text : !good ? C.red : v.gamma > 1 ? C.green : C.gold });
 
       // ---------------------------------------------------------- depth profiles in the middle of the line
@@ -164,7 +164,7 @@
           options: ['The undercut grows', 'The undercut almost disappears', 'The resist line dissolves'], correct: 1 },
         text: v => `A high dose bleaches the resist and exposes it almost evenly down to the substrate: ${pct(v.expS)} at the surface and ${pct(v.expB)} at the bottom. The bake then converts the whole depth, nothing dissolves faster at the bottom, and the sidewall comes out nearly vertical (${um(v.under)} of undercut). The undercut is set by a low first dose, and the dose is the main handle on the profile.` },
       { name: 'Too little light', caption: 'An underexposed film is not converted and thins in the developer', set: { E1: 40, t: 90, stage: 'dev', eta: 1, E2: 400, mode: 'reversal', d: 1.4 }, duration: 1,
-        task: 'With this first exposure not even the surface of the resist is converted enough, and the developer removes the whole film. Increase the <b>First exposure dose</b> until at least 1 µm of resist is left on the lines.',
+        task: 'With this first exposure not even the surface of the resist is converted enough, and the developer removes the whole film. Increase the <b>First exposure dose</b> until at least 1 µm of resist is left on the lines (the line under the cross-section says how much).',
         goal: v => v.left >= 1 && v.open && !v.lifted, solution: { E1: 90 },
         text: v => `Below a certain dose the bake cannot make even the surface insoluble, and the resist that should stay is eroded. Now ${um(v.left)} of the ${um(v.d)} are left. The useful window lies between the dose that just protects the surface and the dose that exposes the whole depth. A reversal bake that converts too little has the same effect: lower <b>η</b> in Explore and the film thins.` },
       { name: 'The same resist, positive', caption: 'Without bake and flood exposure the resist is an ordinary positive resist', set: { mode: 'positive', E1: 90, t: 90, stage: 'dev', d: 1.4 }, duration: 1.5,

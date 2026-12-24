@@ -25,11 +25,11 @@
 
     params: {
       metal: { value: 'alLarge', label: 'Metallisation', options: Object.fromEntries(Object.entries(EM.METALS).map(([k, m]) => [k, `${m.name}: ${m.Ea} eV, n = ${m.n}`])) },
-      jU: { value: 0.2, min: 0.02, max: 3, log: true, label: 'Use: current density <i>j</i>_use', format: jS },
-      TU: { value: 125, min: 25, max: 175, step: 1, label: 'Use: temperature <i>T</i>_use', format: degC },
+      jU: { value: 0.2, min: 0.02, max: 3, log: true, label: 'Use: current density <i>j</i>_{use}', format: jS },
+      TU: { value: 125, min: 25, max: 175, step: 1, label: 'Use: temperature <i>T</i>_{use}', format: degC },
       L: { value: 100, min: 5, max: 1000, log: true, label: 'Line length <i>L</i>', format: x => `${fmt.sig(x, 2)} µm` },
-      jT: { value: 2, min: 0.5, max: 5, step: 0.1, label: 'Test: current density <i>j</i>_test', format: jS, group: 'Accelerated test' },
-      TT: { value: 250, min: 150, max: 400, step: 5, label: 'Test: temperature <i>T</i>_test', format: degC, group: 'Accelerated test' },
+      jT: { value: 2, min: 0.5, max: 5, step: 0.1, label: 'Test: current density <i>j</i>_{test}', format: jS, group: 'Accelerated test' },
+      TT: { value: 250, min: 150, max: 400, step: 5, label: 'Test: temperature <i>T</i>_{test}', format: degC, group: 'Accelerated test' },
       t50T: { value: 100, min: 1, max: 10000, log: true, label: 'Test: measured median life <i>t</i>₅₀', format: timeS, group: 'Accelerated test' },
       sigma: { value: 0.5, min: 0.2, max: 1.2, step: 0.05, label: 'Lognormal shape parameter σ', digits: 2, group: 'Accelerated test' },
       life: { value: 0.6, min: 0, max: 1.5, step: 0.01, label: 'Time into the test, <i>t</i>/<i>t</i>₅₀', digits: 2, group: 'Accelerated test' },
@@ -43,7 +43,8 @@
     },
 
     tex: [
-      { at: [2.25, 3.4], tex: 't_{50} = A\\,j^{-n}\\,e^{E_a/kT},\\qquad E_a = {{Ea:2}}\\ \\mathrm{eV},\\quad n = {{n:1}}', size: 0.25 },
+      // wholly in the right half of the figure (a phone shows one half at a time), left of the button
+      { at: [2.94, 3.4], tex: 't_{50} = A\\,j^{-n}\\,e^{E_a/kT},\\quad E_a = {{Ea:2}}\\ \\mathrm{eV},\\ \\ n = {{n:1}}', size: 0.24 },
     ],
 
     draw(p, v) {
@@ -118,6 +119,8 @@
       p.alpha(p.vis('use'), () => {
         p.text(v.immortalU ? 'use: no failure' : 'use', cdf.x + 0.75, cdf.y + cdf.h + 0.2, { size: 0.19, color: C.teal, bold: true });
         p.text(`dotted: ${LIFE} years`, cdf.x + cdf.w, cdf.y + cdf.h + 0.2, { size: 0.19, color: C.muted, align: 'right' });
+        // the two numbers the design rules ask for, under the plot they belong to (a phone shows this half alone)
+        p.text(`${v.immortalU ? 'use: no failure' : `use: 0.1 % fail in ${timeS(v.tFU)}`} · j·L = ${fmt.sig(v.jLU, 3)} A/cm (threshold ${v.m.jLc})`, -6.85, -3.75, { size: 0.18, color: C.teal });
       });
 
       // ---------------------------------------------------------- Arrhenius plot of the median life
@@ -183,7 +186,7 @@
           options: ['It halves', 'It drops to a quarter', 'It hardly changes – the temperature decides'], correct: 1 },
         text: v => `Doubling the current density in use to ${jS(v.jU)} divides the life by 2ⁿ = ${fmt.sig(2 ** v.n, 2)}: the 0.1 % life drops to ${timeS(v.tFU)}. This is why design rules limit the current per unit of line width, and why power lines are made wide.` },
       { name: 'The current limit', caption: `The design rule: 99.9 % of the lines must last ${LIFE} years`, set: { jU: 0.2 }, duration: 1.5,
-        task: `A common requirement: no more than 0.1 % of the lines may fail within ${LIFE} years. Raise <b>Use: current density <i>j</i><sub>use</sub></b> as far as this allows – until the time in which 0.1 % of the lines fail (curve “use”, readout) lies between ${LIFE} and ${2 * LIFE} years.`,
+        task: `A common requirement: no more than 0.1 % of the lines may fail within ${LIFE} years. Raise <b>Use: current density <i>j</i><sub>use</sub></b> as far as this allows – until the time in which 0.1 % of the lines fail (curve “use”; the time stands under the plot) lies between ${LIFE} and ${2 * LIFE} years.`,
         goal: v => v.ok && v.tFU <= 2 * v.target, solution: { jU: 0.5 },
         text: v => `At ${jS(v.jU)} 0.1 % of the lines fail within ${timeS(v.tFU)}. The exact limit follows from t ∝ j⁻ⁿ: for this line ${LIFE} years are reached at j<sub>max</sub> = ${jS(v.jMax)}. A line that has to carry more current must be made wider, so that the current density stays below this limit.` },
       { name: 'Microstructure', view: 0.94, caption: 'Fine grains: more grain boundaries, lower E_a – a much shorter life in use', set: { metal: 'alFine', jU: 0.2 }, duration: 1,
@@ -193,7 +196,7 @@
       { name: 'Copper lines', caption: 'Cu damascene: transport along the capped top surface, n ≈ 1.2', set: { metal: 'cu', L: 200 }, duration: 1,
         text: v => `Copper has a lower resistivity than aluminium and resists electromigration better. In damascene copper lines the fastest path is the interface with the dielectric cap, with E<sub>a</sub> ≈ ${v.Ea} eV. The current exponent is lower, n ≈ ${v.n}: voids nucleate easily, and the life is set by the time they need to <i>grow</i> across the line (n = 1), not by nucleation (n = 2). A lower n means less help from reducing the current: here only ${fmt.sig(v.AFj, 3)}×.` },
       { name: 'Short lines live forever', caption: v => `j·L = ${fmt.sig(v.jLU, 3)} A/cm in use – threshold ${v.m.jLc} A/cm`, set: { metal: 'alLarge', L: 100, jU: 0.2 }, duration: 2,
-        task: 'In a short line the metal that piles up at the anode end pushes back and can stop the transport completely. Shorten the <b>Line length <i>L</i></b> until the product j·L in use falls below the threshold given in the caption.',
+        task: 'In a short line the metal that piles up at the anode end pushes back and can stop the transport completely. Shorten the <b>Line length <i>L</i></b> until the product j·L in use falls below the threshold. Both numbers stand under the plot of the failed lines.',
         goal: v => v.immortalU, solution: { L: 20 },
         text: v => `The atoms pushed towards the anode compress the metal there, and the stress gradient drives them back. In a short line this back flow balances the electron wind before any void can form. Blech found that this happens below a threshold of the product j·L. At ${jS(v.jU)} a line shorter than L<sub>c</sub> = ${fmt.sig(v.LcU, 3)} µm is “immortal” – this one, ${fmt.sig(v.L, 2)} µm long, ${v.immortalU ? 'qualifies' : 'does not qualify'}. Designers use this by breaking long lines with vias.` },
     ],

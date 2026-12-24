@@ -41,7 +41,10 @@
     },
 
     tex: [
-      { at: [0, 3.42], tex: 'V\\frac{dp}{dt} = -S_{eff}\\,p + Q(t),\\qquad \\frac{1}{S_{eff}} = \\frac{1}{S} + \\frac{1}{C},\\qquad S_{eff} = {{SeffMol:auto}}\\ \\mathrm{L/s}\\ (\\text{molecular flow})', size: 0.32 },
+      // one line above each half of the figure (a phone shows one half at a time): the balance above the chamber, the
+      // effective pump speed above the curve it shapes
+      { at: [-3.6, 3.42], tex: 'V\\frac{dp}{dt} = -S_{eff}\\,p + Q(t)', size: 0.28 },
+      { at: [3.9, 3.42], tex: '\\frac{1}{S_{eff}} = \\frac{1}{S} + \\frac{1}{C},\\quad S_{eff} = {{SeffMol:auto}}\\ \\mathrm{L/s}\\ (\\text{molecular flow})', size: 0.28 },
     ],
 
     draw(p, v, w) {
@@ -146,13 +149,13 @@
 
     steps: [
       { name: 'Pumping out the volume', caption: 'p = p₀·exp(−S_{eff}·t/V): seconds for the gas in the volume', set: { V: 100, mat: 'ss', S: 300, d: 10, l: 30, tc: 5, target: 1e-5 }, show: ['parts'], duration: 1.5,
-        text: v => `After roughing to 1 Pa, a high-vacuum pump (here ${ls(v.S)}) takes over. The gas in the volume is removed almost exponentially (blue dashed: the volume alone, without gas from the walls). Once the flow in the pipe is molecular, the time constant is τ = V/S<sub>eff</sub> = ${dur(v.tau)}; at the start the pipe conducts more and the pressure falls faster. After a few seconds the volume itself is empty. Gas molecules in the chamber are drawn schematically, fewer as the pressure falls.` },
+        text: v => `After roughing to 1 Pa, a high-vacuum pump (here ${ls(v.S)}) takes over. The gas in the volume is removed almost exponentially (blue dashed curve in the plot on the right: the volume alone, without gas from the walls). Once the flow in the pipe is molecular, the time constant is τ = V/S<sub>eff</sub> = ${dur(v.tau)}; at the start the pipe conducts more and the pressure falls faster. After a few seconds the volume itself is empty. Gas molecules in the chamber are drawn schematically, fewer as the pressure falls.` },
       { name: 'The pipe limits the pump', caption: '1/S_{eff} = 1/S + 1/C – a narrow pipe wastes a big pump', set: { d: 3, l: 100 }, duration: 2,
         ask: { q: 'The pump is moved away from the chamber: the pipe between them is now 3 cm wide and 100 cm long instead of 10 cm × 30 cm. How much pumping speed is left at the chamber?',
           options: ['Almost as much as before: about 140 L/s', 'About 30 L/s', 'About 3 L/s'], correct: 2 },
         text: v => `The pump can only remove what the pipe lets through. In molecular flow a round pipe conducts C = 12.1·d³/(l + 4d/3) L/s (d, l in cm, air; ≈ 12.1·d³/l for a long pipe): a ${fmt.sig(v.d, 2)} cm × ${fmt.sig(v.l, 3)} cm pipe gives only ${ls(v.Cmol)}, so the ${ls(v.S)} pump acts as ${ls(v.SeffMol)} – ${fmt.sig(100 * v.SeffMol / v.S, 2)} % of its speed.` },
       { name: 'A wider pipe', view: 'right', caption: 'C ∝ d³: the diameter counts most', set: { d: 3, l: 100 }, duration: 1,
-        task: 'Keep the pipe 100 cm long and make it wider: raise the <b>Pipe diameter <i>d</i></b> until at least half of the pump speed reaches the chamber (S<sub>eff</sub> of 150 L/s or more in the readout).',
+        task: 'Keep the pipe 100 cm long and make it wider: raise the <b>Pipe diameter <i>d</i></b> until at least half of the pump speed reaches the chamber (S<sub>eff</sub> of 150 L/s or more in the formula above the curve).',
         goal: v => v.SeffMol >= 150, solution: { d: 16 },
         text: v => `A ${fmt.sig(v.d, 2)} cm × ${fmt.sig(v.l, 3)} cm pipe conducts ${ls(v.Cmol)}, and the ${ls(v.S)} pump acts as ${ls(v.SeffMol)} (${fmt.num(100 * v.SeffMol / v.S, 0)} % of S). Conductance grows with d³ – pumps are mounted as close and as wide as possible.` },
       { name: 'Flow regimes', caption: 'Kn = λ/d: viscous flow at high pressure, molecular flow in high vacuum', set: { d: 10, l: 30, tc: 1 }, duration: 1.5,

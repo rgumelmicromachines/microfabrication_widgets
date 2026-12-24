@@ -931,7 +931,8 @@
       { slug: 'imagereversal', title: 'Image reversal' },
       { slug: 'negative', title: 'Negative resist' },
       { slug: 'hardbake', title: 'Hard bake, reflow & removal' },
-      { slug: 'alignment', title: 'Alignment & overlay' }] },
+      { slug: 'alignment', title: 'Alignment & overlay' },
+      { slug: 'ebeam', title: 'Electron-beam lithography' }] },
     { id: 'doping', title: 'Doping', pages: [
       { slug: 'diffusion', title: 'Diffusion & junction depth' },
       { slug: 'implant', title: 'Ion implantation' }] },

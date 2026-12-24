@@ -43,6 +43,7 @@ listed here on 2026-12-24.
 | negative | step 4 | 2026-12-23 |
 | hardbake | Explore, `{"resist":"az1500","T":130,"shape":"line","w":20,"h":5,"phi":1}` (reflowed line, not a tour step) | 2026-12-24 |
 | alignment | step 3 | 2026-12-24 |
+| ebeam | Explore, the page's default state (100 kV on silicon, 100 nm lines, 2 D₀; not a tour step) | 2026-12-24 |
 | diffusion | step 3 | 2026-12-24 |
 | implant | step 4 | 2026-12-24 |
 | oxidation | step 6 | 2026-12-24 |

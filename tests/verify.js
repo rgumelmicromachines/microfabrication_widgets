@@ -2427,6 +2427,173 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
   }
 }
 
+section('Electron-beam lithography (point-spread functions and parameters: Hougs et al., arXiv:2506.21236; currents: Platzgummer et al. 2013; CODATA 2022)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const EB = W('ebeam'), S = EB.SETS, KEYS = Object.keys(S);
+  const simpson = (f, a, b, m) => { const h = (b - a) / m; let s = 0; for (let i = 0; i <= m; i++) s += f(a + i * h) * (i === 0 || i === m ? 1 : i % 2 ? 4 : 2); return s * h / 3; };
+  // 2π∫f(r)·r·dr from r0 to r1, in ln r
+  const ring = (f, r0, r1) => simpson(u => { const r = Math.exp(u); return 2 * Math.PI * r * r * f(r); }, Math.log(r0), Math.log(r1), 6000);
+  // sourced values, as the tables print them
+  truth('Hougs SI Table 1 (simulated, 180 nm CSAR on Si): 25, 50, 100, 150 kV', JSON.stringify(['si25', 'si50', 'si100', 'si150'].map(k => [S[k].V, S[k].Etot, S[k].beta, S[k].eta, S[k].gamma, S[k].sigma, S[k].nuTab]))
+    === '[[25,242,2.57,0.72,1.85,2.58,3.1],[50,122,8.27,0.72,1.5,2.5,2.9],[100,66,27.7,0.73,1.41,2.45,2.9],[150,48,60,0.71,1.4,2.43,2.9]]');
+  truth('Hougs Table 1 (measured at 150 kV): Si 225 µC/cm², 59 µm, 0.67, 15 nm, 2.69, 24.9 nm; InP 165, 23, 1.16, 12, 2.52, 22.2', JSON.stringify(['si150m', 'inp150m'].map(k => [S[k].V, S[k].sub, S[k].D0, S[k].beta, S[k].eta, S[k].gamma, S[k].sigma, S[k].nuTab]))
+    === '[[150,"Si",225,59,0.67,15,2.69,24.9],[150,"InP",165,23,1.16,12,2.52,22.2]]');
+  truth('exactly these six stacks are offered; the simulated ones are on silicon', KEYS.join() === 'si25,si50,si100,si150,si150m,inp150m' && KEYS.filter(k => !S[k].measured).every(k => S[k].sub === 'Si'));
+  truth('CODATA 2022: h, m_e, e, c', EB.H_PLANCK === 6.62607015e-34 && EB.M_E === 9.1093837139e-31 && EB.Q_E === 1.602176634e-19 && EB.C_LIGHT === 299792458);
+  truth('currents: 0.1 and 10 nA (Hougs), about 0.1 µA shaped beam and 1 µA in 512 × 512 beams (Platzgummer)', EB.I_GAUSS.join() === '0.1,10' && EB.I_VSB === 100 && EB.I_MULTI === 1000 && EB.N_BEAMS === 262144);
+  // clearing doses: measured, or scaled by eq. (11)
+  check('clearing dose, measured Si stack (µC/cm²)', EB.clearingDose('si150m'), 225, 0, 0); check('… InP', EB.clearingDose('inp150m'), 165, 0, 0);
+  check('eq. 11: D₀(25 kV) = 225·48/242 (table on the page: 44.6)', EB.clearingDose('si25'), 44.6, 0, 0.05);
+  check('… 50 kV: 225·48/122 (88.5)', EB.clearingDose('si50'), 88.5, 0, 0.05);
+  check('… 100 kV: 225·48/66 (164)', EB.clearingDose('si100'), 163.6, 0, 0.05);
+  check('… 150 kV simulated = the measured value it is scaled from', EB.clearingDose('si150'), 225, 1e-12);
+  truth('the scaled clearing dose rises with the voltage, a little more slowly than in proportion ("nearly linear")', [1.79, 1.77, 1.64, 1.5].every((q, i) => Math.abs(EB.clearingDose(['si25', 'si50', 'si100', 'si150'][i]) / [25, 50, 100, 150][i] - q) < 0.006));
+  // mathematics
+  check('erfc(0.5)', EB.erfc(0.5), 0.4795001222, 3e-7); check('erfc(1)', EB.erfc(1), 0.1572992071, 3e-7); check('erfc(2)', EB.erfc(2), 0.004677734981, 3e-7); check('erfc(−1) = 2 − erfc(1)', EB.erfc(-1), 2 - 0.1572992071, 3e-7);
+  check('½[erf(a) − erf(b)] far out in the tail keeps its digits', EB.halfErfDiff(4, 4.5), 0.5 * (EB.erfc(4.5) - EB.erfc(4)), 1e-12);
+  // electron wavelength: λ = hc/√(eV·(eV + 2m_ec²)), written the other way round
+  { const lam = V => { const eV = 1.602176634e-19 * V; return 1e12 * 6.62607015e-34 * 299792458 / Math.sqrt(eV * (eV + 2 * 9.1093837139e-31 * 299792458 ** 2)); };
+    check('wavelength at 100 kV (pm)', EB.wavelength(100), lam(1e5), 1e-12); check('… 3.70 pm (readout, exercise 4)', EB.wavelength(100), 3.70, 0, 0.005);
+    check('… at 25 kV (pm)', EB.wavelength(25), lam(25e3), 1e-12);
+    check('exercise 4: non-relativistic 3.88 pm', 1e12 * EB.H_PLANCK / Math.sqrt(2 * EB.M_E * EB.Q_E * 1e5), 3.88, 0, 0.005);
+    check('exercise 4: factor √(1 + 100/(2·511)) = 1.048', Math.sqrt(1 + 100 / (2 * 511)), 1.048, 0, 0.0005);
+    check('exercise 4: rest energy of the electron (keV)', EB.M_E * EB.C_LIGHT ** 2 / EB.Q_E / 1e3, 511, 0, 0.05);
+    check('exercise 4: a 100 nm line is 27 000 wavelengths wide', 100e3 / EB.wavelength(100), 27000, 0.002); }
+  // double Gaussian, eq. (9)
+  { const a = 0.015, b = 27.7, eta = 0.73, r = 0.02;
+    check('eq. 9 as printed, r = 20 nm', EB.psf2G(r, a, b, eta).total, 1 / (Math.PI * (1 + eta)) * (Math.exp(-r * r / (a * a)) / (a * a) + eta / (b * b) * Math.exp(-r * r / (b * b))), 1e-12);
+    check('eq. 9 integrates to one', ring(x => EB.psf2G(x, a, b, eta).total, 1e-6, 400), 1, 1e-6);
+    check('… the back-scatter term holds η/(1+η) (readout: 42 % at 100 kV)', ring(x => EB.psf2G(x, a, b, eta).back, 1e-6, 400), 0.73 / 1.73, 1e-6);
+    check('… = 0.42', 0.73 / 1.73, 0.42, 0, 0.005);
+    check('dose inside r = 50 nm (closed form against the integral)', EB.cdf2G(0.05, a, b, eta), ring(x => EB.psf2G(x, a, b, eta).total, 1e-6, 0.05), 1e-6);
+    check('standard deviation of the forward part is α/√2', Math.sqrt(ring(x => x * x * EB.psf2G(x, a, b, 0).fwd, 1e-6, 1) / 2), a / Math.SQRT2, 1e-5);
+    check('tour step 1: the plateau is 6.7 orders of magnitude under the peak (α = 15 nm, 100 kV)', Math.log10(EB.psf2G(0, a, b, eta).fwd / EB.psf2G(0, a, b, eta).back), 6.7, 0, 0.05); }
+  // power law plus Gaussian, eq. (10)
+  for (const k of KEYS) {
+    const s = S[k], g = s.gamma * 1e-3;
+    check(`${k}: eq. 10 integrates to one with the ν computed here`, ring(r => EB.psfPLG(r, k).total, 1e-9, 5 * s.beta), 1, 2e-5);
+    check('… half maximum of the short-range term at γ', EB.plShape(s, g), 0.5, 1e-5);
+    check('… slope −σ in the power-law range (between 30γ and 60γ)', Math.log(EB.plShape(s, 60 * g) / EB.plShape(s, 30 * g)) / Math.log(2), -s.sigma, 0.01);
+    check('… printed form at r = 100 nm', EB.psfPLG(0.1, k).total, 1 / (Math.PI * (1 + s.eta)) * (1 / EB.nu2(k) / ((0.1 / g) ** s.sigma + Math.exp(0.01 / (s.beta / 4) ** 2)) + s.eta / s.beta ** 2 * Math.exp(-0.01 / s.beta ** 2)), 1e-12);
+    const ratio = EB.nu2(k) * 1e6 / s.nuTab ** 2, integral = (ratio + s.eta) / (1 + s.eta);
+    truth(`… ν = ${(Math.sqrt(EB.nu2(k)) * 1e3).toFixed(2)} nm against ${s.nuTab} nm in the table (5–15 % above); with the tabulated ν the function would integrate to ${integral.toFixed(3)} (1.06–1.19)`, Math.sqrt(ratio) > 1.045 && Math.sqrt(ratio) < 1.155 && integral > 1.055 && integral < 1.19);
+    // the sum of Gaussians used for the calculation
+    const m = EB.mixPLG(k);
+    let worst = 0;
+    for (let j = 0; j <= 900; j++) { const r = 0.01 * g * (3 * s.beta / (0.01 * g)) ** (j / 900); worst = Math.max(worst, Math.abs(EB.mixValue(m, r) / EB.psfPLG(r, k).total - 1)); }
+    truth(`… the sum of ${m.length} Gaussians follows eq. 10 within 4 % at every radius (${(100 * worst).toFixed(1)} %)`, worst < 0.04);
+    check('… and holds the whole dose', m.reduce((t, c) => t + c.c, 0), 1, 1e-6);
+    check('… its back-scatter component is the Gaussian of eq. 10', m[m.length - 1].c, s.eta / (1 + s.eta), 1e-12);
+    truth('… dose inside 5, 50, 500 nm and 5 µm within 0.006 of the integral of eq. 10', [0.005, 0.05, 0.5, 5].every(R => Math.abs(EB.mixCdf(m, R) - ring(r => EB.psfPLG(r, k).total, 1e-9, R)) < 0.006));
+  }
+  // "deviates by up to four orders of magnitude": a double Gaussian with the same peak, β and η under the measured function
+  { const gap = k => { const s = S[k], a = Math.sqrt(EB.nu2(k)); let mx = 0; for (let i = 0; i <= 600; i++) { const r = a * (s.beta / a) ** (i / 600); mx = Math.max(mx, Math.log10(EB.psfPLG(r, k).total / EB.psf2G(r, a, s.beta, s.eta).total)); } return mx; };
+    check('measured Si stack: the double Gaussian of equal peak lies up to 4.4 orders below eq. 10', gap('si150m'), 4.4, 0, 0.1);
+    check('… InP stack: 3.6 orders', gap('inp150m'), 3.6, 0, 0.1); }
+  // folding with a pattern
+  const base = { set: 'si100', model: '2g', alpha: 15, w: 100, dens: 0.5, L: 100 };
+  for (const model of ['2g', 'plg']) {
+    const comps = EB.mixOf({ ...base, model });
+    const pad = { comps, w: 2000, p: 4000, L: 2000, place: 'iso' };
+    check(`${model}: the centre of a large area receives the incident dose (definition of D₀)`, EB.energy(pad, 0), 1, 1e-6);
+    check('… and its edge half of it', EB.energy(pad, 1000), 0.5, 1e-6);
+    // lines and spaces far inside a large block: pattern and complement are the same pattern shifted by half a pitch
+    const deep = EB.geometry({ ...base, model, set: 'si25', L: 300 }, 'centre');
+    check('… 1:1 lines deep inside a large block: the written edge receives exactly ½, whatever the function', EB.energy(deep, deep.w / 2), 0.5, 1e-5);
+    check('… so they are at size with 2 D₀', EB.doseToSize(deep).dose, 2, 1e-5);
+    check('… and line centre plus space centre add up to 1', EB.energy(deep, 0) + EB.energy(deep, deep.p / 2), 1, 1e-5);
+  }
+  // the continuum shortcut for wide components against the sum over every line
+  { const brute = (g, e, x) => g.comps.reduce((t, k) => { let u = 0; for (let i = 0; i < e.N; i++) { const xc = e.lo + i * g.p; u += EB.halfErfDiff((x - xc + g.w / 2) / k.s, (x - xc - g.w / 2) / k.s); } return t + k.c * u * (1 - EB.erfc(g.L / (2 * k.s))); }, 0);
+    let worst = 0;
+    for (const set of KEYS) for (const model of ['2g', 'plg']) for (const [w, dens, L] of [[100, 0.5, 100], [20, 0.9, 3], [1000, 0.1, 300], [50, 0.3, 30], [300, 0.7, 8], [100, 0.5, 1]]) for (const pl of ['centre', 'edge']) {
+      const g = EB.geometry({ set, model, alpha: 15, w, dens, L }, pl), e = EB.extent(pl, L, g.p);
+      for (const x of [0, g.w / 2, -g.p / 2, g.p / 2, 0.3 * g.p]) worst = Math.max(worst, Math.abs(EB.energy(g, x) / brute(g, e, x) - 1));
+    }
+    truth(`energy(): the shortcut for components wider than three pitches agrees with the sum over all lines within 0.1 % (worst ${(100 * worst).toFixed(3)} %)`, worst < 1e-3); }
+  truth('number of lines: odd, nearest to L/p, at least one', EB.lineCount(100, 0.2) === 501 && EB.lineCount(1, 10) === 1 && EB.lineCount(3, 1) === 3 && EB.lineCount(4.1, 1) === 5 && EB.lineCount(100, 0.2) % 2 === 1);
+  // limits of the double Gaussian for α ≪ w ≪ β ≪ L (Key equations)
+  { const o = { set: 'si100', model: '2g', alpha: 5, w: 100, dens: 0.5, L: 300 }, eta = 0.73;
+    check('centre of an isolated line: 1/(1+η)', EB.energy(EB.geometry(o, 'iso'), 0), EB.centreLimit(eta, 0), 0.005);
+    check('centre of a line deep in a block: (1+ηF)/(1+η)', EB.energy(EB.geometry(o, 'centre'), 0), EB.centreLimit(eta, 0.5), 0.005);
+    check('dose to size, isolated: (1+η)/½ = 3.46 D₀ (exercise 2)', EB.doseToSize(EB.geometry(o, 'iso')).dose, 3.46, 0.005);
+    check('… block centre: 2.00 D₀', EB.doseToSize(EB.geometry(o, 'centre')).dose, 2, 0.005);
+    check('… straight block edge, F = 0.25: 2.53 D₀ (exercise 3)', EB.doseToSize(EB.geometry(o, 'edge')).dose, 2.53, 0.01);
+    check('sizeLimit(0.73, 0.25)', EB.sizeLimit(eta, 0.25), 2.53, 0, 0.005); check('exercise 3: corner, F = 0.125: 2.93', EB.sizeLimit(eta, 0.125), 2.93, 0, 0.005);
+    check('exercise 2: 327 µC/cm²', 2 * 163.6, 327, 0, 0.5); check('exercise 2: 566 µC/cm²', 3.46 * 163.6, 566, 0, 0.5);
+    check('ratio isolated to block centre = 1 + 2ηF', EB.sizeLimit(eta, 0) / EB.sizeLimit(eta, 0.5), 1 + 2 * eta * 0.5, 1e-12); }
+  // development: printed width, onset, merging
+  { const g = EB.geometry(base, 'centre'), iso = EB.geometry(base, 'iso'), edge = EB.geometry(base, 'edge');
+    const sz = EB.doseToSize(g);
+    check('printed width at the dose to size is the written width (µm)', EB.printed(g, sz.dose).width, 0.1, 1e-6);
+    check('… also for the asymmetric line at the block edge', EB.printed(edge, EB.doseToSize(edge).dose).width, 0.1, 1e-6);
+    truth('below the onset nothing opens; at the merge dose no resist is left between the lines', EB.printed(g, sz.onset * 0.999).state === 'none' && EB.printed(g, sz.onset * 1.001).state === 'line' && EB.printed(g, sz.merge * 1.001).state === 'merged' && EB.printed(g, sz.merge * 0.999).state === 'line');
+    check('onset = 1/(dose at the line centre)', sz.onset, 1 / EB.energy(g, 0), 1e-12); check('merge = 1/(dose in the middle of the space)', sz.merge, 1 / EB.energy(g, g.p / 2), 1e-9);
+    truth('the isolated line never merges', EB.doseToSize(iso).merge === Infinity);
+    truth('width grows with the dose', [1.4, 1.8, 2.2, 3, 4].every((d, i, a) => i === 0 || EB.printed(g, d).width > EB.printed(g, a[i - 1]).width));
+    // the strips of the figure use the sampled profile: same edges as the root finder
+    const pr = EB.profile(iso, -0.3, 0.3, 3000), iv = EB.clearedIntervals(pr.xs, pr.es, 3);
+    check('cleared interval of the sampled profile = printed width (µm)', iv[0][1] - iv[0][0], EB.printed(iso, 3).width, 0, 2e-5);
+    truth('… one interval for one line, none below the onset', iv.length === 1 && EB.clearedIntervals(pr.xs, pr.es, 1.5).length === 0);
+    { const blur = EB.doseToSize(EB.geometry({ ...base, alpha: 100, dens: 0.8 }, 'centre'));
+      truth('lines finer than α: hardly any dose window between opening and merging (2 % here, 6-fold for the default pattern)', blur.merge / blur.onset < 1.02 && sz.merge / sz.onset > 3.5 && blur.dose > blur.onset && blur.dose < blur.merge); } }
+  // directions of the effects
+  { const c = (o, pl) => EB.energy(EB.geometry({ ...base, ...o }, pl), 0), need = (o, pl) => EB.doseToSize(EB.geometry({ ...base, ...o }, pl)).dose;
+    truth('at one dose: block centre receives more than the block edge, the edge more than the isolated line', c({}, 'centre') > c({}, 'edge') && c({}, 'edge') > c({}, 'iso'));
+    truth('a denser block receives more', c({ dens: 0.8 }, 'centre') > c({ dens: 0.5 }, 'centre') && c({ dens: 0.5 }, 'centre') > c({ dens: 0.2 }, 'centre'));
+    truth('a larger block receives more, up to a few β', c({ L: 300 }, 'centre') > c({ L: 30 }, 'centre') && c({ L: 30 }, 'centre') > c({ L: 3 }, 'centre') && c({ L: 300 }, 'centre') / c({ L: 150 }, 'centre') < 1.001);
+    truth('a block much smaller than β is like the isolated line', Math.abs(need({ L: 1 }, 'centre') / need({ L: 1 }, 'iso') - 1) < 0.01);
+    truth('more back scatter (InP, η = 1.16) widens the gap between isolated line and block', need({ set: 'inp150m', L: 300 }, 'iso') / need({ set: 'inp150m', L: 300 }, 'centre') > need({ L: 300 }, 'iso') / need({ L: 300 }, 'centre'));
+    truth('at 25 kV (β = 2.57 µm) a 30 µm block is already "large"; at 150 kV (β = 60 µm) it is not', Math.abs(need({ set: 'si25', L: 30 }, 'centre') - 2) < 0.01 && need({ set: 'si150', L: 30 }, 'centre') > 3);
+    truth('with the power-law tail the isolated line needs more dose and the 1:1 block centre the same', need({ model: 'plg' }, 'iso') > 1.08 * need({}, 'iso') && Math.abs(need({ model: 'plg' }, 'centre') / need({}, 'centre') - 1) < 1e-3);
+    truth('a wider α makes the isolated line need more', need({ alpha: 40 }, 'iso') > need({ alpha: 15 }, 'iso')); }
+  // writing time
+  check('t = D·A/I: 225 µC/cm² on 1 mm² with 1 nA (s)', EB.writeTime(225, 1, 1), 2250, 1e-12);
+  check('exercise 1: 100 µC/cm² on 1 cm² with 1 nA (h)', EB.writeTime(100, 100, 1) / 3600, 27.8, 0, 0.05); check('… with 1 µA (s)', EB.writeTime(100, 100, 1000), 100, 1e-9);
+  check('exercise 6: electrons per nm² at 225 µC/cm²', EB.electronsPerNm2(225), 14.0, 0, 0.05); check('… on 10 nm × 10 nm', 100 * EB.electronsPerNm2(225), 1404, 0, 0.5); check('… 1/√N (%)', 100 / Math.sqrt(100 * EB.electronsPerNm2(225)), 2.7, 0, 0.05);
+  check('… per cm²', 225e-6 / EB.Q_E, 1.40e15, 0.005);
+  // exercise 5: growth of β with the voltage
+  check('exercise 5: β(50)/β(25) = 3.22', S.si50.beta / S.si25.beta, 3.22, 0, 0.005); check('… β(100)/β(50) = 3.35', S.si100.beta / S.si50.beta, 3.35, 0, 0.005); check('… β(150)/β(100) = 2.17', S.si150.beta / S.si100.beta, 2.17, 0, 0.005);
+  check('… exponents 1.69', Math.log(S.si50.beta / S.si25.beta) / Math.log(2), 1.69, 0, 0.005); check('… 1.74', Math.log(S.si100.beta / S.si50.beta) / Math.log(2), 1.74, 0, 0.005); check('… 1.91', Math.log(S.si150.beta / S.si100.beta) / Math.log(1.5), 1.91, 0, 0.005);
+  // numbers of the tour (widgets/ebeam/widget.js computes them from the same calls)
+  { const o = { ...base, dose: 2 }, sizeAt = pl => EB.doseToSize(EB.geometry(o, pl)).dose, wAt = (oo, pl, d) => 1e3 * EB.printed(EB.geometry(oo, pl), d).width;
+    const up2 = d => Math.ceil(d * 100 - 1e-9) / 100, DC = up2(sizeAt('centre')), DI = up2(sizeAt('iso'));
+    check('doses to size of the default pattern: block centre 2.02 D₀ (readout, steps 4–6)', sizeAt('centre'), 2.02, 0, 0.005); check('… block edge 2.54', sizeAt('edge'), 2.54, 0, 0.005); check('… isolated 3.45', sizeAt('iso'), 3.45, 0, 0.005);
+    check('DOSE_C, the solution of step 4', DC, 2.02, 0, 1e-9); check('DOSE_I, the reveal of step 5', DI, 3.45, 0, 1e-9);
+    check('step 2: β grows "about 11 times" from 25 to 100 kV', S.si100.beta / S.si25.beta, 11, 0, 0.5); check('… the area 120 times', (S.si100.beta / S.si25.beta) ** 2, 120, 0, 5);
+    check('step 3: the block centre receives 78 %', EB.energy(EB.geometry(o, 'centre'), 0), 0.78, 0, 0.006); check('… the edge 68 %', EB.energy(EB.geometry(o, 'edge'), 0), 0.68, 0, 0.006); check('… the isolated line 58 % = 1/(1+η)', EB.energy(EB.geometry(o, 'iso'), 0), 0.58, 0, 0.006);
+    check('… the spaces in the block 21 %', EB.energy(EB.geometry(o, 'centre'), 0.1), 0.21, 0, 0.006); check('… 501 lines', EB.lineCount(100, 0.2), 501, 0, 0);
+    check('step 4 starts at 1.5 D₀ with a centre line of 82 nm', wAt(o, 'centre', 1.5), 82, 0, 0.6);
+    truth('… where the edge line is open and the isolated line is not', EB.printed(EB.geometry(o, 'edge'), 1.5).state === 'line' && EB.printed(EB.geometry(o, 'iso'), 1.5).state === 'none');
+    truth('step 4: the goal (100 ± 3 nm) holds at the solution and not at the start or at 2.3 D₀', Math.abs(wAt(o, 'centre', DC) - 100) <= 3 && Math.abs(wAt(o, 'centre', 1.5) - 100) > 3 && Math.abs(wAt(o, 'centre', 2.3) - 100) > 3);
+    check('… the edge line is then 90 nm', wAt(o, 'edge', DC), 90, 0, 0.6); check('… the isolated line 78 nm (question of step 5)', wAt(o, 'iso', DC), 78, 0, 0.6);
+    check('step 5: the isolated line needs 71 % more, offered as "about 70 %"', sizeAt('iso') / sizeAt('centre') - 1, 0.71, 0, 0.006); check('… MORE', 5 * Math.round((sizeAt('iso') / sizeAt('centre') - 1) * 20), 70, 0, 0);
+    truth('… and the other two answers are wrong by a wide margin', sizeAt('iso') / sizeAt('centre') > 1.3 && sizeAt('iso') / sizeAt('centre') < 3);
+    check('… at 3.45 D₀ the centre lines of the block are 123 nm wide', wAt(o, 'centre', DI), 123, 0, 0.6);
+    { const small = { ...o, L: 15 }, r = EB.doseToSize(EB.geometry(small, 'centre')).dose / EB.doseToSize(EB.geometry(small, 'iso')).dose;
+      check('step 6: a 15 µm block needs 94 % of the isolated line’s dose (goal: at least 90 %)', r, 0.94, 0, 0.006);
+      truth('… the goal does not hold at 100 µm or at 30 µm', sizeAt('centre') / sizeAt('iso') < 0.9 && EB.doseToSize(EB.geometry({ ...o, L: 30 }, 'centre')).dose / EB.doseToSize(EB.geometry({ ...o, L: 30 }, 'iso')).dose < 0.9);
+      check('… centre 3.25 D₀', EB.doseToSize(EB.geometry(small, 'centre')).dose, 3.25, 0, 0.006); }
+    { const pl = { ...o, model: 'plg' };
+      check('step 7: with the power law the isolated line shrinks from 78 to 44 nm at 2.02 D₀', wAt(pl, 'iso', DC), 44, 0, 1);
+      check('… its centre receives 50 % (threshold 49.5 %)', EB.energy(EB.geometry(pl, 'iso'), 0), 0.50, 0, 0.006); check('… it needs 3.81 D₀', EB.doseToSize(EB.geometry(pl, 'iso')).dose, 3.81, 0, 0.006);
+      check('… the block centre keeps 100 nm', wAt(pl, 'centre', DC), 100, 0, 0.6);
+      const a = 0.015; let gap = 0; for (let i = 0; i <= 220; i++) { const r = 1e-3 * 3e5 ** (i / 220); if (r > a && r < 27.7) gap = Math.max(gap, Math.log10(EB.psfPLG(r, 'si100').total / EB.psf2G(r, a, 27.7, 0.73).total)); }
+      check('… the double Gaussian with α = 15 nm lies up to 4.0 orders under it', gap, 4.0, 0, 0.05); }
+    { const D = DC * EB.clearingDose('si100');
+      check('step 8: 331 µC/cm²', D, 331, 0, 0.5); check('… 1 cm² with 1 nA: 3.8 days', EB.writeTime(D, 100, 1) / 86400, 3.8, 0, 0.05); check('… with 100 nA: 55 min', EB.writeTime(D, 100, 100) / 60, 55, 0, 0.5);
+      truth('… 100 nA is the smallest current named by a source that brings it under one hour (10 nA does not)', EB.writeTime(D, 100, 100) <= 3600 && EB.writeTime(D, 100, 10) > 3600 && [0.1, 10, 100, 1000].find(I => EB.writeTime(D, 100, I) <= 3600) === 100); }
+    check('explore, default state: 327 µC/cm² on 1 mm² with 1 nA takes 55 min', EB.writeTime(2 * EB.clearingDose('si100'), 1, 1) / 60, 55, 0, 0.5);
+    check('step 8: area of a 300 mm wafer (cm²)', Math.PI * 15 * 15, 707, 0, 0.5);
+  }
+  // figure: every curve stays inside the fixed axes of the point-spread plot (1 nm to 300 µm, 1e-8 to 1e7 µm⁻²)
+  { let top = 0;
+    for (const k of KEYS) { top = Math.max(top, EB.psfPLG(1e-3, k).total, EB.psf2G(1e-3, 0.005, S[k].beta, S[k].eta).total); }
+    truth(`figure: the highest peak (${top.toExponential(1)} µm⁻²) stays two decades under the top of the plot, clear of the letters α, γ and β`, top < 1e5 && top > 1e3);
+    truth('figure: the map zoom list covers every block and every β', Math.max(1.25 * 300, 2.6 * 60) <= 500 && Math.max(...KEYS.map(k => S[k].beta)) === 60); }
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -2448,7 +2615,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 36, 0, 0);
+    check('number of lessons with a tour', lessons.length, 37, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

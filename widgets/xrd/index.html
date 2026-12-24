@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-ray diffraction: Bragg's law, silicon and a strained layer · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive θ–2θ X-ray diffraction scan: Bragg's law with two rays drawn to scale, the lines of silicon powder and of an aluminium film, why a wafer shows a single line, how grain size broadens a line, and the line of a strained SiGe layer beside that of its substrate.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=9c62b3bde1">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Characterization</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>X-ray diffraction: Bragg's law, silicon and a strained layer</h1>
+    <p class="lede">X-rays have a wavelength close to the distance between the atomic planes of a crystal. A crystal reflects them only at the angles where the waves from all its planes leave in step. A scan over the angle therefore lists the plane spacings of the sample. From it follow the lattice parameter, the orientation of a wafer, the grain size of a film and the strain of an epitaxial layer.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key equations</h2>
+      <p>Bragg's law. Planes with the spacing <span class="tex">d_{hkl}</span> reflect the wavelength <span class="tex">\lambda</span> when the beam meets them at the angle <span class="tex">\theta_B</span>; the detector then stands at <span class="tex">2\theta_B</span> to the incident beam. In a cubic crystal with the lattice parameter <span class="tex">a</span>:</p>
+      <div class="tex-display">2\,d_{hkl}\sin\theta_B = \lambda, \qquad d_{hkl} = \frac{a}{\sqrt{h^2 + k^2 + l^2}}</div>
+      <p>The left side is the detour of a ray reflected one plane deeper. Higher orders are counted in the indices: the second order of the planes (220) is the reflection 440, with half the spacing.</p>
+      <p>Whether a reflection exists is decided by the structure factor, the sum of the waves from the <span class="tex">N</span> atoms of the cell at the positions <span class="tex">(x_n, y_n, z_n)</span>, each with its scattering factor <span class="tex">f_n</span>:</p>
+      <div class="tex-display">F(hkl) = \sum_{n=1}^{N} f_n \exp\bigl[2\pi i\,(h x_n + k y_n + l z_n)\bigr]</div>
+      <p>Face-centred cubic cell (aluminium, four atoms): <span class="tex">F = 4f</span> if h, k, l are all even or all odd, and zero if they are mixed. Silicon has a second atom at <span class="tex">(\tfrac14, \tfrac14, \tfrac14)</span> from each of the four, which multiplies this by a second factor:</p>
+      <div class="tex-display">F_{\mathrm{Si}} = F_{\mathrm{fcc}}\,\bigl[\,1 + e^{\,i\pi (h + k + l)/2}\,\bigr], \qquad |F_{\mathrm{Si}}| = \begin{cases} 8f, &amp; h, k, l \text{ even},\; h + k + l = 4n \\ 4\sqrt2\,f, &amp; h, k, l \text{ odd} \\ 0, &amp; h, k, l \text{ even},\; h + k + l = 4n + 2 \end{cases}</div>
+      <p>Relative integrated intensity of a line of a powder (<span class="tex">p</span>: multiplicity, the number of planes of the family {hkl}; the fraction is the Lorentz-polarization factor):</p>
+      <div class="tex-display">I = |F|^2\,p\,\left(\frac{1 + \cos^2 2\theta}{\sin^2\theta\,\cos\theta}\right)</div>
+      <p>Scherrer formula. A crystal of the thickness <span class="tex">t</span> normal to the reflecting planes gives a line of the width <span class="tex">B</span> (in radians of 2θ, at half the maximum intensity):</p>
+      <div class="tex-display">t = \frac{0.9\,\lambda}{B\cos\theta_B}</div>
+      <p>The figure writes <span class="tex">L</span> for <span class="tex">t</span> and adds the width of the instrument to <span class="tex">B</span>.</p>
+      <p>Strained layer on a (100) wafer. A layer with the relaxed lattice parameter <span class="tex">a(x)</span> and the misfit <span class="tex">f = (a(x) - a_{\mathrm{Si}})/a_{\mathrm{Si}}</span>, relaxed to the degree <span class="tex">R</span>, has along the surface normal</p>
+      <div class="tex-display">a_\perp = a(x)\left[1 + \frac{2\nu}{1 - \nu}\,f\,(1 - R)\right], \qquad \sin\theta_{400} = \frac{2\lambda}{a_\perp}</div>
+      <p>For a small change of spacing, Bragg's law gives the shift of a line as <span class="tex">\Delta(2\theta) = -2\tan\theta\,\Delta d/d</span>.</p>
+      <table>
+        <tr><th>Quantity</th><th>Value</th><th>Source</th></tr>
+        <tr><td>Cu Kα₁ wavelength</td><td>1.540 5929 Å</td><td>NIST SRM 640f certificate, Table 1</td></tr>
+        <tr><td>Co Kα₁, Cr Kα₁ wavelength</td><td>1.789 00 Å, 2.289 75 Å</td><td>Birkholz 2006, Table i2.1</td></tr>
+        <tr><td>Lattice parameter of silicon</td><td>5.431 020 511 Å</td><td>CODATA 2022 (NIST)</td></tr>
+        <tr><td>Lattice parameter of the silicon powder SRM 640f</td><td>5.431 144 ± 0.000 08 Å at 22.5 °C</td><td>NIST SRM 640f certificate</td></tr>
+        <tr><td>Lattice parameter of aluminium</td><td>4.049 Å</td><td>Birkholz 2006, p. 13</td></tr>
+        <tr><td>Atomic scattering factor of Si at <span class="tex">\sin\theta/\lambda</span> = 0, 0.1 … 0.6 Å⁻¹</td><td>14, 11.35, 9.4, 8.2, 7.15, 6.1, 5.1</td><td>Cullity 1956, Appendix 8</td></tr>
+        <tr><td>Atomic scattering factor of Al, same columns</td><td>13, 11.0, 8.95, 7.75, 6.6, 5.5, 4.5</td><td>Cullity 1956, Appendix 8</td></tr>
+        <tr><td>Crystallite (domain) size of the powder SRM 640f</td><td>about 0.4 µm</td><td>NIST SRM 640f certificate</td></tr>
+        <tr><td>Si₁₋ₓGeₓ: lattice parameter, Poisson ratio</td><td><span class="tex">5.431 + 0.20x + 0.027x^2</span> Å; <span class="tex">0.278 - 0.005x</span></td><td>as in “Heteroepitaxy”</td></tr>
+      </table>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>At which detector angle does silicon reflect Cu Kα₁ from its (111) planes? A second line is found at 2θ = 47.30°. Which lattice parameter follows from it if it is indexed as 220?
+          <details><summary>Answer</summary><span class="tex">d_{111} = 5.4310/\sqrt3 = 3.1356\ \text{Å}</span>, <span class="tex">\sin\theta = 1.5406/(2\cdot3.1356) = 0.2457</span>, <span class="tex">\theta = 14.22^\circ</span>: the detector stands at <span class="tex">2\theta = 28.44^\circ</span>. Second line: <span class="tex">d = 1.5406/(2\sin23.65^\circ) = 1.9202\ \text{Å}</span> and <span class="tex">a = d\sqrt8 = 5.431\ \text{Å}</span>. The NIST certificate of its silicon powder lists 28.441° and 47.301° for a powder whose lattice parameter is 0.000 12 Å larger.</details></li>
+        <li>A film shows lines at 2θ = 38.48°, 44.73° and 65.11° (Cu Kα₁). Is it silicon? Find its lattice parameter.
+          <details><summary>Answer</summary><span class="tex">\sin^2\theta</span> = 0.1086, 0.1448, 0.2895, in the ratio 3 : 4 : 8. With <span class="tex">\sin^2\theta = \lambda^2 (h^2 + k^2 + l^2)/4a^2</span> these are 111, 200, 220, the first lines of a face-centred cubic metal. Silicon cannot show 200; its first three lines have the ratio 3 : 8 : 11. From the first line <span class="tex">a = \sqrt3\cdot1.5406/(2\sin19.24^\circ) = 4.049\ \text{Å}</span>: aluminium. Choose the aluminium film as sample to see the scan.</details></li>
+        <li>Work out the structure factor of silicon for 200 and for 111.
+          <details><summary>Answer</summary>Both have unmixed indices, so <span class="tex">F_{\mathrm{fcc}} = 4f</span>. For 200, <span class="tex">h + k + l = 2</span> and the second factor is <span class="tex">1 + e^{i\pi} = 0</span>: no line. For 111, <span class="tex">h + k + l = 3</span> and the factor is <span class="tex">1 + e^{3i\pi/2} = 1 - i</span>, of the magnitude <span class="tex">\sqrt2</span>: <span class="tex">|F| = 4\sqrt2\,f = 5.66f</span>. In the figure, switch on the marks and set the detector to 32.96°: the planes of the second atom lie half-way between those of the first.</details></li>
+        <li>A wafer of unknown orientation shows one line, at 2θ = 69.13° (Cu Kα₁). Which orientation is it, and where would the line be with a chromium tube?
+          <details><summary>Answer</summary><span class="tex">d = 1.5406/(2\sin34.56^\circ) = 1.3578\ \text{Å} = a/4</span>: the reflection 400, so the surface is (100). A (110) wafer would show 220 at 47.30° and 440 at 106.71°, a (111) wafer 111 at 28.44° and 333 at 94.95°. With Cr Kα₁, <span class="tex">\sin\theta = 2.2898/(2\cdot1.3578) = 0.8432</span> and <span class="tex">2\theta = 114.96^\circ</span>.</details></li>
+        <li>A coherent Si₀.₈Ge₀.₂ layer on a (100) wafer: find <span class="tex">a_\perp</span> and the distance of its 400 line from the silicon line with Cu Kα₁. What would the distance be after complete relaxation?
+          <details><summary>Answer</summary><span class="tex">a(0.2) = 5.431 + 0.040 + 0.001 = 5.472\ \text{Å}</span>, <span class="tex">f = 0.76\ \%</span>, <span class="tex">\nu = 0.277</span>, <span class="tex">2\nu/(1 - \nu) = 0.768</span>. Coherent: <span class="tex">a_\perp = 5.472\cdot(1 + 0.768\cdot0.0076) = 5.504\ \text{Å}</span>, 1.34 % more than silicon. <span class="tex">\sin\theta = 2\cdot1.5406/5.504 = 0.5598</span>, <span class="tex">2\theta = 68.09^\circ</span>, which is 1.04° below the silicon line at 69.13°. Relaxed: <span class="tex">a_\perp = 5.472\ \text{Å}</span>, <span class="tex">2\theta = 68.54^\circ</span>, only 0.59° below. The small-shift formula gives nearly the same for the coherent layer: <span class="tex">-2\tan34.56^\circ\cdot0.0134 = -0.0185\ \mathrm{rad} = -1.06^\circ</span>.</details></li>
+        <li>The 111 line of an aluminium film (2θ = 38.48°, Cu Kα₁) is 0.50° wide at half height on an instrument whose own width is 0.05°. Estimate the grain size. How wide would the line of 400 nm grains be?
+          <details><summary>Answer</summary>Size part <span class="tex">B = 0.45^\circ = 7.85\times10^{-3}\ \mathrm{rad}</span>; <span class="tex">t = 0.9\cdot1.5406/(7.85\times10^{-3}\cdot\cos19.24^\circ) = 187\ \text{Å}</span>, about 19 nm. For 400 nm the size part is <span class="tex">0.9\cdot1.5406/(4000\cdot0.944) = 3.7\times10^{-4}\ \mathrm{rad} = 0.021^\circ</span>, less than half the instrument width: such grains can no longer be sized this way. Subtracting the two widths is right for the line shape assumed on this page (see below).</details></li>
+        <li>Which is the smallest plane spacing a scan up to 2θ = 140° can show with a copper tube, and with a chromium tube? How many lines of silicon does each give?
+          <details><summary>Answer</summary><span class="tex">d_{min} = \lambda/(2\sin70^\circ)</span>: 0.820 Å for Cu, 1.218 Å for Cr. For silicon this allows <span class="tex">h^2 + k^2 + l^2 \le (a/d_{min})^2</span> = 43 or 19: eleven lines with copper (111 to 533) and five with chromium (111, 220, 311, 400, 331). A longer wavelength spreads the pattern out and shows fewer lines. No plane spacing below λ/2 reflects at any angle.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>Line positions are geometry: Bragg's law with a single wavelength, Kα₁. The Kα₂ line, Kβ and the continuous spectrum of a real tube are taken as removed, as an incident-beam monochromator does. Refraction and the offsets of a real instrument (sample height, zero error) are left out.</li>
+        <li>Silicon has the CODATA lattice parameter of the perfect crystal. The NIST powder is larger by 2.3 parts in 100 000, which moves its lines by less than 0.007°. Given that powder's lattice parameter, the model returns the eleven line positions of the certificate within 0.001°.</li>
+        <li>Powder and aluminium film are taken with grains in all orientations and equal weight. A real film often prefers one orientation (texture), which makes the lines of that family too strong and others weak or absent.</li>
+        <li>Line heights of powder and film follow the formula above with the scattering factors of a 1956 table, interpolated linearly. Thermal vibration is left out, and so is absorption. Cullity states that the formula without these two factors holds only for lines fairly close together: real lines at large angles are weaker than drawn. For a 500 nm aluminium film and Cu Kα the absorption factor alone (Birkholz, eq. 1.32) lowers the 111 line by 2 % and the 420 line by 21 %.</li>
+        <li>Line shape: a Lorentzian. Its width is the instrument width plus the Scherrer width. NIST fits the sample broadening of its powder with a Lorentzian whose width varies as 1/cos θ; that the instrument profile is a Lorentzian too, so that the two widths simply add, is an assumption. <b>The instrument width is a free parameter</b> (slider, 0.05° by default), taken as the same at every angle. Broadening by non-uniform strain, which grows as tan θ, is left out.</li>
+        <li>The Scherrer constant 0.9 is the one of Cullity's formula, which he introduces as a way to estimate the size of very small crystals. A size read from a line width on this page is an estimate in the same sense.</li>
+        <li>Single crystals (wafer, substrate, epitaxial layer): only the line positions are modelled. In a perfect crystal the beam is diffracted several times, and the heights need the dynamical theory (Birkholz, p. 36). The lines are drawn equally high, the layer line half as high as the substrate line, and the figure says so. The layer line has the Scherrer width of a crystal as thick as the layer; the thickness fringes of a real layer are not modelled.</li>
+        <li>The SiGe layer is tetragonally distorted as in the lesson “Heteroepitaxy”, with the alloy lattice parameter scaled to the CODATA value of silicon. The degree of relaxation is set by hand. Whether a layer of a given thickness stays coherent is the subject of that lesson; the readout quotes its two limits. One symmetric reflection cannot separate composition from relaxation.</li>
+        <li>Wafers are cut exactly on their plane. A real wafer is cut within about 0.5° of it, and a θ–2θ scan of a single crystal finds the line only if the sample is tilted to bring the planes into position.</li>
+        <li>The marks show only the lines that the second atom of silicon cancels (200, 222, 420 …). Positions with mixed indices, which the face centring removes in silicon and aluminium alike, are not marked.</li>
+        <li>In the diffractometer sketch the angles are true; tube, detector and sample are schematic. In the lower panel plane spacing, ray directions and wavelength are on one scale (the bar is 1 Å); the amplitude of the waves and the number of planes are not physical.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>M. Birkholz, <i>Thin Film Analysis by X-Ray Scattering</i>, Wiley-VCH 2006, ch. 1 “Principles of X-ray diffraction”, <a href="https://application.wiley-vch.de/books/sample/3527310525_c01.pdf">sample chapter</a> (read in full) – Bragg equation and plane spacing (p. 9), the θ/2θ scan and its restriction to planes parallel to the surface (pp. 12–13), the simulated scan of a 500 nm aluminium film (Fig. 1.10), structure factor (eqs. 1.23, 1.24), multiplicity, geometry, polarisation and absorption factors (pp. 24–28), Kα₁ wavelengths (Table i2.1; its rows for Mo and Ag are printed ten times too large and are not used here), single crystals and the dynamical theory (pp. 36–37).</li>
+        <li>B. D. Cullity, <i>Elements of X-Ray Diffraction</i>, Addison-Wesley 1956, <a href="https://archive.org/details/elementsofxraydi030864mbp">scan on archive.org</a> – Scherrer formula (eq. 3-13, pp. 98–99), structure factor of face-centred cells and the missing lines of diamond (pp. 120–121), Lorentz-polarization factor and powder intensities (pp. 128, 132, eq. 4-12), atomic scattering factors (Appendix 8). These pages were read; the rest of the book was not.</li>
+        <li>National Institute of Standards and Technology, <i>Certificate, Standard Reference Material 640f: Line Position and Line Shape Standard for Powder Diffraction (Silicon Powder)</i>, 2019, <a href="https://tsapps.nist.gov/srmext/certificates/archives/640f.pdf">PDF</a> – certified lattice parameter, line positions for Cu Kα₁ (Table 1), Lorentzian size broadening and domain size.</li>
+        <li>J. P. Cline, M. H. Mendenhall, D. Black, D. Windover, A. Henins, “The optics, alignment and calibration of laboratory X-ray powder diffraction equipment with the use of NIST standard reference materials”, <i>J. Res. Natl. Inst. Stand. Technol.</i> 120 (2015) 173–222, <a href="https://doi.org/10.6028/jres.120.013">doi:10.6028/jres.120.013</a> (open access) – what a Johansson incident-beam monochromator removes from the spectrum, the angle dependence of size and strain broadening. Only the passages on these points were read.</li>
+        <li>Lattice parameter of silicon: <a href="https://physics.nist.gov/cgi-bin/cuu/Value?asil">CODATA 2022 recommended value</a>, NIST.</li>
+        <li>Related lessons: <a href="../crystal/index.html">Silicon crystal &amp; wafer flats</a> (planes, spacings and the diamond cell), <a href="../epitaxy/index.html">Heteroepitaxy</a> (misfit, critical thickness and relaxation of SiGe), <a href="../stress/index.html">Film stress &amp; wafer bow</a>.</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=ef4caccfaa"></script>
+<script src="../crystal/model.js?v=c6d2d13b3d"></script>
+<script src="../epitaxy/model.js?v=569251aef7"></script>
+<script src="model.js?v=5f9ea2d674"></script>
+<script src="widget.js?v=748641c3ea"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

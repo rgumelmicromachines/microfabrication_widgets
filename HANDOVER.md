@@ -300,8 +300,7 @@ what the section below says is "started" or "given to a worker".
     tables for argon (owner may revert to the single stand-in 1.8: `fs` in `model.js`); those tables are themselves
     calculated, so this is not agreement with measurement; krypton is unchecked; xenon at 500 eV on Ti–Cu is up to
     43 % low against NPL.
-  - `xrd`: drawn powder intensities are up to 2–4 times too high at high angles (stated); `\phi`-style details in
-    the limitations card.
+  - `xrd`: drawn powder intensities are up to 2–4 times too high at high angles (stated on the page).
 - **Design pass** (#89): green/red verdicts with drawn marks, filled "Next" once a step is answered, points chip
   that counts up, pager with a large "next", module tags and module progress on the contents page, motion tokens.
   Judgment calls that are one rule each in `mfw.css`: the three-line cut of tile teasers, the wording "n of m

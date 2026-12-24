@@ -13,7 +13,12 @@
             pp. 13–14       worked example: Dt = 3.7 × 10⁻⁹ cm² at 1100 °C, D_B = 1.5 × 10⁻¹³ cm²/s → 6.8 hours
             p. 18, eq. 19   the charge-state components that widgets/diffusion/model.js sums (its table DIFF)
             pp. 20–21       dose loss at the surface: "may consume up to 50% of the dose in a shallow layer"; an
-                            arsenic implant of 1 × 10¹⁵ cm⁻² kept 6.8 × 10¹⁴ cm⁻² after 30 s at 1050 °C
+                            arsenic implant after 30 s at 1050 °C. The handout contradicts itself on that
+                            measurement: the figure is labelled 1 × 10¹⁵ cm⁻² as implanted and 6.8 × 10¹⁴ cm⁻²
+                            after the anneal (32 % lost), the sentence below it says "40% of the dose was lost".
+                            The page therefore quotes only "between a third and 40 %"
+            pp. 22–24       oxidation injects interstitials (oxidation-enhanced diffusion); fraction of the
+                            diffusion that goes by interstitials: boron 1.0, phosphorus 1.0, arsenic 0.4
    [PDG8] the same authors, class handout no. 14 "Ion implantation – Chapter 8" (1999), 25 pages:
             p. 7, eq. 7     an implanted Gaussian after diffusion:
                             C(x,t) = Q/√(2π(ΔR_p² + 2Dt)) · exp(−(x − R_p)²/(2(ΔR_p² + 2Dt))), "ΔR_p is equivalent to
@@ -22,25 +27,38 @@
             pp. 16, 19–25   transient enhanced diffusion: {311} defects "anneal out in sec – min at moderate
                             temperatures (800 – 1000˚C)" and release interstitials; "profiles can diffuse more at low
                             temperatures than at high temperatures for the same Dt"; interstitial supersaturation
-                            above 10⁵ at 750 °C
+                            above 10⁵ at 750 °C (p. 21, from a simulated C_I after 0.1 s); p. 22: the diffusivity is
+                            enhanced by the supersaturation C_I/C_I*; p. 23, curve of the maximum supersaturation
+                            against temperature, read from the figure (±20 %): 7 × 10³ at 800 °C, 8 × 10² at 1000 °C
+                            (and 1.4 × 10⁴ at 750 °C, which does not agree with the 10⁵ of p. 21; the page quotes
+                            the curve, in words only)
    [Kwok] C. T. M. Kwok, R. D. Braatz, S. Paul, W. Lerch, E. G. Seebauer, J. Appl. Phys. 105 (2009) 063514, pp. 1–3, 9:
             "roughly 1 s in rapid thermal processing" against "roughly 1 ms or less" in flash and laser annealing;
             soak anneal 1 h at 900 °C; spike anneals with peaks of 1000–1050 °C and an experimental ramp-up rate of
             168 °C/s; fast ramps "on the order of 400 °C/s"; flash peaks of 1256–1322 °C at 2 × 10⁵ °C/s
-   [Agar] A. Agarwal, H.-J. Gossmann, A. T. Fiory, J. Electron. Mater. 28 (1999) 1333 – ABSTRACT ONLY: the ramp-down
-            is in practice limited to about 75 °C/s while about 400 °C/s can be reached on the way up
+   [Agar] A. Agarwal, H.-J. Gossmann, A. T. Fiory, J. Electron. Mater. 28 (1999) 1333–1339 – ABSTRACT ONLY: the
+            ramp-down is in practice limited to about 75 °C/s while about 400 °C/s can be reached on the way up
    [Hebb] J. Hebb, A. Agarwal, M. Ameen, 203rd Meeting of the Electrochemical Society (2003), abstract 892 (one page):
             thermal budget of a spike anneal defined as the "total time above T_p – 50 °C"; Table 1: the junction depth
             of a 500 eV boron implant changes by 1 % per °C of peak temperature at 1050 °C
-   [Temp] Tempress Systems, Process Manual M220_383_02 (recipe examples: standby 800 °C, "Slope 10.00 °C/min") and
-            Furnace Reference Manual M320_01 (2004), p. 4-6: "Paddles and wafer boats: Insert at 500 to 800 °C and
-            ramp up"
+   [Temp] Tempress Systems, Process Manual M220.383.02 (January 2004) of a horizontal diffusion / LPCVD furnace:
+            sec. 3.1.2.1, a recipe has a "Load/Unload temperature" and "Process temperature(s)", each with a setpoint
+            and a slope; sec. 3.1.3, the standby step sets "a low temperature"; the example recipes (all of them
+            LPCVD: nitride at 800 °C, sec. 3.3.5 and 4.1.7, and others at 610 and 425 °C) set "Slope 10.00 °C/min".
+            The manual has no example recipe of an oxidation or a drive-in, so 10 °C/min is the slope this maker
+            programs, not a measured ramp of a diffusion step. (The Furnace Reference Manual M320_01, p. 4-6, "Paddles
+            and wafer boats: Insert at 500 to 800 °C and ramp up", is about the first high-temperature clean of new
+            boats, not about wafers; the page does not use it.)
 
    EQUATIONS
    hold:    (Dt) = D(T)·t                                                    [PDG7 eq. 14, term by term]
    ramp:    (Dt) = ∫ D(T(t)) dt = (1/r)·∫ D(T′) dT′ for a linear ramp at the rate r; to first order in kT/E_a this is
             D(T_p)·k·T_p²/(E_a·r): one ramp counts like k·T_p²/(E_a·r) seconds at the peak. Derived here from the
-            Arrhenius law; no source for this form was opened. The model integrates numerically.
+            Arrhenius law (with u = E_a/kT_p the integral from a cold wafer is D(T_p)·(kT_p²/E_a)·(1 − 2/u + 6/u² − …));
+            no source for this form was opened. The first-order form is 4 to 7 % above the integral for the dopants
+            and temperatures of the page (u = 27 to 42). It needs a ramp that starts far enough below the peak: D
+            falls to 1/e within kT_p²/E_a = 26 to 53 °C, so a ramp that starts 200 °C below the peak collects 99 % of
+            the cold-wafer value and one that starts 100 °C below it 88 to 99 %. The model integrates numerically.
    profile: exact solution of ∂C/∂t = D·∂²C/∂x² for the implanted Gaussian cut off at the surface, with no flux
             through the surface (method of images), a = ΔR_p², b = 2·Σ(Dt), σ² = a + b:
             C(x) = Q/(√(2π)·σ) · { exp(−(x − R_p)²/2σ²)·½erfc(−m₊/(√2·s)) + exp(−(x + R_p)²/2σ²)·½erfc(−m₋/(√2·s)) },
@@ -51,11 +69,14 @@
    ASSUMPTIONS (also on the page under "Model & limitations")
    - intrinsic diffusion: D depends on the temperature only. That holds while the dopant concentration stays below
      n_i at the anneal temperature. The example implant (DOSE, below) is chosen so that it does at every setting of
-     the page; tests/verify.js scans it;
+     the page; tests/verify.js scans it. The margin is smallest for arsenic at 10 keV and 800 °C: the peak is
+     0.43·n_i, where the charge-state terms of [PDG7] eq. 18–19 give a D 14 % above the intrinsic one (boron at
+     10 keV: 4 %); from 1000 °C up no peak is above 0.12·n_i;
    - no transient enhanced diffusion: the first anneal after an implant moves the dopant further than D·t, by an
      amount that depends on the damage [PDG8]. This model starts from a profile whose damage is already gone;
    - the surface neither takes nor gives dopant (no segregation into an oxide, no evaporation, no pile-up), and the
-     ambient is inert (no oxidation-enhanced diffusion);
+     ambient is inert (no oxidation-enhanced diffusion [PDG7 pp. 22–24], also where a text calls a step an
+     oxidation);
    - as-implanted profile: the Gaussian of the implant page (amorphous target, no channeling). The part of that
      Gaussian that would lie outside the wafer is dropped, so the dose in the silicon is slightly below the nominal
      dose for the shallowest implants (dose() below);

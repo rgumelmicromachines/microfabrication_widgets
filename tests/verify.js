@@ -3151,7 +3151,7 @@ section('Cleanroom air (ISO 14644-1 class limits, settling with slip correction,
     check('10 mm dies: λ', s.lam, 0.1239, 1e-3);
     check('expected yield e^(−λ)', s.yP, 0.8835, 1e-3);
     check('figure: 148 complete 10 mm dies on a 150 mm wafer', s.map.n, 148, 0, 0);
-    truth('figure, wafer no. 1: 23 particles, 129 dies without one', s.map.K === 23 && s.map.good === 129);
+    truth('figure, wafer no. 1: 20 particles, 133 dies without one', s.map.K === 20 && s.map.good === 133);
     truth('every particle of the map lies on the wafer', (() => { const p = CR.particleSet(1); for (let i = 0; i < CR.M_SIM; i++) if (p.x[i] ** 2 + p.y[i] ** 2 > 1 + 1e-6) return false; return true; })());
     { const p = CR.particleSet(1); let inner = 0; for (let i = 0; i < CR.M_SIM; i++) if (p.x[i] ** 2 + p.y[i] ** 2 < 0.25) inner++;
       check('particles are uniform over the wafer: a quarter within half the radius', inner / CR.M_SIM, 0.25, 0, 0.012);
@@ -3202,14 +3202,38 @@ section('Cleanroom air (ISO 14644-1 class limits, settling with slip correction,
     check('tour 6: four times the area, the yield to the fourth power', CR.state(6, 0.5, 60, 20, 1).yP, b.yP ** 4, 1e-12);
     check('tour 6: 60.9 %', b.yP ** 4, 0.609, 1e-3);
     check('tour 6: wrong option “four times the loss” is 53.4 %', 1 - 4 * (1 - b.yP), 0.534, 2e-3);
-    { const m = CR.state(6, 0.5, 60, 20, 1).map; truth('tour 6, wafer no. 1: 19 of 32 dies of 20 mm are free', m.n === 32 && m.good === 19); }
+    { const m = CR.state(6, 0.5, 60, 20, 1).map; truth('tour 6, wafer no. 1: 20 of 32 dies of 20 mm are free', m.n === 32 && m.good === 20); }
     const shown = y => Math.round(y * 1000) / 10;
     check('tour 7: ISO 7, open for 2 h – 8.4 % expected', CR.state(7, 0.5, 120, 10, 1).yP, 0.0839, 2e-3);
-    truth('tour 7: the task is not solved at its start and is solved by its solution (4.8 min → 90.6 %)', shown(CR.state(7, 0.5, 120, 10, 1).yP) < 90 && shown(CR.state(7, 0.5, 4.8, 10, 1).yP) === 90.6);
-    { let k = 0; for (let i = 0; i <= 300; i++) { const y = shown(CR.state(7, 0.5, 1440 ** (i / 300), 10, 1).yP); if (y >= 90 && y <= 92) k++; }
-      truth('tour 7: at least four positions of the slider lie in the window of 90 to 92 %', k >= 4); }
+    // the task asks for the longest stop of the time slider that leaves at least 90 % expected (widget.js: longest)
+    { const yAt = t => shown(CR.yPoisson(CR.perDie(7, 0.5, t, 10))), longest = [...CR.TIME_STEPS].reverse().find(t => yAt(t) >= 90);
+      truth('tour 7: the longest stop with at least 90 % expected is 5 min (90.2 %); the task starts at 2 h, unsolved', longest === 5 && yAt(5) === 90.2 && yAt(120) < 90);
+      truth('tour 7: the next stop, 6 min, gives 88.3 %, and 4 min gives 92.1 %', yAt(6) === 88.3 && yAt(4) === 92.1);
+      check('tour 7: after 5 min λ = 0.103 per die', CR.state(7, 0.5, 5, 10, 1).lam, 0.103, 3e-3); }
     check('tour 7: 1.2 particles per cm² and hour in ISO 7 air', CR.flux(7, 0.5) * 3600 * 1e-4, 1.24, 0.003);
     truth('“Your turn”: 10 mm dies are the first below 90 % in ISO 6 after 1 h (9 mm: 90.5 %)', CR.state(6, 0.5, 60, 10, 1).yP < 0.9 && shown(CR.state(6, 0.5, 60, 9, 1).yP) === 90.5); }
+  // what the sliders offer: every number of the standard's table, of the tour and of the exercises can be set exactly
+  { const S = CR.SIZE_STEPS, T = CR.TIME_STEPS, rising = l => l.every((x, i) => i === 0 || x > l[i - 1]);
+    truth('size slider: rising, from 0.1 to 5 µm, with the six sizes of Table 1 among its 13 stops', rising(S) && S.length === 13 && S[0] === CR.D_MIN && S[S.length - 1] === CR.D_MAX && CR.SIZES.every(x => CR.stepIndex(S, x) >= 0));
+    truth('time slider: rising, from 1 min to 24 h, with 5 min, 30 min, 1 h and 2 h among its 21 stops', rising(T) && T.length === 21 && T[0] === 1 && T[T.length - 1] === 1440 && [5, 30, 60, 120].every(x => CR.stepIndex(T, x) >= 0));
+    truth('a whole slider position gives the listed value exactly (0.5 µm is 0.5, not 0.4995)', S.every((x, i) => CR.stepValue(S, i) === x) && T.every((x, i) => CR.stepValue(T, i) === x));
+    check('between two positions the value glides geometrically: halfway from 0.5 to 0.7 µm', CR.stepValue(S, CR.stepIndex(S, 0.5) + 0.5), Math.sqrt(0.5 * 0.7), 1e-12);
+    truth('beyond the ends the value stays at the end; a size that is not offered has no position', CR.stepValue(S, -1) === 0.1 && CR.stepValue(S, 99) === 5 && CR.stepIndex(S, 0.25) === -1 && CR.stepIndex(T, 4.8) === -1);
+    truth('at every stop of the size slider the limit is the table entry where the 2015 table has one', [3, 6, 8].every(N => CR.SIZES.every(x => CR.tabulated(N, x) === null || CR.limitRounded(N, CR.stepValue(S, CR.stepIndex(S, x))) === CR.tabulated(N, x))));
+    check('perDie is the λ of state()', CR.perDie(7, 0.5, 30, 20), CR.state(7, 0.5, 30, 20, 1).lam, 1e-12); }
+  // wafer no. 1, the wafer of the tour, is a typical draw: within one standard deviation in every state of the tour,
+  // of the exercises and of "Your turn" ([class, size, minutes, die edge])
+  { const states = [[6, 0.5, 60, 10], [6, 5, 60, 10], [6, 0.5, 60, 20], [7, 0.5, 120, 10], [7, 0.5, 5, 10], [7, 0.5, 30, 5], [7, 0.5, 30, 20], [8, 0.5, 60, 10], [5, 0.5, 60, 10], [6, 0.5, 60, 9], [7, 0.1, 60, 10]];
+    let zK = 0, zG = 0;
+    for (const [N, D, t, a] of states) { const s = CR.state(N, D, t, a, 1), m = s.map;
+      zK = Math.max(zK, Math.abs(m.K - s.nbar) / Math.sqrt(s.nbar));
+      zG = Math.max(zG, Math.abs(m.good - m.n * s.yP) / Math.max(1, Math.sqrt(m.n * s.yP * (1 - s.yP)))); }
+    truth('wafer no. 1: the number of particles is within one standard deviation of the expected number in all of them', zK < 1);
+    truth('wafer no. 1: so is the number of dies without a particle', zG < 1);
+    { const m = CR.state(7, 0.5, 120, 10, 1); truth('tour 7 starts with 434 particles landed for 438 expected, 15 of 148 dies free (10.1 % against 8.4 %)', m.map.K === 434 && Math.round(m.nbar) === 438 && m.map.good === 15); }
+    { const m = CR.state(7, 0.5, 5, 10, 1); truth('tour 7 solved, and “Your turn”: 18 particles for 18.2 expected, 134 of 148 dies free', m.map.K === 18 && m.map.good === 134); }
+    { const m = CR.state(6, 5, 60, 10, 1); truth('tour 5: 14 particles ≥ 5 µm landed for 14.3 expected', m.map.K === 14); }
+    truth('the first particle of wafer no. 1 arrives after 0.8 expected particles: none where 0.34 are expected', CR.particleSet(1).tau[0] > 0.8 && CR.waferMap(0.34, 10, 1).K === 0); }
   // page task 4
   { const s5 = CR.state(7, 0.5, 30, 5, 1), s20 = CR.state(7, 0.5, 30, 20, 1);
     check('page task 4: 110 particles', s5.nbar, 110, 0.006);

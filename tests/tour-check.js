@@ -4,7 +4,8 @@
    - a task whose own `solution` does not reach the goal ("Show me" would not finish it),
    - a task without `task` text or without a `solution`,
    - a question (`ask`) whose `correct` index is not one of its options, or with fewer than two options,
-   - a step without explanation text.
+   - a step without explanation text,
+   - a step whose `view` (the part of the figure a phone shows) is not 'left', 'right' or a fraction from 0 to 1.
    Expect an empty list. Pages whose tour has no `ask` / `goal` steps return an empty list too. */
 (function () {
   'use strict';
@@ -17,6 +18,7 @@
     steps.forEach((st, i) => {
       const tag = `step ${i + 1} “${st.name || ''}”`;
       if (!st.text) out.push(`${tag}: no explanation text`);
+      if (st.view !== undefined && st.view !== 'left' && st.view !== 'right' && !(typeof st.view === 'number' && st.view >= 0 && st.view <= 1)) out.push(`${tag}: 'view' must be 'left', 'right' or a fraction from 0 to 1`);
       if (st.ask) {
         const o = st.ask.options || [];
         if (o.length < 2) out.push(`${tag}: a question needs at least two options`);

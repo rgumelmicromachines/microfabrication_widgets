@@ -142,10 +142,10 @@
     steps: [
       { name: 'Fresh from the spinner', caption: 'A spun film is still more than a quarter solvent', set: { mode: 'hotplate', T: 100, t: 5 }, duration: 1,
         text: v => `Spin coating leaves a film that looks dry but is not: this 1.15 µm resist comes off the spinner with about ${SB.W0} wt% of its casting solvent (PGMEA), and after the first ${timeS(v.t)} on the hotplate (the shortest bake of this page) it still holds ${wt(v.w)}. Such a film is soft and sticky – it would stick to a contact mask, dissolve too fast in the developer even where it was not exposed (dark erosion), and release bubbles during exposure. The <b>soft bake</b> drives the solvent out.` },
-      { name: 'One minute on the hotplate', caption: v => `${degC(v.T)}, ${timeS(v.t)}: ${wt(v.w)} left, film ${pc(1 - v.thick)} thinner`, set: { t: 60 }, duration: 4,
+      { name: 'One minute on the hotplate', view: 'right', caption: v => `${degC(v.T)}, ${timeS(v.t)}: ${wt(v.w)} left, film ${pc(1 - v.thick)} thinner`, set: { t: 60 }, duration: 4,
         text: v => `A hotplate with vacuum contact brings the wafer to temperature within a few seconds. After ${timeS(v.t)} at ${degC(v.T)} the solvent content has dropped to ${wt(v.w)}, most of it in the first half minute (the time axis is logarithmic). The film shrinks as the solvent leaves – here by about ${pc(1 - v.thick)}. Spin curves in datasheets give the thickness <i>after</i> this bake.` },
       // interactive tour from here on: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
-      { name: 'The solvent that will not leave', caption: 'Ten times longer removes almost nothing more', from: { mode: 'hotplate', T: 100, t: 60 }, set: { mode: 'hotplate', T: 100, t: 600 }, duration: 4,
+      { name: 'The solvent that will not leave', view: 'right', caption: 'Ten times longer removes almost nothing more', from: { mode: 'hotplate', T: 100, t: 60 }, set: { mode: 'hotplate', T: 100, t: 600 }, duration: 4,
         ask: { q: 'After one minute at 100 °C the film still holds about 15.6 wt% solvent. The bake is continued to ten minutes. How much solvent is left then?',
           options: ['Almost none – ten times longer dries the film out', 'About half as much: 8 wt%', 'Nearly as much as before: about 14 wt%'], correct: 2 },
         text: v => `Baking ten times longer brings the film only to ${wt(v.w)}: the curve runs into a plateau (dotted). The drier the resin, the slower the solvent diffuses through it – by orders of magnitude – so the last part is practically locked in at this temperature. The result of a soft bake is therefore set mainly by the temperature.` },
@@ -161,7 +161,7 @@
         task: 'This bake leaves 8.5 wt% solvent but costs 7.2 % of the photoactive compound. With <b>Bake temperature <i>T</i></b> and <b>Bake time <i>t</i></b> find a bake that leaves at most 13 wt% solvent and destroys at most 2.5 % of the photoactive compound (targets chosen for this exercise, not a specification).',
         goal: v => v.w <= 13 && v.pacLost <= 0.025, solution: { T: 110, t: 90 },
         text: v => `${degC(v.T)} for ${timeS(v.tEff)} leaves ${wt(v.w)} solvent and costs ${pc(v.pacLost)} of the photoactive compound. A hotter or longer bake destroys more of the compound; a cooler one leaves solvent that no bake time removes (the plateau at 100 °C is ${wt(SB.W0 - SB.desorbable(100))}).` },
-      { name: 'Oven instead of hotplate', caption: 'Half an hour in an oven: the wafer first has to warm up', set: { mode: 'oven', T: 90, t: 1800, warmup: 300 }, duration: 2,
+      { name: 'Oven instead of hotplate', view: 'right', caption: 'Half an hour in an oven: the wafer first has to warm up', set: { mode: 'oven', T: 90, t: 1800, warmup: 300 }, duration: 2,
         text: v => `In a convection oven the heat arrives slowly through the air, and a cassette of wafers needs minutes to reach the set temperature (dashed line). Oven bakes are therefore long – typically around 90 °C for half an hour. The solvent ends at about the same level (${wt(v.w)}), but ${timeS(v.tEff)} at temperature cost ${pc(v.pacLost)} of the photoactive compound, and the warm-up differs from wafer to wafer. Hotplates – one wafer, about a minute, tightly controlled – have replaced ovens for this step.` },
     ],
   });

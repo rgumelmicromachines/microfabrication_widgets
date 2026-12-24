@@ -200,7 +200,7 @@
         ask: { q: 'Now the lateral rate equals the vertical one, as in a wet etch. When the 1 µm film is just etched through, how much wider than the mask opening is the opening in the film?',
           options: ['Not wider at all', 'By the film thickness: 1 µm', 'By twice the film thickness: 2 µm'], correct: 2 },
         text: v => `If the lateral rate equals the vertical one (A = 0), the etch is isotropic: at the end point each side is undercut by the film thickness, so B = 2·h<sub>f</sub> = ${nmS(v.B)}. For a ${nmS(v.W)} opening this makes the etched opening ${fmt.sig((v.W + v.B) / v.W, 2)}× as wide as the mask opening.` },
-      { name: 'End point: laser interferometry', caption: 'One fringe per λ/2n ≈ 217 nm of oxide removed', set: { Rl: 15, t: 0 }, show: ['signal'], duration: 1,
+      { name: 'End point: laser interferometry', view: 'right', caption: 'One fringe per λ/2n ≈ 217 nm of oxide removed', set: { Rl: 15, t: 0 }, show: ['signal'], duration: 1,
         task: 'A laser watches the oxide get thinner (upper right). Move the <b>etch time</b> and stop the etch at the end point – the moment the signal stops oscillating.',
         goal: v => v.t >= v.tc && v.t <= v.tc + 0.5, solution: { t: 10.2 },
         text: v => `A He–Ne laser (632.8 nm) shines vertically on an open area. Light reflected from the oxide surface and from the oxide/Si interface interferes, so the signal oscillates as the oxide gets thinner – one full fringe per λ/(2n) = ${fmt.num(v.period, 0)} nm, i.e. every ${minS(v.periodT)} here (${fmt.num(v.fringes, 1)} fringes for ${nmS(v.hf)}). When the oxide is gone the oscillation stops: the <b>end point</b> at ${minS(v.tc)}.` },

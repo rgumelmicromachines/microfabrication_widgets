@@ -46,13 +46,13 @@
     loop: true,                                                            // the free carriers jiggle (thermal motion)
     alt: v => `Abrupt silicon pn junction at 300 K, N_A = ${conc(v.NA)}, N_D = ${conc(v.ND)}, applied ${volt(v.V)}. Cross-section with fixed acceptor and donor ions and mobile holes and electrons; ${v.dep.defined ? `the depletion region is ${um(v.dep.W)} wide in the depletion approximation` : 'the forward bias is at or above the built-in voltage, where the depletion approximation is not defined'}. Below: carrier densities, space charge, field (peak ${kvcm(v.Emax)}) and potential (barrier ${volt(v.barrier)}).`,
     source: 'Exact curves: numerical solution of Poisson’s equation with Boltzmann carriers and flat quasi-Fermi levels (W. Shockley, <i>Bell Syst. Tech. J.</i> 28 (1949) 435, eqs. 2.8–2.13, 2.25–2.27). Dashed: depletion approximation (C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, 2010, ch. 4). n<sub>i</sub> = 9.7 × 10⁹ cm⁻³ (Misiakos &amp; Tsamakis 1993), ε<sub>r</sub> = 11.7. Abrupt junction, full ionisation, 300 K. Symbols: schematic, density proportional to the local density up to a doping ratio of 10 : 1.',
-    freeText: 'Explore – change the doping of each side and the applied voltage. Watch which ions lose their carriers, and compare the exact curves with the dashed depletion approximation.',
+    freeText: 'Explore – change the doping of each side and the applied voltage. Watch which ions lose their carriers, and compare the exact curves with the grey dashed depletion approximation.',
 
     params: {
       NA: { value: 1e17, min: 1e14, max: 1e18, log: true, label: 'Acceptor doping <i>N</i>_A (p side)', format: conc },
       ND: { value: 1e16, min: 1e14, max: 1e18, log: true, label: 'Donor doping <i>N</i>_D (n side)', format: conc },
       V: { value: 0, min: -10, max: 0.8, step: 0.01, label: 'Applied voltage <i>V</i> (forward +, reverse −)', format: volt },
-      approx: { value: true, label: 'Show the depletion approximation (dashed)' },
+      approx: { value: true, label: 'Show the depletion approximation (grey, dashed)' },
     },
 
     derived: v => {
@@ -149,7 +149,7 @@
           for (const xe of [-dep.xp, dep.xn]) if (Math.abs(xe) < H) ax.vline(xe, { color: C.greyB, width: 1.2, dash: [0.05, 0.06] });
         });
       };
-      const DASH = [0.07, 0.07];
+      const DASH = [0.07, 0.07], DASH_P = [0.17, 0.09];                     // holes: long dashes, so that n and p differ by more than their colour
       // tick labels of a gliding range show the round values of the range it is gliding to (no "0.501" mid-glide)
       const tickOf = (cur, target) => y => { const f = Math.abs(y) < 1e-12 ? 0 : y / cur; const val = Math.abs(f) < 1e-9 ? 0 : f * target;
         return String(+val.toPrecision(3)).replace('-', '−'); };
@@ -157,13 +157,13 @@
 
       // (a) carrier densities, log scale
       const axA = axis(1.14, { yr: [1, 1e19], ylog: true, yticks: [1, 1e6, 1e12, 1e18] });
-      title(axA, 'carrier densities (cm⁻³, log)', [{ label: 'electrons n', color: C.blue }, { label: 'holes p', color: C.red }, { label: 'doping', color: C.greyB, dash: DASH }]);
+      title(axA, 'carrier densities (cm⁻³, log)', [{ label: 'electrons n', color: C.blue }, { label: 'holes p', color: C.red, dash: DASH_P }, { label: 'doping', color: C.greyB, dash: DASH }]);
       p.clip(axA.x, axA.y, axA.x + axA.w, axA.y + axA.h, () => {
         axA.hline(v.NA, { to: 0, color: C.greyB, width: 1.6, dash: DASH });
         axA.hline(v.ND, { from: 0, color: C.greyB, width: 1.6, dash: DASH });
         edges(axA);
         axA.curve(xs, pts.map(a => a.n), { color: C.blue, width: 3 });
-        axA.curve(xs, pts.map(a => a.p), { color: C.red, width: 3 });
+        axA.curve(xs, pts.map(a => a.p), { color: C.red, width: 3, dash: DASH_P });
       });
 
       // (b) space charge ρ/q, linear; the heavily doped side is cut off when it is more than 12× the light side

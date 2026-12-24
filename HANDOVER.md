@@ -340,7 +340,13 @@ Settings and housekeeping:
 
 Accessibility:
 
-19. Left by the accessibility pass of 2026-12-23 (measured, not fixed: the figures and the game belong to their
+19. **Done on 2026-12-24 (pull requests 72 and 73), kept for the record:** the three items below were fixed page by
+    page – every canvas text reaches 4.5:1 (one subscript on the implant page measured 4.47:1 in one random state),
+    every plot has a second cue besides colour (dashes or names on the curves; a new curve needs one too), and the
+    cleanroom run has a "Clock speed" choice (key `mfw-game-clock`), a constant button name and `--control` borders.
+    Still open from it: miniatures of MOS capacitor, pn junction, metal etch, conformality, plating and hard bake
+    show the old line styles; nothing was tested with a real screen reader, Firefox or Safari.
+    Original entry: left by the accessibility pass of 2026-12-23 (measured, not fixed: the figures and the game belong to their
     pages, and five of them were being edited by another session that day):
     - **Canvas text under 4.5:1**, 26 colour pairs on 10 pages (of 61 644 texts measured where they are drawn, over
       all pages, tour steps and control extremes, both themes). Text at reduced alpha: spin coating ("k = 80 … 100",

@@ -116,22 +116,23 @@
       const a2 = p.axes({ x: 1.0, y: -2.95, w: 5.7, h: 2.1, xr: [0, tMax], yr: [0, wMax], grid: true, size: 0.19, nticks: 5,
         xlabel: 'etch time (s)', ylabel: 'line width (µm)', ylabelOffset: 0.78 }).draw();
       const R = v.R / 60;                                                       // nm/s
+      const DASH_THIN = [0.14, 0.08], DASH_THICK = [0.02, 0.08];                  // the three curves differ by their dash pattern as well as their colour
       const foot = site => tt => (Wn - 2 * Math.sqrt(Math.max(0, (R * tt) ** 2 - site.h ** 2))) / 1000;
       p.clip(a2.x, a2.y, a2.x + a2.w, a2.y + a2.h, () => {
         if (v.thick.tc > v.thin.tc) p.box(a2.X(v.thin.tc), a2.y, a2.X(Math.min(v.thick.tc, tMax)), a2.y + a2.h, { fill: C.red, fillAlpha: 0.14, stroke: null, noOcc: true });
         a2.plot(tt => (Wn - 2 * R * tt) / 1000, { color: C.yellow, width: 3.5, samples: 100 });
-        a2.plot(foot(v.thin), { from: v.thin.tc, color: C.teal, width: 3, samples: 500 });
-        a2.plot(foot(v.thick), { from: v.thick.tc, color: C.blue, width: 3, dash: [0.12, 0.08], samples: 500 });
+        a2.plot(foot(v.thin), { from: v.thin.tc, color: C.teal, width: 3, dash: DASH_THIN, samples: 500 });
+        a2.plot(foot(v.thick), { from: v.thick.tc, color: C.blue, width: 3, dash: DASH_THICK, samples: 500 });
       });
       a2.vline(v.t, { color: C.text, width: 1.5 });
       if (v.top > 0 && v.t <= tMax) a2.dot(v.t, v.top / 1000, { color: C.yellow });
       const ky3 = a2.y + a2.h + 0.46, ky4 = a2.y + a2.h + 0.2;
       p.text('shaded: the film clears, from the thinnest to the thickest place', a2.x, ky3, { size: 0.17, color: C.red });
       let lx = a2.x;
-      [['top of the line', C.yellow, null], ['foot, thinnest place', C.teal, null], ['foot, thickest', C.blue, [0.08, 0.06]]].forEach(([lab, colr, dash]) => {
-        p.line(lx, ky4, lx + 0.35, ky4, { color: colr, width: 3, dash, noOcc: true });
-        p.text(lab, lx + 0.43, ky4, { size: 0.17, color: C.text });
-        lx += 0.43 + p.measure(lab, 0.17) + 0.28;
+      [['top of the line', C.yellow, null], ['foot, thinnest', C.teal, DASH_THIN], ['foot, thickest', C.blue, DASH_THICK]].forEach(([lab, colr, dash]) => {
+        p.line(lx, ky4, lx + 0.45, ky4, { color: colr, width: 3, dash, noOcc: true });
+        p.text(lab, lx + 0.53, ky4, { size: 0.17, color: C.text });
+        lx += 0.53 + p.measure(lab, 0.17) + 0.28;
       });
     },
 

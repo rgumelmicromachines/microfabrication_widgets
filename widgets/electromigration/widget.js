@@ -73,10 +73,11 @@
         if (f > 0 && Math.abs(x - vx) < vw / 2 && y > y1 - vd - 0.03) continue;
         p.circle(x, y, 0.035, { fill: C.blue, stroke: null });
       }
-      p.text('−', xl - 0.25, yv - 0.15, { size: 0.3, align: 'center', color: C.text });
-      p.text('+', xr + 0.25, yv - 0.15, { size: 0.3, align: 'center', color: C.text });
-      p.text('cathode', xl - 0.5, yv - 0.5, { size: 0.18, color: C.muted });
-      p.text('anode', xr + 0.5, yv - 0.5, { size: 0.18, color: C.muted, align: 'right' });
+      // the signs stand beside the metal, with the names of the two ends: on the metal fill they are below 4.5:1
+      p.text('−', xl - 0.5, yv - 0.5, { size: 0.3, color: C.text });
+      p.text('+', xr + 0.5, yv - 0.5, { size: 0.3, color: C.text, align: 'right' });
+      p.text('cathode', xl - 0.22, yv - 0.5, { size: 0.18, color: C.muted });
+      p.text('anode', xr + 0.22, yv - 0.5, { size: 0.18, color: C.muted, align: 'right' });
       p.arrow(xl + 1.5, y1 + 0.25, xl + 3.1, y1 + 0.25, { color: C.blue, width: 2, head: 0.14 });
       p.text('electron wind', xl + 1.5, y1 + 0.47, { size: 0.18, color: C.blue });
       if (v.immortalT) {
@@ -106,6 +107,13 @@
       });
       const tNow = v.life * v.t50T;
       if (!v.immortalT && tNow >= 0.1) cdf.dot(tNow, 100 * v.failedNow, { r: 0.08, color: C.yellow });
+      // each curve carries its name where it crosses 50 % (or where it leaves the plot), so the two differ by more than their colour
+      const name = (str, t50, colr, key) => {
+        const t = Math.min(3e9, Math.max(0.3, t50)), F = 100 * EM.failed(t, t50, v.sigma);
+        cdf.labelCurve(str, () => F, { from: t, to: t, at: [0], gap: 0.3, extra: cdf.around(t, F, 0.16).concat(cdf.around(t, F, 0.4)), color: colr, size: 0.19, bold: true, key });
+      };
+      name('test', v.t50T, C.yellow, 'cdfTest');
+      if (p.vis('use') > 0.01) p.alpha(p.vis('use'), () => name('use', v.t50U, C.teal, 'cdfUse'));
       p.text('test', cdf.x + 0.1, cdf.y + cdf.h + 0.2, { size: 0.19, color: C.yellow, bold: true });
       p.alpha(p.vis('use'), () => {
         p.text(v.immortalU ? 'use: no failure' : 'use', cdf.x + 0.75, cdf.y + cdf.h + 0.2, { size: 0.19, color: C.teal, bold: true });
@@ -134,8 +142,13 @@
         p.line(ax.x + 2.6, ly, ax.x + 2.9, ly, { color: C.teal, width: 3.5 });
         p.text(`use, ${jS(v.jU)}`, ax.x + 2.98, ly, { size: 0.18, color: C.text });
       });
-      ax.place('measured', ax.around(v.TT, v.t50T, 0.16).concat(ax.around(v.TT, v.t50T, 0.4), ax.around(v.TT, v.t50T, 0.75)), { color: C.yellow, size: 0.19, key: 'meas' });
-      if (p.vis('use') > 0.01 && v.t50U > 1e-3 && v.t50U < 1e14) p.alpha(p.vis('use'), () => ax.place(v.immortalU ? 'no failure: j·L below threshold' : timeS(v.t50U), ax.around(v.TU, v.t50U, 0.16).concat(ax.around(v.TU, v.t50U, 0.4), ax.around(v.TU, v.t50U, 0.75)), { color: C.teal, size: 0.19, key: 'uselife' }));
+      // the labels at the two points name their curves (a second cue besides the colour); a use point outside the plot leaves the bare name on the curve
+      const at = (T, t) => ax.around(T, t, 0.16).concat(ax.around(T, t, 0.4), ax.around(T, t, 0.75), ax.around(T, t, 1.1), [[ax.x + ax.w - 0.1, ax.y + ax.h - 0.1, 'right', 'top']]);
+      ax.labelCurve('test: measured', () => v.t50T, { from: v.TT, to: v.TT, at: [0], gap: 0.3, extra: at(v.TT, v.t50T), color: C.yellow, size: 0.19, key: 'meas' });
+      if (p.vis('use') > 0.01) p.alpha(p.vis('use'), () => {
+        if (v.t50U > 1e-3 && v.t50U < 1e14) ax.labelCurve(v.immortalU ? 'use: no failure, j·L below threshold' : `use: ${timeS(v.t50U)}`, () => v.t50U, { from: v.TU, to: v.TU, at: [0], gap: 0.3, extra: at(v.TU, v.t50U), color: C.teal, size: 0.19, key: 'uselife' });
+        else ax.labelCurve('use', T => life(v.jU, T), { color: C.teal, size: 0.19, key: 'usename' });
+      });
     },
 
     readout: v => MFW.chars([
@@ -170,7 +183,7 @@
           options: ['It halves', 'It drops to a quarter', 'It hardly changes – the temperature decides'], correct: 1 },
         text: v => `Doubling the current density in use to ${jS(v.jU)} divides the life by 2ⁿ = ${fmt.sig(2 ** v.n, 2)}: the 0.1 % life drops to ${timeS(v.tFU)}. This is why design rules limit the current per unit of line width, and why power lines are made wide.` },
       { name: 'The current limit', caption: `The design rule: 99.9 % of the lines must last ${LIFE} years`, set: { jU: 0.2 }, duration: 1.5,
-        task: `A common requirement: no more than 0.1 % of the lines may fail within ${LIFE} years. Raise <b>Use: current density <i>j</i><sub>use</sub></b> as far as this allows – until the time in which 0.1 % of the lines fail (teal curve, readout) lies between ${LIFE} and ${2 * LIFE} years.`,
+        task: `A common requirement: no more than 0.1 % of the lines may fail within ${LIFE} years. Raise <b>Use: current density <i>j</i><sub>use</sub></b> as far as this allows – until the time in which 0.1 % of the lines fail (curve “use”, readout) lies between ${LIFE} and ${2 * LIFE} years.`,
         goal: v => v.ok && v.tFU <= 2 * v.target, solution: { jU: 0.5 },
         text: v => `At ${jS(v.jU)} 0.1 % of the lines fail within ${timeS(v.tFU)}. The exact limit follows from t ∝ j⁻ⁿ: for this line ${LIFE} years are reached at j<sub>max</sub> = ${jS(v.jMax)}. A line that has to carry more current must be made wider, so that the current density stays below this limit.` },
       { name: 'Microstructure', caption: 'Fine grains: more grain boundaries, lower E_a – a much shorter life in use', set: { metal: 'alFine', jU: 0.2 }, duration: 1,

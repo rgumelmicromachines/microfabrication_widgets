@@ -915,9 +915,11 @@
     { id: 'base', title: 'Fundamentals', pages: [
       { slug: 'semiconductor', title: 'Carriers & the pn junction' },
       { slug: 'pnjunction', title: 'Inside the pn junction' },
+      { slug: 'contact', title: 'Schottky & ohmic contacts' },
       { slug: 'moscap', title: 'MOS capacitor' },
       { slug: 'mosfet', title: 'MOSFET' },
-      { slug: 'vacuum', title: 'Vacuum technology' }] },
+      { slug: 'vacuum', title: 'Vacuum technology' },
+      { slug: 'cleanroom', title: 'Cleanroom classes & yield' }] },
     { id: 'substrate', title: 'Substrate', pages: [
       { slug: 'crystal', title: 'Silicon crystal & wafer flats' },
       { slug: 'segregation', title: 'Dopant segregation' }] },
@@ -931,16 +933,19 @@
       { slug: 'imagereversal', title: 'Image reversal' },
       { slug: 'negative', title: 'Negative resist' },
       { slug: 'hardbake', title: 'Hard bake, reflow & removal' },
-      { slug: 'alignment', title: 'Alignment & overlay' }] },
+      { slug: 'alignment', title: 'Alignment & overlay' },
+      { slug: 'ebeam', title: 'Electron-beam lithography' }] },
     { id: 'doping', title: 'Doping', pages: [
       { slug: 'diffusion', title: 'Diffusion & junction depth' },
-      { slug: 'implant', title: 'Ion implantation' }] },
+      { slug: 'implant', title: 'Ion implantation' },
+      { slug: 'thermalbudget', title: 'Thermal budget' }] },
     { id: 'films', title: 'Thin films', pages: [
       { slug: 'oxidation', title: 'Thermal oxidation' },
       { slug: 'epitaxy', title: 'Epitaxy: strain & critical thickness' },
       { slug: 'cvd', title: 'CVD growth rate' },
       { slug: 'conformality', title: 'Conformality: ALD & CVD' },
       { slug: 'pvd', title: 'Evaporation & sputtering' },
+      { slug: 'sputtering', title: 'Sputter yield' },
       { slug: 'liftoff', title: 'Lift-off' },
       { slug: 'plating', title: 'Electroplating' },
       { slug: 'stress', title: 'Film stress & wafer bow' }] },
@@ -955,7 +960,8 @@
       { slug: 'fourpoint', title: 'Four-point probe' },
       { slug: 'interference', title: 'Film colour & reflectometry' },
       { slug: 'ellipsometry', title: 'Ellipsometry' },
-      { slug: 'profilometer', title: 'Stylus profilometry' }] },
+      { slug: 'profilometer', title: 'Stylus profilometry' },
+      { slug: 'xrd', title: 'X-ray diffraction' }] },
     { id: 'game', title: 'Cleanroom run', game: true, pages: [
       { slug: 'processgame', title: 'Lithography run' }] },
   ].filter(m => m.pages.length);

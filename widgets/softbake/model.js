@@ -24,7 +24,13 @@
    (C. A. Mack, R. T. Carback, "Modeling the effects of prebake on positive resist processing", Proc. Kodak
    Microelectronics Seminar Interface '85 (1985) 155, Table I; C. A. Mack, Inside PROLITH, FINLE 1997, ch. 6):
    Kodak 820 resist, E_a = 30.3 kcal/mol, ln A_r = 35.3 (A_r in 1/min). In a convection oven the substrate needs a
-   warm-up time before it reaches the bake temperature: t is replaced by t − t_wup (Inside PROLITH, eq. 6.18). */
+   warm-up time before it reaches the bake temperature: t is replaced by t − t_wup (Inside PROLITH, eq. 6.18; eq. 18
+   of Mack & Carback, who saw a lag of about 11 min for a 1/4 inch glass plate in a carrier and under 5 min for a
+   60 mil glass wafer alone).
+   ASSUMPTION OF THIS PAGE: the oven parameters (Table I, bakes at 80, 95, 110 and 125 °C, Fig. 2) are also used for
+   the hotplate. Mack & Carback write that an initial study of hot-plate prebaking "seems to indicate that the
+   activation energy is not affected by the method of prebake, but the Arrhenius coefficient will be significantly
+   different" – no hotplate value is given there. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.MFW_SB = factory();

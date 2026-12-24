@@ -31,8 +31,14 @@
     let src, M, z = 0;
     const fc = 1 / lam;                                                      // free-space cut-off frequency
     if (o.mode === 'projection') {
-      src = diskSamples(o.sigma * o.NA / lam, o.sigma > 0 ? 61 : 1);
       M = Math.ceil((1 + o.sigma) * o.NA / lam * p) + 1;
+      // Source points: the pupil cuts each order off sharply, so the average over the source converges slowly. With
+      // 61 points the image was up to 0.015 off (in units of the open frame) where only a few orders pass, enough to
+      // move a printed width near the threshold by a quarter. Up to 301 points where few orders pass (error below
+      // about 0.004, checked against a fine source grid in tests/verify.js); 61 where many do (about 0.01), to keep
+      // the cost. The proximity branch below keeps its 41 points (about 0.02 at large gaps): the cleanroom run and
+      // three other lessons are tuned to that image.
+      src = diskSamples(o.sigma * o.NA / lam, o.sigma > 0 ? Math.max(61, Math.min(301, Math.round(6000 / (2 * M + 1)))) : 1);
     } else {
       z = o.gap + o.resist / 2;
       src = diskSamples(Math.sin(o.collimation * Math.PI / 180) / lam, o.collimation > 0 ? 41 : 1);

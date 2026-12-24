@@ -29,8 +29,10 @@ listed here on 2026-12-24.
 |---|---|---|
 | semiconductor | step 1 | 2026-12-23 |
 | pnjunction | step 0 (N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0), carriers frozen; see below | 2026-12-24 |
+| contact | Explore, `{"N":1e20}` (aluminium on n-type silicon, the end of tour step 4, counted from 0); 800 × 600, kept whole like `conformality` | 2026-12-24 |
 | moscap | step 4 (V_G = 2 V, inversion); see below | 2026-12-24 |
 | vacuum | step 4 | 2026-12-23 |
+| cleanroom | Explore, the page's default state (ISO 6, ≥ 0.5 µm, open for 1 h, 10 mm dies, wafer no. 1; not a tour step) | 2026-12-24 |
 | crystal | step 2 ((1 1 1) plane, p-type (100) wafer) | 2026-12-24 |
 | segregation | step 5 | 2026-12-24 |
 | adhesion | Explore, `{"theta":77,"k":3}` (not a tour step) | older |
@@ -43,14 +45,17 @@ listed here on 2026-12-24.
 | negative | step 4 | 2026-12-23 |
 | hardbake | Explore, `{"resist":"az1500","T":130,"shape":"line","w":20,"h":5,"phi":1}` (reflowed line, not a tour step) | 2026-12-24 |
 | alignment | step 3 | 2026-12-24 |
+| ebeam | Explore, the page's default state (100 kV on silicon, 100 nm lines, 2 D₀; not a tour step) | 2026-12-24 |
 | diffusion | step 3 | 2026-12-24 |
 | implant | step 4 | 2026-12-24 |
+| thermalbudget | Explore, `{"T2":1100,"t2":60}` (the page's default with a hotter, longer second step; not a tour step) | 2026-12-24 |
 | oxidation | step 6 | 2026-12-24 |
 | epitaxy | Explore, x = 0.30, h = 100 nm, annealed (not a tour step); see below | 2026-12-24 |
 | cvd | step 4 | 2026-12-24 |
 | conformality | Explore, `{"proc":"ald","AR":300,"E":5,"cycles":500}` (not a tour step); 800 × 600, see below | 2026-12-24 |
 | mosfet | Explore, V_GS = 3 V, V_DS = 4 V (the end of tour step 4, counted from 0) | 2026-12-24 |
 | pvd | step 2 | 2026-12-23 |
+| sputtering | Explore, `{"ion":"Ar","target":"Cu","E":2000,"theta":60}` (not a tour step); 800 × 600, kept whole like `conformality` | 2026-12-24 |
 | liftoff | step 3 | 2026-12-23 |
 | plating | Explore, `{"metal":"cu","j":20,"t":20,"eta":100,"hr":5,"w":10,"c":30}` (isolated feature with +30 % current, overgrown; not a tour step) | 2026-12-24 |
 | stress | step 5 | 2026-12-23 |
@@ -63,6 +68,7 @@ listed here on 2026-12-24.
 | interference | step 6 | 2026-12-23 |
 | ellipsometry | Explore, the page's default state (not a tour step) | older |
 | profilometer | Explore, `{"kind":"trench","w":20,"h":2,"wall":"v","tip":"d12","pos":0.16}` (tour step 2 after its answer, stylus at x = 3.2 µm) | 2026-12-24 |
+| xrd | Explore, `{"sample":"sige","tt":68.09}` (the end of tour step 5, counted from 0: detector on the line of the Si₀.₈Ge₀.₂ layer); 800 × 600, kept whole like `conformality` | 2026-12-24 |
 | processgame | finished run, see below | 2026-12-24 |
 
 `epitaxy` has a 4:3 figure: the whole figure is scaled to 450 px high (600 px wide) and centred on an 800 × 450 image in

@@ -55,7 +55,7 @@
         <li>How much solvent is left after 60 s on a hotplate at 100 °C, and how much thinner is the film than after spinning?
           <details><summary>Answer</summary>About 15.6 wt%. <span class="tex">L/L_0 = (1-0.276)/(1-0.156) = 0.858</span>: the film is about 14 % thinner.</details></li>
         <li>Which fraction of the photoactive compound is lost in a 30 min oven bake at 100 °C (ignore the warm-up), and in a 1 min hotplate bake at the same temperature?
-          <details><summary>Answer</summary><span class="tex">K_T = \exp[35.3 - 30.3/(1.987\times10^{-3}\cdot373.15)] = 3.8\times10^{-3}\ \mathrm{min^{-1}}</span>. Oven: <span class="tex">1 - e^{-0.115} = 11\ \%</span>. Hotplate: 0.38 %. The long oven bake costs thirty times more.</details></li>
+          <details><summary>Answer</summary><span class="tex">K_T = \exp[35.3 - 30.3/(1.987\times10^{-3}\cdot373.15)] = 3.8\times10^{-3}\ \mathrm{min^{-1}}</span>. Oven: <span class="tex">1 - e^{-0.115} = 11\ \%</span>. Hotplate: 0.38 %. The long oven bake costs 28 times more (not quite 30, because the loss is not linear in time).</details></li>
         <li>By which factor does the decomposition speed up between 100 °C and 110 °C?
           <details><summary>Answer</summary><span class="tex">\exp[(E_a/R)(1/373.15 - 1/383.15)] = \exp(1.07) \approx 2.9</span> – it almost triples every 10 °C, while the solvent plateau only moves from 13.8 to 11.6 wt%.</details></li>
         <li>A film is baked at 70 °C. Would 10 min instead of 1 min bring it to the solvent content of a 1 min bake at 100 °C?
@@ -66,9 +66,9 @@
     <article class="card">
       <h2>Model &amp; limitations</h2>
       <ul>
-        <li>The solvent law is the empirical fit of one study to one resist system (PGMEA in a 1.15 µm novolak/DNQ film) at 70, 90 and 110 °C for bake times up to about ten minutes. Between these temperatures the plateau is interpolated linearly; below 70 °C and above 110 °C the page extrapolates and says so. The film thickness is fixed at that of the measurement; thicker films need longer. With one common starting value instead of the three measured ones, the curves pass within 0.9 wt% of every measured point; the error bars of the 70 °C series are about ±2 wt%.</li>
+        <li>The solvent law is the empirical fit of one study to one resist system (PGMEA in a 1.15 µm novolak/DNQ film) at 70, 90 and 110 °C for bake times up to about ten minutes. Between these temperatures the plateau is interpolated linearly; below 70 °C and above 110 °C the page extrapolates and says so. The film thickness is fixed at that of the measurement; thicker films need longer. With one common starting value instead of the three measured ones, the curves pass within 0.9 wt% of every measured point; the error bars drawn in the paper reach about ±1 wt% for the 70 °C series and are smaller for the other two.</li>
         <li>Published solvent contents differ widely: this dataset finds 12–18 wt% after one to two minutes at 90–110 °C, while the MicroChemicals application note gives less than 5 % after a customary bake at 90–100 °C and a saturation value of 2 % at 115 °C (different resists, units and methods). Use the page for the trends – fast drying, a temperature-dependent plateau – not for absolute numbers of another resist.</li>
-        <li>The decomposition parameters are those of one resist (Kodak 820, from oven bakes at 80–125 °C); other DNQ resists differ, and chemically amplified resists do not contain DNQ at all. No threshold for an “acceptable” loss is implied.</li>
+        <li>The decomposition parameters are those of one resist (Kodak 820, from oven bakes at 80–125 °C); other DNQ resists differ, and chemically amplified resists do not contain DNQ at all. The page applies the same parameters to the hotplate. Their authors note that a first study of hotplate baking left the activation energy unchanged but pointed to a significantly different Arrhenius coefficient, so the hotplate losses shown here are oven kinetics at hotplate times, not measured values. No threshold for an “acceptable” loss is implied.</li>
         <li>Hotplate: the wafer is taken to be at the plate temperature from the start (it gets there within a few seconds). Oven: the film is treated as cold during the warm-up time and at the set temperature afterwards; real ovens heat gradually and unevenly.</li>
         <li>Thickness: mass balance with additive volumes and equal densities of resin and solvent – an estimate, not a measurement.</li>
         <li>The effect of the residual solvent on the development rate is not modelled. The picture is schematic; only the film thickness relative to the as-spun film is drawn to scale.</li>
@@ -89,9 +89,9 @@
   </section>
 </main>
 
-<script src="../../assets/mfw.js?v=1dbb9fb3ee"></script>
-<script src="model.js?v=14d9421947"></script>
-<script src="widget.js?v=ea073ccaa4"></script>
+<script src="../../assets/mfw.js?v=2acad308b8"></script>
+<script src="model.js?v=114f3a21ca"></script>
+<script src="widget.js?v=763f1cda8a"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

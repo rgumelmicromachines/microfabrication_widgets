@@ -2798,6 +2798,119 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
   }
 }
 
+// ------------------------------------------------------------------ cleanroom classes, particles and yield
+section('Cleanroom air (ISO 14644-1 class limits, settling with slip correction, Poisson yield; empirical fallout of NASA CR-4740)');
+{ const CR = W('cleanroom');
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  // class limits: eq. (1) of the 1999 edition against the tables of both editions
+  { let cells = 0, okT = true;
+    for (const N of Object.keys(CR.TABLE_2015)) CR.TABLE_2015[N].forEach((c, i) => { if (c !== null) { cells++; if (CR.limitRounded(+N, CR.SIZES[i]) !== c || CR.tabulated(+N, CR.SIZES[i]) !== c) okT = false; } });
+    check('Table 1 of ISO 14644-1:2015 has 33 limits', cells, 33, 0, 0);
+    truth('eq. (1), rounded as the standard says, gives every one of them', okT);
+    truth('and the four limits only the 1999 table had (2, 4, 8 and 29)', CR.DROPPED_1999.every(([N, D, c]) => CR.limitRounded(N, D) === c && CR.tabulated(N, D) === null)); }
+  check('ISO 5 at ≥ 0.5 µm, unrounded (1/m³)', CR.limit(5, 0.5), 1e5 * 0.2 ** 2.08, 1e-12);
+  check('page task 1: ISO 5 at ≥ 0.3 µm (1/m³)', CR.limit(5, 0.3), 10176, 1e-4);
+  check('one class is a factor of ten', CR.limit(7, 0.7) / CR.limit(6, 0.7), 10, 1e-12);
+  check('ISO 9 at 0.1 µm is the top of the plot (1/m³)', CR.limit(9, 0.1), 1e9, 1e-12);
+  truth('ISO 1 at 5 µm stays above the bottom of the plot (10⁻³ per m³)', CR.limit(1, 5) > 1e-3 && CR.limit(1, 5) < 1e-2);
+  truth('spans of the 2015 table: ISO 1 at 0.1 µm only, ISO 5 from 0.1 to 1 µm, ISO 8 from 0.5 to 5 µm', JSON.stringify([CR.span(1), CR.span(5), CR.span(8)]) === '[[0.1,0.1],[0.1,1],[0.5,5]]');
+  truth('outside the span the page says why: too many (ISO 7 at 0.1 µm), too few (ISO 5 at 5 µm)', CR.gap(7, 0.1) === 'high' && CR.gap(5, 5) === 'low' && CR.gap(6, 2) === '' && !CR.inSpan(2, 0.5) && CR.inSpan(6, 5));
+  truth('FED-STD-209E names: ISO 5 is class 100, ISO 8 class 100 000, none for ISO 2 and ISO 9', CR.fed209(5) === 100 && CR.fed209(8) === 1e5 && CR.fed209(2) === null && CR.fed209(9) === null);
+  for (const N of [3, 5, 8]) check(`ISO ${N} at 0.5 µm per ft³ against class ${10 ** (N - 3)} of FED-STD-209E`, CR.limit(N, 0.5) * CR.M3_PER_FT3, 10 ** (N - 3), 0.005);
+  check('NASA CR-4740, Table 3-5: 35.3 ft³ in a m³ (against 0.3048 m per foot)', 1 / CR.M3_PER_FT3, 1 / 0.3048 ** 3, 1e-3);
+  check('page task 2: class 1000 in particles per m³', 1000 / CR.M3_PER_FT3, 35300, 1e-12);
+  // settling
+  check('Knudsen number of a 1 µm particle, 2λ/D', 2 * CR.MFP / 1e-6, 0.1346, 1e-12);
+  check('slip factor at 1 µm (hand calculation)', CR.slip(1), 1 + 0.1346 * (1.165 + 0.483 * Math.exp(-0.997 / 0.1346)), 1e-12);
+  check('slip factor at 1 µm: the exponential term is negligible', CR.slip(1), 1 + 0.1346 * 1.165, 1e-3);
+  check('slip factor at 0.1 µm (table of the page)', CR.slip(0.1), 2.88, 0.002);
+  check('slip factor at 0.5 µm', CR.slip(0.5), 1.32, 0.003);
+  check('slip factor at 5 µm', CR.slip(5), 1.03, 0.002);
+  check('settling speed at 1 µm (m/s, hand calculation)', CR.settle(1), 1000 * 9.80665 * 1e-12 * CR.slip(1) / (18 * 1.83245e-5), 1e-12);
+  check('page task 3: 34 µm/s', CR.settle(1) * 1e6, 34.4, 0.002);
+  check('page task 3: 1 m takes 29 100 s', 1 / CR.settle(1), 29100, 0.002);
+  check('table of the page: 0.86, 9.8, 767 µm/s at 0.1, 0.5, 5 µm', CR.settle(0.1) * 1e6 + CR.settle(0.5) * 1e6 + CR.settle(5) * 1e6, 0.856 + 9.79 + 766.6, 1e-3);
+  check('table of the page: 14 days at 0.1 µm', 1 / CR.settle(0.1) / 86400, 13.5, 0.01);
+  check('table of the page: 28 h at 0.5 µm', 1 / CR.settle(0.5) / 3600, 28.4, 0.005);
+  check('table of the page: 22 min at 5 µm', 1 / CR.settle(5) / 60, 21.7, 0.005);
+  check('without slip the speed goes as D²: 5 µm against 2.5 µm', CR.settle(5) / CR.slip(5) / (CR.settle(2.5) / CR.slip(2.5)), 4, 1e-12);
+  check('the speed is proportional to the assumed density', CR.settle(1, 2330) / CR.settle(1), 2.33, 1e-12);
+  // deposition and yield
+  { const s = CR.state(6, 0.5, 60, 10, 1);
+    check('wafer area (cm²)', CR.WAFER_AREA / 100, 176.7, 1e-3);
+    check('ISO 6, ≥ 0.5 µm, 1 h: particles expected on the wafer', s.nbar, 21.9, 0.003);
+    check('the same from C·v_s·A·t by hand', s.nbar, 35167.6 * 9.7877e-6 * 0.0176715 * 3600, 1e-4);
+    check('defect density (1/cm²)', s.D0, 0.1239, 1e-3);
+    check('10 mm dies: λ', s.lam, 0.1239, 1e-3);
+    check('expected yield e^(−λ)', s.yP, 0.8835, 1e-3);
+    check('figure: 148 complete 10 mm dies on a 150 mm wafer', s.map.n, 148, 0, 0);
+    truth('figure, wafer no. 1: 23 particles, 129 dies without one', s.map.K === 23 && s.map.good === 129);
+    truth('every particle of the map lies on the wafer', (() => { const p = CR.particleSet(1); for (let i = 0; i < CR.M_SIM; i++) if (p.x[i] ** 2 + p.y[i] ** 2 > 1 + 1e-6) return false; return true; })());
+    { const p = CR.particleSet(1); let inner = 0; for (let i = 0; i < CR.M_SIM; i++) if (p.x[i] ** 2 + p.y[i] ** 2 < 0.25) inner++;
+      check('particles are uniform over the wafer: a quarter within half the radius', inner / CR.M_SIM, 0.25, 0, 0.012);
+      check('arrival marks are a unit-rate process: the 20 000th at about 20 000', p.tau[CR.M_SIM - 1], CR.M_SIM, 0.03); }
+    { let y = 0, k = 0; for (let sd = 1; sd <= 20; sd++) { const m = CR.state(6, 0.5, 60, 10, sd).map; y += m.yield / 20; k += m.K / 20; }
+      check('twenty wafers: mean counted yield against e^(−λ)', y, s.yP, 0.02);
+      check('twenty wafers: mean number of particles against the expected number', k, s.nbar, 0.12); }
+    { let okM = true, prevK = -1, dead = new Set();
+      for (let i = 0; i <= 60; i++) { const m = CR.waferMap(10 ** (-1 + i * 0.1), 10, 3); if (m.K < prevK) okM = false; prevK = m.K;
+        const now = new Set(m.dies.filter(d => d.dead).map(d => d.i + ',' + d.j)); for (const d of dead) if (!now.has(d)) okM = false; dead = now; }
+      truth('more exposure only adds particles and dead dies (no flicker of the map)', okM); }
+    { const m = CR.waferMap(1e6, 10, 1); truth('far beyond the stored sequence every die is hit', m.over && m.good === 0 && m.K === CR.M_SIM); }
+    { const g = CR.dieGrid(10); truth('die grid: every corner on the wafer, four-fold symmetric', g.length % 4 === 0 && g.every(([i, j]) => [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].every(([a, b]) => Math.hypot(a * 10, b * 10) <= 75 + 1e-9))); }
+    check('die grid: 648 dies of 5 mm, 16 of 25 mm', CR.dieGrid(5).length + CR.dieGrid(25).length, 648 + 16, 0, 0); }
+  check('Murphy at λ = 1 (page task 6)', CR.yMurphy(1), 0.3996, 1e-3);
+  check('negative binomial, λ = 1, a = 2 (page task 6)', CR.yNegBin(1, 2), 4 / 9, 1e-12);
+  check('negative binomial with a = 1 is Seeds\' formula', CR.yNegBin(0.7, 1), CR.ySeeds(0.7), 1e-12);
+  check('negative binomial for large a approaches Poisson', CR.yNegBin(1, 1e6), Math.exp(-1), 1e-5);
+  truth('clustering spares dies: Poisson < Murphy < negative binomial (a = 2) < Seeds at λ = 1', CR.yPoisson(1) < CR.yMurphy(1) && CR.yMurphy(1) < CR.yNegBin(1, 2) && CR.yNegBin(1, 2) < CR.ySeeds(1));
+  check('Murphy for small λ approaches 1 − λ', CR.yMurphy(1e-4), 1 - 1e-4, 1e-6);
+  // empirical fallout of particles > 5 µm (NASA CR-4740, eq. 3-29)
+  { const c7 = CR.limit(7, 5), day = 86400, A = CR.WAFER_AREA * 1e-6;
+    check('page task 5: 83 particles > 5 µm per ft³ in ISO 7 air', c7 * CR.M3_PER_FT3, 83, 0.005);
+    check('page task 5: 8.7 × 10⁴ per ft² and day in a normal cleanroom', 2851 * (c7 * CR.M3_PER_FT3) ** 0.773, 8.7e4, 0.005);
+    check('page task 5: 9.3 × 10⁵ per m² and day', CR.fallout5(c7, 'normal'), 9.3e5, 0.005);
+    check('the factor 10.76 of the report against 0.3048 m per foot', 10.76, 1 / 0.3048 ** 2, 1e-3);
+    check('page task 5: 690 per hour on the wafer', CR.fallout5(c7, 'normal') * A / 24, 690, 0.006);
+    check('page task 5: 143 per hour by gravity alone', c7 * CR.settle(5) * A * 3600, 143, 0.004);
+    const ratio = (N, room) => CR.fallout5(CR.limit(N, 5), room) / (CR.limit(N, 5) * CR.settle(5) * day);
+    check('limitations: laminar flow bench, ISO 8 – 0.6 times the model', ratio(8, 'laminar'), 0.58, 0.02);
+    check('limitations: laminar flow bench, ISO 5 – 2.8 times', ratio(5, 'laminar'), 2.78, 0.02);
+    check('limitations: normal cleanroom, ISO 8 – 3 times', ratio(8, 'normal'), 2.85, 0.02);
+    check('limitations: normal cleanroom, ISO 5 – 14 times', ratio(5, 'normal'), 13.7, 0.02);
+    check('limitations: still air, ISO 8 – 28 times', ratio(8, 'still'), 28.5, 0.02);
+    check('limitations: still air, ISO 5 – 137 times', ratio(5, 'still'), 137, 0.02); }
+  // tour
+  { const b = CR.state(6, 0.5, 60, 10, 1);
+    truth('tour 2: ISO 6 → ISO 5 at 0.5 µm is 35 200 → 3 520; the wrong options are 17 600 and 352', CR.limitRounded(6, 0.5) === 35200 && CR.limitRounded(5, 0.5) === 3520 && Number((b.c / 2).toPrecision(3)) === 17600 && CR.limitRounded(4, 0.5) === 352);
+    check('tour 3: from 0.5 to 0.1 µm the limit is 28 times higher', CR.limit(5, 0.1) / CR.limit(5, 0.5), 28.4, 0.002);
+    check('tour 3: ISO 5 at 0.1 µm (1/m³)', CR.limit(5, 0.1), 1e5, 1e-12);
+    truth('tour 4: 10 000 particles ≥ 0.5 µm per m³ meet ISO 6 and not ISO 5; the task starts at ISO 8', CR.classOf(1e4, 0.5) === 6 && CR.limit(5, 0.5) < 1e4 && CR.limit(6, 0.5) >= 1e4);
+    truth('classOf at the ends: 5 particles ≥ 0.1 µm is ISO 1, 10¹⁰ is beyond ISO 9', CR.classOf(5, 0.1) === 1 && CR.classOf(1e10, 0.1) === null);
+    const big = CR.state(6, 5, 60, 10, 1);
+    check('tour 5: the air may hold 120 times fewer particles ≥ 5 µm than ≥ 0.5 µm', CR.limit(6, 0.5) / CR.limit(6, 5), 120, 0.003);
+    check('tour 5: a 5 µm particle sinks 78 times faster', big.vs / b.vs, 78.3, 0.002);
+    check('tour 5: 14 particles ≥ 5 µm against 22 ≥ 0.5 µm', big.nbar, 14.3, 0.004);
+    truth('tour 5: “somewhat fewer, the same order of magnitude”', big.nbar / b.nbar > 0.5 && big.nbar / b.nbar < 1);
+    check('tour 6: four times the area, the yield to the fourth power', CR.state(6, 0.5, 60, 20, 1).yP, b.yP ** 4, 1e-12);
+    check('tour 6: 60.9 %', b.yP ** 4, 0.609, 1e-3);
+    check('tour 6: wrong option “four times the loss” is 53.4 %', 1 - 4 * (1 - b.yP), 0.534, 2e-3);
+    { const m = CR.state(6, 0.5, 60, 20, 1).map; truth('tour 6, wafer no. 1: 19 of 32 dies of 20 mm are free', m.n === 32 && m.good === 19); }
+    const shown = y => Math.round(y * 1000) / 10;
+    check('tour 7: ISO 7, open for 2 h – 8.4 % expected', CR.state(7, 0.5, 120, 10, 1).yP, 0.0839, 2e-3);
+    truth('tour 7: the task is not solved at its start and is solved by its solution (4.8 min → 90.6 %)', shown(CR.state(7, 0.5, 120, 10, 1).yP) < 90 && shown(CR.state(7, 0.5, 4.8, 10, 1).yP) === 90.6);
+    { let k = 0; for (let i = 0; i <= 300; i++) { const y = shown(CR.state(7, 0.5, 1440 ** (i / 300), 10, 1).yP); if (y >= 90 && y <= 92) k++; }
+      truth('tour 7: at least four positions of the slider lie in the window of 90 to 92 %', k >= 4); }
+    check('tour 7: 1.2 particles per cm² and hour in ISO 7 air', CR.flux(7, 0.5) * 3600 * 1e-4, 1.24, 0.003);
+    truth('“Your turn”: 10 mm dies are the first below 90 % in ISO 6 after 1 h (9 mm: 90.5 %)', CR.state(6, 0.5, 60, 10, 1).yP < 0.9 && shown(CR.state(6, 0.5, 60, 9, 1).yP) === 90.5); }
+  // page task 4
+  { const s5 = CR.state(7, 0.5, 30, 5, 1), s20 = CR.state(7, 0.5, 30, 20, 1);
+    check('page task 4: 110 particles', s5.nbar, 110, 0.006);
+    check('page task 4: D0 = 0.62 per cm²', s5.D0, 0.62, 0.002);
+    check('page task 4: 5 mm dies, 86 %', s5.yP, 0.857, 2e-3);
+    check('page task 4: 20 mm dies, 8 %', s20.yP, 0.084, 3e-3); }
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -2819,7 +2932,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 36, 0, 0);
+    check('number of lessons with a tour', lessons.length, 37, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

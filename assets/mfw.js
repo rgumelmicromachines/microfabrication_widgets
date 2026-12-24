@@ -917,7 +917,8 @@
       { slug: 'pnjunction', title: 'Inside the pn junction' },
       { slug: 'moscap', title: 'MOS capacitor' },
       { slug: 'mosfet', title: 'MOSFET' },
-      { slug: 'vacuum', title: 'Vacuum technology' }] },
+      { slug: 'vacuum', title: 'Vacuum technology' },
+      { slug: 'cleanroom', title: 'Cleanroom classes & yield' }] },
     { id: 'substrate', title: 'Substrate', pages: [
       { slug: 'crystal', title: 'Silicon crystal & wafer flats' },
       { slug: 'segregation', title: 'Dopant segregation' }] },

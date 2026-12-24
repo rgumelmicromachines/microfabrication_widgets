@@ -3732,6 +3732,22 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('explore, default state: 348 µC/cm² on 1 mm² with 1 nA takes 58 min', EB.writeTime(2 * EB.clearingDose('si100'), 1, 1) / 60, 58, 0, 0.5);
     check('step 8: area of a 300 mm wafer (cm²)', Math.PI * 15 * 15, 707, 0, 0.5);
   }
+  // sliders: the grids of the logarithmic sliders (GRID in widget.js; the engine computes 10^(lg min + k·step))
+  { const on = (min, max, n, x) => { const lo = Math.log10(min), span = Math.log10(max) - lo, k = Math.round(n * (Math.log10(x) - lo) / span); return (k <= 0 ? min : k >= n ? max : 10 ** (lo + span * k / n)) / x - 1; };
+    const worst = (min, max, n, xs) => Math.max(...xs.map(x => Math.abs(on(min, max, n, x))));
+    truth(`slider grids hold the round values of the tour and the exercises: line width 50, 100, 200, 500 nm within ${(100 * worst(20, 1000, 316, [50, 100, 200, 500])).toFixed(3)} %, block 3, 10, 30, 100 µm within ${(100 * worst(1, 300, 270, [3, 10, 30, 100])).toFixed(3)} %, α = 10, 15, 20, 50 nm within ${(100 * worst(5, 100, 229, [10, 15, 20, 50])).toFixed(3)} %`,
+      worst(20, 1000, 316, [50, 100, 200, 500]) < 2e-4 && worst(1, 300, 270, [3, 10, 30, 100]) < 2e-4 && worst(5, 100, 229, [10, 15, 20, 50]) < 4e-4);
+    truth('… area: 350 steps of 0.02 decades, every decade from 0.001 to 10 000 mm² exactly; current: 300 steps, 1, 10 and 100 nA exactly', worst(0.001, 10000, 350, [0.01, 0.1, 1, 10, 100, 1000]) < 1e-12 && worst(0.1, 1000, 300, [1, 10, 100]) < 1e-12);
+    const near = { ...base, w: 100 * (1 + on(20, 1000, 316, 100)), L: 100 * (1 + on(1, 300, 270, 100)), alpha: 15 * (1 + on(5, 100, 229, 15)) }, d = pl => EB.doseToSize(EB.geometry(near, pl)).dose, d0 = pl => EB.doseToSize(EB.geometry(base, pl)).dose;
+    truth('… back on the grid values next to 100 nm, 100 µm and α = 15 nm the three doses to size differ by less than 0.0005 D₀ from those of the round values', ['centre', 'edge', 'iso'].every(pl => Math.abs(d(pl) - d0(pl)) < 5e-4)); }
+  // figure: lines that exist around the probed one, and the note of an almost empty plot
+  { const g = EB.geometry({ set: 'si25', model: '2g', alpha: 5, w: 1000, dens: 0.9, L: 1 }, 'centre');
+    truth('a 1 µm block of 1000 nm lines at 90 % holds one line: no neighbours in the plot or on the strips', EB.lineCount(1, g.p) === 1 && EB.extent('centre', 1, g.p).lo === 0 && EB.extent('edge', 1, g.p).lo === 0);
+    truth('… and three lines give the centre two neighbours, the edge one', EB.extent('centre', 3, 1).lo === -1 && EB.extent('centre', 3, 1).hi === 1 && EB.extent('edge', 3, 1).lo === -2 && EB.extent('edge', 3, 1).hi === 0);
+    const low = { set: 'si25', model: '2g', alpha: 100, w: 20, dens: 0.1, L: 1 }; let top = 0;
+    for (const pl of EB.PLACES) { const q = EB.geometry(low, pl); for (let i = 0; i <= 600; i++) top = Math.max(top, EB.energy(q, -1.5 * q.p + 3 * q.p * i / 600)); }
+    check('20 nm lines at 10 % with α = 100 nm at 25 kV: no curve reaches 7 % (note in the plot)', top, 0.07, 0, 0.001);
+    truth('… which is under 1/8, the lowest threshold the Dose slider reaches: no line opens there', top < 1 / 8 && EB.PLACES.every(pl => EB.printed(EB.geometry(low, pl), 8).state === 'none')); }
   // figure: every curve stays inside the fixed axes of the point-spread plot (1 nm to 300 µm, 1e-8 to 1e7 µm⁻²)
   { let top = 0;
     for (const k of KEYS) { top = Math.max(top, EB.psfPLG(1e-3, k).total, EB.psf2G(1e-3, 0.005, S[k].beta, S[k].eta).total); }

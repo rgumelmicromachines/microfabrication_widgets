@@ -14,7 +14,7 @@
   // ---------------------------------------------------------- formats
   const nm = x => (x >= 9999.5 ? `${fmt.sig(x / 1000, 3)} µm` : `${x < 9.95 ? fmt.num(x, 1) : fmt.num(x, 0)} nm`);
   const um = x => `${+x.toPrecision(3)} µm`;
-  const pct = x => `${fmt.num(100 * x, 0)} %`;
+  const pct = x => `${fmt.num(100 * x, 0)} %`, pct1 = x => `${fmt.num(100 * x, 1)} %`;
   const dz = d => (isFinite(d) ? fmt.num(d, 2) : '–');
   const doseAbs = D => `${fmt.sig(D, 3)} µC/cm²`;
   const amp = I => (I >= 999.5 ? `${fmt.sig(I / 1000, 2)} µA` : I < 1 ? `${fmt.sig(I * 1000, 2)} pA` : `${fmt.sig(I, 2)} nA`);
@@ -50,7 +50,7 @@
     const out = { key, xs, p, w, x0, x1, place: {} };
     for (const pl of PLACES) {
       const g = EB.geometry(o, pl), es = Float64Array.from(xs, x => EB.energy(g, x)), size = EB.doseToSize(g);
-      out.place[pl] = { g, es, centre: EB.energy(g, 0), toSize: size.dose, onset: size.onset, merge: size.merge };
+      out.place[pl] = { g, es, peak: Math.max(...es), centre: EB.energy(g, 0), toSize: size.dose, onset: size.onset, merge: size.merge };
     }
     memoKey = key; memo = out;
     return out;
@@ -80,11 +80,17 @@
   const LX = -6.05, LW = 5.45, LY0 = 0.0, LY1 = 2.95;                 // point-spread plot
   const MX0 = -6.9, MX1 = -0.6, MY0 = -3.82, MY1 = -1.4;               // map
   const XB = -5.1, XI = -1.75, YM = (MY0 + MY1) / 2 + 0.06, MAP_H = 2.1;
+  const Y_MAP = MY1 + 0.25, Y_SIZE = MY1 - 0.06, MAP_TOP = MY1 - 0.22, DOT_R = 0.065;   // title, doses to size, top of the drawing
   const RX = 0.55, PX = 1.55, PW = 4.4, PY0 = 0.95, PY1 = 3.0;         // profile plot
   const ROW_Y = { centre: -0.58, edge: -0.98, iso: -1.38 }, ROW_H = 0.27;
   const TX0 = 0.8, TX1 = 6.7, TY = -2.95, T_MIN = 1, T_MAX = 100 * YEAR;
   const Y_TITLE = 3.8, Y_KEY = 3.45;
   const T_TITLE = 0.21, T_KEY = 0.19, T_TICK = 0.19, T_NOTE = 0.18;
+  const DOSE_MAX = 8;
+  // steps of the logarithmic sliders, counted so that the round values of the tour and the exercises lie on them: 50, 100,
+  // 200 and 500 nm, 3, 10, 30 and 100 µm, α = 10, 15, 20 and 50 nm within 0.04 % (a logarithmic grid from 20 to 1000
+  // cannot hold 100 exactly), and every decade of the area exactly
+  const GRID = { w: Math.log10(1000 / 20) / 316, L: Math.log10(300) / 270, alpha: Math.log10(100 / 5) / 229, A: 0.02 };
   const VIEW_LIST = [5, 10, 20, 50, 100, 200, 500], BAR = { 5: 1, 10: 2, 20: 5, 50: 10, 100: 20, 200: 50, 500: 100 };
   const TICKS_T = [[1, '1 s'], [MIN, '1 min'], [HOUR, '1 h'], [DAY, '1 day'], [MONTH, ''], [YEAR, '1 year'], [100 * YEAR, '100 y']];
 
@@ -111,14 +117,14 @@
 
     params: {
       set: { value: BASE.set, label: 'Beam voltage and wafer', options: { si25: '25 kV on silicon (simulated)', si50: '50 kV on silicon (simulated)', si100: '100 kV on silicon (simulated)', si150: '150 kV on silicon (simulated)', si150m: '150 kV on silicon (measured)', inp150m: '150 kV on InP (measured)' } },
-      dose: { value: BASE.dose, min: 1, max: 8, step: 0.01, label: 'Dose <i>D</i>/<i>D</i>₀', format: d => `${fmt.num(d, 2)} × D₀` },
-      w: { value: BASE.w, min: 20, max: 1000, log: true, label: 'Line width <i>w</i>', format: nm },
+      dose: { value: BASE.dose, min: 1, max: DOSE_MAX, step: 0.01, label: 'Dose <i>D</i>/<i>D</i>₀', format: d => `${fmt.num(d, 2)} × D₀` },
+      w: { value: BASE.w, min: 20, max: 1000, log: true, step: GRID.w, label: 'Line width <i>w</i>', format: nm },
       dens: { value: BASE.dens, min: 0.1, max: 0.9, step: 0.05, label: 'Pattern density in the block <i>w</i>/<i>p</i>', format: pct },
-      L: { value: BASE.L, min: 1, max: 300, log: true, label: 'Block size <i>L</i>', format: um },
+      L: { value: BASE.L, min: 1, max: 300, log: true, step: GRID.L, label: 'Block size <i>L</i>', format: um },
       model: { value: BASE.model, label: 'Point-spread function', options: { '2g': 'Double Gaussian', plg: 'Power law + Gaussian' } },
-      alpha: { value: BASE.alpha, min: 5, max: 100, log: true, label: 'Short range <i>α</i> (free parameter)', format: nm, when: v => v.model === '2g' },
+      alpha: { value: BASE.alpha, min: 5, max: 100, log: true, step: GRID.alpha, label: 'Short range <i>α</i> (free parameter)', format: a => `${fmt.num(a, 1)} nm`, when: v => v.model === '2g' },
       I: { value: BASE.I, min: 0.1, max: 1000, log: true, label: 'Beam current <i>I</i>', format: amp },
-      A: { value: BASE.A, min: 0.001, max: 10000, log: true, label: 'Exposed area <i>A</i>', format: area },
+      A: { value: BASE.A, min: 0.001, max: 10000, log: true, step: GRID.A, label: 'Exposed area <i>A</i>', format: area },
       quiz: { value: 'none', hidden: true, options: { none: 'none', profiles: 'the three lines hidden', size: 'doses to size hidden' } },
     },
 
@@ -158,26 +164,37 @@
       p.text('β', axL.X(S.beta), LY1 - 0.19, { size: 0.21, color: C.red, align: 'center', bold: true });
 
       // ---------------------------------------------------------- top view of the pattern (to scale)
-      p.text('top view, to scale: block, isolated line, circles of radius β', X0, MY1 + 0.2, { size: T_TITLE, bold: true, color: C.greyA });
+      p.text('top view, to scale: block, isolated line, circles of radius β', X0, Y_MAP, { size: T_TITLE, bold: true, color: C.greyA });
+      // the dose that brings each line to its written width, in fixed slots: live while a slider moves, and in the half
+      // of the figure that a phone shows together with the top view
+      { const head = 'written width at', slot = 0.14 + p.measure('00.00 D₀', T_NOTE) + 0.24;
+        let x = X0 + p.measure(head, T_NOTE) + 0.2;
+        p.text(head, X0, Y_SIZE, { size: T_NOTE, color: C.text });
+        for (const pl of PLACES) { const d = v.r[pl].toSize; p.circle(x, Y_SIZE, DOT_R, { fill: col[pl], stroke: null }); p.text(quiz !== 'none' ? '?' : isFinite(d) ? `${dz(d)} D₀` : 'no dose', x + 0.14, Y_SIZE, { size: T_NOTE, color: C.text }); x += slot; } }
       const viewT = w.nice('map', VIEW_LIST, Math.max(1.25 * v.L, 2.6 * S.beta)), view = w.smooth('map', viewT, { log: true });
       const k = MAP_H / view, half = v.L * k / 2, rb = S.beta * k;
-      p.clip(MX0, MY0, MX1, MY1, () => {
-        // the block: its outline is to scale, the stripes only say "lines"
+      p.clip(MX0, MY0, MX1, MAP_TOP, () => {
+        // the block: its outline is to scale, the stripes only say "lines" (seven of them, or as many as there are)
+        const ns = Math.min(7, v.N);
         p.box(XB - half, YM - half, XB + half, YM + half, { fill: C.grey, fillAlpha: 0.22, stroke: null, noOcc: true });
-        if (half > 0.12) for (let i = 0; i < 7; i++) { const x = XB - half + (i + 0.5) * half / 3.5; p.line(x, YM - half, x, YM + half, { color: C.greyB, width: 1.4, noOcc: true, cap: 'butt' }); }
+        if (half > 0.12) for (let i = 0; i < ns; i++) { const x = XB - half + (i + 0.5) * 2 * half / ns; p.line(x, YM - half, x, YM + half, { color: C.greyB, width: 1.4, noOcc: true, cap: 'butt' }); }
         p.box(XB - half, YM - half, XB + half, YM + half, { fill: null, stroke: C.greyB, width: 1.5, noOcc: true });
         p.line(XI, YM - half, XI, YM + half, { color: C.greyB, width: 2, noOcc: true, cap: 'butt' });
         // break between the block and the isolated line
         for (const dx of [-0.05, 0.05]) p.line(-3.02 + dx - 0.06, YM - 0.22, -3.02 + dx + 0.06, YM + 0.22, { color: C.greyB, width: 1.6, noOcc: true });
-        const mark = (x, colr, dash) => { p.circle(x, YM, rb, { fill: null, stroke: colr, width: 2, dash: dash || [0.1, 0.07] }); p.circle(x, YM, 0.065, { fill: colr, stroke: C.bg, width: 1.2 }); };
-        mark(XB, col.centre); mark(XB + half, col.edge, DASHES.edge); mark(XI, col.iso, DASHES.iso);
+        // where the block is a speck in this view its two dots would lie on each other: each one ends at the line
+        // half-way between them, so that both colours stay in sight
+        const mid = XB + half / 2, chord = Math.sqrt(Math.max(0, DOT_R * DOT_R - half * half / 4));
+        const mark = (x, colr, dash, x0 = MX0, x1 = MX1) => { p.circle(x, YM, rb, { fill: null, stroke: colr, width: 2, dash: dash || [0.1, 0.07] }); p.clip(x0, MY0, x1, MAP_TOP, () => p.circle(x, YM, DOT_R, { fill: colr, stroke: C.bg, width: 1.2 })); };
+        mark(XB, col.centre, null, MX0, mid); mark(XB + half, col.edge, DASHES.edge, mid, MX1); mark(XI, col.iso, DASHES.iso);
+        if (chord > 0) p.line(mid, YM - chord, mid, YM + chord, { color: C.bg, width: 1.2, cap: 'butt', noOcc: true });
       });
       { const bar = BAR[viewT], y = MY0 + 0.1;
         p.line(MX0 + 0.02, y, MX0 + 0.02 + bar * k, y, { color: C.text, width: 2.6, cap: 'butt', noOcc: true });
         p.text(um(bar), MX0 + 0.02 + Math.max(bar * k, 0.2) + 0.1, y, { size: T_NOTE, color: C.text });
         // which circle is which, also where a phone shows only this half of the figure
         let x = -4.75;
-        for (const pl of PLACES) { p.circle(x, y, 0.065, { fill: col[pl], stroke: null }); p.text(NAME[pl], x + 0.14, y, { size: T_NOTE, color: C.text }); x += 0.14 + p.measure(NAME[pl], T_NOTE) + 0.3; } }
+        for (const pl of PLACES) { p.circle(x, y, DOT_R, { fill: col[pl], stroke: null }); p.text(NAME[pl], x + 0.14, y, { size: T_NOTE, color: C.text }); x += 0.14 + p.measure(NAME[pl], T_NOTE) + 0.3; } }
 
       // ---------------------------------------------------------- dose received across the three lines
       p.text('dose received across a line, as a share of the incident dose', RX, Y_TITLE, { size: T_TITLE, bold: true, color: C.greyA });
@@ -186,13 +203,18 @@
       const axP = p.axes({ x: PX, y: PY0, w: PW, h: PY1 - PY0, xr: [pat.x0, pat.x1], yr: [0, 1.05], xticks: [-pat.p, 0, pat.p], yticks: [0, 0.5, 1], grid: true, size: T_TICK,
         xfmt: x => (Math.abs(x) < 1e-12 ? '0' : `${x < 0 ? '−' : ''}${nm(pN)}`), yfmt: y => pct(y), xlabel: 'position across the line' }).draw();
       const thr = 1 / v.dose;
+      // the lines that exist next to the probed one (a block narrower than two pitches holds a single line)
+      const linesAt = pl => { const e = EB.extent(pl, v.L, pat.p); return [-pat.p, 0, pat.p].filter(xc => xc > e.lo - pat.p / 2 && xc < e.hi + pat.p / 2); };
       p.clip(axP.x, axP.y, axP.x + axP.w, axP.y + axP.h, () => {
         // where the beam writes: this line and, in the block, its neighbours
-        for (const xc of [-pat.p, 0, pat.p]) p.box(axP.X(xc - pat.w / 2), PY0, axP.X(xc + pat.w / 2), PY1, { fill: C.grey, fillAlpha: xc === 0 ? 0.2 : 0.1, stroke: null, noOcc: true });
+        for (const xc of linesAt('centre')) p.box(axP.X(xc - pat.w / 2), PY0, axP.X(xc + pat.w / 2), PY1, { fill: C.grey, fillAlpha: xc === 0 ? 0.2 : 0.1, stroke: null, noOcc: true });
         if (quiz !== 'profiles') for (const pl of PLACES) axP.curve(pat.xs, v.r[pl].es, { color: col[pl], width: 2.8, dash: DASHES[pl] });
         axP.hline(thr, { color: C.text, width: 1.8, dash: [0.12, 0.08] });
       });
-      if (quiz === 'profiles') p.text('shown after your prediction', PX + PW / 2, PY0 + 0.75 * (PY1 - PY0), { size: T_KEY, color: C.muted, align: 'center', bg: true });
+      // every curve under the lowest threshold the Dose slider reaches: the plot looks empty, so it says what is there
+      { const top = Math.max(...PLACES.map(pl => v.r[pl].peak)), xm = PX + PW / 2, h = PY1 - PY0;
+        if (quiz !== 'profiles' && top < 1 / DOSE_MAX) p.place(`all three curves stay below ${Math.ceil(100 * top)} %`, [[xm, PY0 + 0.36 * h], [xm, PY0 + 0.75 * h]], { key: 'low', size: T_NOTE, color: C.text, align: 'center', within: [PX, PY0, PX + PW, PY1] }); }
+      if (quiz === 'profiles') p.text('shown after your prediction', PX + PW / 2, PY0 + 0.3 * (PY1 - PY0), { size: T_KEY, color: C.muted, align: 'center', bg: true });
       p.text('D₀/D', PX + PW + 0.1, axP.Y(thr), { size: 0.2, color: C.text, bold: true });
 
       // ---------------------------------------------------------- after development: the resist along the same axis
@@ -204,8 +226,7 @@
         if (quiz !== 'profiles') {
           for (const [a, b] of EB.clearedIntervals(pat.xs, r.es, v.dose)) if (axP.X(b) - axP.X(a) > 0.004) p.box(axP.X(a), y - ROW_H / 2, axP.X(b), y + ROW_H / 2, { fill: C.bg, stroke: null, noOcc: true });
           // written edges of the lines that exist at this place
-          const lines = pl === 'iso' ? [0] : pl === 'edge' ? [-pat.p, 0] : [-pat.p, 0, pat.p];
-          for (const xc of lines) for (const e of [xc - pat.w / 2, xc + pat.w / 2]) p.line(axP.X(e), y - ROW_H / 2 - 0.035, axP.X(e), y + ROW_H / 2 + 0.035, { color: C.text, width: 1.3, cap: 'butt', noOcc: true });
+          for (const xc of linesAt(pl)) for (const e of [xc - pat.w / 2, xc + pat.w / 2]) p.line(axP.X(e), y - ROW_H / 2 - 0.035, axP.X(e), y + ROW_H / 2 + 0.035, { color: C.text, width: 1.3, cap: 'butt', noOcc: true });
         }
         p.box(PX, y - ROW_H / 2, PX + PW, y + ROW_H / 2, { fill: null, stroke: MAT.resist.stroke, width: 1.2, noOcc: true });
         p.text(quiz === 'profiles' ? '?' : widthShort(r), PX + PW + 0.1, y, { size: T_KEY, color: C.text });
@@ -225,10 +246,12 @@
     readout: (v, w) => {
       live = w;
       const quiz = quizOf(v, w), S = v.S;
+      // close to the threshold the curve and the dashed line lie on each other in the plot: one more digit, and which is higher
+      const got = r => (Math.abs(r.centre - 1 / v.dose) < 0.02 ? `centre receives ${pct1(r.centre)}, just ${r.centre * v.dose >= 1 ? 'above' : 'under'} D₀/D = ${pct1(1 / v.dose)}` : `centre receives ${pct(r.centre)}`);
       const row = pl => {
         const r = v.r[pl];
         if (quiz === 'profiles') return [LONG[pl], 'w', '?', undefined, { note: 'predict it first', hl: pl === 'centre' }];
-        const f = quiz === 'size' ? `dose for its written width: not shown yet; centre receives ${pct(r.centre)}` : isFinite(r.toSize) ? `written width at ${dz(r.toSize)} D₀; centre receives ${pct(r.centre)}` : `no dose gives the written width; centre receives ${pct(r.centre)}`;
+        const f = quiz === 'size' ? `dose for its written width: not shown yet; ${got(r)}` : isFinite(r.toSize) ? `written width at ${dz(r.toSize)} D₀; ${got(r)}` : `no dose gives the written width; ${got(r)}`;
         return [LONG[pl], 'w', widthText(r), undefined, { f, hl: pl === 'centre' }];
       };
       return MFW.chars([

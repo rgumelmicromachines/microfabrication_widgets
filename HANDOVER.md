@@ -12,22 +12,22 @@ brought up to date on 2026-12-24 (pull requests #72–#78).
 
 ## Where things stand
 
-- **36 lessons in 8 modules plus the cleanroom run** (counted from `MODULES`; the game is kept apart from the modules, at the right
-  end of the course map), all live from `main`. **2054 physics checks** in `tests/verify.js`, all passing. Every
+- **42 lessons in 8 modules plus the cleanroom run** (counted from `MODULES`; the game is kept apart from the modules, at the right
+  end of the course map), all live from `main`. **3272 physics checks** in `tests/verify.js`, all passing. Every
   page passed `tools/audit.js` in the pull request that last changed it.
 - Numbering as it is now (the only source is `MODULES` in `assets/mfw.js`; the Lithography module was renumbered
   three times on 2026-12-23, so numbers in older notes, branch names and pull-request titles are often stale):
 
   | Module | Lessons |
   |---|---|
-  | 1 Fundamentals | 1.1 `semiconductor`, 1.2 `pnjunction`, 1.3 `moscap`, 1.4 `mosfet`, 1.5 `vacuum` |
+  | 1 Fundamentals | 1.1 `semiconductor`, 1.2 `pnjunction`, 1.3 `contact`, 1.4 `moscap`, 1.5 `mosfet`, 1.6 `vacuum`, 1.7 `cleanroom` |
   | 2 Substrate | 2.1 `crystal`, 2.2 `segregation` |
-  | 3 Lithography | 3.1 `adhesion`, 3.2 `spincoating`, 3.3 `softbake`, 3.4 `lithography`, 3.5 `development`, 3.6 `swing`, 3.7 `imagereversal`, 3.8 `negative`, 3.9 `hardbake`, 3.10 `alignment` |
-  | 4 Doping | 4.1 `diffusion`, 4.2 `implant` |
-  | 5 Thin films | 5.1 `oxidation`, 5.2 `epitaxy`, 5.3 `cvd`, 5.4 `conformality`, 5.5 `pvd`, 5.6 `liftoff`, 5.7 `plating`, 5.8 `stress` |
+  | 3 Lithography | 3.1 `adhesion`, 3.2 `spincoating`, 3.3 `softbake`, 3.4 `lithography`, 3.5 `development`, 3.6 `swing`, 3.7 `imagereversal`, 3.8 `negative`, 3.9 `hardbake`, 3.10 `alignment`, 3.11 `ebeam` |
+  | 4 Doping | 4.1 `diffusion`, 4.2 `implant`, 4.3 `thermalbudget` |
+  | 5 Thin films | 5.1 `oxidation`, 5.2 `epitaxy`, 5.3 `cvd`, 5.4 `conformality`, 5.5 `pvd`, 5.6 `sputtering`, 5.7 `liftoff`, 5.8 `plating`, 5.9 `stress` |
   | 6 Etching | 6.1 `etching`, 6.2 `dryetch`, 6.3 `metaletch` |
   | 7 Interconnects | 7.1 `electromigration`, 7.2 `stressmigration` |
-  | 8 Characterization | 8.1 `fourpoint`, 8.2 `interference`, 8.3 `ellipsometry`, 8.4 `profilometer` |
+  | 8 Characterization | 8.1 `fourpoint`, 8.2 `interference`, 8.3 `ellipsometry`, 8.4 `profilometer`, 8.5 `xrd` |
   | Cleanroom run | L1 `processgame` |
 
 - When this was written, three more branches were open in worktrees without a commit of their own (`w6-engine`,
@@ -276,6 +276,42 @@ What was built and changed, newest first:
   partly relaxed and fully relaxed films with one marker; the MOSFET page gives no number for the accuracy of the
   bulk-charge factor (the textbook states none); the lecture discrepancies found while writing the three lessons
   are in the local log only.
+
+## 2026-12-24, second part (pull requests #79–#84)
+
+- **Six lessons added** (#83): `contact` (1.3), `cleanroom` (1.7), `ebeam` (3.11), `thermalbudget` (4.3), `sputtering`
+  (5.6), `xrd` (8.5). Their independent fact-checks and hands-on tests were STARTED on the same day (branches
+  `w14-k1` … `w14-k6`, testers report-only); until those are merged the six pages count as not fact-checked.
+  What each writer was unsure about is in the text of pull request #83 and in the header of each `model.js`.
+- **Numerical re-check of all 24 older lessons** with independent code (#80, #81, #83): about 480 new checks. One
+  model error found and fixed (`lithography`: too few source points in the projection image; a tour step printed a
+  127 nm space where 100 nm is right). Everything else was text: limitations added, rounded numbers corrected.
+- **Open decision, image reversal:** the page said no Dill parameters exist for AZ 5214E; the MicroChemicals table it
+  cites lists them (A = 0.6181 /µm, B = 0.0314 /µm, C = 0.0284 cm²/mJ at 365 nm). With that set the model exposes
+  the film almost evenly and gives hardly any undercut, so the lesson's undercut comes from the stand-in resist's
+  absorption. The page now says so. Switching sets means retuning every tour dose, the tasks, the checks and the
+  miniatures of `imagereversal` (and checking `negative`, which loads the model): owner's call. Open item 5 of the
+  list below is therefore half out of date.
+- **Phone** (#82): the part of the figure each tour step shows was reviewed step by step with screenshots and
+  corrected in 15 lessons. What that review found and could not fix by scrolling (labels cut at the strip edge, tasks
+  pointing at an off-screen readout, about 40 steps that need both halves, the cleanroom run's "go on" button behind
+  the pinned figure) was given to a fix worker (branch `w14-ph`); the engine-level items are: a fractional `view`
+  should be anchored to a scene coordinate (the fractions are tuned for a 390 px phone), docked task controls are
+  below the fold when a step opens, the completion toasts cover the header for a moment.
+- **Metadata** (#84): `tools/head.py` writes the generated head block of every page and `sitemap.xml`; run it after
+  adding a page (it is in the checklist of `CLAUDE.md`). The equation loader falls back to plain text when the CDN
+  does not answer; that fallback (`texToText`) still drops φ, ψ, κ, η, Φ, Ψ, Λ, \sum, \int, \bar and a few more
+  (153 of 1272 formulas) – add them to its table.
+- **Publishing** (#79): the deploy step is tried up to three times; four runs on 2026-12-23 had failed on the
+  host's side and sent failure e-mails.
+- **Measured, not done:** the contents page fetches 0.9–1.6 MB of 800 px miniatures before any scrolling – a 400 px
+  set through `srcset` would cut most of it; at phone speed four sliders drop frames (development: resist
+  thickness, 167 ms; diffusion: drive-in time; film colour: angle; lithography: half pitch), and
+  `Widget._holdHeight` forces a layout in every frame that changes the readout table.
+- **Topics rejected for lack of sources that could be opened** (in addition to the list above): zone refining
+  (Pfann), oxygen in CZ silicon, the SEM interaction volume (Kanaya–Okayama), growth modes and nucleation,
+  thin-film resistivity (Fuchs–Sondheimer), LPCVD depletion along the boat, concentration-dependent diffusion (a
+  strong candidate: its model follows from the table the diffusion page already uses).
 
 ## Decisions of the owner (do not re-open without asking)
 

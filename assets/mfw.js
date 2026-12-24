@@ -303,7 +303,7 @@
           }
           else if (n === 'sqrt') {
             let root = '';
-            if (s[i] === '[') { const j = s.indexOf(']', i); root = fmt.sup(s.slice(i + 1, j)); i = j + 1; }
+            if (s[i] === '[') { const j = s.indexOf(']', i) + 1 || s.length; root = fmt.sup(s.slice(i + 1, j - 1)); i = j; }
             const a = arg().trim();                                       // √y, √N_d, √2, but √(2π) and √(Dt)
             operand(`${root === '³' ? '∛' : root === '⁴' ? '∜' : root + '√'}${/^(?:\p{L}\p{M}*(?:_[\p{L}\p{N}]+|[₀-₉]+)?|[\p{N}.]+)$/u.test(a) ? a : `(${a})`}`);
           }

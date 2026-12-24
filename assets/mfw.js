@@ -1511,13 +1511,22 @@
       // task complete under a held mouse button
       window.addEventListener('blur', e => { if (e.target === window) release(); }, true);
       document.addEventListener('visibilitychange', release);
+      // a finger on the figure strip of a phone (or the mouse on its scrollbar): the strip is the reader's, see view().
+      // Touch events, not pointer events: the browser cancels the pointer as soon as it starts to pan.
+      const sc = this.stageScroll;
+      for (const ev of ['touchstart', 'mousedown']) sc.addEventListener(ev, () => { this._stripHeld = true; }, { passive: true });
+      for (const ev of ['touchend', 'touchcancel', 'mouseup']) window.addEventListener(ev, e => { if (!(e.touches && e.touches.length)) this._stripHeld = false; }, { capture: true, passive: true });
       widgets.add(this);
-      this._raf = requestAnimationFrame(t => this._frame(t));
+      this._raf = requestAnimationFrame(t => { this._stepView(true); this._frame(t); });   // a page opened in the tour: the strip exists only now
     }
 
     // ------------------------------------------------------------ public API
     get values() { return withDerived(this.cfg, this.P, (now() - this.t0) / 1000); }
-    set(vals) { for (const [k, v] of Object.entries(vals)) { this.tweens.delete(k); this.P[k] = v; } this._syncControls(true); this.dirty = true; return this; }
+    set(vals) { for (const [k, v] of Object.entries(vals)) { this._endTween(k); this.P[k] = v; } this._syncControls(true); this.dirty = true; return this; }
+    /** Drops the running animation of a parameter (the reader or a script takes the value over). Its promise resolves:
+        whoever waits for the animation – a task that starts checking its goal when the figure has arrived – must not
+        wait for ever. */
+    _endTween(k) { const tw = this.tweens.get(k); if (tw) { this.tweens.delete(k); tw.resolve(); } }
     /** Animate numeric parameters (non-numeric ones jump). Returns a Promise. Duration is in seconds at speed 1×. */
     animate(vals, duration = 1.5, easing = 'smooth') {
       const dur = reduceMotion() ? 0 : duration * 1000 / this.speed, fn = typeof easing === 'function' ? easing : (ease[easing] || ease.smooth);
@@ -1593,6 +1602,30 @@
       s.set(key, { v, t });
       return v;
     }
+    /** Phone: brings a part of the figure into view. Below 700 px the figure is drawn wider than the screen in a strip
+        that is swiped sideways; `where` is 'left', 'right' or a fraction of the way from the left end (0) to the right
+        end (1). Smooth, at once with `{ instant: true }` and where the system asks for reduced motion. Does nothing
+        where the whole figure is in view (wide screen, "Whole figure", a phone held sideways) and nothing while a
+        finger is on the strip. A tour step asks for it with `view: 'right'` (see _stepView). */
+    view(where, opt = {}) {
+      const sc = this.stageScroll, max = sc.scrollWidth - sc.clientWidth;
+      const f = where === 'right' ? 1 : where === 'left' ? 0 : Math.min(1, Math.max(0, +where || 0));
+      if (max <= 1 || this._stripHeld || getComputedStyle(sc).overflowX === 'visible') return this;
+      const left = Math.round(f * max);
+      this._viewGoal = { f, t: now() };                                  // where the strip is heading (see fullscreen)
+      if (Math.abs(sc.scrollLeft - left) < 1) return this;
+      if (opt.instant || reduceMotion() || !sc.scrollTo) sc.scrollLeft = left;
+      else sc.scrollTo({ left, behavior: 'smooth' });
+      return this;
+    }
+    /** The strip goes to the part of the figure the current step is about (`view` of the step; a step without it is
+        about the left part or the whole figure, and the strip opens on its left part). Only in a tour that uses
+        `view` at all, and only when a step is entered: what the reader swipes afterwards stays until the next step. */
+    _stepView(instant) {
+      const steps = this.cfg.steps || [], st = steps[this.step];
+      if (!st || this.mode !== 'tour' || !steps.some(s => s.view !== undefined)) return;
+      this.view(st.view === undefined ? 'left' : st.view, { instant });
+    }
     /** Go to step i of the tour. Only parameters that steps set are changed; everything else stays as the user left it. */
     goStep(i, opt = {}) {
       const steps = this.cfg.steps || [];
@@ -1600,6 +1633,7 @@
       if (this.mode !== 'tour') { this.mode = 'tour'; this._applyMode(); }
       const st = steps[i], target = stepState(this.cfg, i);
       this.step = i; this._markStep(i);
+      this._stepView(!!opt.instant);
       if (this.interactive) return this._goInteractive(i, st, target, opt);
       this._stepLayers.forEach(n => this._fadeLayer(n, target.layers[n] || 0, opt.instant ? 0 : 0.6));
       const vals = {};
@@ -1944,7 +1978,7 @@
       this._applyMotion();
       this.zoomBtn = el('button', 'mfw-full mfw-zoom', bar);
       this.zoomBtn.type = 'button';
-      this.zoomBtn.addEventListener('click', () => { store.set('mfw-fit', this.stageWrap.classList.contains('is-fit') ? '0' : '1'); widgets.forEach(w => w._applyFit()); });
+      this.zoomBtn.addEventListener('click', () => { store.set('mfw-fit', this.stageWrap.classList.contains('is-fit') ? '0' : '1'); widgets.forEach(w => { w._applyFit(); w._stepView(true); }); });
       this._applyFit();
       this.fullBtn = el('button', 'mfw-full', bar);
       this.fullBtn.type = 'button';
@@ -2054,7 +2088,7 @@
           return groups[d.group];
         };
         for (const [name, d] of params) {
-          let lab, inp, val = null, tag = null;
+          let lab, inp, val = null, tag = null, toIn = null;
           if (typeof d.value === 'boolean') {
             lab = el('label', 'mfw-check', box(d));
             inp = el('input', null, lab); inp.type = 'checkbox'; inp.checked = d.value;
@@ -2077,16 +2111,23 @@
             val = el('span', 'mfw-val', head);
             tag = el('span', 'mfw-lock', head); tag.innerHTML = icon('lock') + S.locked;
             inp = el('input', null, lab);
-            const toIn = x => (d.log ? Math.log10(x) : x);
+            // A log slider counts whole steps 0 … n (300, or the decades divided by d.step) and the value is computed
+            // from the step number: the two ends are then d.min and d.max exactly. (With the logarithm itself as the
+            // slider value, min + 300 × step overshot the maximum by rounding for most ranges, and the browser stopped
+            // one step short of it.)
+            const lo = d.log ? Math.log10(d.min) : 0, span = d.log ? Math.log10(d.max) - lo : 0;
+            const n = d.log ? Math.max(1, Math.round(d.step ? span / d.step : 300)) : 0;
+            toIn = d.log ? x => n * (Math.log10(x) - lo) / span : x => x;
+            const fromIn = d.log ? k => (k <= 0 ? d.min : k >= n ? d.max : 10 ** (lo + span * k / n)) : x => x;
             Object.assign(inp, d.log
-              ? { type: 'range', min: Math.log10(d.min), max: Math.log10(d.max), step: d.step || (Math.log10(d.max) - Math.log10(d.min)) / 300, value: toIn(d.value) }
+              ? { type: 'range', min: 0, max: n, step: 1, value: toIn(d.value) }
               : { type: 'range', min: d.min, max: d.max, step: d.step || (d.max - d.min) / 200, value: d.value });
             inp.setAttribute('aria-label', plainLabel(d.label || name));
-            inp.addEventListener('input', () => { const x = parseFloat(inp.value); this._userInput(name, d.log ? 10 ** x : x); });
+            inp.addEventListener('input', () => this._userInput(name, fromIn(parseFloat(inp.value))));
             for (const ev of ['pointerdown', 'mousedown', 'touchstart']) inp.addEventListener(ev, () => { this._held = true; }, { passive: true });
           }
           if (d.help) { lab.title = d.help; }
-          this.controls[name] = { inp, val, d, lab, tag };
+          this.controls[name] = { inp, val, d, lab, tag, toIn };
         }
         if (this.hasTour && [...this._stepKeys].some(k => this.controls[k])) {
           this.lockHint = el('div', 'mfw-lockhint', this.panel);
@@ -2321,7 +2362,9 @@
     fullscreen(on) {
       if (on === !!this.isFull) return;
       // a phone held upright swipes the figure sideways in both views: keep the part that was in view
-      const sc = this.stageScroll, frac = sc.scrollWidth > sc.clientWidth + 1 ? sc.scrollLeft / (sc.scrollWidth - sc.clientWidth) : 0;
+      // (a strip that view() has just set gliding is kept at its goal: the change of layout stops the glide half-way)
+      const sc = this.stageScroll, goal = this._viewGoal && now() - this._viewGoal.t < 700 ? this._viewGoal.f : null;
+      const frac = goal !== null ? goal : sc.scrollWidth > sc.clientWidth + 1 ? sc.scrollLeft / (sc.scrollWidth - sc.clientWidth) : 0;
       requestAnimationFrame(() => { if (sc.scrollWidth > sc.clientWidth + 1) sc.scrollLeft = frac * (sc.scrollWidth - sc.clientWidth); });
       this.isFull = on;
       this.stageWrap.classList.toggle('is-full', on);
@@ -2346,7 +2389,7 @@
       if (typeof value === 'number') this._inputT = now();                     // slider moving: ranges hold (see nice)
       this._editing = name;
       if (typeof value === 'number' && this.cfg.glide) this.animate({ [name]: value }, this.cfg.glide);
-      else { this.tweens.delete(name); this.P[name] = value; this.dirty = true; this._syncControls(false); }
+      else { this._endTween(name); this.P[name] = value; this.dirty = true; this._syncControls(false); }
       this._editing = null;
       this._sayDue = true;                                                     // announced once the control rests (_frame)
       if (this.cfg.onInput) this.cfg.onInput(this, name, value);
@@ -2363,7 +2406,7 @@
         if (c.d.options) { if (force || document.activeElement !== c.inp) c.inp.value = v; }
         else if (typeof c.d.value === 'boolean') c.inp.checked = !!v;
         else {
-          if (document.activeElement !== c.inp && (force || this.tweens.has(name))) c.inp.value = c.d.log ? Math.log10(v) : v;
+          if (document.activeElement !== c.inp && (force || this.tweens.has(name))) c.inp.value = c.toIn(v);
           const txt = (c.d.format ? c.d.format(v) : fmt.num(v, c.d.digits === undefined ? 2 : c.d.digits)) + (c.d.unit ? ' ' + c.d.unit : '');
           if (c.val.textContent !== txt) { c.val.textContent = txt; c.inp.setAttribute('aria-valuetext', c.val.textContent); }   // what a screen reader says for the slider: the value with its unit
         }

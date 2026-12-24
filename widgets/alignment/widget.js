@@ -144,7 +144,7 @@
         ask: { q: 'The mask is also rotated by 40 µrad, about two thousandths of a degree, around the wafer centre. Where does that add the most overlay error?',
           options: ['At the wafer centre', 'At the wafer edge', 'The same everywhere'], correct: 1 },
         text: v => `A rotation moves every point by θ times its distance from the centre: nothing at the centre, ${fmt.num(v.th, 0)} µrad × 50 mm = ${umS(v.rotEdge)} at the edge, at right angles to the radius. At the marks it shows as opposite Δy: ${sg(v.mk.left.dy)} µm left and ${sg(v.mk.right.dy)} µm right. One mark alone cannot tell a rotation from a shift, which is why an aligner uses two.` },
-      { name: 'Align the mask', caption: v => `Residual at the marks ${umS(v.markMax)}`, set: { Tx: 1.5, Ty: -1, th: 60 }, duration: 1,
+      { name: 'Align the mask', view: 0.85, caption: v => `Residual at the marks ${umS(v.markMax)}`, set: { Tx: 1.5, Ty: -1, th: 60 }, duration: 1,
         task: 'Now do the operator’s job: use <b>shift x</b>, <b>shift y</b> and <b>rotation</b> until the chrome cross of the mask sits centred in the cross on the wafer at both marks, within 0.25 µm.',
         goal: v => v.markMax <= 0.25, solution: { Tx: 0, Ty: 0, th: 0 },
         text: v => `Both marks are within ${umS(v.markMax)}, and the largest error on the wafer is ${umS(v.maxErr)}. Shift and rotation are the three things the stage of an aligner can correct. The two Δy readings fix the rotation, θ = (Δy<sub>right</sub> − Δy<sub>left</sub>)/L, and the means fix the shift.` },

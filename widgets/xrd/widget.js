@@ -20,9 +20,8 @@
   const isLayer = v => !!XR.SAMPLES[v.sample].layer;
   const absF = r => (r.F === 0 ? '0' : Math.abs(r.F - 8) < 1e-6 ? '8 f' : Math.abs(r.F - 4) < 1e-6 ? '4 f' : '4√2 f');
   // tour only: the scan is drawn as far as the detector has come (rec), and the line of the layer stays hidden
-  // while the question about it is open
-  const recOf = (v, w) => (w && w.mode === 'tour' ? v.rec : Infinity);
-  const hidesLayer = (v, w) => !!(w && w.mode === 'tour' && v.quiz === 'layer');
+  // while the question about it is open. Explore ignores what a step has left in these two values.
+  const inTour = () => { for (const g of MFW.instances) return g.mode === 'tour'; return false; };
 
   // ---------------------------------------------------------- numbers of the tour, all from the model
   const CU = XR.ANODES.cu.lam;
@@ -40,13 +39,22 @@
   const headOf = st => (st.kind === 'peak' ? `Reflection ${st.sel.name}: waves in step`
     : st.kind === 'layer' ? `Layer reflection ${st.sel.name}: waves in step`
       : st.kind === 'cancelled' ? `${st.sel.name}: cancelled by the second atom`
-        : st.remark ? `${st.remark.label} planes are tilted ${deg(st.remark.tilt, 1)}: no reflection`
-          : 'No reflection at this angle');
+        : st.flank ? `Flank of the ${st.sel.name} line: nearly in step`
+          : st.remark ? `${st.remark.label} planes are tilted ${deg(st.remark.tilt, 1)}: no reflection`
+            : 'No reflection at this angle');
   const statusOf = st => (st.kind === 'peak' ? `on the ${st.sel.name} line`
     : st.kind === 'layer' ? `on the ${st.sel.name} line of the layer`
       : st.kind === 'cancelled' ? `at the angle of ${st.sel.name}, which is cancelled`
-        : st.remark ? `no line: ${st.remark.label} planes tilted ${deg(st.remark.tilt, 1)}`
-          : 'between the lines');
+        : st.flank ? `on the flank of the ${st.sel.name} line`
+          : st.remark ? `no line: ${st.remark.label} planes tilted ${deg(st.remark.tilt, 1)}`
+            : 'between the lines');
+  // the same for the table: short enough for one line of the value column on a phone
+  const statusShort = st => (st.kind === 'peak' ? `on the ${st.sel.name} line`
+    : st.kind === 'layer' ? 'on the layer line'
+      : st.kind === 'cancelled' ? `line ${st.sel.name} cancelled`
+        : st.flank ? `on the ${st.sel.name} flank`
+          : st.remark ? `${st.remark.label} planes tilted`
+            : 'between the lines');
   const widthText = (v, r) => (r.size > 0 ? `${deg(r.fwhm, r.fwhm < 0.1 ? 3 : 2)} = ${deg(v.wi, 3)} instrument + ${deg(r.size, r.size < 0.1 ? 3 : 2)} size` : `${deg(r.fwhm, 3)}: the instrument alone`);
 
   // ---------------------------------------------------------- layout (scene units, 4:3 frame: x ±7.11, y ±5.33)
@@ -65,10 +73,11 @@
     title: 'X-ray diffraction: θ–2θ scan',
     aspect: 4 / 3,
     alt: v => {
-      const st = v.st, n = st.all.filter(r => r.present).length;
-      return `θ–2θ diffractometer with ${st.A.el} Kα₁ radiation (${ang(st.lam, 4)}) on ${st.S.name}; the detector stands at 2θ = ${deg(v.tt)}, ${statusOf(st)}. The scan from 20° to 140° has ${n} line${n === 1 ? '' : 's'}: ${st.all.filter(r => r.present).map(r => `${r.name} at ${deg(r.tt)}`).join(', ')}.`
-        + (st.lay ? ` The 400 line of the ${alloy(v.x)} layer stands at ${deg(st.lay.tt)}, ${deg(Math.abs(st.lay.dtt))} below the silicon line.` : '')
-        + ` Nearest reflection ${st.sel.name}: plane spacing ${ang(st.sel.d)}, path difference of neighbouring planes ${lam(st.pd, 3)}.`;
+      const st = v.st, part = v.upto < XR.TT_MAX - 0.5, L = st.all.filter(r => r.present && r.tt <= v.upto), n = L.length;
+      return `θ–2θ diffractometer with ${st.A.el} Kα₁ radiation (${ang(st.lam, 4)}) on ${st.S.name}; the detector stands at 2θ = ${deg(v.tt)}, ${statusOf(st)}. `
+        + (part ? `The scan is recorded from 20° to ${deg(v.upto)}, the rest is not scanned yet; so far it has ` : 'The scan from 20° to 140° has ') + (n ? `${n} line${n === 1 ? '' : 's'}: ${L.map(r => `${r.name} at ${deg(r.tt)}`).join(', ')}.` : 'no line.')
+        + (!st.lay ? '' : st.hideLay ? ` The line of the ${alloy(v.x)} layer is not shown yet.` : st.lay.tt > v.upto ? '' : ` The 400 line of the ${alloy(v.x)} layer stands at ${deg(st.lay.tt)}, ${deg(Math.abs(st.lay.dtt))} below the silicon line.`)
+        + ` Planes drawn: ${st.kind === 'layer' ? 'layer ' : ''}${st.sel.name}, spacing ${ang(st.dNow, 4)}, path difference of neighbouring planes ${lam(st.pd, 3)}.`;
     },
     source: 'Line positions: Bragg’s law, 2d·sin θ = λ, with d = a/√(h² + k² + l²) (M. Birkholz, <i>Thin Film Analysis by X-Ray Scattering</i>, 2006, ch. 1). Silicon: a = 5.431 020 511 Å (CODATA 2022); aluminium: a = 4.049 Å (Birkholz). Cu Kα₁ = 1.540 5929 Å as in the NIST certificate of the silicon powder SRM 640f, whose table of line positions the model returns within 0.001° when given that powder’s lattice parameter. Which lines exist: structure factor of the diamond and of the face-centred cubic cell. Powder and film line heights: |F|²·multiplicity·Lorentz-polarization factor with tabulated atomic scattering factors (B. D. Cullity, <i>Elements of X-Ray Diffraction</i>, 1956, eq. 4-12 and Appendix 8), without thermal vibration and absorption. Line width: Scherrer formula (Cullity eq. 3-13) plus an instrument width, which is a free parameter. Wafer and layer: positions only, heights not modelled. Si₁₋ₓGeₓ as in the lesson “Heteroepitaxy”. Angles in the diffractometer sketch are true, its parts are schematic; planes, rays and wavelength in the lower panel are on one scale.',
     freeText: v => `Explore – detector ${statusOf(v.st)}. Turn the <b>Detector angle</b> through the scan and watch the two rays fall in and out of step. Then change the <b>Sample</b>: a wafer keeps only the planes parallel to its surface, the aluminium film has other lines, and the SiGe layer puts a second line beside that of silicon.`,
@@ -77,7 +86,7 @@
       tt: { value: T111, min: XR.TT_MIN, max: XR.TT_MAX, step: 0.01, label: 'Detector angle 2<i>θ</i>', format: x => deg(x) },
       sample: { value: 'powder', label: 'Sample', options: { powder: 'Silicon powder (grains in all orientations)', w100: 'Silicon wafer (100)', w110: 'Silicon wafer (110)', w111: 'Silicon wafer (111)', al: 'Aluminium film (polycrystalline)', sige: 'SiGe layer on a silicon wafer (100)' } },
       anode: { value: 'cu', label: 'X-ray tube anode (Kα₁ line)', options: Object.fromEntries(Object.entries(XR.ANODES).map(([k, a]) => [k, `${a.el}: λ = ${fmt.num(a.lam, 4)} Å`])) },
-      marks: { value: false, label: 'Mark the lines that the second atom cancels', when: isSi },
+      marks: { value: false, label: 'Mark the lines cancelled by silicon’s second atom per lattice point', when: isSi },
       L: { value: XR.SRM_DOMAIN, min: 10, max: 1000, log: true, label: 'Crystallite size <i>L</i>', format: nm, when: isPoly },
       x: { value: X_ASK, min: 0, max: XR.X_MAX, step: 0.005, label: 'Germanium fraction <i>x</i>', format: x => fmt.num(x, 3), when: isLayer },
       R: { value: 0, min: 0, max: 1, step: 0.01, label: 'Relaxation of the layer <i>R</i>', format: x => pct(x), when: isLayer },
@@ -88,11 +97,13 @@
     },
 
     // ly: the layer also when another sample is chosen, so that the texts of the tour never lack it
-    derived: v => { const st = XR.state(v, prevN); prevN = st.sel.N; return { st, ly: st.lay || { ...XR.layer(v.x, v.R, st.lam), fwhm: v.wi + XR.scherrer(v.hf, st.lam, XR.layer(v.x, v.R, st.lam).th) } }; },
+    derived: v => { const tour = inTour(), st = XR.state({ ...v, hideLayer: tour && v.quiz === 'layer' }, prevN); prevN = st.sel.N; return { st, upto: tour ? v.rec : Infinity, ly: st.lay || { ...XR.layer(v.x, v.R, st.lam), fwhm: v.wi + XR.scherrer(v.hf, st.lam, XR.layer(v.x, v.R, st.lam).th) } }; },
 
     draw(p, v, w) {
       const st = v.st, sel = st.sel, lay = st.lay, th = st.th, t = th * RAD;
-      const rec = recOf(v, w), hideLay = hidesLayer(v, w), showLay = !!lay && !hideLay;
+      const rec = v.upto, hideLay = st.hideLay, showLay = !!lay && !hideLay;
+      // enlarged plot: the room around the line grows in steps and glides, the line itself keeps its place
+      const zk = `z${sel.N}`, win = XR.windowOf(st.zoom.c, w.smooth(`${zk}l`, w.nice(`${zk}l`, XR.WIN_STEPS, st.zoom.lo)), w.smooth(`${zk}h`, w.nice(`${zk}h`, XR.WIN_STEPS, st.zoom.hi)));
       const cs = Math.cos(t), sn = Math.sin(t);
       const hue = st.kind === 'peak' ? C.teal : st.kind === 'layer' ? C.purple : st.kind === 'cancelled' ? C.red : C.text;
 
@@ -130,7 +141,7 @@
       const cancelled = st.kind === 'cancelled', dNow = st.dNow;
       const depth = (cancelled ? 0.5 : 1) * DP, lamU = st.lam * DP / dNow;        // scene units
       const pdDraw = st.pd * depth / DP;                                          // path difference of the two rays drawn, in wavelengths
-      p.text(`Inside the crystal: ${st.kind === 'layer' ? 'layer ' : ''}planes (${sel.name}), d = ${ang(dNow, dNow < 1.4 ? 4 : 3)}`, LX0, -0.03, { size: 0.2, bold: true, color: C.greyA });
+      p.text(`Inside the crystal: ${st.kind === 'layer' ? 'layer ' : ''}planes (${sel.name}), d = ${ang(dNow, st.kind === 'layer' || dNow < 1.4 ? 4 : 3)}`, LX0, -0.03, { size: 0.2, bold: true, color: C.greyA });
       const mat = st.S.el === 'al' ? MAT.metal : MAT.si;
       p.clip(BX0, BY0, BX1, BY1, () => {
         p.box(BX0, BY0 - 1, BX1, YP, { fill: mat.fill, fillAlpha: 0.35, stroke: null, noOcc: true });
@@ -159,8 +170,8 @@
       p.text('d', BX0 + 0.58, YP - 1.5 * DP, { size: 0.2, color: C.text });
       const step = Math.abs(pdDraw - Math.round(pdDraw));
       p.text(cancelled ? `Detour to the second atom's plane: ${lam(pdDraw)}` : `Detour of the lower ray (red): 2d·sin θ = ${lam(pdDraw)}`, LX0, F1, { size: T_FOOT, color: C.text });
-      p.text(cancelled ? 'Half a wave late: the two atoms cancel each other.' : st.on ? 'In step: every plane adds to the reflected wave.' : step < 0.02 ? 'Nearly in step: the foot of the line.' : 'Out of step: over many planes the waves cancel.', LX0, F2, { size: T_FOOT, color: hue });
-      p.text(st.S.lattice === 'fcc' ? 'Aluminium: one atom per lattice point, one set of planes.' : sel.shift > 0 ? `Dashed: planes of the second atom, ${fmt.num(sel.shift, 2)} d below.` : 'The second atom of silicon lies on the same planes.', LX0, F3, { size: T_FOOT, color: C.text });
+      p.text(cancelled ? 'Half a wave late: the two atoms cancel each other.' : st.on ? 'In step: every plane adds to the reflected wave.' : st.flank ? 'Nearly in step: the waves cancel only in part.' : 'Out of step: over many planes the waves cancel.', LX0, F2, { size: T_FOOT, color: hue });
+      p.text(st.S.lattice === 'fcc' ? 'Aluminium: one atom per lattice point, one set of planes.' : sel.shift > 0 ? `Dashed: second atom of each lattice point, ${fmt.num(sel.shift, 2)} d below.` : 'The second atom of silicon lies on the same planes.', LX0, F3, { size: T_FOOT, color: C.text });
       // one scale for planes, rays and wavelength: the bar is 1 Å
       { const t = 'Planes, rays, wavelength: one scale. Bar: 1 Å', x = LX0 + p.measure(t, T_FOOT) + 0.15;
         p.text(t, LX0, F4, { size: T_FOOT, color: C.muted });
@@ -182,7 +193,7 @@
       const axS = p.axes({ x: PX, y: SY0, w: PW, h: SH, xr: [XR.TT_MIN, XR.TT_MAX], yr: [0, 1.45], xticks: [20, 40, 60, 80, 100, 120, 140], yticks: [0, 0.5, 1], size: T_TICK,
         xfmt: x => fmt.num(x, 0), yfmt: y => fmt.num(y, y === 0.5 ? 1 : 0), xlabel: 'detector angle 2θ (°)' });
       // the part shown enlarged below, and the part not scanned yet
-      p.box(axS.X(Math.max(XR.TT_MIN, st.win[0])), SY0, axS.X(Math.min(XR.TT_MAX, st.win[1])), top, { fill: C.yellow, fillAlpha: 0.16, stroke: null, noOcc: true });
+      p.box(axS.X(win[0]), SY0, axS.X(win[1]), top, { fill: C.yellow, fillAlpha: 0.16, stroke: null, noOcc: true });
       if (rec < XR.TT_MAX - 0.5) {
         p.box(axS.X(rec), SY0, PX + PW, top, { fill: C.grid, fillAlpha: 0.5, stroke: null, noOcc: true });
         if (PX + PW - axS.X(rec) > 1.7) p.text('not scanned yet', (axS.X(rec) + PX + PW) / 2, axS.Y(0.72), { size: T_KEY, color: C.muted, align: 'center' });
@@ -207,39 +218,44 @@
         : lay && sel.N === 16 ? (hideLay ? 'Solid: Si substrate. The layer: after your answer.' : `Solid: Si substrate. Dashed: layer, ${deg(lay.dtt)} from it.`)
           : `Width at half height ${widthText(v, sel)}`;
       p.text(shown ? row : 'Not scanned yet.', PX, 0.14, { size: T_KEY, color: C.text });
-      const span = st.win[1] - st.win[0], tk = []; for (let x = st.win[0]; x <= st.win[1] + 1e-9; x += span > 6 ? 2 : 1) tk.push(x);
-      const axZ = p.axes({ x: PX, y: ZY0, w: PW, h: ZH, xr: st.win, yr: [0, 1.15], xticks: tk, yticks: [0, 0.5, 1], grid: true, size: T_TICK,
+      const span = win[1] - win[0], tkS = span > 6.5 ? 2 : 1, tk = []; for (let x = Math.ceil(win[0] / tkS - 1e-6) * tkS; x <= win[1] + 1e-6; x += tkS) tk.push(x);
+      const axZ = p.axes({ x: PX, y: ZY0, w: PW, h: ZH, xr: win, yr: [0, 1.15], xticks: tk, yticks: [0, 0.5, 1], grid: true, size: T_TICK,
         xfmt: x => fmt.num(x, 0), yfmt: y => fmt.num(y, y === 0.5 ? 1 : 0), xlabel: '2θ (°); height 1 = top of the line' }).draw();
-      const xEnd = Math.min(PX + PW, Math.max(PX, axZ.X(Math.min(rec, st.win[1]))));
+      const xEnd = Math.min(PX + PW, Math.max(PX, axZ.X(Math.min(rec, win[1]))));
       p.clip(PX, ZY0, xEnd, zt, () => {
         const xs = [], ys = [], yl = [], n = 480;
-        for (let i = 0; i <= n; i++) { const x = st.win[0] + span * i / n, pr = XR.profile(st, x); xs.push(x); ys.push(pr.sub); yl.push(pr.lay); }
+        for (let i = 0; i <= n; i++) { const x = win[0] + span * i / n, pr = XR.profile(st, x); xs.push(x); ys.push(pr.sub); yl.push(pr.lay); }
         // refine around the centres, where a narrow line has its top
-        for (const c of [sel.tt, lay ? lay.tt : NaN]) if (isFinite(c)) for (let i = -30; i <= 30; i++) { const x = c + i * sel.hw / 10; if (x > st.win[0] && x < st.win[1]) { const pr = XR.profile(st, x); xs.push(x); ys.push(pr.sub); yl.push(pr.lay); } }
+        for (const c of [sel.tt, lay ? lay.tt : NaN]) if (isFinite(c)) for (let i = -30; i <= 30; i++) { const x = c + i * sel.hw / 10; if (x > win[0] && x < win[1]) { const pr = XR.profile(st, x); xs.push(x); ys.push(pr.sub); yl.push(pr.lay); } }
         const ord = xs.map((x, i) => i).sort((a, b) => xs[a] - xs[b]);
         axZ.curve(ord.map(i => xs[i]), ord.map(i => ys[i]), { color: C.blue, width: 3 });
         if (showLay) axZ.curve(ord.map(i => xs[i]), ord.map(i => yl[i]), { color: C.purple, width: 3, dash: LAY_DASH });
-        // width at half height of a line broad enough to show it
-        if (sel.present && !(lay && sel.N === 16) && sel.fwhm * PW / span > 0.45) p.dim(axZ.X(sel.tt - sel.fwhm / 2), axZ.Y(0.5), axZ.X(sel.tt + sel.fwhm / 2), axZ.Y(0.5), '', { color: C.text });
+        // width at half height of a line broad enough to show it, and all of it inside the window
+        if (sel.present && !(lay && sel.N === 16) && sel.fwhm * PW / span > 0.45 && sel.tt - sel.fwhm / 2 >= win[0] && sel.tt + sel.fwhm / 2 <= win[1]) p.dim(axZ.X(sel.tt - sel.fwhm / 2), axZ.Y(0.5), axZ.X(sel.tt + sel.fwhm / 2), axZ.Y(0.5), '', { color: C.text });
       });
       // the detector: a line in the window, an arrow at its edge when it stands outside
-      if (v.tt >= st.win[0] && v.tt <= st.win[1]) {
+      if (v.tt >= win[0] && v.tt <= win[1]) {
         p.line(axZ.X(v.tt), ZY0, axZ.X(v.tt), zt, { color: C.yellow, width: 2 });
-        if (shown) axZ.dot(v.tt, Math.min(1.15, XR.profile(st, v.tt)[showLay || !lay ? 'sum' : 'sub']), { color: C.yellow, r: 0.085 });
+        // the dot rides on the upper of the two curves drawn (their sum is not drawn)
+        if (shown) { const pr = XR.profile(st, v.tt); axZ.dot(v.tt, Math.min(1.15, Math.max(pr.sub, pr.lay)), { color: C.yellow, r: 0.085 }); }
       } else {
-        const left = v.tt < st.win[0], X = left ? PX + 0.12 : PX + PW - 0.12, s = left ? -1 : 1, y = axZ.Y(0.8);
+        const left = v.tt < win[0], X = left ? PX + 0.12 : PX + PW - 0.12, s = left ? -1 : 1, y = axZ.Y(0.8);
         p.polygon([[X, y + 0.13], [X, y - 0.13], [X + s * 0.2, y]], { fill: C.yellow, stroke: C.text, width: 1.2, noOcc: true });
       }
     },
 
     readout: (v, w) => {
-      const st = v.st, sel = st.sel, lay = st.lay, hideLay = hidesLayer(v, w), ahead = sel.tt > recOf(v, w);
+      const st = v.st, sel = st.sel, lay = st.lay, hideLay = st.hideLay, ahead = sel.tt > v.upto, onLay = st.kind === 'layer';
       const N = sel.N, later = { note: 'after your answer' };
       const rows = [
-        ['detector', '', statusOf(st), undefined, { hl: true }],
+        ['detector', '', statusShort(st), undefined, { hl: true, split: false }],
         ['nearest reflection', 'hkl', sel.name, '', { f: st.Nw ? 'of the planes parallel to the surface' : 'of all planes: every orientation is in the sample' }],
-        ['plane spacing', 'd', ang(sel.d, 4), undefined, { f: `a/√(h² + k² + l²) = ${fmt.num(st.S.a, 4)} Å/√${N}` }],
-        ahead ? ['Bragg angle', '2θ<sub>B</sub>', '?', undefined, { note: 'not scanned yet' }] : ['Bragg angle', '2θ<sub>B</sub>', deg(sel.tt), undefined, { f: `2·arcsin(λ/2d), λ = ${fmt.num(st.lam, 4)} Å` }],
+        // the planes the detector is on: those of the layer on its line, else those of the sample itself
+        onLay ? ['plane spacing of the layer', 'd', ang(lay.d, 4), undefined, { f: `a<sub>⊥</sub>/√(h² + k² + l²) = ${fmt.num(lay.aPerp, 4)} Å/√${N}; silicon ${ang(sel.d, 4)}` }]
+          : ['plane spacing', 'd', ang(sel.d, 4), undefined, { f: `a/√(h² + k² + l²) = ${fmt.num(st.S.a, 4)} Å/√${N}` }],
+        ahead ? ['Bragg angle', '2θ<sub>B</sub>', '?', undefined, { note: 'not scanned yet' }]
+          : onLay ? ['Bragg angle of the layer', '2θ<sub>B</sub>', deg(lay.tt), undefined, { f: `2·arcsin(λ/2d), λ = ${fmt.num(st.lam, 4)} Å; silicon ${deg(sel.tt)}` }]
+            : ['Bragg angle', '2θ<sub>B</sub>', deg(sel.tt), undefined, { f: `2·arcsin(λ/2d), λ = ${fmt.num(st.lam, 4)} Å` }],
         ['detour between neighbouring planes', '2d·sin θ', lam(st.pd, 3), undefined, { f: 'at the detector angle; a reflection needs 1 λ' }],
         ['structure factor', '|F|', absF(sel), '', { f: st.S.lattice === 'fcc' ? '4 atoms of the cell in step' : sel.F === 0 ? 'the second atom of the basis cancels the first' : Math.abs(sel.F - 8) < 1e-6 ? 'all 8 atoms of the cell in step' : 'second atom a quarter wave off' }],
       ];
@@ -250,7 +266,7 @@
           : ['layer, lattice parameter along the normal', 'a<sub>⊥</sub>', ang(lay.aPerp, 4), undefined, { f: `in the plane ${ang(lay.aPar, 4)}; relaxed alloy ${ang(lay.aRel, 4)}; silicon ${ang(XR.A_SI, 4)}` }]);
         rows.push(hideLay ? ['layer line against the silicon line', 'Δ(2θ)', '?', undefined, later]
           : ['layer line against the silicon line', 'Δ(2θ)', deg(lay.dtt), undefined, { f: `layer line at ${deg(lay.tt)}, ${deg(lay.fwhm, lay.fwhm < 0.1 ? 3 : 2)} wide` }]);
-        rows.push(['a film this thick', '', lay.zone === 'stable' ? 'stays coherent' : lay.zone === 'meta' ? 'coherent as grown, relaxes when annealed' : 'relaxes', undefined, { f: `limits of the lesson “Heteroepitaxy”: ${nm(lay.he)} and ${nm(lay.hm)}` }]);
+        rows.push(['a film this thick', '', lay.zone === 'stable' ? 'stays coherent' : lay.zone === 'meta' ? 'coherent until annealed' : 'relaxes', undefined, { f: isFinite(lay.he) ? `limits of the lesson “Heteroepitaxy”: ${nm(lay.he)} and ${nm(lay.hm)}` : 'no germanium, no misfit: the lesson “Heteroepitaxy” sets no limit' }]);
       }
       return MFW.chars(rows);
     },
@@ -292,7 +308,7 @@
         text: v => `With x = ${fmt.num(v.x, 3)} the ${v.R > 0.005 ? `${pct(v.R)} relaxed ` : 'coherent '}layer has a<sub>⊥</sub> = ${ang(v.ly.aPerp, 4)}, ${pct(v.ly.strain, 2)} more than silicon, and its line stands ${deg(Math.abs(v.ly.dtt))} below the silicon line. The distance of the two lines gives the germanium fraction of a layer, but only if the layer is known to be coherent. Raise the <b>Relaxation</b> and the same alloy moves its line back towards silicon, so one line cannot tell composition from relaxation.` },
       { name: 'Small grains, broad lines', view: 'right', caption: v => `L = ${nm(v.L)}: the ${v.st.sel.name} line is ${deg(v.st.sel.fwhm)} wide`,
         set: { ...BASE, sample: 'al', tt: TAL, rec: XR.TT_MAX }, duration: 1,
-        task: v => `The 111 line of an aluminium film is ${deg(W_TARGET)} wide at half its height. The instrument alone gives ${deg(v.wi, 3)}, as the page shows for these ${nm(v.L)} grains. Lower the <b>Crystallite size</b> until the line is ${deg(W_TARGET)} wide (± 0.03°).`,
+        task: v => `The 111 line of an aluminium film is ${deg(W_TARGET)} wide at half its height. Of that, ${deg(v.wi, 3)} is the instrument and the rest the size of the grains. With the ${nm(v.L)} grains set here the line is ${deg(v.st.sel.fwhm, 3)} wide. Lower the <b>Crystallite size</b> until the line is ${deg(W_TARGET)} wide (± 0.03°).`,
         goal: v => v.sample === 'al' && v.st.sel.N === 3 && Math.abs(v.st.sel.fwhm - W_TARGET) <= 0.03, solution: { L: L_SOL },
         text: v => `A grain ${nm(v.L)} thick holds only ${fmt.sig(v.L * 10 / v.st.sel.d, 2)} planes (${v.st.sel.name}). So few planes do not cancel completely just beside the Bragg angle, and the line spreads: B = 0.9·λ/(L·cos θ) = ${deg(v.st.sel.size, v.st.sel.size < 0.1 ? 3 : 2)} (Scherrer's formula), on top of the ${deg(v.wi, 3)} of the instrument. Read backwards, the width of a line gives the grain size of a film. It stops working once the grains are so large that the instrument width hides their share.` },
       { name: 'Your turn', caption: 'Other wavelengths, other samples', set: { L: L_SOL }, duration: 1,

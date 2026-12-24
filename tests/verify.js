@@ -2864,6 +2864,14 @@ section('X-ray diffraction (Bragg equation and structure factor: Birkholz 2006 c
     truth('nearest line: plain choice without a previous one', XR.nearest(L, 37, null).label === '111' && XR.nearest(L, 39, null).label === '220');
     truth('… the previous choice holds 0.6° beyond the midpoint, not further', XR.nearest(L, 38.4, 3).label === '111' && XR.nearest(L, 38.6, 3).label === '220' && XR.nearest(L, 37.4, 8).label === '220' && XR.nearest(L, 37.2, 8).label === '111');
     truth('… a detector on a line always has that line', L.every(r => L.every(q => XR.nearest(L, r.tt, q.N) === r))); }
+  // enlarged plot: room for broad lines, never past the end of the scan
+  truth('enlarged window: 26–30° around Si 111, 4° wide for every line of the default samples', st({}).win.join() === '26,30' && ['powder', 'al', 'w100', 'w110', 'w111'].every(sm => ['cu', 'co', 'cr'].every(an => { const s = st({ sample: sm, anode: an }); return s.all.filter(r => r.present).every(r => { const w = st({ sample: sm, anode: an, tt: r.tt }).win; return w[1] - w[0] === 4 || w[1] === XR.TT_MAX; }); })));
+  truth('… no window passes the ends of the scan, and each holds 1.5 widths of its line below the centre (above it too, unless the scan ends first)', ['powder', 'al'].every(sm => ['cu', 'co', 'cr'].every(an => [10, 30, 400].every(L => [0.02, 0.3].every(wi => { const o = { sample: sm, anode: an, L, wi }; return st(o).all.filter(r => r.present).every(r => { const z = st({ ...o, tt: r.tt }), q = z.sel;
+    return q === z.all.find(a => a.N === r.N) && z.win[0] >= XR.TT_MIN && z.win[1] <= XR.TT_MAX && z.win[0] <= q.tt - 1.5 * q.fwhm + 1e-9 && (z.win[1] >= q.tt + 1.5 * q.fwhm - 1e-9 || z.win[1] === XR.TT_MAX); }); })))));
+  { const z = st({ sample: 'al', anode: 'cr', L: 10, wi: 0.3, tt: 140 });
+    truth('Al 311 with Cr Kα₁ and 10 nm grains: line at 139.37°, 3.7° wide, window 133–140°', z.sel.name === '311' && z.sel.tt.toFixed(2) === '139.37' && z.sel.fwhm.toFixed(1) === '3.7' && z.win.join() === '133,140' && z.kind === 'peak'); }
+  { const z = st({ sample: 'al', anode: 'cr', L: 10, wi: 0.02, tt: 137.5 });
+    truth('… 1.9° beside that line the detector is off the line but on its flank (0.46 of the height); far from every line it is not', z.kind === 'off' && z.flank && Math.abs(z.signal - 0.46) < 0.005 && !st({ tt: 38 }).flank && !st({ tt: 28.44 }).flank && st({ tt: 28.44 + 0.06 }).flank && !st({ tt: 28.44 + 0.2 }).flank); }
   // line shape
   { const s = st({ tt: 28.442 }), sel = s.sel;
     check('enlarged line: 1 at its centre', XR.profile(s, sel.tt).sum, 1, 0.001); check('… one half at half the width', XR.profile(s, sel.tt + sel.fwhm / 2).sum, 0.5, 0.002);
@@ -2883,7 +2891,13 @@ section('X-ray diffraction (Bragg equation and structure factor: Birkholz 2006 c
     check('… small-shift formula −2·tan θ·Δd/d (°)', -2 * Math.tan(a.ttSi / 2 * RAD) * a.strain / RAD, -1.06, 0, 0.005);
     truth('more germanium: line further below silicon; relaxation: back towards it', XR.layer(0.3, 0, CU).tt < a.tt && a.tt < b.tt && b.tt < a.ttSi && XR.layer(0.2, 0.5, CU).tt > a.tt && XR.layer(0.2, 0.5, CU).tt < b.tt);
     check('xFromSplit inverts the distance', XR.layer(XR.xFromSplit(-1, CU), 0, CU).dtt, -1, 1e-9);
-    truth('the enlarged window holds both lines up to x = 0.5 with every tube', ['cu', 'co', 'cr'].every(an => { const s = st({ sample: 'sige', anode: an, x: 0.5, tt: 60 }), q = XR.nearest(s.cands, s.lay.tt, null); const z = st({ sample: 'sige', anode: an, x: 0.5, tt: s.lay.tt }); return q.N === 16 && z.win[0] < z.lay.tt && z.win[1] > z.sel.tt && z.kind === 'layer'; }));
+    truth('the enlarged window holds both lines up to x = 0.5 with every tube, layer thickness and instrument width, 1.5 line widths inside its edge', ['cu', 'co', 'cr'].every(an => [10, 100, 1000].every(hf => [0.02, 0.05, 0.3].every(wi => { const o = { sample: 'sige', anode: an, x: 0.5, hf, wi }, s = st({ ...o, tt: 60 }), q = XR.nearest(s.cands, s.lay.tt, null), z = st({ ...o, tt: s.lay.tt });
+      return q.N === 16 && z.kind === 'layer' && z.win[0] <= z.lay.tt - 1.5 * z.lay.fwhm + 1e-9 && z.win[1] >= z.sel.tt + 1.5 * z.sel.fwhm; }))));
+    truth('… and it does not depend on x or R (the axis rests while the line moves)', [[0, 0], [0.05, 0], [0.2, 0.5], [0.5, 1]].every(([x, R]) => st({ sample: 'sige', x, R, tt: 69.13 }).win.join() === st({ sample: 'sige', tt: 69.13 }).win.join()));
+    truth('a 10 nm layer with x = 0.5: line at 66.48°, 1.0° wide, window 64–71°', (z => z.lay.tt.toFixed(2) === '66.48' && z.lay.fwhm.toFixed(1) === '1.0' && z.win.join() === '64,71')(st({ sample: 'sige', x: 0.5, hf: 10, tt: 66.5 })));
+    truth('tour 6: while the layer line is hidden the window is that of the bare wafer (67–71°), the detector sees no layer and the profile has none', (h => h.win.join() === '67,71' && h.win.join() === st({ sample: 'w100', tt: 69.13 }).win.join() && st({ sample: 'sige', tt: 68.09, hideLayer: true }).kind === 'off' && st({ sample: 'sige', tt: 68.09, hideLayer: true }).signal < 0.01 && XR.profile(h, 68.09).lay === 0)(st({ sample: 'sige', tt: 69.13, hideLayer: true })));
+    truth('… after the answer 66–71°, and on the layer line the planes drawn are the layer\'s: d = a⊥/4 = 1.3760 Å, detour 1.000 λ (with the d of silicon it would be 0.987 λ)', (z => z.win.join() === '66,71' && z.kind === 'layer' && z.dNow === z.lay.d && z.dNow.toFixed(4) === '1.3760' && Math.abs(z.pd - 1) < 5e-4 && XR.pathDiff(z.sel.d, CU, z.tt).toFixed(3) === '0.987')(st({ sample: 'sige', tt: 68.09 })));
+    truth('x = 0: no misfit, the epitaxy lesson gives no thickness limit, the two lines coincide and the detector counts as on the substrate line', (z => z.kind === 'peak' && z.lay.zone === 'stable' && !isFinite(z.lay.he) && !isFinite(z.lay.hm) && Math.abs(z.lay.dtt) < 1e-12)(st({ sample: 'sige', x: 0, tt: 69.13 })));
     truth('layer line: instrument width plus the size width of the layer thickness', Math.abs(st({ sample: 'sige' }).lay.fwhm - 0.05 - XR.scherrer(100, CU, a.th)) < 1e-12);
     truth('readout: 100 nm of Si₀.₈Ge₀.₂ lies between the two limits of the epitaxy lesson', st({ sample: 'sige' }).lay.zone === 'meta'); }
 
@@ -2928,6 +2942,7 @@ section('X-ray diffraction (Bragg equation and structure factor: Birkholz 2006 c
     check('tour 8, exercise 6: 0.50° wide with 0.05° of the instrument: 18.7 nm', LS, 18.7, 0, 0.05);
     truth('tour 8: the line is 0.50° ± 0.03° wide at that size, not at the start (400 nm)', Math.abs(st({ sample: 'al', tt: TAL, L: LS }).sel.fwhm - 0.5) <= 0.03 && Math.abs(st({ sample: 'al', tt: TAL }).sel.fwhm - 0.5) > 0.03 && st({ sample: 'al', tt: TAL }).sel.N === 3);
     check('tour 8: a 400 nm grain adds 0.021° at Al 111', st({ sample: 'al', tt: TAL }).sel.size, 0.021, 0, 0.0005);
+    check('tour 8, task: with 400 nm grains the line is 0.071° wide', st({ sample: 'al', tt: TAL }).sel.fwhm, 0.071, 0, 0.0005);
   }
   // exercises
   check('exercise 1: a from the line at 47.30° indexed as 220 (Å)', XR.spacingAt(47.30, CU) * Math.sqrt(8), 5.431, 0, 0.0005);

@@ -115,6 +115,9 @@
        reflection at a time). Real (111) wafers always show a 222 peak, (100) wafers a 200 peak at some in-plane orientations [Z].
        The reflection of the (100) wafer is written 400 throughout; work on epitaxial layers calls the surface
        (001) and the same reflection 004 [U].
+       Choices of the drawing, not physics: the detector counts as standing on the flank of a line while it reads
+       more than a tenth of the line's height (FLANK); the enlarged plot keeps 1.5 widths at half height between
+       the centre of a line and its edge (WIN_MARGIN) and ends where the scan ends.
    (6) The Si₁₋ₓGeₓ layer has the in-plane lattice parameter a_Si·(1 + R·f) (R the degree of relaxation, f the
        misfit) and, along the surface normal, the relaxed alloy's parameter stretched by 2ν/(1−ν) times the
        remaining in-plane strain, as in the epitaxy model. That strain is taken as f·(1 − R), referred to
@@ -152,6 +155,9 @@
   const X_MAX = 0.5;                  // largest germanium fraction offered
   const LAYER_HEIGHT = 0.5;           // drawn height of the layer line against the substrate line (not modelled, see (5))
   const WI_DEFAULT = 0.05;            // degrees: instrument width, free parameter (4)
+  const FLANK = 0.1;                  // share of a line's height above which the detector stands on its flank (drawing, see (5))
+  const WIN_MARGIN = 1.5;             // enlarged plot: widths at half height between a line's centre and the edge (drawing)
+  const WIN_STEPS = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20];   // enlarged plot: room below and above the centre, whole degrees
   const SAMPLES = {
     powder: { name: 'silicon powder', lattice: 'diamond', a: A_SI, el: 'si', poly: true },
     w100: { name: 'silicon wafer (100)', lattice: 'diamond', a: A_SI, el: 'si', wafer: '100' },
@@ -278,16 +284,21 @@
     const old = list.find(r => r.N === prev);
     return old && Math.abs(old.tt - tt) - Math.abs(best.tt - tt) <= hold ? old : best;
   }
-  /** State of the page. o: { sample, anode, tt, L (nm), wi (°), marks, x, R, hf (nm) }; prev: N of the reflection
-      chosen last (see nearest).
+  /** State of the page. o: { sample, anode, tt, L (nm), wi (°), marks, x, R, hf (nm), hideLayer }; prev: N of the
+      reflection chosen last (see nearest). hideLayer: the line of the layer is not shown yet (a question about it is
+      open), so the detector does not see it either.
       all – every reflection with unmixed indices; each gets present (it gives a line in this scan), cand (it is
       offered to the detector: for a wafer only planes parallel to the surface), fwhm, hw (half width within which
       the detector counts as standing on the line) and height (drawn line height in the scan).
       sel – the candidate nearest to the detector; kind – 'peak' | 'layer' | 'cancelled' | 'off'.
+      flank – kind 'off', but the detector reads more than FLANK of the height of the line beside it.
+      zoom – enlarged plot: { c, lo, hi }, the whole degree nearest to sel and the room needed below and above it;
+      win – its window [from, to] for a state at rest (see windowOf).
       pd – path difference of neighbouring planes of sel at the detector angle, in wavelengths.
       remark – for a wafer: a reflection of other, tilted planes whose Bragg angle the detector stands at. */
   function state(o, prev) {
     const S = SAMPLES[o.sample], A = ANODES[o.anode], lam = A.lam, tt = o.tt, wi = o.wi === undefined ? WI_DEFAULT : o.wi;
+    const hideLay = !!S.layer && !!o.hideLayer;
     const Nw = S.wafer ? XT.WAFERS[S.wafer].N : null;
     const all = reflections(S.lattice, S.a, lam, S.el);
     for (const r of all) {
@@ -315,8 +326,8 @@
     const dSub = Math.abs(tt - sel.tt);
     if (sel.cancelled) { if (dSub <= sel.hw) kind = 'cancelled'; }
     else {
-      const onSub = dSub <= sel.hw, onLay = !!lay && sel.N === 16 && Math.abs(tt - lay.tt) <= lay.hw;
-      if (onLay && (!onSub || Math.abs(tt - lay.tt) < dSub)) kind = 'layer';
+      const onSub = dSub <= sel.hw, onLay = !!lay && !hideLay && sel.N === 16 && Math.abs(tt - lay.tt) <= lay.hw;
+      if (onLay && (!onSub || Math.abs(tt - lay.tt) < dSub - 1e-9)) kind = 'layer';       // lines that coincide (x = 0): the substrate
       else if (onSub) kind = 'peak';
     }
     const dNow = kind === 'layer' ? lay.d : sel.d;
@@ -326,26 +337,31 @@
       const r = all.find(q => !q.geo && !q.cancelled && Math.abs(q.tt - tt) <= Math.max(wi / 2, 0.015));
       if (r) remark = { label: r.label, tilt: Math.min(...r.fams.map(n => minTilt(n, Nw))) };
     }
-    // window of the enlarged plot: whole degrees around the chosen reflection; for the layer both lines at any x
-    let win = [Math.round(sel.tt) - 2, Math.round(sel.tt) + 2];
-    if (lay && sel.N === 16) win = [Math.floor(layer(X_MAX, 0, lam).tt - 0.3), Math.ceil(sel.tt + 0.3)];
-    const st = { S, A, lam, tt, th: tt / 2, wi, all, cands, sel, kind, lay, win, remark, Nw,
+    // enlarged plot: room for WIN_MARGIN widths of the chosen line on either side of its centre, at least 2°. With
+    // the layer shown, room below for its line at the largest x, so that the axis rests while x and R change.
+    const c = Math.round(sel.tt), zoom = { c, lo: Math.max(2, c - sel.tt + WIN_MARGIN * sel.fwhm), hi: Math.max(2, sel.tt - c + WIN_MARGIN * sel.fwhm) };
+    if (lay && !hideLay && sel.N === 16) { const far = layer(X_MAX, 0, lam); zoom.lo = Math.max(zoom.lo, c - far.tt + WIN_MARGIN * (wi + scherrer(o.hf, lam, far.th))); }
+    const room = need => WIN_STEPS.find(q => q >= need - 1e-9) || WIN_STEPS[WIN_STEPS.length - 1];
+    const st = { S, A, lam, tt, th: tt / 2, wi, all, cands, sel, kind, lay, hideLay, zoom, win: windowOf(c, room(zoom.lo), room(zoom.hi)), remark, Nw,
       pd: pathDiff(dNow, lam, tt), dNow, on: kind === 'peak' || kind === 'layer' };
     st.signal = Math.min(1, profile(st, tt).sum);
+    st.flank = kind === 'off' && st.signal >= FLANK;
     return st;
   }
+  /** Window of the enlarged plot: lo degrees below and hi degrees above the whole degree c, cut where the scan ends. */
+  const windowOf = (c, lo, hi) => [Math.max(TT_MIN, c - lo), Math.min(TT_MAX, c + hi)];
   /** Line shape at the angle x, relative to the top of the chosen line: { sub, lay, sum }. sub: the lines of the
-      sample itself, lay: the line of the epitaxial layer. */
+      sample itself, lay: the line of the epitaxial layer (0 while it is hidden). */
   function profile(st, x) {
     const sel = st.sel, ref = sel.present ? sel.height / sel.fwhm : Math.max(...st.all.map(r => (r.present ? r.height / r.fwhm : 0)));
     let sub = 0;
     for (const r of st.all) if (r.present) sub += r.height / r.fwhm * lorentz(x, r.tt, r.fwhm);
     sub /= ref;
-    const lay = st.lay ? LAYER_HEIGHT * lorentz(x, st.lay.tt, st.lay.fwhm) : 0;
+    const lay = st.lay && !st.hideLay ? LAYER_HEIGHT * lorentz(x, st.lay.tt, st.lay.fwhm) : 0;
     return { sub, lay, sum: sub + lay };
   }
 
-  return { ANODES, SAMPLES, A_SI, A_SRM, A_AL, SRM_TABLE, SRM_DOMAIN, F_TAB, K_SCHERRER, TT_MIN, TT_MAX, X_MAX, LAYER_HEIGHT, WI_DEFAULT,
+  return { ANODES, SAMPLES, A_SI, A_SRM, A_AL, SRM_TABLE, SRM_DOMAIN, F_TAB, K_SCHERRER, TT_MIN, TT_MAX, X_MAX, LAYER_HEIGHT, WI_DEFAULT, FLANK, WIN_MARGIN, WIN_STEPS,
     spacing, twoTheta, spacingAt, pathDiff, families, multiplicity, unmixed, structure, basisShift, formFactor, lorentzPol,
-    parallelTo, minTilt, reflections, scherrer, sizeFromWidth, lorentz, layer, xFromSplit, nearest, state, profile };
+    parallelTo, minTilt, reflections, scherrer, sizeFromWidth, lorentz, layer, xFromSplit, nearest, state, windowOf, profile };
 }));

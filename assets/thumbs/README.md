@@ -10,6 +10,35 @@ Regenerate after a figure changes visibly or shows a number that changed, with t
     node tools/shot.js <slug> 1940 light thumb-light '{"param": value}'
     node tools/shot.js <slug> 1940 dark  thumb-dark  '{"param": value}'
     python tools/thumbs.py <slug>
+    python tools/head.py
+
+## Two sizes
+
+Every miniature exists twice: `<slug>-light.jpg` (800 px wide) and `<slug>-light-400.jpg` (400 px wide, the same
+picture scaled down with the same JPEG quality; about a third of the bytes), and the same for `-dark`. The contents
+page offers both to the browser (`srcset` and `sizes` on each `<img>`, written by `tools/head.py`); the browser takes
+the small file where the tile needs no more than 400 device pixels – every tile on an ordinary desktop screen and
+the list on a phone – and the large one on a 2× desktop screen. The 800 px file stays the `src`, the picture of
+link previews (`og:image`) and the master: the small copy is always made from it.
+
+- `python tools/thumbs.py <slug>` writes both sizes.
+- After a miniature was cut or padded by hand (see below): `python tools/thumbs.py --small <slug>` writes its small
+  copies; without a slug, those of every miniature.
+- Then `python tools/head.py` (a new file needs its `srcset`; a tile without a small copy keeps loading the large one
+  and the script says so).
+- `sizes` states how wide a tile is at each window width. It repeats the layout of the contents page
+  (`TILE_SIZES` in `tools/head.py`, with the reasoning); after a change to that layout run
+  `node tools/tile-sizes.js`, which measures stated against real width.
+
+The light and the dark picture are two `<img>` elements, one of them hidden by the style sheet. Both are
+`loading="lazy"`, and a hidden lazy image is not fetched, so a visitor loads one theme only; switching the theme
+fetches the other set in the size that fits.
+
+Measured on 2026-12-24 (Chrome, nothing scrolled): a 1280 px desktop window fetched 18 miniatures, 1085 kB before
+and 347 kB with the small set; a 390 px phone with three device pixels per px on a slow connection 26 miniatures,
+1569 kB before and 503 kB after (a 2× desktop screen keeps the large files: 926 kB).
+
+## Making one by hand
 
 `tools/shot.js` sets parameters in Explore. To take a tour step instead, and to freeze an animated page, a copy of
 the script needs three changes (this is how the set of 2026-12-23 was made; the copy is not in the repository):
@@ -76,7 +105,8 @@ the figure's background colour (done by hand with Pillow, as for `pnjunction`).
 
 `pnjunction` has a 4:3 figure: its miniature is cut below the field plot (scene y = −2.26, that is 71.2 % of the
 figure's height), scaled to 800 px wide and padded to 800 × 450 with the figure's background colour.
-`tools/thumbs.py` does not do this; cut and pad by hand (Pillow: `crop`, `resize`, paste on a new 800 × 450 image).
+`tools/thumbs.py` does not do this; cut and pad by hand (Pillow: `crop`, `resize`, paste on a new 800 × 450 image),
+then make the small copies with `python tools/thumbs.py --small pnjunction`.
 The cut figure sits at the top, the padding below it.
 
 `moscap` has a 4:3 figure as well: its miniature is the upper half, band diagram and C–V plot, cut above the

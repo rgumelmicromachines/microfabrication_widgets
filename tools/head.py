@@ -17,7 +17,8 @@ What it writes
     A page without a description gets one from its lede (tags removed, cut at a sentence end).
   * `lang="en"` on <html> where it is missing.
   * On the contents page: every miniature gets `alt`, its real `width` and `height`, `loading="lazy"` and
-    `decoding="async"` (a tile copied without them is repaired).
+    `decoding="async"` (a tile copied without them is repaired), and `srcset` with `sizes` when its 400 px copy
+    exists (`<name>-400.jpg`, written by tools/thumbs.py): a browser then fetches the small file for a small tile.
   * robots.txt and sitemap.xml in the repository root (the publishing workflow copies both), and
     assets/site.webmanifest (name, colours and the icons that exist in assets/).
 
@@ -51,6 +52,28 @@ DESC_TAG_RE = re.compile(r'<meta\b[^>]*\bname=["\']description["\'][^>]*>')
 CONTENT_RE = re.compile(r'\bcontent=(?:"([^"]*)"|\'([^\']*)\')')
 LEDE_RE = re.compile(r'<p class="lede">(.*?)</p>', re.S)
 IMG_RE = re.compile(r'<img\b[^>]*\bclass="th-(?:light|dark)"[^>]*>')
+# Width of a miniature on the contents page, for `sizes`: the browser needs it before the style sheet is there, and
+# takes the smallest file that has a pixel for every device pixel of that width.
+# The list follows the layout of `.grid`, `.tile` and `.module` in assets/mfw.css and was fitted to the widths
+# measured in the browser (`node tools/tile-sizes.js` prints stated against real width for 86 window sizes: run it
+# after a change to that layout and correct the list until nothing is enlarged and nothing is fetched too large):
+#   up to 560 px     a list; the miniature takes 38 % of the row (100vw less the page margins of 2 × 16 px).
+#                    From 382 px on it is stated as 133 px although it grows to 200 px: a phone with 3 device pixels
+#                    per px then still takes the 400 px file and shows it up to 15 % enlarged (a 440 px phone),
+#                    which the eye does not find on a miniature that small; with 2 device pixels nothing is enlarged
+#   561 – 623 px     one column of tiles as wide as the page
+#   624 – 880 px     two columns
+#   881 – 907 px     the module heading beside one column
+#   908 – 1232 px    beside two columns
+#   1233 – 1544 px   beside three (280–380 px each)
+#   1545 – 1680 px   beside four; wider than that the page stops growing and a tile stays 316 px
+# The limits where a column is added (623, 907, 1232, 1544 px with a scroll bar of 15 px) are stated 4 px higher: with
+# a wider scroll bar the tiles are still the large ones there, and stating too much only fetches the larger file.
+# So a tile on an ordinary desktop screen takes the 400 px file, and one on a 2× screen the 800 px file.
+TILE_SIZES = ('(max-width: 381px) calc(38vw - 12px), (max-width: 560px) 133px, (max-width: 627px) 94vw, '
+              '(max-width: 880px) calc(47vw - 18px), (max-width: 911px) 64vw, (max-width: 1236px) calc(47vw - 145px), '
+              '(max-width: 1548px) calc(33.4vw - 132px), (max-width: 1680px) calc(25vw - 105px), 318px')
+SMALL = 400                                                  # width of the small copy of a miniature (tools/thumbs.py)
 
 
 def esc(s):
@@ -124,6 +147,10 @@ def set_attr(tag, name, value):
     pat = re.compile(r'\s' + re.escape(name) + r'="[^"]*"')
     new = f' {name}="{value}"'
     return pat.sub(new, tag, count=1) if pat.search(tag) else tag[:-1].rstrip() + new + '>'
+
+
+def drop_attr(tag, name):
+    return re.sub(r'\s' + re.escape(name) + r'="[^"]*"', '', tag, count=1)
 
 
 def page_info(path, slug):
@@ -218,14 +245,23 @@ def new_head(pg, block):
 
 
 def tile_images(text):
-    """Contents page: every miniature with alt, real size, lazy loading and asynchronous decoding."""
+    """Contents page: every miniature with alt, real size, lazy loading and asynchronous decoding – and with both
+    of its sizes on offer (`srcset`, `sizes`) when the small copy exists. `src` stays the 800 px file: it is what a
+    browser without `srcset` loads and what `width` and `height` describe (the small copy has the same shape)."""
     def fix(m):
         tag = m.group(0)
         src = re.search(r'\bsrc="([^"?]+)', tag)
         f = ROOT / src.group(1) if src else None
+        tag = drop_attr(drop_attr(tag, 'srcset'), 'sizes')
         if f is not None and f.is_file():
             w, h = jpeg_size(f)
             tag = set_attr(set_attr(tag, 'width', w), 'height', h)
+            small = f.with_name(f'{f.stem}-{SMALL}.jpg')
+            if small.is_file():
+                at = src.group(1).rsplit('/', 1)[0]
+                tag = set_attr(set_attr(tag, 'srcset', f'{at}/{small.name} {jpeg_size(small)[0]}w, {src.group(1)} {w}w'), 'sizes', TILE_SIZES)
+            else:
+                print(f'note: {small.relative_to(ROOT).as_posix()} is missing (python tools/thumbs.py --small): the tile loads the large file')
         if not re.search(r'\salt="', tag):
             tag = set_attr(tag, 'alt', '')
         return set_attr(set_attr(tag, 'loading', 'lazy'), 'decoding', 'async')

@@ -70,7 +70,7 @@
       // two short lines, one above the trench and one above the plot on the right: a phone shows one part of the figure
       // at a time, and a line across the whole figure would be cut in each
       p.text(ald ? `top ${pct(r.thetaTop)} covered, bottom of the wall ${pct(r.thetaBottom)}` : `bottom of the wall: ${pct(v.sc)} of the film at the top`, XA0, 4.66, { size: 0.21, color: C.text });
-      p.text(ald ? `${v.cycles} cycles: top ${nmFmt(v.tTop)}, bottom ${nmFmt(v.tBot)}` : `step coverage ${pct(v.sc)} at L/w = ${arFmt(v.AR)}`, PX, 4.66, { size: 0.21, color: C.text });
+      p.text(ald ? `${fmt.num(v.cycles, 0)} cycles: top ${nmFmt(v.tTop)}, bottom ${nmFmt(v.tBot)}` : `step coverage ${pct(v.sc)} at L/w = ${arFmt(v.AR)}`, PX, 4.66, { size: 0.21, color: C.text });
 
       // ---------------------------------------------------------- trench (schematic)
       p.text('trench (schematic)', XA0, Y_TITLE, { size: T_TITLE, bold: true, color: C.greyA });

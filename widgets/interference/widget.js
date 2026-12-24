@@ -112,10 +112,8 @@
         p.layer('bare', () => ax.curve(LAM, v.R0, { color: C.grey, width: 2.5, dash: [0.1, 0.07] }));
         ax.curve(LAM, v.Rs, { color: C.yellow, width: 4 });
       });
-      // the reflectance in the middle of the visible range, marked on the curve (a phone shows this half of the figure alone)
-      { const r5 = Math.min(v.R550, 0.6);
-        ax.dot(550, r5, { r: 0.07 });
-        ax.place(`${pct(v.R550)} at 550 nm`, ax.around(550, r5, 0.16).concat(ax.around(550, r5, 0.4), ax.around(550, r5, 0.7)), { size: 0.19, color: C.text, key: 'r550', bg: true }); }
+      // the reflectance in the middle of the visible range, under the plot (a phone shows this half of the figure alone)
+      p.text(`reflectance at 550 nm: ${pct(v.R550)}`, ax.x + ax.w / 2, -3.8, { size: 0.19, color: C.text, align: 'center' });
       p.layer('orders', () => {
         v.ex.min.slice(0, 6).forEach((e, i) => {
           const r = TF.reflectance(v.film, v.d, e.lambda, v.theta);
@@ -168,7 +166,7 @@
       { name: 'A denser film', caption: 'Si₃N₄, n ≈ 2.0: colours cycle faster and are more vivid', set: { film: 'si3n4', d: 300, theta: 0 }, duration: 1.5,
         text: v => `Silicon nitride has n₁ = ${fmt.num(v.n550, 2)}. The same ${nmS(v.d)} now hold ${fmt.num(v.opd / 550, 1)} wavelengths of path difference instead of ${fmt.num(2 * TF.FILMS.sio2.n(550) * v.d / 550, 1)} in the oxide, so the colours repeat every ${nmS(v.period)}. The minima of the spectrum on the right are also much deeper: the two reflected rays are nearly equal in strength when n₁ ≈ √n<sub>Si</sub> ≈ 2, and equal waves cancel completely.` },
       { name: 'Antireflection coating', view: 'right', caption: v => `${nmS(v.d)} of nitride: reflectance ${pct(v.R550)} at 550 nm`, set: { film: 'si3n4', d: 300, theta: 0 }, duration: 1,
-        task: 'A film can also remove a reflection. Reduce the <b>Film thickness <i>d</i></b> below 100 nm and find the thickness at which the nitride reflects less than 5 % at 550 nm, the middle of the visible range (the value is marked on the curve).',
+        task: 'A film can also remove a reflection. Reduce the <b>Film thickness <i>d</i></b> below 100 nm and find the thickness at which the nitride reflects less than 5 % at 550 nm, the middle of the visible range (the value is written under the plot).',
         goal: v => v.film === 'si3n4' && v.d < 100 && v.R550 < 0.05, solution: { d: 68 },
         text: v => `${nmS(v.d)} of nitride reflects ${v.R550 < 0.0005 ? '' : 'only '}${pct(v.R550)} at 550 nm, where bare silicon reflects ${pct(TF.reflectance('si3n4', 0, 550, v.theta))}. The reflectance is lowest at the quarter-wave thickness d = λ/(4n₁) = ${nmS(v.qw)}: there the first minimum (m = 0) sits at 550 nm, in the middle of the visible range. Only blue and deep red are still reflected – this is why silicon solar cells, which carry a silicon-nitride antireflection coating (Aberle 2001), look dark blue.` },
       { name: 'Reflectometry', view: 'right', caption: 'Measure the spectrum, find the thickness that reproduces it', set: { film: 'sio2', d: 1000, theta: 0 }, duration: 3,

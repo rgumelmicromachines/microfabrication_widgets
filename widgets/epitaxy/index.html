@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epitaxy: lattice mismatch, strain and critical thickness · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive heteroepitaxy of SiGe on silicon: lattice misfit, the strain and stress of a coherent film, the critical thickness for misfit dislocations, metastable films and what an anneal does to them.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=9c62b3bde1">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Thin films</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Epitaxy: lattice mismatch, strain and critical thickness</h1>
+    <p class="lede">An epitaxial film continues the crystal of the wafer. When the film is a different material, such as silicon–germanium on silicon, its atoms are spaced differently, and a thin film is forced onto the spacing of the wafer. The figure shows how much strain that takes, up to which thickness the film holds it, and what happens beyond.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key equations</h2>
+      <p>Lattice parameter of the relaxed alloy Si<sub>1−x</sub>Ge<sub>x</sub> at 300 K and its misfit to silicon:</p>
+      <div class="tex-display">a(x) = 5.431 + 0.20\,x + 0.027\,x^{2}\ \text{Å}, \qquad f = \frac{a(x) - a_{\mathrm{Si}}}{a_{\mathrm{Si}}}</div>
+      <p>A coherent film on a (001) wafer has the in-plane lattice parameter of silicon. It is compressed by <span class="tex">f</span> in the plane, free to expand along the growth direction, and under a biaxial stress:</p>
+      <div class="tex-display">\varepsilon_{\parallel} = -f, \qquad \varepsilon_{\perp} = \frac{2\nu}{1-\nu}\,f, \qquad \sigma = -M f, \qquad M = C_{11} + C_{12} - \frac{2C_{12}^{2}}{C_{11}}, \quad \nu = \frac{C_{12}}{C_{11}+C_{12}}</div>
+      <p>Elastic energy stored per area in a film of thickness <span class="tex">h</span> with the in-plane strain <span class="tex">\varepsilon</span>:</p>
+      <div class="tex-display">E_{\varepsilon} = M\,\varepsilon^{2}\,h</div>
+      <p>Misfit dislocations at the interface take up part of the misfit, at the price of their own energy, which grows only with <span class="tex">\ln h</span>. Minimising the sum gives the strain of a film at equilibrium. For 60° dislocations with the Burgers vector <span class="tex">b = a/\sqrt{2}</span>, of which <span class="tex">b/2</span> relieves misfit:</p>
+      <div class="tex-display">\varepsilon_{\mathrm{eq}}(h) = \frac{b\,(1-\nu/4)}{4\pi(1+\nu)\,h}\left[\ln\frac{h}{b} + 1\right] \quad\text{(never more than } f\text{)}</div>
+      <p>The film stays coherent as long as <span class="tex">\varepsilon_{\mathrm{eq}} \ge f</span>. The equilibrium critical thickness is where the two are equal:</p>
+      <div class="tex-display">h_c = \frac{b\,(1-\nu/4)}{4\pi(1+\nu)\,f}\left[\ln\frac{h_c}{b} + 1\right]</div>
+      <p>Degree of relaxation and mean spacing of the dislocations in each of the two crossed arrays:</p>
+      <div class="tex-display">R = 1 - \frac{\varepsilon}{f}, \qquad p = \frac{b/2}{f - \varepsilon}</div>
+      <p>Films grown at low temperature stay coherent far beyond <span class="tex">h_c</span>. An estimate that balances the strain energy against the energy of a single screw dislocation, fitted to films grown by molecular-beam epitaxy at 550 °C with the width <span class="tex">w</span>:</p>
+      <div class="tex-display">h_m \approx \frac{1-\nu}{1+\nu}\,\frac{b^{2}}{8\pi\,w\,f^{2}}\,\ln\frac{h_m}{b}, \qquad w = 1.96\ \mathrm{nm}</div>
+      <table>
+        <tr><th>Quantity</th><th>Value</th><th>Source</th></tr>
+        <tr><td>Lattice parameter of Si; of Ge (<span class="tex">x = 1</span> in the formula)</td><td>5.431 Å; 5.658 Å</td><td>Ioffe NSM archive (Dismukes et al. 1964)</td></tr>
+        <tr><td>Misfit of pure Ge on Si</td><td>4.18 %</td><td>from the formula; Fiory et al. 1984: “up to 4.2 %”</td></tr>
+        <tr><td><span class="tex">C_{11}</span>; <span class="tex">C_{12}</span> of Si<sub>1−x</sub>Ge<sub>x</sub></td><td>165.8 − 37.3<i>x</i> GPa; 63.9 − 15.6<i>x</i> GPa</td><td>Ioffe NSM archive (Schäffler 2001)</td></tr>
+        <tr><td>Poisson ratio <span class="tex">\nu</span>; biaxial modulus <span class="tex">M</span> of silicon</td><td>0.278; 180 GPa</td><td>from <span class="tex">C_{11}</span>, <span class="tex">C_{12}</span></td></tr>
+        <tr><td>Burgers vector <span class="tex">b = a/\sqrt{2}</span> of silicon</td><td>0.384 nm</td><td>geometry of the a/2⟨110⟩ dislocation</td></tr>
+        <tr><td>Width <span class="tex">w</span> in the fit for <span class="tex">h_m</span></td><td>1.96 nm (five [110] spacings)</td><td>Ohring 1992, p. 319</td></tr>
+        <tr><td>Coherent films measured at <span class="tex">x = 0.2</span>; at <span class="tex">x = 0.5</span> (MBE, 550 °C)</td><td>up to 250 nm; up to 10 nm</td><td>Bean et al. 1984</td></tr>
+        <tr><td>Coherent films measured at <span class="tex">x = 0.6</span> (CVD, 450 °C)</td><td>2–6 nm; relaxing from 29 nm</td><td>Ulyanenkova et al. 2013</td></tr>
+      </table>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>A coherent film of Si<sub>0.8</sub>Ge<sub>0.2</sub> on silicon: what are its lattice parameters in the plane and along the growth direction?
+          <details><summary>Answer</summary><span class="tex">a = 5.431 + 0.040 + 0.001 = 5.472\ \text{Å}</span>, so <span class="tex">f = 0.0411/5.431 = 0.76\,\%</span>. In the plane the film has the 5.431 Å of silicon. With <span class="tex">\nu = 60.78/219.1 = 0.277</span>: <span class="tex">\varepsilon_{\perp} = 2\cdot0.277/0.723\cdot0.00756 = 0.58\,\%</span>, so <span class="tex">a_{\perp} = 5.472\cdot1.0058 = 5.504\ \text{Å}</span>. The cell is 1.3 % taller than it is wide.</details></li>
+        <li>How large are the stress and the stored energy in 50 nm of this film?
+          <details><summary>Answer</summary><span class="tex">M = 158.3 + 60.8 - 2\cdot60.8^{2}/158.3 = 172.5\ \mathrm{GPa}</span>, so <span class="tex">\sigma = -172.5\cdot0.00756 = -1.30\ \mathrm{GPa}</span>. <span class="tex">E_{\varepsilon} = 172.5\times10^{9}\cdot0.00756^{2}\cdot50\times10^{-9} = 0.49\ \mathrm{J/m^{2}}</span>.</details></li>
+        <li>Find the equilibrium critical thickness of Si<sub>0.7</sub>Ge<sub>0.3</sub> by iteration.
+          <details><summary>Answer</summary><span class="tex">f = 1.15\,\%</span>, <span class="tex">b = 5.493/\sqrt2 = 3.884\ \text{Å}</span>, <span class="tex">\nu = 0.277</span>: the prefactor is <span class="tex">0.3884\cdot0.931/(4\pi\cdot1.277\cdot0.0115) = 1.96\ \mathrm{nm}</span>. Start with <span class="tex">h = 5\ \mathrm{nm}</span>: <span class="tex">1.96\,(\ln 12.9 + 1) = 6.97</span>; then 7.62, 7.79, 7.84 … The limit is <span class="tex">h_c = 7.85\ \mathrm{nm}</span>.</details></li>
+        <li>A rule of thumb says that a film stays coherent while <span class="tex">h\cdot f</span> is below about <span class="tex">b/2</span>. Test it at <span class="tex">x = 0.05</span> and at <span class="tex">x = 0.6</span>.
+          <details><summary>Answer</summary>At <span class="tex">x = 0.05</span>: <span class="tex">f = 0.185\,\%</span>, <span class="tex">b/2 = 0.192\ \mathrm{nm}</span>, so the rule gives 104 nm; the equation gives 75.5 nm. At <span class="tex">x = 0.6</span>: <span class="tex">f = 2.39\,\%</span>, the rule gives 8.2 nm and the equation 2.85 nm. The product <span class="tex">h_c f</span> is not a constant: it contains <span class="tex">\ln(h_c/b)</span> and reaches <span class="tex">b/2</span> only for films several hundred nanometres thick (Ohring: “a few thousand ångströms”).</details></li>
+        <li>Fiory et al. measured a 50 nm film with <span class="tex">x = 0.5</span>: in the plane its lattice parameter was 1.25 % larger than that of silicon. How far had it relaxed, and how far apart were the dislocations?
+          <details><summary>Answer</summary><span class="tex">f = 1.97\,\%</span>, so <span class="tex">R = 1.25/1.97 = 64\,\%</span>. Spacing: <span class="tex">p = (0.3916/2)/0.0125 = 15.7\ \mathrm{nm}</span>. At equilibrium the model gives 86 % and 11.5 nm: this film had relaxed less than it could.</details></li>
+        <li>How thick can Si<sub>0.7</sub>Ge<sub>0.3</sub> be grown at 550 °C, and how thick may it be if it has to survive any anneal?
+          <details><summary>Answer</summary>The fit gives <span class="tex">h_m = 68\ \mathrm{nm}</span> as grown. Only below <span class="tex">h_c = 7.85\ \mathrm{nm}</span> is the film stable whatever the temperature. In between it is metastable and limits the temperature and time of every later step.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>One system only: a flat Si<sub>1−x</sub>Ge<sub>x</sub> film of one composition on a thick Si(001) wafer, without a cap. Lattice parameter and elastic constants are room-temperature values; the difference in thermal expansion between growth and room temperature is left out.</li>
+        <li>The equilibrium limit uses the dislocation energy of an elastically isotropic solid with the Poisson ratio of the film, the same elastic constants in film and wafer, a core parameter of 1, and the film thickness as the outer cut-off of the strain field. Other choices move <span class="tex">h_c</span> by tens of per cent: Ulyanenkova et al. quote about 2.5 nm for <span class="tex">x = 0.6</span>, this model gives 2.85 nm.</li>
+        <li>The dislocations are 60° dislocations on {111} planes, in two crossed arrays. The lattice drawing shows them as plain edge dislocations.</li>
+        <li><b>The dashed limit is a fit, and it has no temperature.</b> It is Ohring's form of the People–Bean estimate with the width <span class="tex">w</span> chosen to match films grown by molecular-beam epitaxy at 550 °C. It is good to about a factor of two: at <span class="tex">x = 0.2</span> it gives 185 nm where a 250 nm film was still coherent, and at <span class="tex">x = 0.5</span> it gives 17 nm where 10 nm was coherent and 50 nm relaxed. Hotter or slower growth relaxes films earlier. The model contains no nucleation or glide of dislocations, so it cannot say how much earlier.</li>
+        <li><b>Assumed:</b> a film beyond the dashed limit, and an annealed film beyond the solid one, are drawn with the equilibrium relaxation of this model. Real films need not be there: of the films with <span class="tex">x = 0.5</span> that Fiory et al. measured, the 50 nm film had relaxed by 64 % (model: 86 %) and the 100 nm film by 99 % (model: 92 %).</li>
+        <li>The equation for <span class="tex">h_m</span> has no solution above <span class="tex">x \approx 0.98</span>, so the slider ends at 0.9. At such misfits the limits are a few atomic layers, where a continuum formula is no longer reliable (Ohring, p. 319).</li>
+        <li>Not modelled: islands instead of a flat film (Bean et al. observed them in germanium-rich films grown above about 575 °C), interdiffusion of Si and Ge, graded and capped layers, and the threading dislocations that every misfit dislocation leaves in the film.</li>
+        <li>Other mismatched pairs follow the same reasoning with their own constants, for example a lightly doped film on a heavily boron-doped wafer. No numbers for them are given here.</li>
+        <li>The lattice drawing is schematic: ten rows of atoms stand for the whole film and the mismatch is enlarged, more so for small <span class="tex">x</span>. The plot is to scale.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>M. Ohring, <i>The Materials Science of Thin Films</i>, Academic Press 1992, sec. 7.3.1, pp. 316–319 – strain and dislocation energy (eqs. 7-4, 7-5), equilibrium strain and critical thickness after Matthews (eqs. 7-6, 7-7), the rule <span class="tex">d_c \approx b/2f</span>, the estimate for films that are not at equilibrium with <span class="tex">w</span> ≈ 19.6 Å (eqs. 7-8, 7-9, Fig. 7-9).</li>
+        <li>A. I. Zhmakin, “Strain relaxation models”, <a href="https://arxiv.org/abs/1102.5000">arXiv:1102.5000</a> (2011; a review that was not peer-reviewed) – geometry of 60° and 90° misfit dislocations, energy of two crossed arrays, dislocation energy and critical thickness for a general dislocation (eqs. 1–2). With 90° dislocations its eq. 2 is Ohring's eq. 7-7.</li>
+        <li>J. C. Bean, L. C. Feldman, A. T. Fiory, S. Nakahara, I. K. Robinson, “Ge<sub>x</sub>Si<sub>1−x</sub>/Si strained-layer superlattice grown by molecular beam epitaxy”, <i>J. Vac. Sci. Technol. A</i> 2 (1984) 436, <a href="https://doi.org/10.1116/1.572361">doi:10.1116/1.572361</a> – coherent growth to 250 nm at <span class="tex">x = 0.2</span> and to 10 nm at <span class="tex">x = 0.5</span>, islands above about 575 °C.</li>
+        <li>A. T. Fiory, J. C. Bean, L. C. Feldman, I. K. Robinson, “Commensurate and incommensurate structures in molecular beam epitaxially grown Ge<sub>x</sub>Si<sub>1−x</sub> films on Si(100)”, <i>J. Appl. Phys.</i> 56 (1984) 1227, <a href="https://doi.org/10.1063/1.334055">doi:10.1063/1.334055</a> – tetragonal distortion (eq. 2), Poisson ratios, lattice parameters of films with <span class="tex">x = 0.5</span> (Table I).</li>
+        <li>T. Ulyanenkova, M. Myronov, A. Benediktovitch, A. Mikhalychev, J. Halpin, A. Ulyanenkov, “Characterization of SiGe thin films using a laboratory X-ray instrument”, <i>J. Appl. Cryst.</i> 46 (2013) 898, <a href="https://doi.org/10.1107/S0021889813010492">doi:10.1107/S0021889813010492</a> (open access) – Si<sub>0.4</sub>Ge<sub>0.6</sub> films of 2 to 200 nm, 60° a/2⟨110⟩ misfit dislocations.</li>
+        <li>Ioffe Institute, <i>New Semiconductor Materials: Characteristics and Properties</i>, Silicon Germanium, <a href="https://www.ioffe.ru/SVA/NSM/Semicond/SiGe/mechanic.html">mechanical properties</a> and <a href="https://www.ioffe.ru/SVA/NSM/Semicond/SiGe/basic.html">basic parameters</a> – lattice parameter (Dismukes et al. 1964), elastic constants (Schäffler 2001), Poisson ratio and Young's modulus along [100] (Wortman &amp; Evans 1965). The three originals were not read for this page.</li>
+        <li>The dashed limit goes back to R. People, J. C. Bean, <i>Appl. Phys. Lett.</i> 47 (1985) 322 (erratum 49 (1986) 229), and the equilibrium limit to J. W. Matthews, A. E. Blakeslee, <i>J. Cryst. Growth</i> 27 (1974) 118. Neither was read for this page; both are used as Ohring and Zhmakin give them.</li>
+        <li>Related lessons: <a href="../stress/index.html">Film stress &amp; wafer bow</a> (the same biaxial modulus; the −0.31 GPa of a thermal oxide), <a href="../crystal/index.html">Silicon crystal &amp; wafer flats</a> (planes and directions), <a href="../cvd/index.html">CVD growth rate</a> (how fast an epitaxial film grows).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=15a6bd8252"></script>
+<script src="model.js?v=3d8b2db504"></script>
+<script src="widget.js?v=cf3e7c2f9a"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

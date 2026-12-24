@@ -2150,6 +2150,96 @@ section('MOSFET (gradual-channel model, bulk charge, velocity saturation and sur
   check('tour 7: current at 1e17 (mA)', FET.at(d, 2, 4).Id * 1e3, 1.02, 0, 0.005);
 }
 
+// ------------------------------------------------------------------ Epitaxy
+section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 1992, sec. 7.3.1; Zhmakin 2011; Bean, Fiory et al. 1984)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const EP = W('epitaxy'), ST = W('stress');
+  // sourced values
+  truth('NSM archive: a(x) = 5.431 + 0.20x + 0.027x² Å; C₁₁ = 165.8 − 37.3x, C₁₂ = 63.9 − 15.6x GPa; Ohring: w = 1.96 nm', EP.A0 === 5.431 && EP.A1 === 0.20 && EP.A2 === 0.027 && JSON.stringify([EP.C11, EP.C12]) === '[[165.8,-37.3],[63.9,-15.6]]' && EP.W_PB === 1.96);
+  check('lattice parameter of Ge from the formula (Å)', EP.lattice(1), 5.658, 0, 5e-4);
+  check('misfit of pure Ge: Fiory et al. "up to 4.2 %"', 100 * EP.misfit(1), 4.2, 0, 0.05);
+  check('Bean et al.: f ≈ 0.042x (at x = 0.5, within 7 %)', EP.misfit(0.5), 0.021, 0.07);
+  check('xOfMisfit inverts misfit', EP.xOfMisfit(EP.misfit(0.37)), 0.37, 1e-12);
+  check('Poisson ratio of Si (NSM: 0.278; Fiory: 0.280)', EP.nu(0), 0.278, 0, 0.0025);
+  check('Poisson ratio of Ge (NSM and Fiory: 0.273)', EP.nu(1), 0.273, 0, 0.0005);
+  check('NSM linear form 0.278 − 0.005x at x = 0.5', EP.nu(0.5), 0.278 - 0.0025, 0, 0.001);
+  { const c11 = 165.8, c12 = 63.9, Y0 = (c11 + 2 * c12) * (c11 - c12) / (c11 + c12);
+    check('biaxial modulus = Y₀/(1 − ν₀) with the NSM formulas (GPa)', EP.biaxial(0), Y0 / (1 - c12 / (c11 + c12)), 1e-12); }
+  check('biaxial modulus of Si agrees with the film-stress lesson (GPa)', EP.biaxial(0), ST.M_SI, 0.003);
+  check('Burgers vector of Si, a/√2 (nm)', EP.burgers(0), 0.5431 / Math.SQRT2, 1e-12);
+  truth('60° dislocation: sin α·sin β = ½ (half of b relieves misfit)', Math.abs(Math.sin(EP.ALPHA60) * Math.sin(EP.BETA60) - 0.5) < 1e-12);
+  // strain of a coherent film
+  { const f = EP.misfit(0.5);
+    check('tetragonal distortion = ε⊥ + f', EP.tetragonal(0.5, f), EP.strainPerp(0.5, f) + f, 1e-12);
+    check('Fiory eq. 2: (1+ν)/(1−ν)·f', EP.tetragonal(0.5, f), (1 + EP.nu(0.5)) / (1 - EP.nu(0.5)) * f, 1e-12);
+    check('x = 0.5, coherent: distortion against the measured 3.05 % (X-ray) and 3.3 % (channelling), within 15 %', 100 * EP.tetragonal(0.5, f), 3.175, 0.15);
+    check('σ·ε⊥ consistency: ε⊥ = 2C₁₂/C₁₁·f', EP.strainPerp(0.5, f), 2 * (63.9 - 7.8) / (165.8 - 18.65) * f, 1e-12); }
+  // equilibrium critical thickness
+  { const x = 0.3, h = EP.hcEq(x), b = EP.burgers(x), nuv = EP.nu(x), f = EP.misfit(x);
+    check('h_c solves h = b(1 − ν/4)/(4π(1+ν)f)·[ln(h/b) + 1] (x = 0.3)', h, b * (1 - nuv / 4) / (4 * Math.PI * (1 + nuv) * f) * (Math.log(h / b) + 1), 1e-9);
+    const he = EP.hcEq(0.1, Math.PI / 2, Math.PI / 2), b1 = EP.burgers(0.1);
+    check('90° dislocations: Ohring eq. 7-7, d = b/(8π(1+ν)f)·[ln(d/b) + 1] (x = 0.1)', he, b1 / (8 * Math.PI * (1 + EP.nu(0.1)) * EP.misfit(0.1)) * (Math.log(he / b1) + 1), 1e-9);
+    // independent: minimise E = B·h·ε² + (2(f − ε)/b₁)·E_d over ε (Zhmakin, sec. 2), in units of μ
+    for (const [xx, hh] of [[0.2, 100], [0.5, 50], [0.3, 20]]) {
+      const bb = EP.burgers(xx), nn = EP.nu(xx), ff = EP.misfit(xx), B = 2 * (1 + nn) / (1 - nn), Ed = bb * bb / (4 * Math.PI * (1 - nn)) * (1 - nn / 4) * (Math.log(hh / bb) + 1);
+      const E = e => B * hh * e * e + 2 * (ff - e) / (bb / 2) * Ed;
+      let best = 0, bestE = Infinity; for (let i = 0; i <= 200000; i++) { const e = ff * i / 200000, v = E(e); if (v < bestE) { bestE = v; best = e; } }
+      check(`equilibrium strain minimises the total energy (x = ${xx}, ${hh} nm)`, EP.epsEq(xx, hh), best, 1e-4); }
+    truth('below h_c the film keeps the whole misfit; at h_c the two branches meet', EP.epsEq(0.3, 5) === f && Math.abs(EP.epsEq(0.3, h * 1.0001) - f) < 2e-4 * f);
+    truth('h_c falls with the germanium fraction; relaxation grows with the thickness', [0.05, 0.1, 0.2, 0.4, 0.6, 0.9].every((v, i, a) => i === 0 || EP.hcEq(v) < EP.hcEq(a[i - 1])) && [20, 50, 100, 400, 1000].every((v, i, a) => i === 0 || EP.relaxEq(0.3, v) > EP.relaxEq(0.3, a[i - 1])));
+    check('Ulyanenkova et al.: Matthews–Blakeslee limit "≈ 2.5 nm" for x = 0.6 (within 15 %)', EP.hcEq(0.6), 2.5, 0.15);
+    for (const hh of [300, 500, 1000]) { const xx = EP.xOfMisfit(EP.lineLength(0.1) * (Math.log(hh / EP.burgers(0.1)) + 1) / hh);
+      check(`Ohring p. 318: d_c ≈ b/2f where d_c is a few thousand Å (h_c ≈ ${hh} nm, within 15 %)`, EP.hcEq(xx) * EP.misfit(xx) / (EP.burgers(xx) / 2), 1, 0.15); } }
+  // metastable limit
+  { const x = 0.3, h = EP.hcMeta(x), b = EP.burgers(x), nuv = EP.nu(x), f = EP.misfit(x);
+    check('h_m solves Ohring eq. 7-9 (x = 0.3)', h, (1 - nuv) / (1 + nuv) * b * b / (8 * Math.PI * 1.96 * f * f) * Math.log(h / b), 1e-9);
+    check('five [110] spacings of Si₀.₅Ge₀.₅ are Ohring\'s "~19.6 Å" (nm)', 5 * EP.burgers(0.5), 1.96, 0.002);
+    truth('the fit lies above the equilibrium limit over the whole slider range', Array.from({ length: 86 }, (_, i) => 0.05 + i * 0.01).every(v => EP.hcMeta(v) > EP.hcEq(v)));
+    truth('it has a solution up to the end of the slider (x = 0.9) and none at x = 0.99', isFinite(EP.hcMeta(EP.X_MAX)) && EP.X_MAX === 0.9 && isFinite(EP.hcMeta(0.97)) && Number.isNaN(EP.hcMeta(0.99)));
+    check('Bean et al.: coherent to 250 nm at x = 0.2 – the fit is within a factor of 2', EP.hcMeta(0.2) / 250, 1, 0.5);
+    check('page: the fit gives 185 nm at x = 0.2', EP.hcMeta(0.2), 185, 0, 1);
+    truth('Fiory et al., x = 0.5: 10 nm coherent, 50 nm relaxed – the fit (17 nm) lies between', EP.hcMeta(0.5) > 10 && EP.hcMeta(0.5) < 50 && Math.round(EP.hcMeta(0.5)) === 17);
+    truth('Ulyanenkova et al., x = 0.6: 6 nm coherent, 29 nm relaxing – the fit lies between', EP.hcMeta(0.6) > 6 && EP.hcMeta(0.6) < 29);
+    truth('no film measured as relaxed lies below the equilibrium limit', [[0.5, 50], [0.6, 29]].every(([xx, hh]) => hh > EP.hcEq(xx))); }
+  // the film as the figure shows it
+  { const a = EP.film(0.2, 10, false), bF = EP.film(0.2, 100, false), c = EP.film(0.2, 100, true), d = EP.film(0.2, 300, false);
+    truth('zones: 10 nm stable, 100 nm metastable, 300 nm relaxed (x = 0.2)', a.zone === 'stable' && a.coherent && bF.zone === 'meta' && bF.coherent && d.zone === 'relaxed' && !d.coherent);
+    truth('an anneal changes a metastable film only', !c.coherent && EP.film(0.2, 10, true).coherent && EP.film(0.2, 300, true).R === d.R);
+    check('coherent film: in-plane lattice parameter is that of silicon (Å)', bF.aPar, 5.431, 1e-12);
+    check('fully relaxed limit: in-plane lattice parameter tends to that of the alloy (Å)', EP.film(0.2, 1e6, true).aPar, EP.lattice(0.2), 1e-4);
+    check('spacing = (b/2)/(f − ε) (nm)', c.spacing, c.b / 2 / (c.f - c.eps), 1e-12);
+    check('stored energy = M·ε²·h (J/m²)', bF.energy, 172.458e9 * bF.f ** 2 * 100e-9, 1e-5);
+    // tour
+    check('tour 1: a(0.2) (Å)', a.a, 5.472, 0, 5e-4); check('tour 1: misfit (%)', 100 * a.f, 0.76, 0, 0.005); check('tour 1: a⊥ (Å)', a.aPerp, 5.504, 0, 5e-4);
+    check('tour 2 (ask): biaxial modulus 172 GPa', a.M, 172, 0, 0.5); check('tour 2 (ask): stress about 1.3 GPa', -a.sigma, 1.3, 0, 0.01);
+    check('tour 2: about four times the −0.31 GPa of a thermal oxide (film-stress lesson)', -a.sigma / 0.31, 4, 0.06);
+    check('tour 3 (ask): 10 nm stores 0.10 J/m²', a.energy, 0.10, 0, 0.005); check('tour 3 (ask): 100 nm stores about 1 J/m²', bF.energy, 1, 0.02);
+    check('tour 4 (goal): h_c(0.2) = 13.5 nm', a.he, 13.5, 0, 0.05);
+    truth('tour 4 (goal): the start (3 nm) is outside, the solution (13.5 nm) inside', Math.abs(3 - a.he) > 0.1 * a.he && Math.abs(13.5 - a.he) <= 0.1 * a.he);
+    check('tour 4: K = 0.022 nm', EP.lineLength(0.2), 0.022, 0, 0.0005); check('tour 4: about 25 unit cells', a.he * 10 / a.a, 25, 0, 0.5);
+    check('tour 5 (ask): 100 nm is seven times the limit', 100 / a.he, 7, 0, 0.5);
+    truth('tour 5 (ask): the film is coherent as grown (Bean et al.: x = 0.2 coherent at 100 and 250 nm)', bF.coherent && bF.R === 0);
+    check('tour 6 (ask): after the anneal 81 % relaxed', 100 * c.R, 81, 0, 0.5); check('tour 6: dislocations every 31.7 nm', c.spacing, 31.7, 0, 0.05); check('tour 6: stress falls to −0.25 GPa', c.sigma, -0.25, 0, 0.005);
+    const goal7 = x => { const F = EP.film(x, 30, true); return F.zone === 'stable' && EP.hcEq(x + 0.021) < 30; };
+    truth('tour 7 (goal): start x = 0.4 outside; x = 0.10 (solution) and 0.09 inside; 0.08 and 0.11 outside', !goal7(0.4) && goal7(0.1) && goal7(0.09) && !goal7(0.08) && !goal7(0.11));
+    check('tour 7: h_c(0.10) (nm)', EP.hcEq(0.1), 32.5, 0, 0.05); }
+  // exercises on the page
+  { const F = EP.film(0.2, 50, false);
+    check('page task 1: ν(0.2)', F.nu, 0.277, 0, 5e-4); check('page task 1: ε⊥ (%)', 100 * EP.strainPerp(0.2, F.f), 0.58, 0, 0.005); check('page task 1: cell 1.3 % taller than wide', 100 * F.tetra, 1.3, 0, 0.05);
+    check('page task 2: M (GPa)', F.M, 172.5, 0, 0.05); check('page task 2: σ (GPa)', F.sigma, -1.30, 0, 0.005); check('page task 2: energy (J/m²)', F.energy, 0.49, 0, 0.005);
+    const K = EP.lineLength(0.3) / EP.misfit(0.3), b = EP.burgers(0.3); let h = 5; const it = []; for (let i = 0; i < 4; i++) { h = K * (Math.log(h / b) + 1); it.push(h); }
+    check('page task 3: f (%)', 100 * EP.misfit(0.3), 1.15, 0, 0.005); check('page task 3: prefactor (nm)', K, 1.96, 0, 0.005);
+    truth('page task 3: iteration 6.97, 7.62, 7.79, 7.84', it.map(v => v.toFixed(2)).join() === '6.97,7.62,7.79,7.84'); check('page task 3: h_c (nm)', EP.hcEq(0.3), 7.85, 0, 0.005);
+    check('page task 4: x = 0.05, rule b/2f (nm)', EP.burgers(0.05) / 2 / EP.misfit(0.05), 104, 0, 0.5); check('page task 4: x = 0.05, equation (nm)', EP.hcEq(0.05), 75.5, 0, 0.05);
+    check('page task 4: x = 0.6, rule (nm)', EP.burgers(0.6) / 2 / EP.misfit(0.6), 8.2, 0, 0.05); check('page task 4: x = 0.6, equation (nm)', EP.hcEq(0.6), 2.85, 0, 0.005);
+    check('page task 5: f(0.5) (%)', 100 * EP.misfit(0.5), 1.97, 0, 0.005); check('page task 5: measured relaxation (%)', 125 / (100 * EP.misfit(0.5)), 64, 0, 0.5);
+    check('page task 5: spacing (nm)', EP.burgers(0.5) / 2 / 0.0125, 15.7, 0, 0.05); check('page task 5: equilibrium relaxation (%)', 100 * EP.relaxEq(0.5, 50), 86, 0, 0.5); check('page task 5: equilibrium spacing (nm)', EP.film(0.5, 50, true).spacing, 11.5, 0, 0.05);
+    check('page, limitations: Fiory 100 nm film 99 % relaxed, model 92 %', 195 / (100 * EP.misfit(0.5)), 99, 0, 0.5); check('… model (%)', 100 * EP.relaxEq(0.5, 100), 92, 0, 0.5);
+    check('page task 6: h_m(0.3) (nm)', EP.hcMeta(0.3), 68, 0, 0.5);
+    check('page table: b of Si (nm)', EP.burgers(0), 0.384, 0, 5e-4); check('page table: M of Si (GPa)', EP.biaxial(0), 180, 0, 0.5); check('page table: misfit of Ge (%)', 100 * EP.misfit(1), 4.18, 0, 0.005); }
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -2171,7 +2261,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 34, 0, 0);
+    check('number of lessons with a tour', lessons.length, 35, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

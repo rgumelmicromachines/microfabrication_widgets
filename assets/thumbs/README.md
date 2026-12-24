@@ -46,6 +46,7 @@ listed here on 2026-12-24.
 | diffusion | step 3 | 2026-12-24 |
 | implant | step 4 | 2026-12-24 |
 | oxidation | step 6 | 2026-12-24 |
+| epitaxy | Explore, x = 0.30, h = 100 nm, annealed (not a tour step); see below | 2026-12-24 |
 | cvd | step 4 | 2026-12-24 |
 | conformality | Explore, `{"proc":"ald","AR":300,"E":5,"cycles":500}` (not a tour step); 800 × 600, see below | 2026-12-24 |
 | mosfet | Explore, V_GS = 3 V, V_DS = 4 V (the end of tour step 4, counted from 0) | 2026-12-24 |
@@ -62,6 +63,9 @@ listed here on 2026-12-24.
 | interference | step 6 | 2026-12-23 |
 | ellipsometry | Explore, the page's default state (not a tour step) | older |
 | processgame | finished run, see below | 2026-12-24 |
+
+`epitaxy` has a 4:3 figure: the whole figure is scaled to 450 px high (600 px wide) and centred on an 800 × 450 image in
+the figure's background colour (done by hand with Pillow, as for `pnjunction`).
 
 `pnjunction` has a 4:3 figure: its miniature is cut below the field plot (scene y = −2.26, that is 71.2 % of the
 figure's height), scaled to 800 px wide and padded to 800 × 450 with the figure's background colour.

@@ -57,7 +57,10 @@
     derived: v => compute(v),
 
     tex: [
-      { at: [0, 3.42], tex: 'N(x) = \\frac{Q}{\\sqrt{2\\pi}\\,\\Delta R_p}\\,e^{-(x-R_p)^2/2\\Delta R_p^2},\\qquad R_p = {{Rp:0}}\\ \\mathrm{nm},\\quad \\Delta R_p = {{dRp:0}}\\ \\mathrm{nm},\\quad N_p = {{Np:sci2}}\\ \\mathrm{cm^{-3}}', size: 0.33 },
+      // one line above each half of the figure (a phone shows one half at a time): the profile above the cross-section,
+      // its three numbers above the plot they are read from
+      { at: [-3.6, 3.42], tex: 'N(x) = \\frac{Q}{\\sqrt{2\\pi}\\,\\Delta R_p}\\,e^{-(x-R_p)^2/2\\Delta R_p^2}', size: 0.31 },
+      { at: [3.65, 3.42], tex: 'R_p = {{Rp:0}}\\ \\mathrm{nm},\\ \\ \\Delta R_p = {{dRp:0}}\\ \\mathrm{nm},\\ \\ N_p = {{Np:sci2}}\\ \\mathrm{cm^{-3}}', size: 0.27 },
     ],
 
     draw(p, v, w) {

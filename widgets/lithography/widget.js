@@ -68,9 +68,14 @@
     derived: v => compute(v),
 
     tex: [
-      { at: [0, 3.5], tex: v => (v.mode === 'projection'
-        ? 'R = k_1\\frac{\\lambda}{NA},\\quad k_1 = \\frac{{{hp:3}}\\,\\mathrm{\\mu m}\\cdot {{NA}}}{{{lamUm:3}}\\,\\mathrm{\\mu m}} = {{k1}}\\qquad \\mathrm{DOF} \\approx \\pm\\frac{\\lambda}{2\\,NA^2}'
-        : 'b_{min} \\approx 1.5\\sqrt{\\lambda\\,(s + d/2)} = 1.5\\sqrt{{{lamUm:3}}\\cdot({{gap:1}} + {{resist:1}}/2)}\\ \\mathrm{\\mu m} = {{bmin}}\\ \\mathrm{\\mu m}'), size: 0.38 },
+      // one line above each half of the figure (a phone shows one half at a time): the rule above the exposure tool,
+      // its numbers above the image they explain
+      { at: [-4.1, 3.5], tex: v => (v.mode === 'projection'
+        ? 'R = k_1\\frac{\\lambda}{NA},\\qquad \\mathrm{DOF} \\approx \\pm\\frac{\\lambda}{2\\,NA^2}'
+        : 'b_{min} \\approx 1.5\\sqrt{\\lambda\\,(s + d/2)}'), size: 0.38 },
+      { at: [3.35, 3.5], tex: v => (v.mode === 'projection'
+        ? 'k_1 = \\frac{{{hp:3}}\\,\\mathrm{\\mu m}\\cdot {{NA}}}{{{lamUm:3}}\\,\\mathrm{\\mu m}} = {{k1}}'
+        : 'b_{min} \\approx 1.5\\sqrt{{{lamUm:3}}\\cdot({{gap:1}} + {{resist:1}}/2)}\\ \\mathrm{\\mu m} = {{bmin}}\\ \\mathrm{\\mu m}'), size: 0.28 },
     ],
 
     draw(p, v) {

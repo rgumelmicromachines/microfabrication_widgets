@@ -26,7 +26,10 @@
     derived: v => G.growth(v),
 
     tex: [
-      { at: [0, 3.42], tex: 'V = \\dfrac{k_S\\,h_G}{k_S + h_G}\\,\\dfrac{C_T\\,Y}{N_1},\\qquad k_S = {{ks:auto}}\\ \\mathrm{cm/s},\\quad h_G = {{hG:auto}}\\ \\mathrm{cm/s}', size: 0.33 },
+      // one line above each half of the figure (a phone shows one half at a time): the two conductances above their
+      // bars, the growth rate above its curve
+      { at: [-3.5, 3.42], tex: 'k_S = {{ks:auto}}\\ \\mathrm{cm/s},\\quad h_G = {{hG:auto}}\\ \\mathrm{cm/s}', size: 0.33 },
+      { at: [3.7, 3.42], tex: 'V = \\dfrac{k_S\\,h_G}{k_S + h_G}\\,\\dfrac{C_T\\,Y}{N_1}', size: 0.33 },
     ],
 
     draw(p, v) {
@@ -132,7 +135,7 @@
       { name: 'Reaction-limited (low T)', caption: v => `${fmt.num(v.T, 0)} °C: k_S = ${fmt.sig(v.ratio, 2)}·h_G, ${regime(v.ratio)}`, set: { T: 1150 }, show: ['limits'], duration: 1,
         task: 'At 1150 °C the two steps are about equally fast (k<sub>S</sub> ≈ h<sub>G</sub>). The surface reaction is thermally activated. Lower the <b>deposition temperature T</b> until it is clearly the slower step: k<sub>S</sub> below a quarter of h<sub>G</sub>.',
         goal: v => v.ratio < 0.25, solution: { T: 900 },
-        text: v => `At ${fmt.num(v.T, 0)} °C the surface reaction is slow (k<sub>S</sub> = ${cms(v.ks)} vs h<sub>G</sub> = ${cms(v.hG)}). The gas delivers more than the surface can use, C<sub>S</sub> = ${fmt.num(v.CS / v.CG, 2)}·C<sub>G</sub> ≈ C<sub>G</sub>, and V ≈ k<sub>S</sub>·C<sub>T</sub>Y/N₁ follows the Arrhenius law with E<sub>a</sub> = 1.9 eV – a straight line on this plot (teal, dashed). Here uniformity is set by the <b>temperature</b>: this is where LPCVD furnaces work, with many wafers stacked close together.` },
+        text: v => `At ${fmt.num(v.T, 0)} °C the surface reaction is slow (k<sub>S</sub> = ${cms(v.ks)} vs h<sub>G</sub> = ${cms(v.hG)}). The gas delivers more than the surface can use, C<sub>S</sub> = ${fmt.num(v.CS / v.CG, 2)}·C<sub>G</sub> ≈ C<sub>G</sub>, and V ≈ k<sub>S</sub>·C<sub>T</sub>Y/N₁ follows the Arrhenius law with E<sub>a</sub> = 1.9 eV – a straight line in the plot on the right (teal, dashed; on a phone, swipe the figure). Here uniformity is set by the <b>temperature</b>: this is where LPCVD furnaces work, with many wafers stacked close together.` },
       { name: 'Transport-limited (high T)', view: 0.975, caption: v => `${fmt.num(v.T, 0)} °C: k_S ≈ ${fmt.sig(v.ratio, 2)}·h_G, gas transport is the bottleneck`, from: { T: 900 }, set: { T: 1320 }, duration: 2.5,
         ask: { q: 'Now the wafer is heated from 900 °C to 1320 °C. The surface reaction constant k<sub>S</sub> grows about 140×. By how much does the growth rate rise?',
           options: ['About 140×, like k<sub>S</sub>', 'By more than 140×', 'Much less: about 18×'], correct: 2 },

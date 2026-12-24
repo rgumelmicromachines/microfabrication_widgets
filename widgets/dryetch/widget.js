@@ -209,7 +209,7 @@
           options: ['Nothing – the film is already gone there', 'It keeps getting wider', 'It gets narrower again'], correct: 1 },
         text: v => `The radicals keep attacking the sidewalls for as long as the plasma is on: the bias grows to ${nmS(v.B)}. Meanwhile the silicon under the cleared film is etched at R<sub>v</sub>/S = ${fmt.num(v.Rv / v.Ssi, 1)} nm/min (selectivity SiO₂ : Si = ${fmt.num(v.Ssi, 0)}), a recess of ${nmS(v.recess)}. Overetch is needed, but it costs linewidth and substrate.` },
       { name: 'Mask selectivity', caption: 'Dry etching is less selective: the resist must be thick enough', set: { Sr: 1.5, hr: 600, t: 13 }, duration: 1.5,
-        task: 'Ions sputter the resist as well. This resist etches almost as fast as the oxide (selectivity 1.5 : 1) and is used up before the etch ends. Open <b>Mask and substrate</b> and make the resist thick enough to survive.',
+        task: 'Ions sputter the resist as well. This resist etches almost as fast as the oxide (selectivity 1.5 : 1) and is used up before the etch ends. Make the resist thick enough to survive: raise the <b>Resist thickness</b> (in the group “Mask and substrate”).',
         goal: v => !v.maskGone, solution: { hr: 1000 },
         text: v => `Plasma etching is much less selective than wet etching. With SiO₂ : resist = ${fmt.num(v.Sr, 1)} : 1 the etch removes R<sub>v</sub>·t/S = ${nmS(v.Rv * v.t / v.Sr)} of resist, so ${nmS(v.hr)} leaves ${nmS(v.resist)}. A thicker resist is harder to pattern finely – one more reason to keep the overetch short. Now switch to <b>Explore</b> and design your own etch.` },
     ],

@@ -49,7 +49,10 @@
     derived: compute,
 
     tex: [
-      { at: [0, 3.42], tex: 'E(z) = E\\,e^{-z/\\delta}, \\qquad \\text{cross-linked where } \\kappa E(z) \\ge E_{gel}, \\qquad z_x = \\delta\\,\\ln\\!\\frac{\\kappa E}{E_{gel}}', size: 0.31 },
+      // one line above each half of the figure (a phone shows one half at a time): the rule above the cross-section,
+      // the dose against depth above its plot
+      { at: [-3.4, 3.42], tex: '\\text{cross-linked where } \\kappa E(z) \\ge E_{gel}', size: 0.31 },
+      { at: [3.85, 3.42], tex: 'E(z) = E\\,e^{-z/\\delta}, \\qquad z_x = \\delta\\,\\ln\\!\\frac{\\kappa E}{E_{gel}}', size: 0.31 },
     ],
 
     draw(p, v, w) {

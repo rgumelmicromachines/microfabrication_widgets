@@ -197,6 +197,9 @@
       const fyT = w.nice('fy', [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], 1.18 * eTop / 1000), fy2 = w.smooth('fy', fyT, { log: true });
       const axC = axis(-2.18, { yr: [0, fy2], yticks: [0, fy2 / 2, fy2], yfmt: tickOf(fy2, fyT) });
       title(axC, 'field |E| (kV/cm), points from n to p');
+      // width and charge of the depletion region, at the right end of the title row: a phone shows the right half of
+      // the figure while the doping or the voltage is set
+      p.text(`${depOk ? `W = ${um(dep.W)} · ` : ''}charge per area Q/q = ${fmt.sci(v.Qs / 1.602176634e-19, 2)} cm⁻²`, X1, axC.y + axC.h + 0.24, { size: T_LAB, color: C.text, align: 'right' });
       p.clip(axC.x, axC.y, axC.x + axC.w, axC.y + axC.h, () => {
         edges(axC);
         approxLayer(() => axC.curve([-H, -dep.xp, 0, dep.xn, H].map(x => Math.max(-H, Math.min(H, x))), [0, 0, v.E0dep / 1000, 0, 0], { color: C.greyB, width: 2, dash: DASH }));
@@ -256,7 +259,7 @@
           options: ['It becomes about ten times narrower than the n-side part', 'Both parts stay equally wide', 'It becomes about ten times wider than the n-side part'], correct: 0 },
         text: v => `The p side now holds ten times more acceptor ions per volume, so a strip ten times narrower holds the same charge: x<sub>p</sub> = ${um(v.dep.xp)} against x<sub>n</sub> = ${um(v.dep.xn)}. In the cross-section the lightly doped n side shows its bare ions spread over a wide region, the p side packs as many into a narrow strip. In the charge plot the two areas are equal (${fmt.sci(v.Qs / 1.602176634e-19, 2)} charges per cm² on each side).` },
       { name: 'A 1 µm wide junction', view: 'right', caption: 'The lightly doped side sets the width', set: { NA: 1e17, V: 0 }, duration: 1,
-        task: 'The p side stays at 10¹⁷ cm⁻³. Change the <b>Donor doping <i>N</i><sub>D</sub> (n side)</b> until the depletion region is 1 µm wide (0.95–1.05 µm; see W in the readout).',
+        task: 'The p side stays at 10¹⁷ cm⁻³. Change the <b>Donor doping <i>N</i><sub>D</sub> (n side)</b> until the depletion region is 1 µm wide (0.95–1.05 µm; W is written above the field plot).',
         goal: v => Math.abs(v.dep.W - 1) <= 0.05, solution: { ND: 9.5e14 },
         text: v => { const j0 = PN.junction(v.NA, 1e16, v.V), f = 1e16 / v.ND;      // the state the task started from
           return `With N<sub>D</sub> = ${conc(v.ND)} the depletion region is ${um(v.dep.W)} wide, and ${fmt.num(100 * v.dep.xn / v.dep.W, 0)} % of it lies on the n side. For a junction with one heavily doped side W ≈ √(2ε<sub>s</sub>V<sub>bi</sub>/(qN<sub>D</sub>)): to widen it you lower the doping of the light side.${f > 1.5 && v.dep.defined && j0.dep.defined ? ` Here ${fmt.sig(f, 3)} times less doping than the 10¹⁶ cm⁻³ at the start made the region ${fmt.sig(v.dep.W / j0.dep.W, 2)} times wider. That is a little less than the square root, ${fmt.sig(Math.sqrt(f), 2)}, because V<sub>bi</sub> falls with the doping as well, from ${volt(j0.Vbi)} to ${volt(v.Vbi)}, and because the p-side share of the width shrinks from ${fmt.num(100 * j0.dep.xp / j0.dep.W, 0)} % to ${fmt.num(100 * v.dep.xp / v.dep.W, 0)} %.` : ''}`; } },
@@ -269,7 +272,7 @@
           options: ['About 19-fold', 'About 2.5 × 10⁸-fold', 'Not at all: only majority carriers respond'], correct: 1 },
         text: v => `The electrons on the n side have a Boltzmann distribution of energies, and the share that can climb the barrier grows by e<sup>qV/kT</sup> = ${fmt.sci(Math.exp(v.V / v.Vt), 1)}. At the p-side edge their density rises from ${fmt.sci(v.np0, 1)} to ${fmt.sci(v.npEx, 1)} cm⁻³. That is still far below the ${conc(v.NA)} holes, so the cross-section shows no electrons there: the log plot does. The barrier fell to ${fmt.num(v.barrier, 2)} eV, ${v.dep.defined ? `the depletion region shrank to ${um(v.dep.W)}` : 'the depletion approximation has no solution any more'}, and the ideal diode current is ${fmt.sci(v.Jrel, 1)} times J<sub>s</sub>.` },
       { name: 'Reverse bias', view: 'right', caption: 'More bare ions, a wider region: Q ∝ √(V_{bi} − V)', set: { NA: 1e17, ND: 1e16, V: 0 }, duration: 1,
-        task: 'Use the <b>Applied voltage <i>V</i></b> to reverse-bias the junction until the bare charge Q/q (readout) is twice its zero-bias value, 2.93 × 10¹¹ cm⁻² (target 5.6 to 6.1 × 10¹¹ cm⁻²).',
+        task: 'Use the <b>Applied voltage <i>V</i></b> to reverse-bias the junction until the bare charge Q/q (written above the field plot) is twice its zero-bias value, 2.93 × 10¹¹ cm⁻² (target 5.6 to 6.1 × 10¹¹ cm⁻²).',
         goal: v => v.V < 0 && Math.abs(v.Qs / PN.junction(v.NA, v.ND, 0).Qs - 2) <= 0.08, solution: { V: -2.4 },
         text: v => { const q0 = PN.junction(v.NA, v.ND, 0).Qs;
           return `At ${volt(v.V)} the junction holds ${fmt.sig(v.Qs / q0, 3)} times its zero-bias charge. The reverse voltage adds to the built-in voltage, and the charge grows with the square root of the total: twice the charge needs about four times V<sub>bi</sub> − V, so roughly three times V<sub>bi</sub> of reverse bias. More ions on both sides lose their carriers, the region widens to ${um(v.dep.W)}, and the current settles at −J<sub>s</sub>.`; } },

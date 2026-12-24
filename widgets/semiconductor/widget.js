@@ -35,7 +35,9 @@
     },
 
     tex: [
-      { at: [0, 3.42], tex: v => `V_{bi} = \\frac{kT}{q}\\ln\\frac{${v.plainVbi ? 'N_A N_D' : 'n_n\\,p_p'}}{n_i^2} = {{Vbi:3}}\\ \\mathrm{V},\\qquad W = \\sqrt{\\frac{2\\varepsilon_s (V_{bi}-V)}{q}\\,\\frac{N_A+N_D}{N_A N_D}}${v.defined ? ' = {{Wtxt}}' : '\\ \\text{: not defined for}\\ V \\ge V_{bi}'}`, size: 0.32 },
+      // one formula above each half of the figure: a phone shows one half at a time
+      { at: [-3.4, 3.42], tex: v => `V_{bi} = \\frac{kT}{q}\\ln\\frac{${v.plainVbi ? 'N_A N_D' : 'n_n\\,p_p'}}{n_i^2} = {{Vbi:3}}\\ \\mathrm{V}`, size: 0.32 },
+      { at: [3.55, 3.42], tex: v => `W = \\sqrt{\\frac{2\\varepsilon_s (V_{bi}-V)}{q}\\,\\frac{N_A+N_D}{N_A N_D}}${v.defined ? ' = {{Wtxt}}' : '\\ \\text{: not defined for}\\ V \\ge V_{bi}'}`, size: 0.32 },
     ],
 
     draw(p, v, w) {
@@ -99,6 +101,8 @@
         p.text('Bands drawn flat, no depletion region.', (BX0 + BX1) / 2, BY0 - 0.54, { size: 0.18, color: C.text, align: 'center' });
       }
       p.text(`x: ±${um(span)}, to scale`, BX0, BY0 - 0.82, { size: 0.17, color: C.muted });
+      // the capacitance of the depletion region, next to the width it follows from (a phone shows this half alone)
+      if (def) p.text(`C_j = ε_s/W = ${fmt.sig(v.Cj * 1e9, 3)} nF/cm²`, BX0, BY0 - 1.1, { size: 0.19, color: C.text });
       const eb = 1 / w.nice('eb', [0.1, 0.2, 0.5, 1, 2, 5, 10], ey / 0.7);                                    // energy scale bar
       p.line(BX1 - 0.05, BY0 - 0.92, BX1 - 0.05, BY0 - 0.92 + eb * ey, { color: C.text, width: 3 });
       p.text(`${fmt.num(eb, eb < 1 ? 1 : 0)} eV`, BX1 - 0.15, BY0 - 0.92 + eb * ey / 2, { size: 0.17, align: 'right', color: C.text });
@@ -170,14 +174,14 @@
         text: v => { const W0 = S.junction(v.NA, v.ND, 0, v.T).W;
           return `A reverse voltage adds to the built-in voltage: at ${volt(v.V)} the depletion region is ${um(v.W)} wide instead of ${um(W0)} at zero bias – ${fmt.sig(v.W / W0, 2)}× wider, the square root of the ratio of the junction voltages, because W ∝ √(V<sub>bi</sub> − V). The field grows as well, here to ${fmt.sig(v.Emax / 1000, 3)} kV/cm; at about ${fmt.sig(v.VB[0], 2)}–${fmt.sig(v.VB[1], 2)} V (for ${conc(Math.min(v.NA, v.ND))} on the lightly doped side) avalanche breakdown sets in.`; } },
       { name: 'Junction capacitance', caption: 'C_j = ε_s/W ∝ 1/√(V_{bi} − V)', set: { V: 0 }, duration: 1.5,
-        task: 'The depletion region acts as a capacitor with plate distance W: C<sub>j</sub> = ε<sub>s</sub>/W, here 10.3 nF/cm² at zero bias (see the readout). Use the <b>Applied voltage <i>V</i></b> to find the reverse bias that halves this capacitance.',
+        task: 'The depletion region acts as a capacitor with plate distance W: C<sub>j</sub> = ε<sub>s</sub>/W, here 10.3 nF/cm² at zero bias (C<sub>j</sub> under the band diagram). Use the <b>Applied voltage <i>V</i></b> to find the reverse bias that halves this capacitance.',
         goal: v => v.V < 0 && Math.abs(v.Cj / S.junction(v.NA, v.ND, 0, v.T).Cj - 0.5) <= 0.025, solution: { V: -2.35 },
         text: v => { const C0 = S.junction(v.NA, v.ND, 0, v.T).Cj;
           return `At ${volt(v.V)} the capacitance per area is ${fmt.sig(v.Cj * 1e9, 3)} nF/cm², ${fmt.num(v.Cj / C0, 2)} of its zero-bias value ${fmt.sig(C0 * 1e9, 3)} nF/cm². Half the capacitance needs twice the depletion width, i.e. four times the junction voltage: V<sub>bi</sub> − V = 4V<sub>bi</sub>, a reverse bias of 3V<sub>bi</sub> = ${volt(3 * v.Vbi)}. A capacitance set by a voltage is the principle of the varactor diode and of C–V doping profiling.`; } },
       { name: 'Temperature', caption: 'Hotter → more n_i → smaller V_{bi}', from: { V: 0, T: 300 }, set: { V: 0, T: 450 }, duration: 2,
         ask: { q: 'The junction is heated from 300 K to 450 K. In V<sub>bi</sub> = (kT/q)·ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²) the factor kT/q grows, and n<sub>i</sub> grows as well. What happens to the built-in voltage?',
           options: ['It rises', 'It stays about the same', 'It falls'], correct: 2 },
-        text: v => `At ${fmt.num(v.T, 0)} K n<sub>i</sub> has grown to ${conc(v.ni)} and V<sub>bi</sub> has dropped to ${volt(v.Vbi)}: kT grows only in proportion to T, but ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²) shrinks much faster, because n<sub>i</sub> rises by orders of magnitude (lower plot).` },
+        text: v => `At ${fmt.num(v.T, 0)} K n<sub>i</sub> has grown to ${conc(v.ni)} and V<sub>bi</sub> has dropped to ${volt(v.Vbi)}: kT grows only in proportion to T, but ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²) shrinks much faster, because n<sub>i</sub> rises by orders of magnitude (lower plot on the right; on a phone, swipe the figure).` },
       { name: 'Turning intrinsic', view: 'right', caption: 'When n_i approaches the doping, the junction fades', set: { T: 450 }, duration: 1,
         task: 'Heat the junction further: raise the <b>Temperature <i>T</i></b> until n<sub>i</sub> reaches one tenth of the doping of the lightly doped side. In the lower plot the yellow dot on the n<sub>i</sub>(T) curve climbs towards the dotted N<sub>D</sub> line.',
         goal: v => v.ni >= 0.1 * Math.min(v.NA, v.ND), solution: { T: 480 },

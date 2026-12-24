@@ -34,7 +34,10 @@
     },
 
     tex: [
-      { at: [0, 3.42], tex: '\\text{bare sidewalls: } \\gamma \\ge \\psi + |\\theta_0|, \\qquad \\Delta x = -h\\tan\\theta_0, \\qquad u = h\\tan\\gamma', size: 0.33 },
+      // one line above each half of the figure (a phone shows one half at a time): the condition above the
+      // cross-section, shift and undercut above the plots
+      { at: [-3.5, 3.42], tex: '\\text{bare sidewalls: } \\gamma \\ge \\psi + |\\theta_0|', size: 0.33 },
+      { at: [3.75, 3.42], tex: '\\Delta x = -h\\tan\\theta_0, \\qquad u = h\\tan\\gamma', size: 0.33 },
     ],
 
     draw(p, v, w) {

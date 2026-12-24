@@ -191,7 +191,7 @@
     steps: [
       { name: 'A tip drawn across a step', caption: 'Left: tip and sample on one scale. Right: the recorded trace, height stretched',
         set: { kind: 'trench', w: 100, h: 0.5, wall: 'v', tip: 'd12', pos: 0, rec: 1 }, duration: 1,
-        text: v => `A stylus profiler draws a diamond tip across the wafer under a load of a few milligrams and records the height of the tip's apex. Here the tip (radius ${um(v.r)}) stands in a trench ${um(v.w)} wide and ${um(v.S.d)} deep. The left panel shows both on one scale: the tip is a broad dome, and the step is hardly visible. The right panel is what the instrument shows, with the height axis stretched. Drag the <b>Stylus position</b> to scan.` },
+        text: v => `A stylus profiler draws a diamond tip across the wafer under a load of a few milligrams and records the height of the tip's apex. Here the tip (radius ${um(v.r)}) stands in a trench ${um(v.w)} wide and ${um(v.S.d)} deep. The left panel shows both on one scale: the tip is a broad dome, and the step is hardly visible. The right panel (on a phone, swipe the figure) is what the instrument shows, with the height axis stretched. Drag the <b>Stylus position</b> to scan.` },
       { name: 'A vertical wall', caption: 'The wall in the trace is the side of the tip', from: { kind: 'trench', w: 20, h: 2, wall: 'v', tip: 'd12', pos: -1, rec: 0 }, set: { pos: 1, rec: 1 }, duration: 3,
         ask: { q: 'This trench is 20 µm wide and 2 µm deep, with vertical walls. The tip has a radius of 12.5 µm. How will the walls look in the recorded trace?',
           options: ['Vertical, as they are', 'As rounded slopes: the trace shows the side of the tip', 'Vertical, but moved outwards by the tip radius'], correct: 1 },

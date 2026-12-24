@@ -40,7 +40,10 @@
     },
 
     tex: [
-      { at: [0, 3.42], tex: '\\frac{t(r)}{t(0)} = \\left[1 + (r/h)^2\\right]^{-(n+3)/2},\\qquad \\lambda = \\frac{k_B T}{\\sqrt2\\,\\pi d^2 p} = {{lamTxt}}', size: 0.33 },
+      // one line above each half of the figure (a phone shows one half at a time): the mean free path above the
+      // chamber, the thickness law above its curve
+      { at: [-3.6, 3.42], tex: '\\lambda = \\frac{k_B T}{\\sqrt2\\,\\pi d^2 p} = {{lamTxt}}', size: 0.33 },
+      { at: [3.7, 3.42], tex: '\\frac{t(r)}{t(0)} = \\left[1 + (r/h)^2\\right]^{-(n+3)/2}', size: 0.33 },
     ],
 
     draw(p, v, w) {

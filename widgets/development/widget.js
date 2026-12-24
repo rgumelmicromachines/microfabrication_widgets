@@ -231,7 +231,7 @@
       { name: 'Dose to clear', view: 'right', caption: v => `Open area ${v.leftOpen > 0 ? 'not yet clear' : 'clear'} at ${mj(v.E)}`, set: { E: 25, t: 60 }, duration: 1,
         task: 'Raise the <b>exposure dose</b> until the large open area (upper right) just clears in 60 s. Do not go further than needed.',
         goal: v => v.leftOpen === 0 && v.E <= 1.12 * v.Dc, solution: { E: 46 },
-        text: v => `The smallest dose that clears the film in the given time is the <b>dose to clear</b>, D<sub>c</sub> = ${mj(v.Dc)} for ${um(v.d)} and ${fmt.num(v.t, 0)} s. Look at the cross-section: the middle of the space is open, but the resist line is still ${v.notOpen ? 'joined to its neighbours at the substrate' : um(v.cd) + ' wide at the substrate'}, far more than the ${um(v.hp)} of chrome. Near the mask edge the dose is lower than in the open.` },
+        text: v => `The smallest dose that clears the film in the given time is the <b>dose to clear</b>, D<sub>c</sub> = ${mj(v.Dc)} for ${um(v.d)} and ${fmt.num(v.t, 0)} s. Look at the cross-section (on the left; on a phone, swipe the figure): the middle of the space is open, but the resist line is still ${v.notOpen ? 'joined to its neighbours at the substrate' : um(v.cd) + ' wide at the substrate'}, far more than the ${um(v.hp)} of chrome. Near the mask edge the dose is lower than in the open.` },
       { name: 'Time against dose', view: 'right', caption: v => `120 s: dose to clear ${mj(v.Dc)}`, from: { E: 46, t: 60 }, set: { E: 46, t: 120 }, show: ['gamma'], duration: 3,
         ask: { q: 'The development time is doubled from 60 s to 120 s. What happens to the dose to clear?',
           options: ['It halves', 'It drops by about a seventh', 'It does not change'], correct: 1 },

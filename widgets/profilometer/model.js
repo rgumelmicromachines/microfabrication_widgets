@@ -20,12 +20,30 @@
        p. 53          "According to international standards, a stylus may have an included angle of 60° or 90° and a
                       tip radius of curvature of 2, 5, or 10 µm"; the stylus "traces only an envelope of the actual
                       profile"; a profile with slopes steeper than 45° is likely to be misrepresented by a 90° stylus
-   [B] Bruker, "DektakXT Stylus Profiler" brochure, doc. B516 Rev. A1 (2011), specifications table (copy read:
-       https://www.uottawa.ca/recherche-innovation/sites/g/files/bhrskd326/files/2022-03/DektakXT_Stylus_Profiler-Brochure.pdf ;
-       the same table as a one-page specification sheet: https://mmrc.caltech.edu/DektakXT/Manuals/DektakXT%20specifications.pdf )
-                      stylus radius options from 50 nm to 25 µm; stylus force 1 to 15 mg; scan length 55 mm;
-                      vertical range 1 mm; vertical resolution 1 Å (at the 6.55 µm range); step height repeatability
-                      4 Å, 1 sigma on steps ≤ 1 µm (30 scans using a 12.5 µm stylus)
+       The international standard meant there was opened in the publisher's preview (pp. i–7 of 13):
+       ISO 3274:1996, "Geometrical Product Specifications (GPS) – Surface texture: Profile method – Nominal
+       characteristics of contact (stylus) instruments", https://cdn.standards.iteh.ai/samples/1916/912f64a3d66f4aacabf0f071abee090f/ISO-3274-1996.pdf
+       cl. 4.1        "The ideal stylus shape is a cone with a spherical tip", tip radius 2 µm, 5 µm, 10 µm, cone
+                      angle 60°, 90°; 60° applies if nothing else is specified
+       cl. 4.2        nominal static measuring force 0,000 75 N (not used by the model)
+       Whether a later standard has replaced it was not checked.
+   [B] Bruker, "DektakXT Stylus Profiler" brochure, doc. B516 Rev. B2 (2014), specifications table on p. 8 (copy read:
+       https://www.uottawa.ca/recherche-innovation/sites/g/files/bhrskd326/files/2022-03/DektakXT_Stylus_Profiler-Brochure.pdf )
+                      stylus radius options from 50 nm to 25 µm; stylus force 1 to 15 mg (0.03 to 15 mg with the
+                      low-force option); scan length 55 mm; vertical range 1 mm; vertical resolution 1 Å (at the
+                      6.55 µm range); step height repeatability 4 Å, 1 sigma on steps ≤ 1 µm (30 scans using a
+                      12.5 µm stylus)
+       The earlier one-page specification sheet, B516 Rev. A1 (2011),
+       https://mmrc.caltech.edu/DektakXT/Manuals/DektakXT%20specifications.pdf , has the same radii, force, scan
+       length and range but another repeatability ("<5 Å, 1 sigma on 0.1 µm step"); the page uses Rev. B2.
+   [A] M. Zecchino, "Dektak Stylus Capabilities: How to Choose the Correct Stylus for Any Application", application
+       note AN526, Bruker (2010), 4 pp. (scan read:
+       https://boisestate.edu/coen-imfl/wp-content/uploads/sites/690/2020/04/Dektak-Stylus-Capabilities-How-to-Choose-the-Correct-Stylus-for-Any-Application-AN526.pdf )
+       p. 1           "The majority of tips terminate in a 45° cone with an end radius from 25 microns down to
+                      0.2 microns"; the 45° is an included angle
+       p. 3           the 50 nm tip is a needle 1 µm high with a 30° cone angle, etched by a focused ion beam into
+                      the end of a larger stylus; it "must be used with the N-Lite low force sensor"
+       Used only to say what the model's tips are not (see ASSUMPTIONS); no number of [A] enters the model.
    The angle between the {100} surface and a {111} wall, arctan √2 = 54.74°, is geometry of the cubic lattice
    (cos θ = 1/√3); it is the same constant as ANGLE in widgets/etching/model.js (compared in tests/verify.js).
 
@@ -45,9 +63,11 @@
    - a perfect tip: exact sphere on an exact cone, not worn, not chipped, axis vertical;
    - two dimensions: the feature is a long straight trench or line crossed at a right angle. For a cone with a
      spherical end the section through the axis then decides the contact;
-   - the two cone angles of the standards quoted in [N] are offered for every radius, and the radius slider spans the
-     range of options of [B]. [B] does not give the cone angle of its styli; which radius is sold with which angle
-     was not looked up;
+   - the two cone angles of the standard (60° and 90°, [N] p. 53, ISO 3274 cl. 4.1) are offered for every radius, and
+     the radius slider spans the range of options of [B]. These are two different families of styli: the standard
+     has only the radii 2, 5 and 10 µm, and the styli of the profiler of [B] have, according to [A], a 45° cone
+     (25 µm down to 0.2 µm) or are a 30° needle 1 µm high (50 nm). A 60° or 90° cone with a radius below 2 µm or
+     above 10 µm is therefore a tip of this page, not a stylus found in the sources; a 45° cone is not offered;
    - the trace is ideal otherwise: levelled, no noise, no drift, no lateral sampling step, no dynamics (the stylus
      follows the surface at any scan speed and never lifts off);
    - walls are either vertical or a {111} facet at 54.74°; where two sloped walls of a trench meet above the asked

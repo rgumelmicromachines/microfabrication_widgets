@@ -25,7 +25,7 @@
 <main class="page">
   <div class="page-head">
     <h1>Stylus profilometry: step height and the shape of the tip</h1>
-    <p class="lede">A stylus profiler draws a diamond tip across the wafer and records how high the tip stands. It is the direct way to measure the thickness of a film at a step or the depth of an etched trench. The trace shows the sample as the tip can touch it: heights between flat levels are right, while walls and narrow trenches take the shape of the tip.</p>
+    <p class="lede">A stylus profiler draws a diamond tip across the wafer and records how high the tip stands. It is the direct way to measure the thickness of a film at a step or the depth of an etched trench. The trace shows the sample as the tip can touch it: the height between two flat levels is right whenever the apex of the tip can stand on both, while walls and narrow trenches take the shape of the tip.</p>
   </div>
 
   <div id="app"></div>
@@ -41,16 +41,16 @@
       <div class="tex-display">h_m = \min\bigl[\,h,\; t(w/2)\,\bigr]</div>
       <p>The depth is right only if the trench is wider than the tip is at the height <span class="tex">h</span>. For <span class="tex">h \ge r(1 - \sin a)</span>:</p>
       <div class="tex-display">w \;\ge\; 2\,\bigl[\,r\cos a + \bigl(h - r\,(1 - \sin a)\bigr)\tan a\,\bigr] \;&gt;\; 2h\tan a</div>
-      <p>A step of height <span class="tex">h</span> much smaller than <span class="tex">r</span>: the height is recorded exactly, and each edge is drawn over the width</p>
+      <p>A step between two flat levels, each wide enough for the apex to stand on it: the height is recorded exactly, whatever the tip. As long as only the sphere touches the edge, <span class="tex">h \le r(1 - \sin a)</span>, each edge is drawn over the width</p>
       <div class="tex-display">e = \sqrt{h\,(2r - h)} \approx \sqrt{2rh}</div>
       <p>A wall inclined by <span class="tex">\theta</span> is followed only if the flank of the tip is steeper, <span class="tex">\theta &lt; 90^\circ - a</span>. The sphere then cannot enter the corner at the foot of the wall, and the flat level beside it loses on each side</p>
       <div class="tex-display">\Delta = r\tan(\theta/2)</div>
       <table>
         <tr><th>Quantity</th><th>Value</th><th>Source</th></tr>
-        <tr><td>Standard styli: included angle</td><td>60° or 90°</td><td>Vorburger &amp; Raja 1990, p. 53</td></tr>
-        <tr><td>Standard styli: tip radius</td><td>2, 5 or 10 µm</td><td>Vorburger &amp; Raja 1990, p. 53</td></tr>
+        <tr><td>Standard styli: included angle of the cone</td><td>60° or 90°</td><td>Vorburger &amp; Raja 1990, p. 53; ISO 3274:1996, cl. 4.1</td></tr>
+        <tr><td>Standard styli: tip radius</td><td>2, 5 or 10 µm</td><td>Vorburger &amp; Raja 1990, p. 53; ISO 3274:1996, cl. 4.1</td></tr>
         <tr><td>Stylus radius options of one commercial profiler</td><td>50 nm to 25 µm</td><td>Bruker DektakXT brochure</td></tr>
-        <tr><td>Stylus load</td><td>1 to 15 mg</td><td>Bruker DektakXT brochure</td></tr>
+        <tr><td>Stylus load</td><td>1 to 15 mg (from 0.03 mg with the low-force option)</td><td>Bruker DektakXT brochure</td></tr>
         <tr><td>Step-height repeatability</td><td>0.4 nm (1 sigma, steps ≤ 1 µm, 12.5 µm stylus)</td><td>Bruker DektakXT brochure</td></tr>
         <tr><td>Vertical resolution; vertical range</td><td>0.1 nm (at the 6.55 µm range); 1 mm</td><td>Bruker DektakXT brochure</td></tr>
         <tr><td>Scan length</td><td>55 mm</td><td>Bruker DektakXT brochure</td></tr>
@@ -68,10 +68,10 @@
         <li>A film 100 nm thick ends at a sharp edge. How wide is the edge in the trace of a 12.5 µm tip, and how wide does a 50 µm line of this film appear at its foot? Repeat for 500 nm.
           <details><summary>Answer</summary><span class="tex">e = \sqrt{0.1\cdot(25 - 0.1)} = 1.58\ \mathrm{\mu m}</span> per edge, so the foot of the line appears <span class="tex">50 + 2\cdot1.58 = 53.2\ \mathrm{\mu m}</span> wide. For 500 nm: <span class="tex">e = \sqrt{0.5\cdot24.5} = 3.50\ \mathrm{\mu m}</span> and 57.0 µm. The recorded thickness is right in both cases.</details></li>
         <li>A trench etched in KOH is 20 µm wide at the top and 10 µm deep. How wide is its flat bottom, and which is the largest tip radius that still touches it?
-          <details><summary>Answer</summary>Each {111} wall runs <span class="tex">10/\tan54.74^\circ = 10/\sqrt2 = 7.07\ \mathrm{\mu m}</span> inwards: the bottom is <span class="tex">20 - 14.14 = 5.86\ \mathrm{\mu m}</span> wide. A 60° tip has a flank of 60°, steeper than the wall, so only its sphere matters. The sphere touches the bottom and both walls at once when <span class="tex">r\tan(54.74^\circ/2) = 2.93\ \mathrm{\mu m}</span>, that is <span class="tex">r = 2.93/0.518 = 5.66\ \mathrm{\mu m}</span>. With <span class="tex">r = 2\ \mathrm{\mu m}</span> the trace shows <span class="tex">5.86 - 2\cdot2\cdot0.518 = 3.79\ \mathrm{\mu m}</span> of flat bottom. A 90° tip (flank 45°) rests on the upper corners whatever its radius.</details></li>
+          <details><summary>Answer</summary>Each {111} wall runs <span class="tex">10/\tan54.74^\circ = 10/\sqrt2 = 7.07\ \mathrm{\mu m}</span> inwards: the bottom is <span class="tex">20 - 14.14 = 5.86\ \mathrm{\mu m}</span> wide. A 60° tip has a flank of 60°, steeper than the wall, so only its sphere matters. The sphere touches the bottom and both walls at once when <span class="tex">r\tan(54.74^\circ/2) = 2.93\ \mathrm{\mu m}</span>, that is <span class="tex">r = 2.93/0.518 = 5.66\ \mathrm{\mu m}</span>. With <span class="tex">r = 2\ \mathrm{\mu m}</span> the trace shows <span class="tex">5.86 - 2\cdot2\cdot0.518 = 3.79\ \mathrm{\mu m}</span> of flat bottom. A 90° cone is <span class="tex">2h = 20\ \mathrm{\mu m}</span> wide at the height <span class="tex">h</span> even with a perfectly sharp end, as wide as this trench, so a 90° tip of any radius rests on the upper corners.</details></li>
         <li>Is there a tip on this page that measures the depth of a trench 3 µm wide and 5 µm deep?
           <details><summary>Answer</summary>No. Even with <span class="tex">r \to 0</span> a 60° cone is <span class="tex">2h\tan30^\circ = 5.77\ \mathrm{\mu m}</span> wide at a height of 5 µm. A conical tip measures only trenches with <span class="tex">h/w &lt; 1/(2\tan a)</span>: 0.87 for the 60° cone and 0.5 for the 90° cone. Deeper trenches need a tip with a slender shaft (the brochure cited below lists "high aspect ratio" tips), or a cross-section in the electron microscope.</details></li>
-        <li>A profiler plot shows a 2 µm step with the height axis stretched 50 times against the scan axis. The 60° tip draws the vertical wall with the slope of its flank. Which angle does the wall have on the plot?
+        <li>A profiler plot shows a 2 µm step with the height axis stretched 50 times against the scan axis. A 60° tip with a radius far below 2 µm draws the vertical wall with the slope of its flank. Which angle does the wall have on the plot?
           <details><summary>Answer</summary><span class="tex">\arctan(50\cdot\tan60^\circ) = \arctan 86.6 = 89.3^\circ</span>. On the stretched plot the wall looks vertical although the trace rises at 60°. A true 54.7° wall would appear at <span class="tex">\arctan(50\cdot1.414) = 89.2^\circ</span>. Wall angles cannot be judged from a stretched plot; read the two coordinates instead.</details></li>
       </ol>
     </article>
@@ -82,7 +82,8 @@
         <li>Geometry only. Tip and sample are rigid and the stylus load is zero. Villarrubia states that contact without compression is a good approximation for hard samples on scales well above 1 nm. A soft film such as photoresist can be dented or scratched by the loaded tip; this page does not describe that, and it gives no contact pressure.</li>
         <li>The tip is perfect: an exact sphere that passes smoothly into an exact cone, with a vertical axis. The shape of a real tip has to be measured, for instance by scanning a sample of known shape (Villarrubia, sec. 4).</li>
         <li>Two dimensions. The feature is a long straight trench or line and the scan crosses it at a right angle. For a round tip this is exact, because the section through the tip's axis decides the contact. A hole or a post narrower than the tip in both directions is not covered.</li>
-        <li>The two cone angles are those of the standards quoted by Vorburger and Raja, the radius range is the list of options of one commercial profiler. The brochure does not give the cone angles of those styli, so the page offers both angles for every radius; which combinations are sold was not looked up.</li>
+        <li>The tips of this page mix two families of styli. The cone angles of 60° and 90° belong to the standard styli for roughness measurement, which have radii of 2, 5 and 10 µm only (ISO 3274:1996). The radius range of 50 nm to 25 µm is the list of options of one commercial profiler, and the application note of its maker gives those styli a 45° cone (radii from 25 µm down to 0.2 µm); its 50 nm tip is a needle 1 µm high with a 30° cone, used only with the low-force sensor. The page offers 60° and 90° for every radius and no 45° cone, so a 60° or 90° tip with a radius below 2 µm or above 10 µm is not a stylus found in these sources. A 45° cone would reach deeper: without a rounded end up to <span class="tex">h/w = 1/(2\tan22.5^\circ) = 1.2</span>.</li>
+        <li>The smaller the tip radius, the smaller the area that carries the stylus load. The page computes no contact pressure; the trace of a very sharp tip under a load of milligrams is the least reliable part of a rigid model.</li>
         <li>The trace is ideal otherwise: levelled, free of noise and drift, without a sampling step, and the stylus follows the surface at any scan speed.</li>
         <li>Walls are either vertical or {111} facets at 54.74°. Where two sloped walls of a trench meet before the chosen depth is reached, the trench is a V-groove of the depth <span class="tex">w/\sqrt2</span>, and the readout says so.</li>
         <li>The trace is an upper bound of the surface. Where the tip never touched (the lower corners, the bottom of a narrow trench), no calculation recovers the sample from the trace, even if the tip shape is known exactly (Villarrubia, sec. 4).</li>
@@ -95,8 +96,10 @@
       <h2>References</h2>
       <ul>
         <li>J. S. Villarrubia, “Algorithms for scanned probe microscope image simulation, surface reconstruction, and tip estimation”, <i>J. Res. Natl. Inst. Stand. Technol.</i> 102 (1997) 425–454, <a href="https://doi.org/10.6028/jres.102.030">doi:10.6028/jres.102.030</a> (open access) – the model of imaging and its limits (sec. 3.1), the imaging equation (eqs. 1–5), reconstruction as an upper bound (sec. 4, eqs. 8–10). Sections 1 to 4 were read for this page.</li>
-        <li>T. V. Vorburger, J. Raja, <i>Surface Finish Metrology Tutorial</i>, NISTIR 89-4088, National Institute of Standards and Technology 1990, <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir89-4088.pdf">nvlpubs.nist.gov</a> – stylus instruments (sec. 4): standard tip radii and included angles, the trace as an envelope of the profile, misrepresentation of slopes steeper than 45° by a 90° stylus (p. 53). The standards it refers to were not read.</li>
-        <li>Bruker Nano Surfaces, <i>DektakXT Stylus Profiler</i>, brochure B516 Rev. A1 (2011), specifications table; read in a copy hosted by a university cleanroom (<a href="https://www.uottawa.ca/recherche-innovation/sites/g/files/bhrskd326/files/2022-03/DektakXT_Stylus_Profiler-Brochure.pdf">PDF</a>) – stylus radius options, stylus load, repeatability, vertical resolution and range, scan length, high-aspect-ratio tips. A manufacturer's specification, not an independent measurement.</li>
+        <li>T. V. Vorburger, J. Raja, <i>Surface Finish Metrology Tutorial</i>, NISTIR 89-4088, National Institute of Standards and Technology 1990, <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir89-4088.pdf">nvlpubs.nist.gov</a> – stylus instruments (sec. 4): standard tip radii and included angles, the trace as an envelope of the profile, misrepresentation of slopes steeper than 45° by a 90° stylus (p. 53).</li>
+        <li>ISO 3274:1996, <i>Geometrical Product Specifications (GPS) – Surface texture: Profile method – Nominal characteristics of contact (stylus) instruments</i> – cl. 4.1: the ideal stylus is a cone with a spherical tip, radius 2, 5 or 10 µm, cone angle 60° or 90°. Read in the publisher's <a href="https://cdn.standards.iteh.ai/samples/1916/912f64a3d66f4aacabf0f071abee090f/ISO-3274-1996.pdf">preview</a> (up to p. 7); whether a later standard has replaced it was not checked.</li>
+        <li>Bruker Nano Surfaces, <i>DektakXT Stylus Profiler</i>, brochure B516 Rev. B2 (2014), specifications table (p. 8); read in a copy hosted by a university cleanroom (<a href="https://www.uottawa.ca/recherche-innovation/sites/g/files/bhrskd326/files/2022-03/DektakXT_Stylus_Profiler-Brochure.pdf">PDF</a>) – stylus radius options, stylus load, repeatability, vertical resolution and range, scan length, high-aspect-ratio tips. A manufacturer's specification, not an independent measurement.</li>
+        <li>M. Zecchino, <i>Dektak Stylus Capabilities: How to Choose the Correct Stylus for Any Application</i>, application note AN526, Bruker 2010; read in a scan hosted by a university laboratory (<a href="https://boisestate.edu/coen-imfl/wp-content/uploads/sites/690/2020/04/Dektak-Stylus-Capabilities-How-to-Choose-the-Correct-Stylus-for-Any-Application-AN526.pdf">PDF</a>) – cone angles of that maker's styli (45°; 30° for the 50 nm tip), low-force sensor for sub-micrometre tips. Used only under “Model &amp; limitations”. A manufacturer's note.</li>
         <li>Related lessons: <a href="../etching/index.html">Etching silicon</a> (the 54.74° walls of a KOH etch), <a href="../interference/index.html">Film colour &amp; reflectometry</a> and <a href="../ellipsometry/index.html">Ellipsometry</a> (thickness of a transparent film without a step), <a href="../stress/index.html">Film stress &amp; wafer bow</a> (a profiler scan across the whole wafer gives its bow).</li>
       </ul>
     </article>
@@ -104,8 +107,8 @@
 </main>
 
 <script src="../../assets/mfw.js?v=f6e9f110cf"></script>
-<script src="model.js?v=07d8a4dc9d"></script>
-<script src="widget.js?v=e3ebb28366"></script>
+<script src="model.js?v=149b66a5db"></script>
+<script src="widget.js?v=adff76aa88"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

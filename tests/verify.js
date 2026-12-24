@@ -2146,6 +2146,12 @@ section('MOSFET (gradual-channel model, bulk charge, velocity saturation and sur
   truth('tour 5: the current at 3 V is a little less than the square of the overdrive gives', FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id < (2.66 / 1.66) ** 2 && FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id > 2);
   check('tour 6: square law, 5 µm → 1 µm', FET.at(dev({ L: 1 }), 2, 4).Id / FET.at(dev({ L: 5 }), 2, 4).Id, 5, 1e-12);
   check('tour 6: with bulk charge and velocity saturation (text: 4.0 times)', FET.at(dev({ L: 1, model: 'vsat' }), 2, 4).Id / FET.at(dev({ L: 5, model: 'vsat' }), 2, 4).Id, 4.0, 0, 0.05);
+  check('tour 5: at 3 V the current is 15 % below the square of the overdrive (text computes it)', 100 * (1 - FET.at(d, 3, 4).Id / (FET.at(d, 2, 4).Id * (2.66 / 1.66) ** 2)), 15, 0, 1);
+  check('"Key equations": overdrive 1 V → 2 V gives 3.5 times the saturation current, not 4', FET.at(d, d.VT + 2, 5).Id / FET.at(d, d.VT + 1, 5).Id, 3.5, 0, 0.05);
+  truth('"Your turn": 1e15 at L = 2 µm trips the punch-through warning at the tour\'s 4 V; 1e17 at 0.5 µm does not up to 5 V, 0.25 µm would', FET.punch(dev({ N: 1e15 }), 4).through && !FET.punch(dev({ L: 0.5 }), 5).through && FET.punch(dev({ L: 0.25 }), 4).through);
+  { const vs = dev({ model: 'vsat', L: 0.5 }), a = FET.at(vs, 2, 4), slope = (FET.current(vs, 2, a.Vdsat) - FET.current(vs, 2, a.Vdsat - 1e-4)) / 1e-4;
+    const vm = 2 * a.Vov / vs.m / (1 + Math.sqrt(1 + 2 * a.Vov / (vs.m * a.EL))), peak = a.k * (a.Vov - vs.m * vm / 2) * vm / (1 + vm / a.EL);
+    truth('"Model & limitations": with velocity saturation the curve meets its plateau with a corner (slope > 0 at V_Dsat; the maximum of Hu eq. 6.9.3, at eq. 6.9.5, lies under 10 % higher)', slope > 0 && vm > a.Vdsat && peak > a.Idsat && peak < 1.1 * a.Idsat); }
   truth('tour 7: start 1e17 (0.34 V) is outside, the solution 2.7e17 inside 0.70 ± 0.03 V', Math.abs(d.VT - 0.34) < 0.005 && Math.abs(d.VT - 0.7) > 0.03 && Math.abs(dev({ N: 2.7e17 }).VT - 0.7) <= 0.03);
   check('tour 7: current at 1e17 (mA)', FET.at(d, 2, 4).Id * 1e3, 1.02, 0, 0.005);
 }
@@ -2179,7 +2185,7 @@ section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 19
   { const x = 0.3, h = EP.hcEq(x), b = EP.burgers(x), nuv = EP.nu(x), f = EP.misfit(x);
     check('h_c solves h = b(1 − ν/4)/(4π(1+ν)f)·[ln(h/b) + 1] (x = 0.3)', h, b * (1 - nuv / 4) / (4 * Math.PI * (1 + nuv) * f) * (Math.log(h / b) + 1), 1e-9);
     const he = EP.hcEq(0.1, Math.PI / 2, Math.PI / 2), b1 = EP.burgers(0.1);
-    check('90° dislocations: Ohring eq. 7-7, d = b/(8π(1+ν)f)·[ln(d/b) + 1] (x = 0.1)', he, b1 / (8 * Math.PI * (1 + EP.nu(0.1)) * EP.misfit(0.1)) * (Math.log(he / b1) + 1), 1e-9);
+    check('90° dislocations: Ohring eq. 7-7 with the 1 outside the logarithm, d = b/(8π(1+ν)f)·[ln(d/b) + 1] (x = 0.1)', he, b1 / (8 * Math.PI * (1 + EP.nu(0.1)) * EP.misfit(0.1)) * (Math.log(he / b1) + 1), 1e-9);
     // independent: minimise E = B·h·ε² + (2(f − ε)/b₁)·E_d over ε (Zhmakin, sec. 2), in units of μ
     for (const [xx, hh] of [[0.2, 100], [0.5, 50], [0.3, 20]]) {
       const bb = EP.burgers(xx), nn = EP.nu(xx), ff = EP.misfit(xx), B = 2 * (1 + nn) / (1 - nn), Ed = bb * bb / (4 * Math.PI * (1 - nn)) * (1 - nn / 4) * (Math.log(hh / bb) + 1);
@@ -2189,6 +2195,19 @@ section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 19
     truth('below h_c the film keeps the whole misfit; at h_c the two branches meet', EP.epsEq(0.3, 5) === f && Math.abs(EP.epsEq(0.3, h * 1.0001) - f) < 2e-4 * f);
     truth('h_c falls with the germanium fraction; relaxation grows with the thickness', [0.05, 0.1, 0.2, 0.4, 0.6, 0.9].every((v, i, a) => i === 0 || EP.hcEq(v) < EP.hcEq(a[i - 1])) && [20, 50, 100, 400, 1000].every((v, i, a) => i === 0 || EP.relaxEq(0.3, v) > EP.relaxEq(0.3, a[i - 1])));
     check('Ulyanenkova et al.: Matthews–Blakeslee limit "≈ 2.5 nm" for x = 0.6 (within 15 %)', EP.hcEq(0.6), 2.5, 0.15);
+    // Politi et al. (Phys. Rep. 324, 2000), eqs. 121 and 123: the energy of one dislocation per length, in units of E·b,
+    // changes sign at h_c; β = 60°, glide plane at φ = 54.7° to the surface, ln α = 1 (Matthews)
+    for (const xx of [0.1, 0.2, 0.6]) { const bb = EP.burgers(xx), nn = EP.nu(xx), ff = EP.misfit(xx), beta = Math.PI / 3, phi = Math.acos(1 / Math.sqrt(3));
+      const U = hh => bb * (1 - nn * Math.cos(beta) ** 2) / (8 * Math.PI * (1 - nn * nn)) * (Math.log(hh / bb) + 1) - ff * hh * Math.sin(beta) * Math.cos(phi) / (1 - nn);
+      let lo = 0.5 * EP.hcEq(xx), hi = 2 * EP.hcEq(xx); truth(`Politi et al.: a dislocation costs energy at h_c/2 and gains at 2h_c (x = ${xx})`, U(lo) > 0 && U(hi) < 0);
+      for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (U(m) > 0) lo = m; else hi = m; }
+      check(`Politi et al. eq. 124 with β = 60°, φ = 54.7°, ln α = 1 (x = ${xx})`, EP.hcEq(xx), lo, 1e-9); }
+    // Houghton et al. 1990 (abstract): annealed films, 0 < x < 0.15, x = (0.55/h)·ln(4h/b), h in nm, b = 0.4 nm
+    for (const [xx, hh] of [[0.05, 72.4], [0.1, 31.7], [0.15, 19.3]]) {
+      check(`Houghton et al.: their curve gives ${hh} nm at x = ${xx}`, 0.55 / hh * Math.log(4 * hh / 0.4), xx, 0.005);
+      check(`… this model is within 5 % of it`, EP.hcEq(xx), hh, 0.05); }
+    check('page table: this model at x = 0.05, 0.10, 0.15 (nm)', EP.hcEq(0.05), 75.5, 0, 0.05); check('…', EP.hcEq(0.1), 32.5, 0, 0.05); check('…', EP.hcEq(0.15), 19.6, 0, 0.05);
+    { const bb = EP.burgers(0.2); check('model header: bracket ln(h/b) + 1 = 4.55 and ln(h/b + 1) = 3.58 at 13.5 nm', Math.log(13.5 / bb) + 1, 4.55, 0, 0.005); check('…', Math.log(13.5 / bb + 1), 3.58, 0, 0.005); }
     for (const hh of [300, 500, 1000]) { const xx = EP.xOfMisfit(EP.lineLength(0.1) * (Math.log(hh / EP.burgers(0.1)) + 1) / hh);
       check(`Ohring p. 318: d_c ≈ b/2f where d_c is a few thousand Å (h_c ≈ ${hh} nm, within 15 %)`, EP.hcEq(xx) * EP.misfit(xx) / (EP.burgers(xx) / 2), 1, 0.15); } }
   // metastable limit
@@ -2236,6 +2255,7 @@ section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 19
     check('page task 5: f(0.5) (%)', 100 * EP.misfit(0.5), 1.97, 0, 0.005); check('page task 5: measured relaxation (%)', 125 / (100 * EP.misfit(0.5)), 64, 0, 0.5);
     check('page task 5: spacing (nm)', EP.burgers(0.5) / 2 / 0.0125, 15.7, 0, 0.05); check('page task 5: equilibrium relaxation (%)', 100 * EP.relaxEq(0.5, 50), 86, 0, 0.5); check('page task 5: equilibrium spacing (nm)', EP.film(0.5, 50, true).spacing, 11.5, 0, 0.05);
     check('page, limitations: Fiory 100 nm film 99 % relaxed, model 92 %', 195 / (100 * EP.misfit(0.5)), 99, 0, 0.5); check('… model (%)', 100 * EP.relaxEq(0.5, 100), 92, 0, 0.5);
+    check('page, limitations: Ulyanenkova 29 nm film (3 % relaxed), model 83 %', 100 * EP.film(0.6, 29, false).R, 83, 0, 0.5); check('… beyond the metastable limit of 10 nm', EP.hcMeta(0.6), 10, 0, 0.5);
     check('page task 6: h_m(0.3) (nm)', EP.hcMeta(0.3), 68, 0, 0.5);
     check('page table: b of Si (nm)', EP.burgers(0), 0.384, 0, 5e-4); check('page table: M of Si (GPa)', EP.biaxial(0), 180, 0, 0.5); check('page table: misfit of Ge (%)', 100 * EP.misfit(1), 4.18, 0, 0.005); }
 
@@ -2308,7 +2328,14 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
       check('… and its trace rises at 45° where the wall rises at 54.7°', Math.atan((PF.trace(S, T, x1) - PF.trace(S, T, x0)) / (x1 - x0)) / RAD, 45, 1e-6);
       const T6 = PF.tip(0.05, 60);
       check('… the 60° cone follows the wall: 54.7°', Math.atan((PF.trace(S, T6, x1) - PF.trace(S, T6, x0)) / (x1 - x0)) / RAD, PF.WALL_111, 1e-6); }
+    truth('… but the 90° cone reaches the bottom of a wider trench with the same walls (100 µm × 10 µm)', m('trench', 100, 10, PF.WALL_111, 2, 90).reached);
+    { // a tip that does not bottom out leaves a pointed dip (two arcs of its outline), a tip that does leaves a flat
+      const Sn = PF.sample('trench', 5, 2, 90), slope = (T, x) => (PF.trace(Sn, T, x + 1e-6) - PF.trace(Sn, T, x)) / 1e-6;
+      check('5 µm trench, r = 12.5 µm: the trace has a kink in the middle, slope +(w/2)/√(r² − (w/2)²) on the right', slope(PF.tip(12.5, 60), 1e-5), 2.5 / Math.sqrt(150), 1e-4);
+      check('… and the opposite slope on the left', slope(PF.tip(12.5, 60), -1e-4), -2.5 / Math.sqrt(150), 1e-4);
+      check('… r = 2 µm reaches the bottom: the trace is flat there', slope(PF.tip(2, 60), 0.1), 0, 0, 1e-9); }
     const V = PF.sample('trench', 10, 10, PF.WALL_111);
+    check('V-groove, 60° cone: the sphere lies on both walls and the apex stops r·(1/cos θ − 1) above the bottom (µm)', V.d - m('trench', 10, 10, PF.WALL_111, 2, 60).dMeas, 2 * (Math.sqrt(3) - 1), 1e-9);
     check('sloped walls that meet: V-groove of the depth w/√2 (µm)', V.d, 10 / Math.SQRT2, 1e-12); truth('… flagged, no flat bottom', V.vgroove && V.lowFlat === 0);
     truth('… no tip with a radius reaches its sharp bottom', !m('trench', 10, 10, PF.WALL_111, 0.05, 60).reached);
     // trends
@@ -2343,7 +2370,7 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
       check('tour 7, exercise 4: flat bottom 5.86 µm ("5.9 µm" in the task)', so.lowTrue, 5.858, 0, 0.001); check('exercise 4: 3.79 µm of it in the trace of the 2 µm tip', so.lowMeas, 3.79, 0, 0.005); }
     truth('"Your turn", exercise 5: no tip reaches the bottom of a trench 3 µm × 5 µm', [60, 90].every(c => !m('trench', 3, 5, 90, 0.05, c).reached));
     check('exercise 5: a 60° cone alone is 2h·tan 30° wide at h = 5 µm (µm)', 2 * 5 * Math.tan(30 * RAD), 5.77, 0, 0.005);
-    check('exercise 5: largest h/w for the 60° cone', 1 / (2 * Math.tan(30 * RAD)), 0.87, 0, 0.005);
+    check('exercise 5: largest h/w for the 60° cone', 1 / (2 * Math.tan(30 * RAD)), 0.87, 0, 0.005); check('limitations: largest h/w for a sharp 45° cone', 1 / (2 * Math.tan(22.5 * RAD)), 1.2, 0, 0.01);
     check('exercise 6: a 60° flank on a plot stretched 50× (°)', Math.atan(50 * Math.tan(60 * RAD)) / RAD, 89.3, 0, 0.05); check('… a 54.7° wall (°)', Math.atan(50 * Math.SQRT2) / RAD, 89.2, 0, 0.05);
     // figure: the scan always holds the feature and the smeared edges (the same rule as in widget.js)
     { let okFit = true;

@@ -50,7 +50,8 @@ Interactive teaching simulations for microfabrication / semiconductor process te
    silently break the tour.
 3. Register it: one entry in `MODULES` in `assets/mfw.js`, a tile in `index.html` (and renumber the tiles after
    it), the page list in `README.md`, the counts in `PRODUCT.md` and `DESIGN.md`, the lesson count in the progress
-   section of `tests/verify.js`, two miniatures (`assets/thumbs/README.md`).
+   section of `tests/verify.js`, two miniatures (`assets/thumbs/README.md`). Then `python tools/head.py`: it writes
+   the page's head metadata (from its `<title>` and `<meta name="description">`, which must be unique) and the sitemap.
 4. Figures: labels in fixed places or through `p.place`; keys for curves above the plot, not inside it; fixed axis
    ranges where possible, `w.nice` + `w.smooth` where not. Then the checks below.
 
@@ -81,7 +82,10 @@ Interactive teaching simulations for microfabrication / semiconductor process te
      A change to a model that other pages load (see "Shared models" in `HANDOVER.md`) means auditing those pages too.
 3. Look at it: screenshots of a few states (`node tools/shot.js <slug> <width> <theme> <name> '<json state>'`, or the
    preview browser), also at ~375 px width. Passing audits do not show a figure that is correct but unreadable.
-4. `python tools/cache-bust.py` after editing any `.js`/`.css` (stamps `?v=<hash>` into the pages).
+4. `python tools/head.py` after adding a page or changing a page's title, description or miniature, `MODULES`, the
+   KaTeX address or the band colour (head metadata of every page, `sitemap.xml`, `robots.txt`, the manifest; never
+   edit the block between `head:begin` and `head:end` by hand). Then `python tools/cache-bust.py` after editing any
+   `.js`/`.css` (stamps `?v=<hash>` into the pages).
 5. Delete temporary screenshot folders (`.playwright-mcp/` is gitignored, but keep the tree clean).
 
 ## Working together
@@ -93,7 +97,7 @@ Interactive teaching simulations for microfabrication / semiconductor process te
 - `HANDOVER.md` holds the current state: what was built last, open items, decisions of the owner, pitfalls. Read it
   before starting and update it when you finish a working day.
 - The repo is public and the site is published with GitHub Pages from `main` by the workflow
-  `.github/workflows/pages.yml`: it runs `tests/verify.js` and publishes only `index.html`, `assets/` and `widgets/`
+  `.github/workflows/pages.yml`: it runs `tests/verify.js` and publishes only `index.html`, `assets/` and `widgets/`, plus `robots.txt` and `sitemap.xml`
   (notes, tests and tools stay unserved – a new file the pages need must live in one of those three). Licence:
   CC BY-NC-SA 4.0 for everything (`LICENSE`), the Archivo font under its own OFL. Live at
   https://learnmicrofab.eu/ (custom domain; the old github.io address forwards there) – everything merged into `main` goes live within

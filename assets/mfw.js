@@ -1374,23 +1374,45 @@
   // ---------------------------------------------------------------- KaTeX
   let katexState = 'idle';
   const katexWaiters = [];
+  const KATEX_WAIT = 8000;                                    // ms without an answer before the formulas are shown as plain text
+  /** Loads KaTeX once and calls back when the formulas can be rendered – with KaTeX, or as plain text (texToText)
+      when it cannot be had. KaTeX counts as there only when its script and its style sheet have both arrived:
+      without the style sheet every formula would be shown twice (the MathML copy and the unstyled HTML copy), so
+      window.katex stays unset until then. If one of the two is refused (CDN unreachable, integrity mismatch), or
+      if nothing has answered after KATEX_WAIT, the callbacks run without KaTeX, also those of later calls; should
+      both files arrive after that wait, the formulas already shown as text are rendered again. */
   function ensureKaTeX(cb) {
     if (!isBrowser) return;
-    if (window.katex) { cb(); return; }
+    if (window.katex || katexState === 'failed') { cb(); return; }
     katexWaiters.push(cb);
     if (katexState !== 'idle') return;
     katexState = 'loading';
+    let css = 0, js = 0, lib;                                 // 0 waiting, 1 arrived, −1 refused
+    const flush = () => katexWaiters.splice(0).forEach(f => f());
+    const settle = () => {
+      if (css < 0 || js < 0) { if (katexState === 'loading') { katexState = 'failed'; flush(); } return; }
+      if (!css || !js) return;
+      const late = katexState === 'failed';
+      window.katex = lib; katexState = 'ready'; flush();
+      if (late) {
+        document.querySelectorAll('.tex[data-done], .tex-display[data-done]').forEach(e => e.removeAttribute('data-done'));
+        renderMath(document); widgets.forEach(w => w._renderTexAll());
+      }
+    };
     const link = document.createElement('link');
     const sri = config.katexIntegrity;
     link.rel = 'stylesheet'; link.href = config.katexBase + 'katex.min.css';
     if (sri && sri.css) { link.integrity = sri.css; link.crossOrigin = 'anonymous'; }
+    link.onload = () => { css = 1; settle(); };
+    link.onerror = () => { css = -1; settle(); };
     document.head.appendChild(link);
     const s = document.createElement('script');
     s.src = config.katexBase + 'katex.min.js'; s.defer = true;
     if (sri && sri.js) { s.integrity = sri.js; s.crossOrigin = 'anonymous'; }
-    s.onload = () => { katexState = 'ready'; katexWaiters.splice(0).forEach(f => f()); };
-    s.onerror = () => { katexState = 'failed'; katexWaiters.splice(0).forEach(f => f()); };
+    s.onload = () => { lib = window.katex; window.katex = undefined; js = 1; settle(); };
+    s.onerror = () => { js = -1; settle(); };
     document.head.appendChild(s);
+    setTimeout(() => { if (katexState === 'loading') { katexState = 'failed'; flush(); } }, KATEX_WAIT);
   }
   /** Render every element with class "tex" (inline) or "tex-display" (block) whose text is LaTeX. */
   function renderMath(rootEl) {

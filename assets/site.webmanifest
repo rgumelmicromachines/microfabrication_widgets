@@ -1,0 +1,27 @@
+{
+  "name": "Microfabrication Interactive",
+  "description": "Interactive lessons on microfabrication and semiconductor process technology: silicon crystal, lithography from priming to resist removal, doping, oxidation, thin films, plating, etching, interconnect reliability and characterization.",
+  "lang": "en",
+  "start_url": "../",
+  "scope": "../",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#1d3f73",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}

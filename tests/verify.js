@@ -172,6 +172,42 @@ console.log('info  tour: KOH 80→60 °C slow-down', (ET.siRate('koh', 80, 0) / 
 { const s = ET.etchState({ etch: 'koh', mask: 'sio2', tm: 800, W: 100, t: 90, T: 80, rate: 2 }); check('tour “Mask selectivity”: 800 nm of oxide keeps 107 nm after 90 min of KOH', s.maskLeft, 107, 1e-9); }
 check('page task: 360 µm at 1.1 µm/min (h)', 360 / ET.siRate('koh', 80, 0) / 60, 5.45, 0.01);
 check('page task: oxide for 5.45 h (µm)', 360 / ET.siRate('koh', 80, 0) * 7.7 / 1000, 2.52, 0.01);
+// second, numerical check of this lesson (2026-12-24): constants against the tables that were opened again, the etch front
+// marched in time steps, and the numbers that the tour and the exercises state
+{ const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const st = o => ET.etchState({ etch: 'koh', mask: 'si3n4', tm: 100, W: 100, t: 30, T: 80, rate: 2, ...o });
+  check('KOH 30 %, 80 °C: Si(100) 1100 nm/min (Williams et al. 2003, Table II, read as a scan)', ET.ETCH.koh.R100 * 1000, 1100, 1e-12);
+  check('… wet thermal oxide 7.7 nm/min (Table III)', ET.ETCH.koh.mask.sio2.r, 7.7, 1e-12);
+  yes('… stoichiometric LPCVD nitride 0 (Table IV), resist gone at once (S1822: > 17 900 nm/min, Table VII)', ET.ETCH.koh.mask.si3n4.r === 0 && ET.ETCH.koh.mask.resist === null);
+  check('Si iso etch: Si(100) 150 nm/min (Table II)', ET.ETCH.iso.R100 * 1000, 150, 1e-12); check('… wet thermal oxide 8.7 nm/min (Table III)', ET.ETCH.iso.mask.sio2.r, 8.7, 1e-12);
+  yes('… no rate for stoichiometric nitride in that table (the model says "no data")', ET.ETCH.iso.mask.si3n4 === undefined);
+  yes('Bosch DRIE: default Si rate within the 1500–2400 nm/min of Table II, oxide 24 nm/min (Table III), resist within 30–35 nm/min (Table VII)',
+    ET.ETCH.drie.R100 >= 1.5 && ET.ETCH.drie.R100 <= 2.4 && ET.ETCH.drie.mask.sio2.r === 24 && ET.ETCH.drie.mask.resist.r >= 30 && ET.ETCH.drie.mask.resist.r <= 35);
+  check('KOH: E_a of Si(100) 0.59 eV and of SiO₂ 0.84 eV (Seidel, as printed in Williams & Muller 1996, p. 259)', ET.ETCH.koh.Ea + ET.ETCH.koh.mask.sio2.Ea, 0.59 + 0.84, 1e-12);
+  check('TMAH: oxide rate carried back to 90 °C vs Tabata 2001, Table 2 (0.23 nm/min at 22 wt %)', ET.maskRate('tmah', 'sio2', 90, 0), 0.23, 0.03);
+  check('TMAH: Si(100) carried to 90 °C vs Tabata, Table 2 (1.0 µm/min at 22 wt %; 25 wt % is a little slower)', ET.siRate('tmah', 90, 0), 1.0, 0.1);
+  check('page: Tabata’s two rates give a ratio of about 4300', 1000 / 0.23, 4300, 0.02);
+  yes('TMAH: (100):(111) = 20 lies in Tabata’s 10–35 (Table 2: 1/0.033 = 30 at 90 °C, 22 wt %)', ET.ETCH.tmah.ratio111 >= 10 && ET.ETCH.tmah.ratio111 <= 35);
+  { // independent method: the floor goes down at R, the two {111} walls go back at R/40 along their normal; marched in 0.001 min steps
+    const R = 1.1, R111 = R / 40, th = Math.atan(Math.SQRT2), N = 90000, dt = 90 / N; let d = 0, tc = 0;
+    for (let i = 1; i <= N; i++) { const wall = (50 + R111 * i * dt / Math.sin(th)) * Math.tan(th); if (!tc && d + R * dt >= wall) tc = i * dt; d = Math.min(d + R * dt, wall); }
+    check('etch front marched in time steps: depth after 90 min (µm)', st({ t: 90 }).depth, d, 1e-5);
+    check('… and the time at which the walls meet (min)', st({ t: 90 }).tClose, tc, 1e-4);
+    check('tour “Self-termination” (ask): about 75 µm after 90 min', d, 75, 0.005); }
+  check('tour “Self-termination” (ask): 33 µm after 30 min', st({}).depth, 33, 1e-9);
+  check('tour “Isotropic etching” (ask): 9 µm deep after 60 min …', ET.etchState({ etch: 'iso', mask: 'sio2', tm: 1000, W: 100, t: 60, T: 25, rate: 2 }).depth, 9, 1e-9);
+  check('… and undercut by the same 9 µm', ET.etchState({ etch: 'iso', mask: 'sio2', tm: 1000, W: 100, t: 60, T: 25, rate: 2 }).undercut, 9, 1e-9);
+  check('tour “Temperature” (ask): about 3× slower at 60 °C', ET.siRate('koh', 80, 0) / ET.siRate('koh', 60, 0), 3, 0.08);
+  { const d = o => ET.etchState({ etch: 'drie', mask: 'resist', tm: 2000, W: 20, T: 20, rate: 2, ...o });
+    check('tour “Deep reactive ion etching” (task): 100 µm after 50 min at 2 µm/min', d({ t: 50 }).depth, 100, 1e-9);
+    yes('… the goal (aspect ratio 5 ± 0.25) holds at the solution and not at the start (10 min)', Math.abs(d({ t: 50 }).depth / 20 - 5) <= 0.25 && Math.abs(d({ t: 10 }).depth / 20 - 5) > 0.25);
+    check('… Si : resist about 60 : 1', 2000 / ET.maskRate('drie', 'resist', 20, 2), 60, 0.02);
+    check('DRIE: the mask rates follow the rate slider (constant selectivity): resist at 6 µm/min (nm/min)', ET.maskRate('drie', 'resist', 20, 6), 99, 1e-9);
+    check('… Si : thermal oxide about 80 : 1', 2000 / ET.maskRate('drie', 'sio2', 20, 2), 80, 0.05); }
+  check('page task 1: the {111} walls recede by about 11 µm per side in 5.45 h', st({ W: 1000, t: 360 / 1.1 }).undercut, 11, 0.01);
+  check('page task 3: 20 µm window, 40 min of KOH: 16 µm, not 80 µm (µm)', st({ W: 20, t: 40 }).depth, 16, 0.01);
+  check('page task 3: the groove closes near 20/√2 = 14 µm (15 µm with the receding walls)', st({ W: 20, t: 40 }).dClose, 14.8, 0.01);
+}
 
 // ------------------------------------------------------------------ CVD (Grove model)
 const CV = W('cvd');
@@ -204,6 +240,25 @@ section('CVD growth rate (Grove model) vs Grove 1967 figure (read by eye, ±8 %)
   check('page task 4: gain when h_G grows √2× at 1320 °C, h_G 2', CV.rate(1320, 2 * Math.SQRT2, 0.01) / CV.rate(1320, 2, 0.01), 1.32, 0.01);
   check('tour: Y doubles → rate doubles', CV.rate(1250, 10, 0.01) / CV.rate(1250, 10, 0.005), 2, 1e-12);
   check('tour step 3: k_S/h_G at 1320 °C, h_G 2', CV.growth({ T: 1320, hG: 2, Y: 0.01 }).ratio, 4.88, 0.01); }
+// second, numerical check (2026-12-24): the steady state found numerically, and the numbers of the tour
+{ const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  { // independent method: bisection on the surface concentration until the two fluxes are equal
+    const T = 1250, hG = 10, Y = 0.005, k = CV.ks(T), CG = CV.CT(T) * Y; let a = 0, b = CG;
+    for (let i = 0; i < 200; i++) { const c = (a + b) / 2; if (hG * (CG - c) > k * c) a = c; else b = c; }
+    check('steady state by bisection on C_S (F₁ = F₂): same rate as the closed form (µm/min)', k * (a + b) / 2 / CV.N1 * CV.UM_PER_MIN, CV.rate(T, hG, Y), 1e-9); }
+  check('units: C_T at 1100 °C and 1 atm = 5.35 × 10¹⁸ cm⁻³ (p/kT in m⁻³, × 10⁻⁶)', CV.CT(1100), 5.345e18, 1e-3);
+  check('units: 1 cm/s of film = 6 × 10⁵ µm/min', CV.UM_PER_MIN, 6e5, 1e-12);
+  check('N₁ = 5 × 10²² cm⁻³ against 8 atoms per cubic cell of 0.5431 nm', CV.N1, 8 / (5.431e-8) ** 3, 2e-3);
+  check('tour step 2: k_S ≈ h_G at 1150 °C for h_G = 2 cm/s (ratio)', CV.growth({ T: 1150, hG: 2, Y: 0.01 }).ratio, 1, 0.08);
+  yes('tour step 2 (task): k_S below a quarter of h_G at the solution (900 °C), not at the start (1150 °C)', CV.growth({ T: 900, hG: 2, Y: 0.01 }).ratio < 0.25 && CV.growth({ T: 1150, hG: 2, Y: 0.01 }).ratio > 0.25);
+  check('tour step 3 (ask): k_S grows about 140× between 900 and 1320 °C', CV.ks(1320) / CV.ks(900), 140, 0.02);
+  check('tour step 3 (ask): the rate grows only about 18× (h_G 2, Y 1 %)', CV.rate(1320, 2, 0.01) / CV.rate(900, 2, 0.01), 18, 0.03);
+  { const g = CV.growth({ T: 1155, hG: 2, Y: 0.01 }); check('tour step 4: at 1155 °C the rate is half of the transport limit', g.V / g.Vtrans, 0.5, 0.01); }
+  check('tour step 5 (task): about 0.42 µm/min at 1250 °C, h_G 2, Y 0.5 %', CV.rate(1250, 2, 0.005), 0.42, 0.01);
+  check('tour step 5 (task): the solution h_G = 6 cm/s gives 0.8 µm/min (goal ± 0.06)', CV.rate(1250, 6, 0.005), 0.8, 0, 0.06);
+  check('tour step 6 (ask): about 1 µm/min at h_G = 10 cm/s, 1250 °C, Y 0.5 %', CV.rate(1250, 10, 0.005), 1, 0.02);
+  check('limitation: the transport limit of the model falls with T as 1/T (C_T only)', CV.growth({ T: 1330, hG: 5, Y: 0.005 }).Vtrans / CV.growth({ T: 820, hG: 5, Y: 0.005 }).Vtrans, 1093.15 / 1603.15, 1e-9);
+}
 
 // ------------------------------------------------------------------ spin coating
 const SP = W('spincoating');
@@ -284,7 +339,30 @@ section('Dry etching (geometric etch front, laser-interferometric end point)');
   check('page task 2: fringes in 800 nm', DE.state({ ...o, hf: 800 }).fringes, 3.68, 0.01);
   check('a lateral rate above the vertical one is taken as R_v (the slider is held there)', DE.state({ ...o, Rl: 300 }).U, DE.state({ ...o, Rl: 100 }).U, 1e-12);
   check('end point beyond the 40 min time slider: h_f 2000, R_v 20 (min)', DE.state({ ...o, hf: 2000, Rv: 20, Rl: 15 }).tc, 100, 1e-12);
-  check('the recess is etched in the mask opening only: floor of the film wider than d_m when undercut (nm)', 2 * DE.state({ ...o, Rl: 60, t: 16 }).floorHalf - o.W, 900, 0.01); }
+  check('the recess is etched in the mask opening only: floor of the film wider than d_m when undercut (nm)', 2 * DE.state({ ...o, Rl: 60, t: 16 }).floorHalf - o.W, 900, 0.01);
+  // second, numerical check (2026-12-24): the wall by brute force, the signal minimum in closed form, tour numbers
+  { const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+    { // independent method: the wall is the envelope of circles of radius R_l·(t − y₁/R_v) centred on the mask-edge line at every depth y₁
+      const pa = DE.state({ ...o, Rl: 30, t: 10 }); let worst = 0;
+      for (const y of [0, 40, 90, 200, 500, 800, 1000]) { let x = 0;
+        for (let i = 0; i <= 20000; i++) { const y1 = 1000 * i / 20000, rad = 30 * (10 - y1 / 100), dy = y - y1; if (Math.abs(dy) <= rad) x = Math.max(x, Math.sqrt(rad * rad - dy * dy)); }
+        worst = Math.max(worst, Math.abs(x - (pa.edge(y) - o.W / 2))); }
+      check('wall vs the envelope of 20 001 circles drawn one by one: largest difference (nm)', worst, 0, 0, 0.05); }
+    { const n1 = OX.nSiO2(DE.HENE), [n2, k2] = OX.nkSi(DE.HENE), q = n1 * n1;
+      check('signal minimum with a quarter wave of oxide left: |(N − n₁²)/(N + n₁²)|²', DE.reflectance(DE.HENE / (4 * n1)), ((n2 - q) ** 2 + k2 * k2) / ((n2 + q) ** 2 + k2 * k2), 1e-9);
+      check('the signal never rises above bare Si by more than 10⁻⁴ (k of Si is small) and stays inside the plotted range 0–0.45', Math.max(...Array.from({ length: 2001 }, (_, i) => DE.reflectance(i))), DE.reflectance(0), 0, 1e-4);
+      // Green 2008 as read on refractiveindex.info on 2026-12-24: 630 nm 3.879 + 0.016444i, 640 nm 3.861 + 0.015432i
+      check('Si at 632.8 nm: n from the 50 nm table vs Green’s rows at 630 and 640 nm', n2, 3.879 + 0.28 * (3.861 - 3.879), 1e-3);
+      check('… and k', k2, 0.016444 + 0.28 * (0.015432 - 0.016444), 0.01); }
+    yes('tour “Chemical component” (task): bias 600 nm at the solution R_l = 30 nm/min, t = 10 min; goal ± 40 nm not met at the start', Math.abs(DE.state({ ...o, Rl: 30, t: 10 }).B - 600) <= 40 && Math.abs(DE.state({ ...o, Rl: 0, t: 10 }).B - 600) > 40);
+    check('tour “Isotropic limit” (ask): opening twice as wide as the 2 µm mask opening', (o.W + DE.state({ ...o, Rl: 100, t: 10 }).B) / o.W, 2, 1e-12);
+    yes('tour “End point” (task): the solution 10.2 min lies between t_c and t_c + 0.5 min', 10.2 >= s.tc && 10.2 <= s.tc + 0.5);
+    check('tour “End point”: 4.6 fringes in 1 µm of oxide', s.fringes, 4.6, 0.01); check('… one every 2.2 min at 100 nm/min', s.periodT, 2.17, 0.01);
+    { const ov = DE.state({ ...o, t: 13 });
+      check('tour “Overetch” (ask): 13 min is 30 % overetch', ov.overPct, 30, 1e-9); check('… Si recess 20 nm', ov.recess, 20, 1e-9); check('… bias 390 nm, up from 300 nm at the end point', ov.B, 390, 1e-12); }
+    yes('tour “Mask selectivity” (task): 600 nm of resist at 1.5 : 1 is gone after 13 min, the solution 1000 nm survives', DE.state({ ...o, Sr: 1.5, hr: 600, t: 13 }).maskGone && !DE.state({ ...o, Sr: 1.5, hr: 1000, t: 13 }).maskGone);
+    check('… with 133 nm to spare', DE.state({ ...o, Sr: 1.5, hr: 1000, t: 13 }).resist, 133.3, 1e-3); }
+}
 
 // ------------------------------------------------------------------ ion implantation
 section('Ion implantation (Gaussian, SRIM-2013 ranges)');
@@ -332,6 +410,24 @@ section('PVD (cosine law, mean free path, shadowing)');
   check('page task 2: collision-free over 40 cm at 1e-3 Pa', PV.unscattered(40, PV.meanFreePath(1e-3, PV.GAS.air.d, 295.15)), 0.94, 0.005);
   check('page task 2: λ(Ar, 0.5 Pa) (cm)', PV.meanFreePath(0.5, PV.GAS.Ar.d, 295.15), 1.36, 0.01);
   check('page task 3: angle (deg)', PV.incidence(10, 50), 11.31, 0.001); check('page task 3: shadow (µm)', PV.shadow(1.5, 10, 50), 0.3, 1e-12);
+  // second, numerical check (2026-12-24): mass balance over the whole plane, and the numbers of the tour
+  { const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+    // a cosⁿ source that emits the mass M puts t₀ = (n+1)·M/(2π h²) at the centre; with t/t₀ = [1+(r/h)²]^(−(n+3)/2) the deposit
+    // on an infinite plane must add up to M again: ∫ (t/t₀)·2r dr/h² = 2/(n+1). Integrated in the angle φ, r = h·tan φ.
+    for (const nn of [0, 1, 3]) { let sum = 0; const N = 20000;
+      for (let i = 0; i < N; i++) { const u = (i + 0.5) / N * Math.PI / 2, r = Math.tan(u); sum += PV.thickness(r, 1, nn) * 2 * r / Math.cos(u) ** 2 * (Math.PI / 2 / N); }
+      check(`mass balance, cosⁿ source with n = ${nn}: ∫ (t/t₀)·2r dr/h² = 2/(n+1)`, sum, 2 / (nn + 1), 1e-6); }
+    check('units: k_B·T/(√2·π·d²·p) in m, × 100 → cm: air at 1 Pa and 22 °C (cm)', PV.meanFreePath(1, 3.74e-10, 295.15), 1.380649e-23 * 295.15 / (Math.SQRT2 * Math.PI * 3.74e-10 ** 2) * 100, 1e-12);
+    check('page: λ ≈ 0.66 cm·Pa / p for air', PV.meanFreePath(1, PV.GAS.air.d), 0.66, 0.01);
+    check('page: 100 mTorr is about 13 Pa', 0.1 * 101325 / 760, 13, 0.03); check('… and 4 mTorr about 0.5 Pa', 0.004 * 101325 / 760, 0.5, 0.07);
+    check('tour “Thinner towards the edge” (ask): edge of a 100 mm wafer at 40 cm gets 97 %', PV.thickness(5, 40, 1), 0.97, 0.002);
+    check('… and 81 % at 15 cm', PV.thickness(5, 15, 1), 0.81, 0.002);
+    check('tour “Point or surface source” (ask): the point source gives 85 % there – more uniform', PV.thickness(5, 15, 0), 0.85, 0.006);
+    yes('tour “Distance buys uniformity” (task): edge ≥ 95 % at the solution h = 32 cm, not at 31 cm or at the start (15 cm)', PV.thickness(5, 32, 1) >= 0.95 && PV.thickness(5, 31, 1) < 0.95 && PV.thickness(5, 15, 1) < 0.95);
+    check('tour “Pressure and mean free path” (ask): about 66 m at 10⁻⁴ Pa of air (cm)', PV.meanFreePath(1e-4, PV.GAS.air.d), 6600, 0.01);
+    yes('… and much shorter than the 60 cm path in 0.5 Pa of argon', PV.meanFreePath(0.5, PV.GAS.Ar.d) < 60 / 3);
+    yes('tour “Shadowing and lift-off” (task): 95 % collision-free over 40 cm at the solution 10⁻⁴ Pa of Ar, under 5 % of that at 0.5 Pa', PV.unscattered(40, PV.meanFreePath(1e-4, PV.GAS.Ar.d)) >= 0.95 && PV.unscattered(40, PV.meanFreePath(0.5, PV.GAS.Ar.d)) < 0.05);
+    check('… shadow of a 2 µm step at the edge of the 100 mm wafer, 40 cm away (µm)', PV.shadow(2, 5, 40), 0.25, 1e-12); check('… at 7.1°', PV.incidence(5, 40), 7.1, 0.005); }
 }
 
 // ------------------------------------------------------------------ image reversal
@@ -459,6 +555,34 @@ section('Film stress (Stoney, thermal mismatch)');
   n++; { const ok = ['sio2', 'si3n4', 'lsn'].every(k => ST.maxTdep(k) === Infinity) && ST.maxTdep('cr') > 1200 && ['al', 'cr', 'au'].every(k => ST.FILMS[k].Tdep < ST.maxTdep(k)); if (!ok) fails++;
     console.log(`${ok ? 'ok  ' : 'FAIL'}  no limit for the dielectrics, Cr melts above the slider range, default temperatures lie below the limits`); }
   check('tour “Metals on silicon”: the solution (300 °C) lies below the Al limit and gives ≥ 300 MPa (MPa)', ST.state({ film: 'al', hf: 1, Tdep: 300, sigI: -74, D: '100' }).sig, 510.3, 1e-3);
+  // second, numerical check (2026-12-24)
+  { const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+    // C. A. Swenson, J. Phys. Chem. Ref. Data 12 (1983) 179, Table 2 (opened 2026-12-24): recommended expansivity of Si, an
+    // evaluation that is independent of Okada & Tokumaru's measurement. The fit lies 0.3–2 % below it up to 850 K.
+    [[300, 2.618], [400, 3.251], [500, 3.610], [600, 3.844], [700, 4.017], [800, 4.159]].forEach(([T, a]) =>
+      check(`α_Si(${T} K): Okada–Tokumaru fit vs Swenson’s recommended ${a} ppm/K`, ST.alphaSi(T - 273.15) * 1e6, a, 0.02));
+    check('ΔL/L of Si from 20 °C to 800 K: integral of the fit vs Swenson’s 1835 ppm', ST.intAlphaSi(20, 526.85) * 1e6, 1835, 0.012);
+    check('page: α_Si at 25 °C rounds to 2.6 ppm/K', ST.alphaSi(25) * 1e6, 2.6, 0.02);
+    { let sum = 0; const N = 20000; for (let i = 0; i < N; i++) sum += ST.alphaSi(25 + (i + 0.5) / N * 975) * 975 / N;   // midpoint rule against the model's Simpson rule
+      check('∫α_Si dT from 25 to 1000 °C: midpoint rule with 20 000 steps vs the model', ST.intAlphaSi(25, 1000), sum, 1e-9); }
+    { // independent method: force and moment balance of the two-layer plate (strain ε₀ + κz; film stress σ when flat), solved as
+      // a 2×2 system; Stoney is its limit for a thin film. κ/κ_Stoney = (1+h)/(1 + 4hm + 6h²m + 4h³m + h⁴m²), h = h_f/h_s, m = M_f/M_s
+      const exact = (sig, hf, hs, Mf, Ms) => { const A = Ms * hs + Mf * hf, t = hs + hf, B = Ms * hs * hs / 2 + Mf * (t * t - hs * hs) / 2, C = Ms * hs ** 3 / 3 + Mf * (t ** 3 - hs ** 3) / 3;
+        const f1 = -sig * hf, f2 = -sig * (t * t - hs * hs) / 2; return Math.abs((A * f2 - B * f1) / (A * C - B * B)); };
+      const Mn = ST.biax(ST.FILMS.si3n4) * 1e9, Ms = ST.M_SI * 1e9;
+      check('Stoney vs the exact two-layer balance, 0.1 µm of nitride on 525 µm (1/m)', ST.curvature(1000, 0.1, 525), exact(1e9, 0.1e-6, 525e-6, Mn, Ms), 2e-3);
+      check('… 2 µm of nitride (end of the slider): Stoney is 2.2 % too high', ST.curvature(1000, 2, 525) / exact(1e9, 2e-6, 525e-6, Mn, Ms), 1.022, 2e-3);
+      const h = 2 / 525, m = Mn / Ms; check('… and the closed form of that ratio', exact(1e9, 2e-6, 525e-6, Mn, Ms) / ST.curvature(1000, 2, 525), (1 + h) / (1 + 4 * h * m + 6 * h * h * m + 4 * h ** 3 * m + h ** 4 * m * m), 1e-9); }
+    { const R = 1 / ST.curvature(1000, 0.2, 525), r = 0.05; check('bow as r²/2R vs the exact sag of a circular arc, R = 41 m (µm)', ST.bow(1 / R, 100), (R - Math.sqrt(R * R - r * r)) * 1e6, 1e-6); }
+    check('units: MPa·µm = N/m (force per width of 0.1 µm at 1 GPa)', ST.state({ film: 'si3n4', D: '100', Tdep: 750, sigI: ST.defaultIntrinsic('si3n4'), hf: 0.1 }).F, 100, 1e-9);
+    check('tour “Tensile or compressive” (ask): oxide grown at 1000 °C ends up compressive (MPa)', ST.thermalStress(ST.FILMS.sio2, 1000), -295, 0.005);
+    check('tour: thermal mismatch from 1200 °C, the −366 MPa of the page (MPa)', ST.thermalStress(ST.FILMS.sio2, 1200), -366, 0.002);
+    check('tour “Metals on silicon”: aluminium expands about nine times more than silicon at room temperature', ST.FILMS.al.a / (ST.alphaSi(25) * 1e6), 9, 0.02);
+    { const b = sigI => ST.state({ film: 'si3n4', hf: 0.2, Tdep: 750, sigI, D: '100' }).bow, d0 = Math.round(ST.defaultIntrinsic('si3n4'));
+      yes('tour “Measuring stress” (task): bow 20 ± 1.5 µm at the solution σ_int = 950 MPa, not at the start', Math.abs(b(950) - 20) <= 1.5 && Math.abs(b(d0) - 20) > 1.5);
+      check('tour “Consequences” (ask): the film of the question carries +1 GPa (MPa)', ST.state({ film: 'si3n4', hf: 0.2, Tdep: 750, sigI: d0, D: '150' }).sig, 1000, 1e-3);
+      check('… and bows the 150 mm wafer 1.36 times as much as the 100 mm wafer', ST.state({ film: 'si3n4', hf: 0.2, Tdep: 750, sigI: d0, D: '150' }).bow / b(d0), (75 / 50) ** 2 * (525 / 675) ** 2, 1e-9); }
+    check('limitation: α = 0.54 instead of 0.49 ppm/K changes the oxide stress by about 1.5 %', 1 - ST.thermalStress({ ...ST.FILMS.sio2, a: 0.54 }, 1200) / ST.thermalStress(ST.FILMS.sio2, 1200), 0.015, 0.1); }
 }
 
 // ------------------------------------------------------------------ semiconductor basics
@@ -664,6 +788,47 @@ section('Thin-film interference (Airy formula, colour, reflectometry)');
   check('page task 4: quarter-wave oxide still reflects 9 %', TF.reflectance('sio2', TF.quarterWave('sio2', 600), 600), 0.09, 0.02);
   // Pliskin & Conrad colour chart: ~100 nm oxide is violet/blue (blue channel dominant), ~200 nm light gold (blue lowest)
   { const a = TF.rgb('sio2', 100), b = TF.rgb('sio2', 200); n++; const ok = a[2] > a[0] && a[2] > a[1] && b[2] < b[0] && b[2] < b[1]; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  colour chart: 100 nm bluish (${a}), 200 nm yellowish (${b})`); }
+  // second, numerical check (2026-12-24)
+  { const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+    // independent method: characteristic matrix of the film (Born & Wolf §1.6.2) with complex arithmetic written out here,
+    // for both polarisations at oblique incidence on the absorbing substrate
+    const C = { add: (a, b) => [a[0] + b[0], a[1] + b[1]], sub: (a, b) => [a[0] - b[0], a[1] - b[1]], mul: (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]],
+      div: (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; },
+      sqrt: a => { const r = Math.hypot(a[0], a[1]), re = Math.sqrt((r + a[0]) / 2), im = Math.sqrt(Math.max(0, (r - a[0]) / 2)); return [re, a[1] < 0 ? -im : im]; } };
+    const matrix = (film, d, l, th, pol) => {
+      const n1 = TF.FILMS[film].n(l), N2 = OX.nkSi(l), s0 = Math.sin(th * Math.PI / 180), c0 = Math.cos(th * Math.PI / 180), c1 = Math.sqrt(1 - (s0 / n1) ** 2);
+      const c2 = C.sqrt(C.sub([1, 0], C.div([s0 * s0, 0], C.mul(N2, N2))));
+      const e0 = pol === 's' ? [c0, 0] : [1 / c0, 0], e1 = pol === 's' ? n1 * c1 : n1 / c1, e2 = pol === 's' ? C.mul(N2, c2) : C.div(N2, c2);
+      const del = 2 * Math.PI * n1 * d * c1 / l, co = Math.cos(del), si = Math.sin(del);
+      const B = C.add([co, 0], C.mul([0, -si / e1], e2)), Cc = C.add([0, -e1 * si], C.mul([co, 0], e2));      // [B; C] = M·[1; η₂]
+      const r = C.div(C.sub(C.mul(e0, B), Cc), C.add(C.mul(e0, B), Cc)); return r[0] * r[0] + r[1] * r[1]; };
+    for (const [film, d, l, th] of [['sio2', 300, 472, 60], ['si3n4', 300, 450, 45], ['si3n4', 500, 700, 75], ['sio2', 100, 550, 0]]) {
+      const st = TF.stack(film, d, l, th);
+      check(`characteristic matrix vs Airy sum, ${film} ${d} nm, ${l} nm, ${th}°: R_s`, st.Rs, matrix(film, d, l, th, 's'), 1e-9);
+      check('… R_p', st.Rp, matrix(film, d, l, th, 'p'), 1e-9); }
+    check('Sellmeier constants of Malitson and of Bååk as read on refractiveindex.info: n(SiO₂, 550 nm)', OX.nSiO2(550), 1.4599, 1e-4); check('… n(Si₃N₄, 550 nm)', TF.nSi3N4(550), 2.0232, 1e-4);
+    // Green 2008, rows between the 50 nm rows of the site's table (read on refractiveindex.info on 2026-12-24): the straight
+    // lines of the table lie above the curve in the blue. Pinned as an upper bound, so that a finer table will pass too.
+    for (const [l, ng, kg, tol] of [[430, 4.949, 0.138, 0.025], [470, 4.497, 0.062086, 0.01], [530, 4.151, 0.033108, 0.005], [580, 3.988, 0.022524, 0.003], [630, 3.879, 0.016444, 0.002]])
+      check(`Si table at ${l} nm: n within ${100 * tol} % of Green’s ${ng}`, OX.nkSi(l)[0], ng, tol);
+    { const bare = (nn, k) => ((nn - 1) ** 2 + k * k) / ((nn + 1) ** 2 + k * k);
+      check('… effect on the reflectance of bare Si at 430 nm: below 0.01 (absolute)', TF.reflectance('sio2', 0, 430), bare(4.949, 0.138), 0, 0.01);
+      check('… at 470 nm: 0.003', TF.reflectance('sio2', 0, 470) - bare(4.497, 0.062086), 0.003, 0, 5e-4);
+      check('… at 530 nm: below 0.002', TF.reflectance('sio2', 0, 530), bare(4.151, 0.033108), 0, 0.002); }
+    yes('tour “Growing the film” (ask): one minimum in the visible range at 300 nm, three at 900 nm', TF.extrema('sio2', 300).min.length === 1 && TF.extrema('sio2', 900).min.length === 3);
+    check('… the one at 300 nm lies at 583 nm', TF.extrema('sio2', 300).min[0].lambda, 583, 1e-3);
+    check('tour “A denser film”: 300 nm of nitride hold 2.2 wavelengths of path difference at 550 nm', 2 * TF.nSi3N4(550) * 300 / 550, 2.2, 0.01); check('… the oxide 1.6', 2 * OX.nSiO2(550) * 300 / 550, 1.6, 0.01);
+    yes('tour “Antireflection coating” (task): under 5 % at 550 nm at the solution 68 nm, not at 300 nm or without a film', TF.reflectance('si3n4', 68, 550) < 0.05 && TF.reflectance('si3n4', 300, 550) > 0.05 && TF.reflectance('si3n4', 0, 550) > 0.05);
+    check('… 68 nm is the quarter-wave thickness at 550 nm', TF.quarterWave('si3n4', 550), 68, 0.002);
+    { const e = TF.extrema('sio2', 520).min;
+      yes('tour “Reflectometry” (task): the solution 520 nm has exactly two minima, within 10 nm of 606 and 436 nm; the start (1000 nm) has three', e.length === 2 && Math.abs(e[0].lambda - 606) <= 10 && Math.abs(e[1].lambda - 436) <= 10 && TF.extrema('sio2', 1000).min.length === 3); }
+    yes('tour “Reflectometry”: below about 70 nm of oxide no minimum is left in the visible range', TF.extrema('sio2', 67).min.length === 0 && TF.extrema('sio2', 70).min.length === 1);
+    { const low = (d, a, b) => { let lm = 0, rm = 1; for (let l = a; l <= b; l += 0.1) { const r = TF.reflectance('sio2', d, l); if (r < rm) { rm = r; lm = l; } } return lm; };
+      check('limitation: lowest point of the spectrum of 100 nm of oxide at 609 nm (condition: 583 nm)', low(100, 450, 700), 609, 0, 1.5);
+      check('… of 300 nm at 587 nm', low(300, 500, 700), 587, 0, 1.5); }
+    check('page task 2: the pair formula with dispersion gives 1000 nm for 647 and 531 nm', TF.thicknessFromPair('sio2', 647, 531), 1000, 2e-3);
+    check('page task 4: quarter-wave nitride at 600 nm reflects about 0.02 %', TF.reflectance('si3n4', TF.quarterWave('si3n4', 600), 600), 0.0002, 0, 1e-4);
+    check('page task 4: bare silicon 35 % at 600 nm', TF.reflectance('sio2', 0, 600), 0.35, 0.02); }
 }
 
 section('Electromigration (Black, lognormal, Blech)');
@@ -687,6 +852,25 @@ section('Electromigration (Black, lognormal, Blech)');
   check('page task 4: Blech length Cu at 1 MA/cm² (µm)', EM.blechLength(3700, 1), 37, 1e-12);
   check('page task 4: Blech length Al at 0.2 MA/cm² (µm)', EM.blechLength(1260, 0.2), 63, 1e-12);
   check('j·L of 0.2 MA/cm² × 100 µm (A/cm)', EM.jL(0.2, 100), 2000, 1e-12);
+  // second, numerical check (2026-12-24)
+  { const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+    { // independent of the erf and Φ⁻¹ approximations: Simpson integration of the normal density up to ln(t/t50)/σ
+      const z = Math.log(e.tFU / e.t50U) / 0.5, N = 20000, a = -12, h = (z - a) / N, f = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI); let sum = f(a) + f(z);
+      for (let i = 1; i < N; i++) sum += f(a + i * h) * (i % 2 ? 4 : 2);
+      check('the 0.1 % life really leaves 0.1 % failed (normal density integrated by Simpson’s rule)', sum * h / 3, 0.001, 1e-5); }
+    check('units: 1 MA/cm² × 1 µm = 100 A/cm', EM.jL(1, 1), 100, 1e-12);
+    check('k_B in eV/K from the SI values k/e', EM.K_EV, 1.380649e-23 / 1.602176634e-19, 1e-7);
+    check('a year of 365.25 days in hours', EM.HOURS_PER_YEAR, 365.25 * 24, 1e-12);
+    yes('Blech products as tabulated by Liu & Lin (arXiv:1908.01170, Table I, opened 2026-12-24): Al 1260 A/cm at 350 °C', EM.METALS.alLarge.jLc === 1260 && EM.METALS.alFine.jLc === 1260 && EM.METALS.alGlass.jLc === 1260);
+    check('tour “The electron wind”: 2 MA/cm² is some two thousand times 16 A in 1.5 mm²', 2e6 / (16 / 0.015), 2000, 0.1);
+    check('tour “Failure and its statistics” (ask): 15 % failed after 60 h (t₅₀ 100 h, σ 0.5)', EM.failed(60, 100, 0.5), 0.15, 0.03);
+    check('tour “Current density” (ask): twice the current density, a quarter of the 0.1 % life', EM.evaluate({ metal: 'alLarge', jT: 2, TT: 250, t50T: 100, jU: 0.4, TU: 125, sigma: 0.5, L: 100, F: 0.001, life: 10 }).tFU / e.tFU, 0.25, 1e-9);
+    { const g = EM.evaluate({ metal: 'alLarge', jT: 2, TT: 250, t50T: 100, jU: 0.5, TU: 125, sigma: 0.5, L: 100, F: 0.001, life: 10 });
+      yes('tour “The current limit” (task): at the solution 0.5 MA/cm² the 0.1 % life lies between 10 and 20 years; at the start (0.2) it is above 20', g.ok && g.tFU <= 2 * g.target && e.tFU > 2 * e.target);
+      check('… 13.5 years', g.tFU / EM.HOURS_PER_YEAR, 13.5, 0.005); }
+    check('tour “Microstructure” (ask): fine-grained Al with the same test result lives 12 times shorter in use', e.t50U / f.t50U, e.AFT / f.AFT, 1e-9); check('… 32 years', f.t50U / EM.HOURS_PER_YEAR, 32, 0.02);
+    check('tour “Copper lines”: (j_test/j_use)^1.2 = 15.8 for a factor of ten in current density', EM.evaluate({ metal: 'cu', jT: 2, TT: 250, t50T: 100, jU: 0.2, TU: 125, sigma: 0.5, L: 200, F: 0.001, life: 10 }).AFj, 15.8, 0.005);
+    yes('tour “Short lines live forever” (task): 20 µm at 0.2 MA/cm² is below the threshold of 1260 A/cm, 100 µm is not', EM.evaluate({ metal: 'alLarge', jT: 2, TT: 250, t50T: 100, jU: 0.2, TU: 125, sigma: 0.5, L: 20, F: 0.001, life: 10 }).immortalU && !e.immortalU); }
 }
 
 section('Soft bake (residual solvent, PAC decomposition)');
@@ -730,6 +914,21 @@ section('Stress migration (McPherson–Dunn creep model)');
   check('page task 2: AF of a 190 °C bake against 105 °C', SM.lifeRatio(105, 190, 270, 3.2, 0.74), 6.4, 0.01);
   check('page task 3: AF of a 250 °C bake', SM.lifeRatio(105, 250, 270, 3.2, 0.74), 0.63, 0.01);
   check('page task 4: E_eff of Al–Si at 105 °C (eV)', SM.eaEff(105, al.T0, al.N, al.Ea), 0.35, 0.02);
+  // second, numerical check (2026-12-24)
+  { const yes = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+    for (const p of [cu, al]) { let Tm = 0, rm = 0; for (let T = 25; T < p.T0; T += 0.01) { const r = SM.rate(T, p.T0, p.N, p.Ea); if (r > rm) { rm = r; Tm = T; } }
+      check(`${p.short}: the maximum found by scanning R(T) in 0.01 K steps vs the root of the quadratic (°C)`, SM.peak(p.T0, p.N, p.Ea), Tm, 0, 0.02); }
+    { const T = 105, h = 0.01, x = t => 1 / (SM.K_EV * (t + 273.15));
+      check('apparent activation energy as the slope −d ln R/d(1/kT), taken numerically at 105 °C (eV)', -(Math.log(SM.rate(T + h, 270, 3.2, 0.74)) - Math.log(SM.rate(T - h, 270, 3.2, 0.74))) / (x(T + h) - x(T - h)), SM.eaEff(T, 270, 3.2, 0.74), 1e-6); }
+    check('page task 1: N/(T₀ − T) at 190 °C (1/K)', 3.2 / 80, 0.74 / (SM.K_EV * 463.15 ** 2), 2e-3);
+    check('page task 2: stress factor (80/165)^3.2', (80 / 165) ** 3.2, 0.099, 0.01); check('… diffusion factor', SM.diffusionTerm(190, 0.74) / SM.diffusionTerm(105, 0.74), 64.5, 2e-3);
+    check('… 1000 h of bake stand for about nine months of use (months of 730.5 h)', 1000 * SM.lifeRatio(105, 190, 270, 3.2, 0.74) / 730.5, 9, 0.05);
+    check('page task 3: diffusion gains a factor 541 at 250 °C', SM.diffusionTerm(250, 0.74) / SM.diffusionTerm(105, 0.74), 541, 2e-3);
+    check('model header: the 0.4 eV of the 1987 abstract is the apparent energy of Al–Si near 87 °C (eV)', SM.eaEff(87, al.T0, al.N, al.Ea), 0.4, 0.005);
+    yes('tour “The worst temperature” (task): the solution 190 °C lies within 5 K of the maximum, the start (150 °C) does not', Math.abs(190 - SM.peak(cu.T0, cu.N, cu.Ea)) <= 5 && Math.abs(150 - SM.peak(cu.T0, cu.N, cu.Ea)) > 5);
+    yes('tour “Hotter is slower” (task): at the solution 250 °C the bake is slower than use at 105 °C; at 190 °C it is faster', SM.lifeRatio(105, 250, 270, 3.2, 0.74) < 1 && SM.lifeRatio(105, 190, 270, 3.2, 0.74) > 1);
+    check('tour “A slow test” (ask): about 6× at 190 °C against 105 °C', SM.lifeRatio(105, 190, 270, 3.2, 0.74), 6, 0.07);
+    yes('tour “Aluminium lines” (ask): the Al–Si maximum (165 °C) lies below the copper one (190 °C)', SM.peak(al.T0, al.N, al.Ea) < SM.peak(cu.T0, cu.N, cu.Ea)); }
 }
 
 section('Development (Dill exposure, Mack rate, front propagation)');

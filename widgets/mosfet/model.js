@@ -53,8 +53,8 @@
    - one mobility for the whole channel, Hu's fit 6.3.7, evaluated with the mean field (Q_dep + Q_inv/2)/ε_s at the
      source end: Q_dep = q·N_a·W_dmax (with the body bias), Q_inv = C_ox·(V_gs − V_t). For an n⁺ gate this is Hu's
      general form C_ox·(V_gs + V_t − 2V_fb − 2φ_st)/(2ε_s). The page uses ε_r = 11.7 for silicon (Hu: 11.9, p. 208), so
-     ε_ox/(2ε_s) = 1/6.0 where Hu rounds to 1/6. Outside the measured range of his Fig. 6–9 the fit is an
-     extrapolation; the page says where;
+     ε_ox/(2ε_s) = 1/6.0 where Hu rounds to 1/6. Outside the measured fields of his Fig. 6–9, and for bodies outside
+     its dopings (within the sliders: lighter than 6 × 10¹⁶ cm⁻³), the fit is an extrapolation; the readout says where;
    - in saturation the length of the pinch-off region is zero: no channel-length modulation, the current is flat;
    - no series resistance of source and drain, no drain-induced lowering of V_t, no punch-through (the page only
      warns with a rough estimate: source and drain depletion widths against L, taken with the band bending
@@ -76,6 +76,7 @@
   const E_MU = 0.9e6;                    // V/cm: (5.4/6) MV/cm [Hu eqs. 6.3.6 and 6.3.7]
   const MU_EXP = 1.85;                   // [Hu eq. 6.3.7]
   const E_FIT = [0.2e6, 1.8e6];          // V/cm, range of the measured points in Hu's Fig. 6–9 (read from the figure)
+  const N_FIT = [6e16, 2e18];            // cm⁻³, body dopings of the electron data in Hu's Fig. 6–9 (its legend)
   const VSAT = 8e6;                      // cm/s, saturation velocity of electrons [Hu p. 222]
   const EOX_LIFE = 7e6;                  // V/cm, oxide field a gate oxide stands for ten years [Hu7 p. 271]
   const MODELS = { simple: 'square law (m = 1)', bulk: 'with bulk charge (m > 1)', vsat: 'with bulk charge and velocity saturation' };
@@ -104,10 +105,11 @@
       mBulk, m: model === 'simple' ? 1 : mBulk, WL: o.W / o.L };
   }
 
-  /** Mean vertical field in the inversion layer at the source end (V/cm) and the mobility there. */
+  /** Mean vertical field in the inversion layer at the source end (V/cm) and the mobility there; inFit and inDoping
+      say whether the field and the body doping lie within the measurements behind the fit. */
   function mobility(d, Vgs) {
     const Vov = Math.max(0, Vgs - d.VT), Eeff = (d.Qdep + d.Cox * Vov / 2) / S.EPS_S;
-    return { Eeff, mu: muOfField(Eeff), inFit: Eeff >= E_FIT[0] && Eeff <= E_FIT[1] };
+    return { Eeff, mu: muOfField(Eeff), inFit: Eeff >= E_FIT[0] && Eeff <= E_FIT[1], inDoping: d.N >= N_FIT[0] && d.N <= N_FIT[1] };
   }
 
   /** Everything at one bias point. */
@@ -117,7 +119,7 @@
     const k = d.WL * mu * d.Cox;                                          // A/V²
     // field in the oxide at the source end: the charge in the silicon below it over ε_ox (Gauss)
     const Eox = (Vov > 0 ? d.Qdep + d.Cox * Vov : S.Q * d.N * depth(d, surfacePot(d, Vgs)) * 1e-4) / MOS.EPS_OX;
-    const base = { Vgs, Vds, Vov, mu, Eeff: mob.Eeff, inFit: mob.inFit, m, Esat, EL, k, Eox };
+    const base = { Vgs, Vds, Vov, mu, Eeff: mob.Eeff, inFit: mob.inFit, inDoping: mob.inDoping, m, Esat, EL, k, Eox };
     if (Vov <= 0) return { ...base, Vdsat: 0, Id: 0, Idsat: 0, regime: 'off', Vd: 0, QinvS: 0, QinvD: 0 };
     const Vdsat = vdsat(Vov, m, EL), Vd = Math.min(Math.max(0, Vds), Vdsat);
     const f = V => k * (Vov - m * V / 2) * V / (1 + (isFinite(EL) ? V / EL : 0));    // [Hu eqs. 6.6.4, 6.9.3]
@@ -167,6 +169,6 @@
     return (lo + hi) / 2;
   }
 
-  return { MU0, E_MU, MU_EXP, E_FIT, VSAT, EOX_LIFE, MODELS, muOfField, esat, mOf, vdsat, device, mobility, at, current, channel,
+  return { MU0, E_MU, MU_EXP, E_FIT, N_FIT, VSAT, EOX_LIFE, MODELS, muOfField, esat, mOf, vdsat, device, mobility, at, current, channel,
     surfacePot, depth, punch, output, transfer, vgsFor };
 }));

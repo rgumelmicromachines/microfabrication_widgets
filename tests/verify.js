@@ -2083,6 +2083,7 @@ section('MOSFET (gradual-channel model, bulk charge, velocity saturation and sur
     check('page: µ_n = 427 cm²/Vs at V_GS = 2 V', a.mu, 427, 0, 0.5);
     truth('the mobility falls with the gate voltage and with the doping', FET.mobility(d, 4).mu < a.mu && FET.mobility(dev({ N: 5e17 }), 2).mu < a.mu);
     truth('fit range flag: 0.44 MV/cm inside, a 50 nm oxide on 1e15 at threshold below', a.inFit && !FET.mobility(dev({ N: 1e15, tox: 50 }), 0).inFit);
+    truth('doping flag: 1e17 and 6e16 cm⁻³ lie within the bodies measured for the fit (Hu Fig. 6–9: 6e16 to 2e18), 5e16 and 1e15 do not', FET.N_FIT[0] === 6e16 && FET.N_FIT[1] === 2e18 && a.inDoping && FET.mobility(dev({ N: 6e16 }), 2).inDoping && !FET.mobility(dev({ N: 5e16 }), 2).inDoping && !FET.at(dev({ N: 1e15 }), 2, 4).inDoping);
     // page task 1
     check('page task 1: C_ox (F/cm²)', d.Cox, 3.45e-7, 0.002); check('page task 1: (W/L)µC_ox (mA/V²)', k * 1e3, 0.74, 0, 0.005); check('page task 1: V_Dsat (V)', a.Vdsat, 1.66, 0, 0.005);
     check('page task 1: I_Dsat (mA)', a.Id * 1e3, 1.02, 0, 0.005); check('page task 1: I_D at 0.1 V (mA)', FET.current(d, 2, 0.1) * 1e3, 0.12, 0, 0.005); check('page task 1: resistance (kΩ)', 0.1 / FET.current(d, 2, 0.1) / 1e3, 0.84, 0, 0.005);
@@ -2105,6 +2106,14 @@ section('MOSFET (gradual-channel model, bulk charge, velocity saturation and sur
     check('velocity saturation: charge at the drain end = I_Dsat/(W·v_sat) (Hu sec. 6.9.1)', av.QinvD, av.Id / (10e-4 * FET.VSAT), 1e-9);
     check('long channel (20 µm): velocity saturation changes I_Dsat by under 2 %', FET.at(dev({ model: 'vsat', L: 20 }), 2, 4).Id / FET.at(dev({ model: 'bulk', L: 20 }), 2, 4).Id, 1, 0.02);
     truth('the refinements only lower the current', a.Id < s.Id && FET.at(dev({ model: 'vsat' }), 2, 4).Id < a.Id); }
+  // the current axes follow the selected model, the dashed square law may leave the plot
+  { const o = { tox: 5, L: 0.1, W: 100 };
+    for (const N of [1e15, 1e18]) { const r = FET.current(dev({ ...o, N }), 5, 5) / FET.current(dev({ ...o, N, model: 'vsat' }), 5, 5);
+      truth(`0.1 µm channel, 5 nm oxide, ${N.toExponential(0)} cm⁻³, 5 V: the square law gives ${r.toFixed(1)} times the current with velocity saturation (over 4: it leaves the plot)`, r > 4 && r < 6); }
+    check('… and the note between the plots reads 1.15 A against 231 mA in the heading (1e15 cm⁻³)', FET.current(dev({ ...o, N: 1e15 }), 5, 5), 1.15, 0, 0.005); check('… 231 mA', FET.current(dev({ ...o, N: 1e15, model: 'vsat' }), 5, 5) * 1e3, 231, 0, 0.5);
+    let ok = true; for (const model of ['simple', 'bulk', 'vsat']) for (const N of [1e15, 1e17, 1e18]) for (const tox of [5, 50]) for (const L of [0.1, 20]) { const e = FET.device({ N, tox, L, W: 10, Vsb: 0, model }), s0 = FET.device({ N, tox, L, W: 10, Vsb: 0, model: 'simple' });
+      for (let vg = 0; vg <= 5; vg += 0.5) for (let vd = 0; vd <= 5; vd += 0.5) if (FET.current(e, vg, vd) > FET.current(s0, vg, vd) * (1 + 1e-12)) ok = false; }
+    truth('in every model the current stays at or below the square law (the dashed curve never runs under the solid one)', ok); }
   // channel profile
   { const b = dev({ model: 'bulk' }), a = FET.at(b, 2, 4), ch = FET.channel(b, 2, a.Vdsat, 100);
     let worst = 0; for (let i = 0; i <= 100; i++) worst = Math.max(worst, Math.abs(ch.V[i] - a.Vov / b.m * (1 - Math.sqrt(1 - i / 100))));
@@ -2137,14 +2146,16 @@ section('MOSFET (gradual-channel model, bulk charge, velocity saturation and sur
       }
     truth(`"Model & limitations": the current falls with the gate voltage only from about 6 MV/cm in the oxide and a mean field of 1 MV/cm (scan: ${(minEox / 1e6).toFixed(2)} and ${(minEeff / 1e6).toFixed(2)} MV/cm)`, minEox >= 5.9e6 && minEeff >= 0.98e6); }
   // tour
-  check('tour 1 and 3: current at V_GS = 2 V, V_DS = 0.1 V (mA)', FET.current(d, 2, 0.1) * 1e3, 0.12, 0, 0.005);
+  check('tour 1 and 3: current at V_GS = 2 V, V_DS = 0.1 V (the texts compute it; heading and readout: 119 µA)', FET.current(d, 2, 0.1) * 1e6, 119, 0, 0.5);
   truth('tour 2: start (V_GS = 0) does not meet the goal, the solution 0.98 V gives 50 ± 3 µA', FET.current(d, 0, 0.1) === 0 && Math.abs(FET.current(d, 0.98, 0.1) - 50e-6) <= 3e-6);
   check('tour 2: gate voltage for 50 µA (V)', FET.vgsFor(d, 50e-6, 0.1), 0.98, 0, 0.005);
   truth('tour 3: at 3 V the current has levelled off far below thirty times 0.12 mA', FET.at(d, 2, 3).regime === 'saturation' && FET.current(d, 2, 3) / FET.current(d, 2, 0.1) < 9);
   truth('tour 4: start 0.5 V is outside, the solution 1.66 V inside V_Dsat ± 0.03 V', Math.abs(0.5 - FET.at(d, 2, 0.5).Vdsat) > 0.03 && Math.abs(1.66 - FET.at(d, 2, 1.66).Vdsat) <= 0.03);
+  truth('tour 4: the solution 1.66 V lies under V_Dsat (model: linear) but within one slider step (0.01 V) of it, so the figure calls it pinch-off; 1.65 V and 1.68 V do not', FET.at(d, 2, 1.66).regime === 'linear' && Math.abs(1.66 - FET.at(d, 2, 1.66).Vdsat) < 0.01 && Math.abs(1.65 - FET.at(d, 2, 1.65).Vdsat) > 0.01 && Math.abs(1.68 - FET.at(d, 2, 1.68).Vdsat) > 0.01);
   check('tour 5: V_Dsat at V_GS = 2 V', FET.at(d, 2, 4).Vdsat, 1.66, 0, 0.005); check('tour 5: V_Dsat at V_GS = 3 V', FET.at(d, 3, 4).Vdsat, 2.66, 0, 0.005);
   truth('tour 5: the current at 3 V is a little less than the square of the overdrive gives', FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id < (2.66 / 1.66) ** 2 && FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id > 2);
   check('tour 6: square law, 5 µm → 1 µm', FET.at(dev({ L: 1 }), 2, 4).Id / FET.at(dev({ L: 5 }), 2, 4).Id, 5, 1e-12);
+  check('tour 6: the current axes are held at the range of L = 1 µm: the top curve (V_GS = 5 V) of the 5 µm family reaches a fifth of it', FET.current(dev({ L: 5 }), 5, 5) / FET.current(dev({ L: 1 }), 5, 5), 0.2, 1e-12);
   check('tour 6: with bulk charge and velocity saturation (text: 4.0 times)', FET.at(dev({ L: 1, model: 'vsat' }), 2, 4).Id / FET.at(dev({ L: 5, model: 'vsat' }), 2, 4).Id, 4.0, 0, 0.05);
   check('tour 5: at 3 V the current is 15 % below the square of the overdrive (text computes it)', 100 * (1 - FET.at(d, 3, 4).Id / (FET.at(d, 2, 4).Id * (2.66 / 1.66) ** 2)), 15, 0, 1);
   check('"Key equations": overdrive 1 V → 2 V gives 3.5 times the saturation current, not 4', FET.at(d, d.VT + 2, 5).Id / FET.at(d, d.VT + 1, 5).Id, 3.5, 0, 0.05);

@@ -3607,6 +3607,135 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     truth('figure: the map zoom list covers every block and every β', Math.max(1.25 * 300, 2.6 * 60) <= 500 && Math.max(...KEYS.map(k => S[k].beta)) === 60); }
 }
 
+section('Metal–semiconductor contact (Hu 2010 ch. 4; Padovani & Stratton 1966; Li, Jena & Xing 2022; Van Zeghbroeck, Table 3.2.1)');
+{ const CT = W('contact'), SC = W('semiconductor'), kT = CT.kT;
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const con = (metal, type, N) => CT.contact({ metal, type, N });
+  // sourced constants and tables
+  check('Richardson constant, A/(cm²K²) (Hu p. 139)', CT.A_STAR, 100, 0, 0);
+  check('4πq·m₀·k²/h³ with the free electron mass (A/(cm²K²))', CT.A_FREE, 120.2, 0, 0.05);
+  check('tunnelling mass in m₀ (Li et al., Fig. 9)', CT.M_T, 0.26, 0, 0);
+  check('electron affinity of Si, eV (Hu Fig. 4–35)', CT.CHI_SI, 4.05, 0, 0);
+  check('electron mass, kg (CODATA 2022)', CT.M0, 9.1093837139e-31, 0, 0);
+  truth('Hu Table 4–4: eight metals, φ_Bn 0.4 … 0.9 V in ascending order, ψ_M 3.7 … 5.7 V', CT.HU_44.length === 8 && CT.HU_44.map(m => m.n).join() === '0.4,0.5,0.61,0.67,0.68,0.77,0.8,0.9' && CT.HU_44.map(m => m.psi).join() === '3.7,4.3,4.5,4.6,4.6,5.1,5.1,5.7');
+  truth('Hu Table 4–4: φ_Bp for Ti, Cr, Mo, Au = 0.61, 0.50, 0.42, 0.3 V', CT.HU_44.filter(m => m.p !== undefined).map(m => m.m + m.p).join() === 'Ti0.61,Cr0.5,Mo0.42,Au0.3');
+  truth('contacts of the page: Al 0.72/0.58 (Van Zeghbroeck), Ti 0.5/0.61, Au 0.8/0.3 (Hu 4–4), TiSi₂ 0.61/0.49, NiSi₂ 0.67/0.43, PtSi 0.87/0.23 (Hu 4–5)',
+    JSON.stringify(Object.entries(CT.CONTACTS).map(([k, m]) => [k, m.n, m.p])) === '[["al",0.72,0.58],["ti",0.5,0.61],["au",0.8,0.3],["tisi2",0.61,0.49],["nisi2",0.67,0.43],["ptsi",0.87,0.23]]');
+  truth('every contact of the page has both barrier heights, and they add up to E_g within 0.2 V (Hu eq. 4.16.1)', Object.values(CT.CONTACTS).every(m => Math.abs(m.n + m.p - CT.Eg) < 0.2));
+  check('Hu eq. 4.16.3 at ψ_M = 4.75 V', CT.pinnedPhi(4.75, 'n'), 0.7, 1e-12); check('  slope 0.2 per volt', CT.pinnedPhi(5.75, 'n') - CT.pinnedPhi(4.75, 'n'), 0.2, 1e-9);
+  truth('  eq. 4.16.3 follows Table 4–4 within 0.11 V', CT.HU_44.every(m => Math.abs(CT.pinnedPhi(m.psi, 'n') - m.n) <= 0.11));
+  check('ideal contact, eq. 4.16.2: platinum minus magnesium (V)', CT.idealPhi(5.7, 'n') - CT.idealPhi(3.7, 'n'), 2.0, 1e-9);
+  check('ideal aluminium contact on n-type (V), tour step 3', CT.idealPhi(4.25, 'n'), 0.20, 0, 0.005);
+  truth('ideal rule for magnesium gives no barrier (tour step 3)', CT.idealPhi(3.7, 'n') < 0);
+  // Fermi level of the bulk
+  check('effective density of states of the site\'s silicon (cm⁻³), page table', CT.N_EFF, 2.63e19, 0.002);
+  check('F½(−10) → e^(−10)', CT.fermiHalf(-10), Math.exp(-10), 1e-4);
+  check('F½(0) = 0.7651', CT.fermiHalf(0), 0.76515, 2e-4);
+  check('F½(20) → (4/(3√π))·20^1.5·(1 + π²/(8·400))', CT.fermiHalf(20), 4 / (3 * Math.sqrt(Math.PI)) * 20 ** 1.5 * (1 + Math.PI ** 2 / 3200), 2e-4);
+  for (const N of [1e15, 1e16, 1e17]) check(`non-degenerate limit: ξ at ${N.toExponential(0)} cm⁻³ equals E_F − E_c of the pn-junction lesson (eV)`, con('al', 'n', N).xi, SC.carriers(N, 0, 300).EFi - CT.Eg / 2, 0, 3e-4);
+  check('at 1e20 cm⁻³ the Fermi level lies 68 meV inside the band (page)', con('al', 'n', 1e20).xi, 0.068, 0, 0.0005);
+  check('  Boltzmann statistics would give 35 meV (page)', kT * Math.log(1e20 / CT.N_EFF), 0.035, 0, 0.0005);
+  // barrier and depletion layer: exercise 1 and the default state
+  { const c = con('al', 'n', 1e16), a = CT.at(c, 0);
+    check('exercise 1: E_c − E_F (eV)', -c.xi, 0.204, 0, 0.0005); check('exercise 1: V_bi (V)', c.Vbi, 0.516, 0, 0.0005);
+    check('exercise 1: W (nm)', a.W, 258, 0, 0.5); check('exercise 1: E_max (V/cm)', a.Emax, 4.0e4, 0.002);
+    check('W = √(2ε_sV_bi/(qN)) (Hu eq. 4.16.5)', a.W, Math.sqrt(2 * SC.EPS_S * c.Vbi / (SC.Q * 1e16)) * 1e7, 1e-12);
+    check('E_max = qNW/ε_s', a.Emax, SC.Q * 1e16 * a.W * 1e-7 / SC.EPS_S, 1e-9);
+    check('forward bias 0.2 V shrinks the layer: W ∝ √(V_bi − V)', CT.at(c, 0.2).W / a.W, Math.sqrt((c.Vbi - 0.2) / c.Vbi), 1e-9); }
+  check('W ∝ 1/√N at fixed band bending', CT.width(0.5, 1e18) / CT.width(0.5, 1e16), 0.1, 1e-12);
+  check('aluminium, 1e20 cm⁻³: W = 3.2 nm (tour step 5, page)', CT.at(con('al', 'n', 1e20), 0).W, 3.19, 0, 0.01);
+  check('  a cube of this size holds about three dopant atoms (page)', 1e20 * (3.19e-7) ** 3, 3.2, 0.02);
+  // thermionic emission
+  { const c = con('al', 'n', 1e16);
+    check('exercise 2: J_0 of aluminium on n-type (A/cm²)', c.J0, 7.2e-6, 0.005); check('exercise 2: forward voltage for 1 A/cm² (V)', kT * Math.log(1 / c.J0 + 1), 0.306, 0, 0.001);
+    check('exercise 2: J_0 of PtSi on n-type (A/cm²)', con('ptsi', 'n', 1e16).J0, 2.2e-8, 0.01); check('exercise 2: PtSi, voltage for 1 A/cm² (V)', kT * Math.log(1 / con('ptsi', 'n', 1e16).J0 + 1), 0.456, 0, 0.001);
+    check('ρ_c of thermionic emission = kT/(qJ_0)', c.rhocTE, kT / c.J0, 1e-12);
+    // the integral above the barrier top is Hu's thermionic emission exactly
+    for (const V of [-0.2, -0.05, 0.1, 0.2]) check(`over-barrier part of the integral = J_0(e^(qV/kT) − 1) at V = ${V} V`, CT.current(c, V).over, CT.currentTE(c, V), 1e-4);
+    check('tour step 2: e^(qV/kT) at 0.2 V', Math.exp(0.2 / kT), 2300, 0.005);
+    check('readout: thermionic forward : reverse at ±0.1 V', Math.exp(0.1 / kT), 48, 0.005);
+    check('tour step 2: forward : reverse of the model at ±0.1 V, 1e16 cm⁻³', CT.current(c, 0.1).J / -CT.current(c, -0.1).J, 45, 0.01); }
+  // tunnelling through the tip at light doping (page, limitations)
+  check('model over thermionic emission at +0.1 V, 1e15 cm⁻³: about 19 % more (ρ_c)', con('al', 'n', 1e15).rhocTE / con('al', 'n', 1e15).rhoc, 1.19, 0.01);
+  check('  1e16 cm⁻³: half as much again', con('al', 'n', 1e16).rhocTE / con('al', 'n', 1e16).rhoc, 1.52, 0.01);
+  check('  1e17 cm⁻³: almost threefold', con('al', 'n', 1e17).rhocTE / con('al', 'n', 1e17).rhoc, 2.86, 0.01);
+  { const c = con('al', 'n', 1e15), E = 2 * c.Vbi / (CT.at(c, 0).W * 1e-7) * 100, E0 = 2 * Math.sqrt(2 * CT.M_T * CT.M0) * (kT * SC.Q) ** 1.5 / (SC.Q * CT.HBAR);
+    check('  1e15: the excess is close to that of a triangular tip in the field at the interface, Γ(5/3)·(3E/2E₀)^⅔ with E₀ = 2√(2m)(kT)^1.5/(qħ) of Li et al. (within 15 %)', con('al', 'n', 1e15).tunnelShare / (1 - con('al', 'n', 1e15).tunnelShare), 0.9027 * (1.5 * E / E0) ** (2 / 3), 0.15); }
+  // E00 (Padovani & Stratton)
+  check('E_00 at 8e18 cm⁻³ (eV); Padovani & Stratton state 29 meV for their silicon diode', CT.E00(8e18), 0.029, 0.04);
+  check('  as printed on the page: 30.1 meV', CT.E00(8e18) * 1e3, 30.1, 0, 0.05);
+  check('E_00 ∝ √N', CT.E00(4e19) / CT.E00(1e19), 2, 1e-12);
+  check('E_00 = 2q[N/2ε]^½/α with α = 2(2m*)^½/ħ (their eqs. 7, 13), at 1e19 cm⁻³', CT.E00(1e19), 2 * SC.Q * Math.sqrt(1e25 / (2 * SC.EPS_S * 100)) / (2 * Math.sqrt(2 * CT.M_T * CT.M0) / CT.HBAR) / SC.Q, 1e-9);
+  check('exercise 4: E_00 at 1e18 cm⁻³ (meV)', CT.E00(1e18) * 1e3, 10.65, 0, 0.01); check('exercise 4: E_00 = kT at (cm⁻³)', CT.NofE00(kT), 5.9e18, 0.005);
+  check('E_00(NofE00(e)) = e', CT.E00(CT.NofE00(0.05)), 0.05, 1e-12);
+  // WKB exponent
+  check('g(0) = 1: at the band edge the exponent is E_b/E_00', CT.gWKB(0), 1, 0, 0); check('g(1) = 0', CT.gWKB(1), 0, 0, 0);
+  check('g near the top → (2/3)(1 − y)^1.5 (triangular tip)', CT.gWKB(0.99) / ((2 / 3) * 0.01 ** 1.5), 1, 0.01);
+  { const h = 1e-6, y = 0.3; check('dg/dy = −ln((1 + √(1 − y))/√y) (Padovani & Stratton eq. 23)', (CT.gWKB(y + h) - CT.gWKB(y - h)) / (2 * h), -Math.log((1 + Math.sqrt(1 - y)) / Math.sqrt(y)), 1e-6); }
+  { // WKB exponent by direct quadrature of (2√(2m)/ħ)∫√(Φ − ε) dx over the parabola Φ = E_b(1 − x/W)²
+    const N = 1e19, Eb = 0.7, e = 0.2, Wm = CT.width(Eb, N) * 1e-9, x1 = Wm * (1 - Math.sqrt(e / Eb)); let s = 0; const M = 20000;
+    for (let i = 0; i < M; i++) { const x = (i + 0.5) / M * x1; s += Math.sqrt(Math.max(0, Eb * (1 - x / Wm) ** 2 - e) * SC.Q); }
+    check('exponent (E_b/E_00)·g(ε/E_b) = (2√(2m*)/ħ)·∫√(Φ − ε) dx', (Eb / CT.E00(N)) * CT.gWKB(e / Eb), 2 * Math.sqrt(2 * CT.M_T * CT.M0) / CT.HBAR * s * x1 / M, 1e-4); }
+  // the published asymptotes
+  { const c = con('au', 'n', 8e18);
+    truth('Padovani & Stratton\'s gold–silicon diode is in the thermionic-field regime', c.regime === 'TFE');
+    for (const V of [0.1, 0.2]) { const j = CT.current(c, V).J, j2 = CT.current(c, V + 0.01).J;
+      check(`  slope of ln J at ${V} V against E_0 = E_00·coth(E_00/kT) (their eq. 27), eV`, 0.01 / Math.log(j2 / j), CT.psE0(c.E00), 0.05);
+      check(`  energy of the peak at ${V} V against E_m = E_b/cosh²(E_00/kT) (eq. 25), eV`, CT.at(c, V).peak, CT.psEm(c.phiB - V + c.xi, c.E00), 0.03);
+      check(`  magnitude at ${V} V against eq. 29 times 2√tanh(E_00/kT) (Gaussian evaluation of the integral)`, j / (CT.psTFE(c, V) * 2 * Math.sqrt(Math.tanh(c.E00 / kT))), 1, 0.08); } }
+  { let lo = 9, hi = 0; for (const N of [1e18, 3e18, 8e18, 1e19, 3e19]) { const c = con('al', 'n', N), r = CT.current(c, 0.15).J / CT.psTFE(c, 0.15); lo = Math.min(lo, r); hi = Math.max(hi, r); }
+    truth(`thermionic-field range: the integral is 1.2 to 1.8 times eq. 29 (page; got ${lo.toFixed(2)}–${hi.toFixed(2)})`, lo > 1.15 && hi < 1.85); }
+  { let lo = 9, hi = 0; for (const N of [1e20, 2e20, 5e20]) for (const V of [0.05, 0.1]) { const c = con('al', 'n', N), r = CT.current(c, V).J / CT.psFE(c, V); lo = Math.min(lo, r); hi = Math.max(hi, r); }
+    truth(`field emission: the integral is 1.1 to 1.6 times eq. 3 (page; got ${lo.toFixed(2)}–${hi.toFixed(2)})`, lo > 1.05 && hi < 1.6); }
+  // regimes (their conditions) for aluminium on n-type: the numbers of "Your turn"
+  truth('aluminium on n-type: thermionic up to 3e17, thermionic-field from 4e17 to 3e19, field emission from 5e19 cm⁻³', ['TE', 'TE', 'TFE', 'TFE', 'TFE', 'FE', 'FE'].join() === [1e15, 3e17, 4e17, 1e18, 3e19, 5e19, 5e20].map(N => con('al', 'n', N).regime).join());
+  truth('PtSi on p-type at 1e15 cm⁻³: barrier below E_F − E_v of the bulk, no depletion layer', con('ptsi', 'p', 1e15).regime === 'flat' && CT.at(con('ptsi', 'p', 1e15), 0).W === 0);
+  truth('every contact, both types: the regime goes TE → TFE → FE with the doping and never back', Object.keys(CT.CONTACTS).every(m => ['n', 'p'].every(t => { let last = 0; for (let e = 16; e <= 20.7; e += 0.05) { const k = ['flat', 'TE', 'TFE', 'FE'].indexOf(con(m, t, 10 ** e).regime); if (k < last) return false; last = k; } return true; })));
+  // specific contact resistance
+  { const c = con('al', 'n', 3e18), d = 1e-4; check('ρ_c = (dJ/dV)⁻¹ at V = 0 (numerical derivative of the current)', c.rhoc, 2 * d / (CT.current(c, d).J - CT.current(c, -d).J), 1e-4); }
+  truth('ρ_c falls monotonically with the doping from 1e16 cm⁻³ for every contact and type', Object.keys(CT.CONTACTS).every(m => ['n', 'p'].every(t => { let last = Infinity; for (let e = 16; e <= 20.7; e += 0.05) { const r = con(m, t, 10 ** e).rhoc; if (!(r < last)) return false; last = r; } return true; })));
+  truth('at fixed doping a higher barrier always gives a higher ρ_c', [1e16, 1e19, 2e20].every(N => { const r = ['ptsi', 'au', 'nisi2', 'tisi2', 'al', 'ti'].map(m => con(m, 'p', N).rhoc); return r.every((x, i) => !i || x > r[i - 1]); }));
+  check('tour step 5: ρ_c of aluminium on n-type at 1e16 cm⁻³ (Ω·cm²)', con('al', 'n', 1e16).rhoc, 2.36e3, 0.005);
+  check('tour step 5: at 1e20 cm⁻³', con('al', 'n', 1e20).rhoc, 4.4e-7, 0.01);
+  check('tour step 5: E_00 at 1e20 cm⁻³ (meV)', con('al', 'n', 1e20).E00 * 1e3, 106, 0.005);
+  check('tour step 5: forward : reverse at ±0.1 V', CT.current(con('al', 'n', 1e20), 0.1).J / -CT.current(con('al', 'n', 1e20), -0.1).J, 0.74, 0.01);
+  check('Hu eq. 4.21.7 = 2E_00·e^(φ_B/E_00)/(qN·v_thx), v_thx = √(2kT/πm)', CT.rhocHu(0.6, 1e20), 2 * CT.E00(1e20) * Math.exp(0.6 / CT.E00(1e20)) / (SC.Q * 1e20 * Math.sqrt(2 * kT * SC.Q / (Math.PI * CT.M_T * CT.M0)) * 100), 1e-12);
+  check('  the exponent from Hu eqs. 4.20.1 and 4.21.1, (4π/h)·φ_B·√(ε_s m/N), equals φ_B/E_00', 4 * Math.PI / CT.H_PLANCK * 0.6 * Math.sqrt(SC.EPS_S * 100 * CT.M_T * CT.M0 / 1e26), 0.6 / CT.E00(1e20), 1e-9);
+  { let lo = 9, hi = 0; for (const N of [1e20, 2e20, 5e20]) for (const m of ['al', 'tisi2', 'ptsi']) { const c = con(m, 'n', N), r = c.rhocHu / c.rhoc; lo = Math.min(lo, r); hi = Math.max(hi, r); }
+    truth(`Hu's estimate lies 2.0 to 2.7 times above the model between 1e20 and 5e20 cm⁻³ (got ${lo.toFixed(2)}–${hi.toFixed(2)})`, lo > 1.9 && hi < 2.7); }
+  { // Hu Fig. 4–46, read from the figure (log axis, ±15 %): φ_B = 0.6 V: 9e-7, 1.35e-7, 1.5e-8 and 0.3 V: 2.4e-8, 8.8e-9, 2.6e-9 Ω·cm² at 1, 2 and 5 × 10²⁰ cm⁻³
+    const at = (phi, N) => { const c = con('al', 'n', N); return 1 / CT.conductance({ ...c, phiB: phi, Vbi: phi + c.xi }).G; };
+    const r6 = [[1e20, 9e-7], [2e20, 1.35e-7], [5e20, 1.5e-8]].map(([N, r]) => r / at(0.6, N)), r3 = [[1e20, 2.4e-8], [2e20, 8.8e-9], [5e20, 2.6e-9]].map(([N, r]) => r / at(0.3, N));
+    truth(`Hu Fig. 4–46 lies 4 to 6 times above the model for 0.6 V (got ${r6.map(x => x.toFixed(1)).join(', ')})`, r6.every(x => x > 4 && x < 6.2));
+    truth(`  and about twice above it for 0.3 V (got ${r3.map(x => x.toFixed(1)).join(', ')})`, r3.every(x => x > 1.9 && x < 2.5));
+    const heavier = (() => { const c = con('al', 'n', 1e20), e = c.E00 / Math.sqrt(1.2); return CT.conductance({ ...c, phiB: 0.6, Vbi: 0.6 + c.xi }).G / CT.conductance({ ...c, phiB: 0.6, Vbi: 0.6 + c.xi, E00: e }).G; })();
+    check('a 20 % heavier tunnelling mass raises ρ_c of a 0.6 V barrier at 1e20 cm⁻³ about 1.6 times (page)', heavier, 1.56, 0.03); }
+  // the measured contact (Hu Fig. 4–45) and the tasks of the tour
+  check('exercise 5: area of a contact 0.3 µm in diameter (cm²)', CT.AREA_03, 7.07e-10, 0.001); check('exercise 5: 140 Ω → ρ_c (Ω·cm²)', 140 * CT.AREA_03, 9.9e-8, 0.005);
+  check('exercise 5: a 50 nm contact needs (Ω·cm²)', 140 * Math.PI * (25e-7) ** 2, 2.7e-9, 0.02);
+  check('exercise 5: TiSi₂ on n⁺ at 5e20 cm⁻³ (Ω·cm²)', con('tisi2', 'n', 5e20).rhoc, 3.6e-9, 0.01);
+  check('exercise 5: titanium on n⁺ reaches it at (cm⁻³)', CT.dopingFor('ti', 'n', 140 * Math.PI * (25e-7) ** 2), 4.6e20, 0.01);
+  check('exercise 5: PtSi on p⁺ reaches it at (cm⁻³)', CT.dopingFor('ptsi', 'p', 140 * Math.PI * (25e-7) ** 2), 1.9e20, 0.02);
+  check('tour step 6: TiSi₂ on n-type meets the measured 140 Ω at (cm⁻³)', CT.dopingFor('tisi2', 'n', 140 * CT.AREA_03), 1.19e20, 0.005);
+  truth('tour step 6: the task starts unsolved (1e19 cm⁻³: megaohms) and its solution 1.25e20 cm⁻³ solves it', con('tisi2', 'n', 1e19).R03 > 1e6 && con('tisi2', 'n', 1.25e20).R03 <= 140 && con('tisi2', 'n', 1.25e20).R03 > 100);
+  truth('tour step 6: the goal is reached several slider steps before the end of the slider', CT.dopingFor('tisi2', 'n', 140 * CT.AREA_03) < 5e20 / 10 ** (10 * Math.log10(5e20 / 1e15) / 300));
+  truth('tour step 7: on p⁺ silicon with 2e20 cm⁻³ PtSi gives the lowest ρ_c of the six, aluminium (the start) does not', Object.keys(CT.CONTACTS).every(m => m === 'ptsi' || con(m, 'p', 2e20).rhoc > con('ptsi', 'p', 2e20).rhoc));
+  check('tour step 7: PtSi on n⁺ against titanium on n⁺ at 2e20 cm⁻³', con('ptsi', 'n', 2e20).rhoc / con('ti', 'n', 2e20).rhoc, 10, 0.02);
+  check('tour step 4: gold, E_g − φ_Bn (eV) against the measured φ_Bp = 0.3 V', CT.Eg - 0.8, 0.3, 0, 0.03);
+  check('tour step 4: J_0 of gold on p-type over gold on n-type', con('au', 'p', 1e16).J0 / con('au', 'n', 1e16).J0, 3e8, 0.2);
+  check('Your turn: J_0 of PtSi on p-type, "about a thousand A/cm²"', con('ptsi', 'p', 1e16).J0, 1.2e3, 0.03);
+  // exercises 3 and 6
+  { const N = 2 * SC.EPS_S * 0.65 / (SC.Q * (10e-7) ** 2);
+    check('exercise 3: doping for W = 10 nm at 0.65 V (cm⁻³)', N, 8.4e18, 0.005); check('exercise 3: E_00 there (meV)', CT.E00(N) * 1e3, 30.9, 0, 0.05);
+    check('exercise 3: φ_B/E_00', 0.65 / CT.E00(N), 21.1, 0, 0.05); check('exercise 3: Hu\'s estimate falls by', CT.rhocHu(0.65, N) / CT.rhocHu(0.65, 4 * N), 7.5e4, 0.01); }
+  { const c = con('al', 'p', 1e16); check('exercise 6: J_0 of aluminium on p-type (A/cm²)', c.J0, 1.6e-3, 0.02); check('exercise 6: ρ_c by thermionic emission (Ω·cm²)', c.rhocTE, 16, 0.01);
+    check('exercise 6: the figure gives 11 Ω·cm²', c.rhoc, 11, 0.01); check('exercise 6: at 1e20 cm⁻³ (Ω·cm²)', con('al', 'p', 1e20).rhoc, 1.3e-7, 0.02); }
+  // the figure: finite, in range, n and p alike for equal barriers
+  truth('figure: W below 2 µm (the ruler; near flat band the marker stops at its left end) and ρ_c between 1e-10 and 1e8 Ω·cm² (the plot) for every contact, type, doping and bias', Object.keys(CT.CONTACTS).every(m => ['n', 'p'].every(t => { for (let e = 15; e <= 20.7; e += 0.1) { const c = con(m, t, 10 ** e); if (!(c.rhoc > 1e-10 && c.rhoc < 1e8)) return false; for (const V of [-0.2, 0, 0.2]) { const a = CT.at(c, V); if (!(isFinite(a.J) && a.W >= 0 && a.W < 2000)) return false; } } return true; })));
+  truth('figure: the current rises monotonically with the bias and vanishes at V = 0', [['al', 'n', 1e16], ['ptsi', 'p', 1e15], ['au', 'p', 1e16], ['ti', 'n', 3e18], ['tisi2', 'n', 5e20]].every(([m, t, N]) => { const iv = CT.jv(con(m, t, N), -0.2, 0.2, 80); return Math.abs(iv.J[40]) < 1e-9 * Math.abs(iv.J[80]) && iv.J.every((j, i) => !i || j > iv.J[i - 1]); }));
+  truth('figure: the energy distribution is normalised to 1 and peaks at the barrier top at light doping, near the Fermi level at 2e20 cm⁻³', (() => { const a = CT.at(con('al', 'n', 1e15), 0), b = CT.at(con('al', 'n', 2e20), 0); return Math.max(...a.d.w) === 1 && a.below < kT / 2 && Math.abs(b.peak - con('al', 'n', 2e20).xi) < 2 * kT; })());
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -3628,7 +3757,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 41, 0, 0);
+    check('number of lessons with a tour', lessons.length, 42, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

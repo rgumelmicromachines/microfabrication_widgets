@@ -29,6 +29,7 @@ listed here on 2026-12-24.
 |---|---|---|
 | semiconductor | step 1 | 2026-12-23 |
 | pnjunction | step 0 (N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0), carriers frozen; see below | 2026-12-24 |
+| contact | Explore, `{"N":1e20}` (aluminium on n-type silicon, the end of tour step 4, counted from 0); 800 × 600, kept whole like `conformality` | 2026-12-24 |
 | moscap | step 4 (V_G = 2 V, inversion); see below | 2026-12-24 |
 | vacuum | step 4 | 2026-12-23 |
 | cleanroom | Explore, the page's default state (ISO 6, ≥ 0.5 µm, open for 1 h, 10 mm dies, wafer no. 1; not a tour step) | 2026-12-24 |

@@ -3348,7 +3348,9 @@ section('Thermal budget (sum of D·t, implanted Gaussian after diffusion: Plumme
     check('step 5: √(2Dt) of the spike (nm)', Math.SQRT2 * TB.length(sp.total), 4.1, 0, 0.05);
     const hot = TB.step('B', { T: 1060, t: 1, r: 100, ramps: true });
     check('step 6: +10 °C raises D by 26 %', TB.D('B', 1060) / TB.D('B', 1050) - 1, 0.26, 0, 0.005);
-    check('step 6: … and the length of the spike by 13 % (the ramps grow too)', Math.sqrt(hot.total / sp.total) - 1, 0.126, 0, 0.002);
+    check('step 6: … and the D·t of the spike by 27 %, more than D, because each ramp counts for longer at the hotter peak', hot.total / sp.total - 1, 0.267, 0, 0.002);
+    truth('step 6: … the ramp seconds grow with the peak (0.405 s → 0.411 s) and D·t grows more than D', TB.rampSeconds('B', 1060, 100) > TB.rampSeconds('B', 1050, 100) && hot.total / sp.total > TB.D('B', 1060) / TB.D('B', 1050));
+    check('step 6: … and the length of the spike by 13 % (the square root of 1.27)', Math.sqrt(hot.total / sp.total) - 1, 0.126, 0, 0.002);
     check('step 6: a single degree makes 1.2 %', Math.sqrt(TB.step('B', { T: 1051, t: 1, r: 100, ramps: true }).total / sp.total) - 1, 0.012, 0, 0.0004);
     check('step 6: Arrhenius slope of the length at 1050 °C, E_a/(2kT²) (per °C; reported for the junction depth: 0.01)', 3.5 / (2 * kB * K(1050) ** 2), 0.0116, 0, 0.0002);
     const heat = E => { const S = TB.solve('B', E, [{ T: 1000, t: 600, r: 1, ramps: false }]); return 1 - S.dRp ** 2 / S.sig[1] ** 2; };

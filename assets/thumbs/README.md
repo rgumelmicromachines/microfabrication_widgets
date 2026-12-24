@@ -22,46 +22,57 @@ the script needs three changes (this is how the set of 2026-12-23 was made; the 
 ## States of the current miniatures
 
 Step numbers are indices into `steps` in the page's `widget.js`, counted from 0. "Older" means the pair was left as it
-was on 2026-12-23 because it still matched the page; its state was not recorded when it was made.
+was on 2026-12-23 because it still matched the page. All 34 pairs were compared with their live figure in the state
+listed here on 2026-12-24.
 
 | Slug | State | Made |
 |---|---|---|
 | semiconductor | step 1 | 2026-12-23 |
-| pnjunction | step 0 (N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0), carriers frozen; see below | 2026-12-23 |
+| pnjunction | step 0 (N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0), carriers frozen; see below | 2026-12-24 |
+| moscap | step 4 (V_G = 2 V, inversion); see below | 2026-12-24 |
 | vacuum | step 4 | 2026-12-23 |
-| crystal | (1 1 1) plane, p-type (100) wafer, as tour step 2 shows it | older |
+| crystal | step 2 ((1 1 1) plane, p-type (100) wafer) | 2026-12-24 |
 | segregation | step 5 | 2026-12-24 |
-| adhesion | θ = 77°, k = 3 (not a tour step) | older |
-| spincoating | step 7, frozen at t = 6 s | 2026-12-23 |
+| adhesion | Explore, `{"theta":77,"k":3}` (not a tour step) | older |
+| spincoating | step 7, frozen at t = 6 s | 2026-12-24 |
 | softbake | step 5 | 2026-12-24 |
 | lithography | step 3 | 2026-12-23 |
 | development | step 4 | 2026-12-23 |
 | swing | step 2 | 2026-12-24 |
 | imagereversal | step 3 | 2026-12-23 |
 | negative | step 4 | 2026-12-23 |
-| hardbake | reflowed line, 130 °C (not a tour step) | older |
-| alignment | step 3 | 2026-12-23 |
-| diffusion | step 3 | 2026-12-23 |
-| implant | step 4 | 2026-12-23 |
+| hardbake | Explore, `{"resist":"az1500","T":130,"shape":"line","w":20,"h":5,"phi":1}` (reflowed line, not a tour step) | 2026-12-24 |
+| alignment | step 3 | 2026-12-24 |
+| diffusion | step 3 | 2026-12-24 |
+| implant | step 4 | 2026-12-24 |
 | oxidation | step 6 | 2026-12-24 |
 | cvd | step 4 | 2026-12-24 |
-| conformality | Explore, L/w = 300, exposure 5 Pa·s (not a tour step) | 2026-12-23 |
+| conformality | Explore, `{"proc":"ald","AR":300,"E":5,"cycles":500}` (not a tour step); 800 × 600, see below | 2026-12-24 |
 | pvd | step 2 | 2026-12-23 |
 | liftoff | step 3 | 2026-12-23 |
-| plating | isolated feature with +30 % current, overgrown (not a tour step) | older |
+| plating | Explore, `{"metal":"cu","j":20,"t":20,"eta":100,"hr":5,"w":10,"c":30}` (isolated feature with +30 % current, overgrown; not a tour step) | 2026-12-24 |
 | stress | step 5 | 2026-12-23 |
 | etching | step 1 | 2026-12-23 |
 | dryetch | step 5 | 2026-12-24 |
-| metaletch | as tour steps 4 and 7 show it | older |
+| metaletch | Explore, `{"sys":"al","T":25,"t":190,"h":500,"W":5,"u":10}` (the page's default, as tour step 7 shows it) | 2026-12-24 |
 | electromigration | step 3 | 2026-12-24 |
 | stressmigration | step 4 | 2026-12-23 |
 | fourpoint | step 6 | 2026-12-24 |
 | interference | step 6 | 2026-12-23 |
-| processgame | finished run, see below | 2026-12-23 |
+| ellipsometry | Explore, the page's default state (not a tour step) | older |
+| processgame | finished run, see below | 2026-12-24 |
 
 `pnjunction` has a 4:3 figure: its miniature is cut below the field plot (scene y = −2.26, that is 71.2 % of the
 figure's height), scaled to 800 px wide and padded to 800 × 450 with the figure's background colour.
 `tools/thumbs.py` does not do this; cut and pad by hand (Pillow: `crop`, `resize`, paste on a new 800 × 450 image).
+The cut figure sits at the top, the padding below it.
+
+`moscap` has a 4:3 figure as well: its miniature is the upper half, band diagram and C–V plot, cut above the
+heading "charge per area" (55.1 % of the figure's height), scaled to 800 px wide (330 px high) and centred on
+800 × 450 in the figure's background colour.
+
+`conformality` also has a 4:3 figure and is kept whole: `tools/thumbs.py` writes it as 800 × 600, and the contents
+page fits it into the tile.
 
 The cleanroom run needs its finished state: the hidden parameters `stage: 8, prog: 1, peek: 0` together with a good
 run (the `good` object in the cleanroom-run section of `tests/verify.js`) and `ox`, `oy`, `oth` at 0, then

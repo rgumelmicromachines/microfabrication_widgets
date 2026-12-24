@@ -179,7 +179,7 @@
           options: ['It rises', 'It stays about the same', 'It falls'], correct: 2 },
         text: v => `At ${fmt.num(v.T, 0)} K n<sub>i</sub> has grown to ${conc(v.ni)} and V<sub>bi</sub> has dropped to ${volt(v.Vbi)}: kT grows only in proportion to T, but ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²) shrinks much faster, because n<sub>i</sub> rises by orders of magnitude (lower plot).` },
       { name: 'Turning intrinsic', caption: 'When n_i approaches the doping, the junction fades', set: { T: 450 }, duration: 1,
-        task: 'Heat the junction further: raise the <b>Temperature <i>T</i></b> until n<sub>i</sub> reaches one tenth of the doping of the lightly doped side. In the lower plot the yellow dot climbs towards the N<sub>D</sub> line.',
+        task: 'Heat the junction further: raise the <b>Temperature <i>T</i></b> until n<sub>i</sub> reaches one tenth of the doping of the lightly doped side. In the lower plot the yellow dot on the n<sub>i</sub>(T) curve climbs towards the dotted N<sub>D</sub> line.',
         goal: v => v.ni >= 0.1 * Math.min(v.NA, v.ND), solution: { T: 480 },
         text: v => `At ${fmt.num(v.T, 0)} K n<sub>i</sub> = ${conc(v.ni)} is ${fmt.sig(100 * v.ni / Math.min(v.NA, v.ND), 2)} % of the lighter doping (${conc(Math.min(v.NA, v.ND))}), V<sub>bi</sub> is down to ${volt(v.Vbi)}, and the readout warns that the depletion approximation is now only a rough guide. If n<sub>i</sub> reached the doping, the material would turn intrinsic and the junction would disappear – the reason why silicon devices stop working at a few hundred °C, and why lightly doped regions fail first. Now switch to <b>Explore</b>.` },
     ],

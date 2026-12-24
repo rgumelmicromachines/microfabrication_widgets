@@ -51,7 +51,7 @@
     title: 'MOS capacitor',
     aspect: 4 / 3,
     alt: v => `Ideal MOS capacitor: ${GATE_SHORT[v.gate]} gate, ${nm(v.tox)} of SiO₂, ${v.type}-type silicon with ${conc(v.N)}, gate voltage ${volt(v.VG)}. Band diagram in ${REGIME[v.a.regime].toLowerCase()}: surface potential ${volt(v.a.psi)}. Flat-band voltage ${volt(v.d.Vfb)}, threshold voltage ${volt(v.d.VT)}. Capacitance ${fmt.num(v.a.CLF / v.d.Cox, 2)} of the oxide capacitance at low frequency and ${fmt.num(v.a.CHF / v.d.Cox, 2)} at high frequency.`,
-    source: 'Solid curves: exact charge of the silicon from the first integral of the Poisson–Boltzmann equation (R. Lindner, <i>Bell Syst. Tech. J.</i> 41 (1962) 803, eq. 1), V<sub>G</sub> = V<sub>FB</sub> + ψ<sub>s</sub> − Q<sub>s</sub>/C<sub>ox</sub>; high-frequency curve: Lindner’s eqs. 7–8 (minority carriers do not follow). Dashed: depletion approximation, flat-band and threshold voltage, work functions, ε<sub>ox</sub> = 3.9 (C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, 2010, ch. 5). n<sub>i</sub>, ε<sub>s</sub> and E<sub>g</sub> as in “Carriers &amp; the pn junction”. Ideal oxide, uniform doping, 300 K. Energies and the depth in the silicon are to scale; the widths of gate and oxide and the carrier symbols are schematic.',
+    source: 'Black and coloured curves: exact charge of the silicon from the first integral of the Poisson–Boltzmann equation (R. Lindner, <i>Bell Syst. Tech. J.</i> 41 (1962) 803, eq. 1), V<sub>G</sub> = V<sub>FB</sub> + ψ<sub>s</sub> − Q<sub>s</sub>/C<sub>ox</sub>; high-frequency curve (purple, long dashes): Lindner’s eqs. 7–8 (minority carriers do not follow). Grey, short dashes: depletion approximation, flat-band and threshold voltage, work functions, ε<sub>ox</sub> = 3.9 (C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, 2010, ch. 5). n<sub>i</sub>, ε<sub>s</sub> and E<sub>g</sub> as in “Carriers &amp; the pn junction”. Ideal oxide, uniform doping, 300 K. Energies and the depth in the silicon are to scale; the widths of gate and oxide and the carrier symbols are schematic.',
     freeText: v => `Explore – ${REGIME[v.a.regime]}: ${regimeText(v)}. Move the <b>Gate voltage</b> through V<sub>FB</sub> = ${volt(v.d.Vfb)} and V<sub>T</sub> = ${volt(v.d.VT)}, then change the oxide, the doping, the gate and the oxide charge and watch the C–V curve.`,
 
     params: {
@@ -61,7 +61,7 @@
       tox: { value: 20, min: 2, max: 100, log: true, label: 'Oxide thickness <i>t</i>_{ox}', format: nm },
       gate: { value: 'npoly', label: 'Gate', options: { npoly: 'n⁺ poly-Si (4.05 V)', ppoly: 'p⁺ poly-Si (5.17 V)', al: 'Aluminium (4.1 V)' } },
       Nox: { value: 0, min: 0, max: 10, step: 0.1, label: 'Fixed oxide charge <i>Q</i>_{ox}/q', format: noxFmt },
-      approx: { value: true, label: 'Show the depletion approximation (dashed)' },
+      approx: { value: true, label: 'Show the depletion approximation (grey, short dashes)' },
       quiz: { value: 'none', hidden: true, options: { none: 'none', vfb: 'flat-band voltage hidden', ahead: 'curves beyond the gate voltage hidden' } },
     },
 
@@ -203,7 +203,7 @@
       p.text('capacitance C/C_{ox}', PX, 5.02, { size: T_TITLE, color: C.greyA, bold: true });
       const keyRow = (y, list) => { let x = PX + PW;
         for (const k of list.slice().reverse()) { x -= p.measure(k.label, T_KEY); p.alpha(k.a === undefined ? 1 : k.a, () => { p.text(k.label, x, y, { size: T_KEY, color: C.text }); p.line(x - 0.5, y, x - 0.12, y, { color: k.color, width: 2.6, dash: k.dash, noOcc: true }); }); x -= 0.5 + 0.3; } };
-      keyRow(5.02, [{ label: 'depletion approx.', color: C.greyB, dash: DASH, a: v.approx ? 1 : 0.001 }]);
+      keyRow(5.02, [{ label: 'depletion approx. (grey)', color: C.greyB, dash: DASH, a: v.approx ? 1 : 0.001 }]);
       keyRow(4.68, [{ label: 'low frequency', color: C.teal }, { label: 'high frequency', color: C.purple, dash: HF_DASH }]);
       // while a question about the rest of the curve is open, the curves end at the gate voltage
       const upTo = ax => (quiz === 'ahead' ? Math.min(ax.x + ax.w, Math.max(ax.x, ax.X(v.VG))) : ax.x + ax.w);
@@ -268,7 +268,7 @@
       { name: 'Depletion', caption: 'The depletion layer adds a second capacitor in series', from: { VG: -0.92, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0, quiz: 'ahead' }, set: { VG: -0.3, quiz: 'none' }, duration: 2.5,
         ask: { q: 'Below V<sub>FB</sub> holes pile up at the surface and the capacitance is close to that of the oxide, C<sub>ox</sub>. The gate voltage is now raised above V<sub>FB</sub>, which pushes the holes away from the surface. What happens to the capacitance?',
           options: ['It stays at C_{ox}: the oxide has not changed', 'It falls: the charge now changes at the far edge of a depleted layer', 'It rises: the bare acceptor ions add charge'], correct: 1 },
-        text: v => `The holes leave a layer of bare acceptor ions, ${um(v.a.Wdep)} deep in the depletion approximation. A small change of V<sub>G</sub> now moves the edge of this layer, so the charge changes ${um(v.a.Wdep)} below the surface: a capacitor ε<sub>s</sub>/W in series with the oxide. The total falls to ${fmt.num(v.a.CLF / v.d.Cox, 2)} C<sub>ox</sub> and keeps falling as the layer widens. The dashed curves are this approximation; the solid ones solve Poisson's equation with the carriers included, which rounds the corner at V<sub>FB</sub>.` },
+        text: v => `The holes leave a layer of bare acceptor ions, ${um(v.a.Wdep)} deep in the depletion approximation. A small change of V<sub>G</sub> now moves the edge of this layer, so the charge changes ${um(v.a.Wdep)} below the surface: a capacitor ε<sub>s</sub>/W in series with the oxide. The total falls to ${fmt.num(v.a.CLF / v.d.Cox, 2)} C<sub>ox</sub> and keeps falling as the layer widens. The grey curves with short dashes are this approximation; the black and coloured ones solve Poisson's equation with the carriers included, which rounds the corner at V<sub>FB</sub>.` },
       { name: 'Threshold', caption: v => (Math.abs(v.VG - v.d.VT) <= 0.02 ? `ψ_s = 2φ_F = ${volt(2 * v.d.phiF)} at V_T = ${volt(v.d.VT)}` : `V_G = ${volt(v.VG)}: ψ_s = ${volt(v.a.psi)}, 2φ_F = ${volt(2 * v.d.phiF)}`), set: { VG: -0.3, type: 'p', N: 1e16, tox: 20, gate: 'npoly', Nox: 0 }, duration: 1,
         task: 'Raise the <b>Gate voltage</b> until the surface potential ψ<sub>s</sub> reaches 2φ<sub>F</sub> (the dotted line in the lower plot): the regime then reads “Threshold” (V<sub>T</sub> ± 0.02 V).',
         goal: v => Math.abs(v.VG - v.d.VT) <= 0.02, solution: { VG: 0.08 },

@@ -140,7 +140,7 @@
         goal: v => v.F <= 0.9, solution: { s: 0.8 },
         text: v => `For a layer much thinner than the probe spacing the current spreads in two dimensions. A whole wafer is not thin: here w/s = ${fmt.sig(v.ws, 2)} and the thickness factor is F = ${fmt.num(v.F, 3)} (Uhlir 1955; Smits Table III). For w ≪ s, F → 1; for a very thick block the formula turns into ρ = 2πs·V/I. Below w/s ≈ 0.5 the correction is under 0.3 %.` },
       { name: 'From resistivity to doping', caption: 'ρ(N) depends on the mobility – boron and phosphorus differ', set: { w: 525, d: 100, N: 1e16 }, duration: 2,
-        task: 'A boron-doped wafer is specified by its resistivity, for example 10 Ω·cm. Which doping is that? Change the <b>Doping <i>N</i></b> until ρ = 10 Ω·cm (yellow dot in the lower plot).',
+        task: 'A boron-doped wafer is specified by its resistivity, for example 10 Ω·cm. Which doping is that? Change the <b>Doping <i>N</i></b> until ρ = 10 Ω·cm (the yellow dot on the boron curve in the lower plot).',
         goal: v => Math.abs(v.rho - 10) <= 1.5, solution: { N: 1.38e15 },
         text: v => `The resistivity of a uniformly doped wafer gives its doping through the measured ρ–N curves (Thurber et al. 1981, ASTM F723): ${ohmcm(v.rho)} means ${conc(v.N)} of ${NAME[v.dop]}. Holes are less mobile than electrons, so boron-doped silicon is about 2.5–3× more resistive than phosphorus-doped silicon at the same density up to about 10¹⁷ cm⁻³ (only about 1.5× above 10¹⁹ cm⁻³, where both mobilities are limited by the dopant ions).` },
       { name: 'The test current', caption: 'Large enough for a clean signal, small enough to avoid heating', duration: 1,

@@ -36,7 +36,10 @@
     },
 
     tex: [
-      { at: [0, 3.42], tex: 'R_s = \\frac{\\rho}{w} = C\\,F\\,\\frac{V}{I},\\qquad C = {{C:3}},\\quad F = {{F:3}}\\qquad (\\text{thin, infinite sheet: } C = \\pi/\\ln 2 = 4.532)', size: 0.31 },
+      // one line above each half of the figure (a phone shows one half at a time): the formula with its two factors
+      // above the probe, the limit of C above its curve
+      { at: [-3.58, 3.42], tex: 'R_s = \\frac{\\rho}{w} = C\\,F\\,\\frac{V}{I},\\quad C = {{C:3}},\\ \\ F = {{F:3}}', size: 0.28 },
+      { at: [3.85, 3.42], tex: '\\text{thin, infinite sheet: } C = \\pi/\\ln 2 = 4.532', size: 0.28 },
     ],
 
     draw(p, v, w) {

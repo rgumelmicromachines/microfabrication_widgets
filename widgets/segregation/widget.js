@@ -27,7 +27,10 @@
     },
 
     tex: [
-      { at: [0, 3.45], tex: 'C_s = k_0\\,C_0\\,(1-f)^{k_0-1}\\qquad \\frac{C_s}{C_0} = {{k:3}}\\cdot(1-{{f}})^{\\,{{k:3}}-1} = {{cs:3}}', size: 0.42 },
+      // one line above each half of the figure (a phone shows one half at a time): the law above the crucible, its
+      // value for the present state above the curve
+      { at: [-3.4, 3.45], tex: 'C_s = k_0\\,C_0\\,(1-f)^{k_0-1}', size: 0.42 },
+      { at: [3.8, 3.45], tex: '\\frac{C_s}{C_0} = {{k:3}}\\cdot(1-{{f}})^{\\,{{k:3}}-1} = {{cs:3}}', size: 0.36 },
       { at: [3.75, 2.62], tex: '\\frac{C_s(f)}{C_s(0)} = {{cl:2}}', size: 0.34, color: 'yellow', layer: 'ratio' },
     ],
 

@@ -22,7 +22,7 @@
     params: {
       metal: { value: 'cu', label: 'Metallisation', options: { ...Object.fromEntries(Object.entries(PRESET).map(([k, m]) => [k, m.name])), custom: 'Custom parameters' } },
       T: { value: 150, min: TMIN, max: TMAX, step: 1, label: 'Storage (test) temperature <i>T</i>', format: degC },
-      Tuse: { value: 105, min: TMIN, max: 150, step: 1, label: 'Use temperature <i>T</i>_use', format: degC },
+      Tuse: { value: 105, min: TMIN, max: 150, step: 1, label: 'Use temperature <i>T</i>_{use}', format: degC },
       T0: { value: 270, min: 200, max: 450, step: 5, label: 'Stress-free temperature <i>T</i>₀', format: degC, when: v => v.metal === 'custom' },
       N: { value: 3.2, min: 1, max: 5, step: 0.1, label: 'Creep exponent <i>N</i>', digits: 1, when: v => v.metal === 'custom' },
       Ea: { value: 0.74, min: 0.3, max: 1.4, step: 0.01, label: 'Activation energy <i>E</i>_a', unit: 'eV', digits: 2, when: v => v.metal === 'custom' },

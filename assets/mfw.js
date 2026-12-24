@@ -943,6 +943,7 @@
       { slug: 'cvd', title: 'CVD growth rate' },
       { slug: 'conformality', title: 'Conformality: ALD & CVD' },
       { slug: 'pvd', title: 'Evaporation & sputtering' },
+      { slug: 'sputtering', title: 'Sputter yield' },
       { slug: 'liftoff', title: 'Lift-off' },
       { slug: 'plating', title: 'Electroplating' },
       { slug: 'stress', title: 'Film stress & wafer bow' }] },

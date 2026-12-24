@@ -134,7 +134,10 @@
           if (st === 4 && pr < 1) p.rect(TX0, TY0, TX1 - TX0, TY1 - TY0, { fill: C.purple, fillAlpha: 0.55 * (1 - pr), stroke: null, noOcc: true });   // UV flash of the exposure
         }
       });
-      p.text(target ? 'dashed: contact windows · the button “Show the wafer” switches to the wafer as it is' : st < 2 ? 'dashed: contact windows under the film · no pattern on the wafer yet' : st < 5 ? 'dark: chrome pattern of the mask over the wafer · dashed: contact windows' : 'dashed: contact windows under the film · turns reduced, pads to scale', X0, TY0 - 0.2, { size: 0.16, color: C.muted });
+      // two short lines under the top view only: the lines under the detail view stand beside them, and a phone shows
+      // this half of the figure alone
+      (target ? ['dashed: contact windows', '“Show the wafer”: back to the wafer as it is'] : st < 2 ? ['dashed: contact windows under the film', 'no pattern on the wafer yet'] : st < 5 ? ['dark: chrome pattern of the mask over the wafer', 'dashed: contact windows'] : ['dashed: contact windows under the film', 'turns reduced, pads to scale'])
+        .forEach((t, i) => p.text(t, X0, TY0 - 0.18 - 0.22 * i, { size: 0.16, color: C.muted }));
       // detail of three lines, to scale (20 µm wide)
       const DX0 = -1.95, DX1 = X1, DY0 = 1.45, DY1 = 3.05, ud = (DX1 - DX0) / 20, dc = (DX0 + DX1) / 2;
       p.rect(DX0, DY0, DX1 - DX0, DY1 - DY0, { fill: field, stroke: C.axis, width: 1.5, noOcc: true });
@@ -531,6 +534,20 @@
     cancelAnimationFrame(liveRaf);
     const st = state.live; state.live = null; againBtn.disabled = false;
     doRun(st);
+    keepActions();
+  }
+  /** After a stop the settings fold away above the button and the page slides up under the reader's finger: on a
+      narrow screen the next button would end behind the figure that stays at the top. The row of buttons is brought
+      back into view just below the figure (below the header on a wide screen), with the message under it. */
+  function keepActions() {
+    requestAnimationFrame(() => {
+      const sc = widget.stageScroll, head = document.querySelector('.site-header');
+      const free = (getComputedStyle(sc).position === 'sticky' ? sc.getBoundingClientRect().bottom : head ? head.getBoundingClientRect().bottom : 0) + 12;
+      const r = actions.getBoundingClientRect();
+      if (r.top >= free && r.bottom <= window.innerHeight) return;
+      const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: r.top - free, behavior: still ? 'auto' : 'smooth' });
+    });
   }
   runBtn.addEventListener('click', () => {
     const st = widget.values.st;

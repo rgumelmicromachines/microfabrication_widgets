@@ -15,11 +15,13 @@
      p. 202, eq. 6.3.7   µ_ns = 540 cm²/Vs / (1 + [(V_gs + V_t + 0.2 V)/(5.4·T_ox)]^1.85): a fit to the measurements
                          of his Fig. 6–9 (his ref. [4]: K. Chen, H. C. Wann et al., IEEE Electron Device Lett. 17
                          (1996) 202; the paper itself was not opened). With the mean field above this is 540/(1 + (ℰ/0.9 MV/cm)^1.85).
-                         The figure shows data between about 0.2 and 1.8 MV/cm, oxides of 5.4 to 17.1 nm, bodies of
-                         6 × 10¹⁶ to 2 × 10¹⁸ cm⁻³; Example 6–1 reads 190 cm²/Vs at 1.25 MV/cm
+                         The electron data of the figure lie between about 0.2 and 1.8 MV/cm and come from one oxide
+                         of 5.4 nm on bodies of 6 × 10¹⁶ to 2 × 10¹⁸ cm⁻³ at body biases of 0, 1 and 2.5 V (the oxides
+                         of 7.0 to 17.1 nm in its legend belong to the hole data); Example 6–1 reads 190 cm²/Vs at
+                         1.25 MV/cm
      p. 203              near V_t, and most in heavily doped bodies, the mobility lies below this curve (scattering by
                          dopant ions)
-     p. 208, eqs. 6.4.1, 6.4.6   C_dep = ε_s/W_dmax; body-effect coefficient α = C_dep/C_ox = 3·T_ox/W_dmax
+     p. 208, eqs. 6.4.1, 6.4.6–6.4.7   C_dep = ε_s/W_dmax; body-effect coefficient α = C_dep/C_ox = 3·T_ox/W_dmax
      p. 209, eq. 6.4.8   uniform body: V_t = V_t0 + γ·(√(2φ_B + V_sb) − √(2φ_B)), γ = √(q·N_a·2ε_s)/C_ox
      p. 210, eqs. 6.5.1–6.5.2   Q_inv(x) = −C_ox·(V_gs − m·V_cs − V_t), bulk-charge factor m = 1 + C_dep/C_ox,
                          "typically around 1.2"; "acceptable and easier at the beginning to simply assume m = 1"
@@ -50,15 +52,21 @@
      towards the drain, linearised), "vsat" adds velocity saturation (Hu eqs. 6.9.3, 6.9.10) to "bulk";
    - one mobility for the whole channel, Hu's fit 6.3.7, evaluated with the mean field (Q_dep + Q_inv/2)/ε_s at the
      source end: Q_dep = q·N_a·W_dmax (with the body bias), Q_inv = C_ox·(V_gs − V_t). For an n⁺ gate this is Hu's
-     general form C_ox·(V_gs + V_t − 2V_fb − 2φ_st)/(2ε_s). The page uses ε_r = 11.7 for silicon (Hu about 12), so
+     general form C_ox·(V_gs + V_t − 2V_fb − 2φ_st)/(2ε_s). The page uses ε_r = 11.7 for silicon (Hu: 11.9, p. 208), so
      ε_ox/(2ε_s) = 1/6.0 where Hu rounds to 1/6. Outside the measured range of his Fig. 6–9 the fit is an
      extrapolation; the page says where;
    - in saturation the length of the pinch-off region is zero: no channel-length modulation, the current is flat;
    - no series resistance of source and drain, no drain-induced lowering of V_t, no punch-through (the page only
-     warns with a rough estimate: source and drain depletion widths against L), no gate leakage, no breakdown (the
+     warns with a rough estimate: source and drain depletion widths against L, taken with the band bending
+     2φ_F + V_sb (+ V_ds) of the channel ends instead of the built-in voltage of the junctions), no gate leakage, no breakdown (the
      page warns above 7 MV/cm in the oxide). Above a mean field of about 1 MV/cm the mobility fit falls faster than
      the charge grows, so the current at a small drain voltage then falls with the gate voltage; within the sliders
-     this needs about 6 MV/cm or more in the oxide (tests/verify.js scans it). */
+     this needs about 6 MV/cm or more in the oxide (tests/verify.js scans it);
+   - because the mobility falls with V_gs, the saturation current is not quadratic in the overdrive, although the
+     equation has the square-law form: 1 V → 2 V of overdrive gives 3.5 times the current on the opening transistor;
+   - "vsat" follows Hu's piece-wise model: the current of eq. 6.9.3 is cut off at the V_dsat of eq. 6.9.10, where its
+     slope is still positive, so the output curve meets its plateau with a corner (the maximum of eq. 6.9.3, at the
+     V_dsat of eq. 6.9.5, lies a few per cent higher). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../semiconductor/model.js'), require('../moscap/model.js'));
   else root.MFW_FET = factory(root.MFW_SEMI, root.MFW_MOS);

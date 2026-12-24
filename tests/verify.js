@@ -2146,6 +2146,12 @@ section('MOSFET (gradual-channel model, bulk charge, velocity saturation and sur
   truth('tour 5: the current at 3 V is a little less than the square of the overdrive gives', FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id < (2.66 / 1.66) ** 2 && FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id > 2);
   check('tour 6: square law, 5 µm → 1 µm', FET.at(dev({ L: 1 }), 2, 4).Id / FET.at(dev({ L: 5 }), 2, 4).Id, 5, 1e-12);
   check('tour 6: with bulk charge and velocity saturation (text: 4.0 times)', FET.at(dev({ L: 1, model: 'vsat' }), 2, 4).Id / FET.at(dev({ L: 5, model: 'vsat' }), 2, 4).Id, 4.0, 0, 0.05);
+  check('tour 5: at 3 V the current is 15 % below the square of the overdrive (text computes it)', 100 * (1 - FET.at(d, 3, 4).Id / (FET.at(d, 2, 4).Id * (2.66 / 1.66) ** 2)), 15, 0, 1);
+  check('"Key equations": overdrive 1 V → 2 V gives 3.5 times the saturation current, not 4', FET.at(d, d.VT + 2, 5).Id / FET.at(d, d.VT + 1, 5).Id, 3.5, 0, 0.05);
+  truth('"Your turn": 1e15 at L = 2 µm trips the punch-through warning at the tour\'s 4 V; 1e17 at 0.5 µm does not up to 5 V, 0.25 µm would', FET.punch(dev({ N: 1e15 }), 4).through && !FET.punch(dev({ L: 0.5 }), 5).through && FET.punch(dev({ L: 0.25 }), 4).through);
+  { const vs = dev({ model: 'vsat', L: 0.5 }), a = FET.at(vs, 2, 4), slope = (FET.current(vs, 2, a.Vdsat) - FET.current(vs, 2, a.Vdsat - 1e-4)) / 1e-4;
+    const vm = 2 * a.Vov / vs.m / (1 + Math.sqrt(1 + 2 * a.Vov / (vs.m * a.EL))), peak = a.k * (a.Vov - vs.m * vm / 2) * vm / (1 + vm / a.EL);
+    truth('"Model & limitations": with velocity saturation the curve meets its plateau with a corner (slope > 0 at V_Dsat; the maximum of Hu eq. 6.9.3, at eq. 6.9.5, lies under 10 % higher)', slope > 0 && vm > a.Vdsat && peak > a.Idsat && peak < 1.1 * a.Idsat); }
   truth('tour 7: start 1e17 (0.34 V) is outside, the solution 2.7e17 inside 0.70 ± 0.03 V', Math.abs(d.VT - 0.34) < 0.005 && Math.abs(d.VT - 0.7) > 0.03 && Math.abs(dev({ N: 2.7e17 }).VT - 0.7) <= 0.03);
   check('tour 7: current at 1e17 (mA)', FET.at(d, 2, 4).Id * 1e3, 1.02, 0, 0.005);
 }

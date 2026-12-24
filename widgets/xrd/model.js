@@ -327,7 +327,7 @@
     if (sel.cancelled) { if (dSub <= sel.hw) kind = 'cancelled'; }
     else {
       const onSub = dSub <= sel.hw, onLay = !!lay && !hideLay && sel.N === 16 && Math.abs(tt - lay.tt) <= lay.hw;
-      if (onLay && (!onSub || Math.abs(tt - lay.tt) < dSub)) kind = 'layer';
+      if (onLay && (!onSub || Math.abs(tt - lay.tt) < dSub - 1e-9)) kind = 'layer';       // lines that coincide (x = 0): the substrate
       else if (onSub) kind = 'peak';
     }
     const dNow = kind === 'layer' ? lay.d : sel.d;

@@ -44,9 +44,16 @@
             : 'No reflection at this angle');
   const statusOf = st => (st.kind === 'peak' ? `on the ${st.sel.name} line`
     : st.kind === 'layer' ? `on the ${st.sel.name} line of the layer`
-      : st.kind === 'cancelled' ? `on ${st.sel.name}, a cancelled line`
+      : st.kind === 'cancelled' ? `at the angle of ${st.sel.name}, which is cancelled`
         : st.flank ? `on the flank of the ${st.sel.name} line`
-          : st.remark ? `no line: ${st.remark.label} tilted ${deg(st.remark.tilt, 1)}`
+          : st.remark ? `no line: ${st.remark.label} planes tilted ${deg(st.remark.tilt, 1)}`
+            : 'between the lines');
+  // the same for the table: short enough for one line of the value column on a phone
+  const statusShort = st => (st.kind === 'peak' ? `on the ${st.sel.name} line`
+    : st.kind === 'layer' ? 'on the layer line'
+      : st.kind === 'cancelled' ? `line ${st.sel.name} cancelled`
+        : st.flank ? `on the ${st.sel.name} flank`
+          : st.remark ? `${st.remark.label} planes tilted`
             : 'between the lines');
   const widthText = (v, r) => (r.size > 0 ? `${deg(r.fwhm, r.fwhm < 0.1 ? 3 : 2)} = ${deg(v.wi, 3)} instrument + ${deg(r.size, r.size < 0.1 ? 3 : 2)} size` : `${deg(r.fwhm, 3)}: the instrument alone`);
 
@@ -241,7 +248,7 @@
       const st = v.st, sel = st.sel, lay = st.lay, hideLay = st.hideLay, ahead = sel.tt > v.upto, onLay = st.kind === 'layer';
       const N = sel.N, later = { note: 'after your answer' };
       const rows = [
-        ['detector', '', statusOf(st), undefined, { hl: true }],
+        ['detector', '', statusShort(st), undefined, { hl: true, split: false }],
         ['nearest reflection', 'hkl', sel.name, '', { f: st.Nw ? 'of the planes parallel to the surface' : 'of all planes: every orientation is in the sample' }],
         // the planes the detector is on: those of the layer on its line, else those of the sample itself
         onLay ? ['plane spacing of the layer', 'd', ang(lay.d, 4), undefined, { f: `a<sub>⊥</sub>/√(h² + k² + l²) = ${fmt.num(lay.aPerp, 4)} Å/√${N}; silicon ${ang(sel.d, 4)}` }]

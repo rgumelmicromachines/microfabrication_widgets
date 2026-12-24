@@ -59,7 +59,7 @@
       <div class="tex-display">(Dt)_{\mathrm{eff}} = \sum Dt = D_1 t_1 + D_2 t_2 + \dots</div>
       <p>An implanted Gaussian with projected range <span class="tex">R_p</span> and straggle <span class="tex">\Delta R_p</span> stays a Gaussian while the surface is far away; its variance <span class="tex">\Delta R_p^2</span> grows by <span class="tex">2Dt</span>:</p>
       <div class="tex-display">C(x,t) = \frac{Q}{\sqrt{2\pi\,(\Delta R_p^2 + 2Dt)}}\,\exp\!\left[-\frac{(x-R_p)^2}{2\,(\Delta R_p^2 + 2Dt)}\right]</div>
-      <p>The width is therefore <span class="tex">\sigma = \sqrt{\Delta R_p^2 + 2\sum Dt}</span>. During a linear ramp at the rate <span class="tex">r</span> to or from the peak temperature <span class="tex">T_p</span> the wafer collects (to first order in <span class="tex">kT_p/E_A</span>, about 6 % above the exact integral):</p>
+      <p>The width is therefore <span class="tex">\sigma = \sqrt{\Delta R_p^2 + 2\sum Dt}</span>. During a linear ramp at the rate <span class="tex">r</span> to or from the peak temperature <span class="tex">T_p</span> the wafer collects (to first order in <span class="tex">kT_p/E_A</span>; on this page 4 to 7 % above the exact integral):</p>
       <div class="tex-display">\int D\,\mathrm{d}t \approx D(T_p)\,\frac{k\,T_p^2}{E_A\,r}</div>
       <table>
         <tr><th>Intrinsic <span class="tex">D</span> (cm²/s)</th><th>900 °C</th><th>1000 °C</th><th>1100 °C</th></tr>
@@ -74,7 +74,7 @@
       <h2>Try it yourself</h2>
       <ol>
         <li>A boron well needs <span class="tex">Dt = 3.7\times10^{-9}\ \mathrm{cm^2}</span>. How long is the drive-in at 1100 °C, and how long at 1150 °C (<span class="tex">D = 4.0\times10^{-13}\ \mathrm{cm^2/s}</span>)?
-          <details><summary>Answer</summary><span class="tex">t = 3.7\times10^{-9}/1.43\times10^{-13}\ \mathrm{s} = 2.6\times10^{4}\ \mathrm{s} \approx 7.2\ \mathrm{h}</span> at 1100 °C and <span class="tex">3.7\times10^{-9}/4.0\times10^{-13}\ \mathrm{s} \approx 2.5\ \mathrm{h}</span> at 1150 °C. (The textbook example this is taken from rounds <span class="tex">D</span> to <span class="tex">1.5\times10^{-13}</span> and gets 6.8 h.)</details></li>
+          <details><summary>Answer</summary><span class="tex">t = 3.7\times10^{-9}/1.43\times10^{-13}\ \mathrm{s} = 2.6\times10^{4}\ \mathrm{s} \approx 7.2\ \mathrm{h}</span> at 1100 °C and <span class="tex">3.7\times10^{-9}/4.0\times10^{-13}\ \mathrm{s} = 9.3\times10^{3}\ \mathrm{s} \approx 2.6\ \mathrm{h}</span> at 1150 °C. (The textbook example this is taken from rounds <span class="tex">D</span> to <span class="tex">1.5\times10^{-13}</span> and gets 6.8 h.)</details></li>
         <li>After a boron implant the wafer sees a gate oxidation of 30 min at 900 °C and an anneal of 10 s at 1050 °C. Which step moves the boron more, and what is the diffusion length of both together?
           <details><summary>Answer</summary>Oxidation: <span class="tex">9.2\times10^{-16}\cdot1800 = 1.66\times10^{-12}\ \mathrm{cm^2}</span>. Anneal: <span class="tex">4.66\times10^{-14}\cdot10 = 4.7\times10^{-13}\ \mathrm{cm^2}</span>. The oxidation gives 3.6 times as much. Together <span class="tex">\sqrt{2.12\times10^{-12}\ \mathrm{cm^2}} = 14.6\ \mathrm{nm}</span>; the oxidation alone would give 12.9 nm. Set it up in Explore with the ramps switched off.</details></li>
         <li>A furnace step holds 1000 °C for 30 min and ramps at 10 °C/min up and down. How much do the ramps add to the <span class="tex">Dt</span> of boron?
@@ -87,11 +87,11 @@
     <article class="card">
       <h2>Model &amp; limitations</h2>
       <ul>
-        <li><b>Intrinsic diffusion only.</b> <span class="tex">D</span> depends on the temperature alone, which holds while the dopant concentration stays below <span class="tex">n_i</span> at the anneal temperature (2 × 10¹⁸ cm⁻³ at 800 °C, 7 × 10¹⁸ cm⁻³ at 1000 °C). The example implant, 10¹² cm⁻² into silicon with 10¹⁵ cm⁻³ of the other type, is chosen so that it does at every setting. Source/drain implants of 10¹⁵ cm⁻² diffuse faster than this page shows, and their <span class="tex">Dt</span> products no longer simply add.</li>
-        <li><b>No transient enhanced diffusion.</b> Implant damage leaves excess silicon interstitials, and until they are gone (seconds to minutes at 800–1000 °C) boron and phosphorus diffuse orders of magnitude faster than <span class="tex">D</span>. A profile can then move more at a low temperature than at a high one for the same <span class="tex">Dt</span>. The page starts from a profile whose damage is already annealed; for the first anneal after an implant its numbers are a lower limit.</li>
-        <li><b>Sealed surface.</b> No dopant is lost to an oxide or to the gas, none piles up at the interface, and the ambient is inert. In a measurement shown in the textbook an arsenic implant of 10¹⁵ cm⁻² kept 6.8 × 10¹⁴ cm⁻² after 30 s at 1050 °C.</li>
-        <li><b>Profile.</b> The implanted Gaussian of “Ion implantation” (amorphous target, no channeling) with a reflecting surface: an exact solution of the diffusion equation that turns into the one-sided Gaussian of the diffusion page when <span class="tex">\sqrt{2Dt}</span> exceeds the range. The part of the Gaussian that would lie outside the wafer is left out (4 % of the dose for boron at 10 keV).</li>
-        <li><b>Ramps.</b> Linear, the same rate up and down, from and to a cold wafer. Lamp systems reach about 400 °C/s on the way up but cool at about 75 °C/s; furnaces ramp at about 10 °C/min from a standby temperature of 500–800 °C. The formula for the ramp was derived for this page from the Arrhenius law; the figure integrates numerically.</li>
+        <li><b>Intrinsic diffusion only.</b> <span class="tex">D</span> depends on the temperature alone, which holds while the dopant concentration stays below <span class="tex">n_i</span> at the anneal temperature (2 × 10¹⁸ cm⁻³ at 800 °C, 7 × 10¹⁸ cm⁻³ at 1000 °C). The example implant, 10¹² cm⁻² into silicon with 10¹⁵ cm⁻³ of the other type, is chosen so that it does at every setting; it comes closest for arsenic at 10 keV and 800 °C, where the peak reaches 0.4 <span class="tex">n_i</span>. Source/drain implants of 10¹⁵ cm⁻² diffuse faster than this page shows, and their <span class="tex">Dt</span> products no longer simply add.</li>
+        <li><b>No transient enhanced diffusion.</b> Implant damage leaves excess silicon interstitials, and until they are gone (seconds to minutes at 800–1000 °C) boron and phosphorus diffuse orders of magnitude faster than <span class="tex">D</span>: the textbook’s estimate of the interstitial excess that drives this is several thousand times at 800 °C and several hundred times at 1000 °C. A profile can then move more at a low temperature than at a high one for the same <span class="tex">Dt</span>. The page starts from a profile whose damage is already annealed; for the first anneal after an implant its numbers are a lower limit.</li>
+        <li><b>Sealed surface.</b> No dopant is lost to an oxide or to the gas, none piles up at the interface, and the ambient is inert: under a growing oxide boron and phosphorus diffuse faster than in an inert gas, which the page leaves out even where a step is called an oxidation. In a measurement shown in the textbook an arsenic implant lost between a third and 40 % of its dose in 30 s at 1050 °C.</li>
+        <li><b>Profile.</b> The implanted Gaussian of “Ion implantation” (amorphous target, no channeling) with a reflecting surface: an exact solution of the diffusion equation that turns into the one-sided Gaussian of the diffusion page when <span class="tex">\sqrt{2Dt}</span> is several times the range. The part of the Gaussian that would lie outside the wafer is left out (4 % of the dose for boron at 10 keV).</li>
+        <li><b>Ramps.</b> Linear, the same rate up and down, from and to a cold wafer. Lamp systems reach about 400 °C/s on the way up but cool at about 75 °C/s. A furnace is far slower: the example recipes of one furnace maker set a slope of 10 °C/min, and a recipe has its own load and unload temperature, where the ramps start and end. That changes little while the ramp starts 200 °C or more below the peak (<span class="tex">D</span> falls to 1/e within <span class="tex">kT_p^2/E_A</span>, 26 to 53 °C here). The formula for the ramp was derived for this page from the Arrhenius law; the figure integrates numerically.</li>
         <li><b>Free choices.</b> The dose, the background doping and the reference temperature of 1000 °C are examples, not data. Flash and laser anneals (milliseconds, above 1200 °C) are outside the sliders.</li>
         <li>The recipe drawing shows temperatures to scale; its time axis and the slopes of the ramps are schematic. The bar and the profile plot are to scale.</li>
       </ul>
@@ -100,11 +100,11 @@
     <article class="card refs">
       <h2>References</h2>
       <ul>
-        <li>J. D. Plummer, M. D. Deal, P. B. Griffin, <i>Silicon VLSI Technology</i>, Prentice Hall 2000, ch. 7 (diffusivities, effect of successive diffusions, dose loss) and ch. 8 (implanted profile after annealing, transient enhanced diffusion); read in the authors’ class handouts no. 12 and no. 14 to the book (1999).</li>
+        <li>J. D. Plummer, M. D. Deal, P. B. Griffin, <i>Silicon VLSI Technology</i>, Prentice Hall 2000, ch. 7 (diffusivities, effect of successive diffusions, dose loss, oxidation-enhanced diffusion) and ch. 8 (implanted profile after annealing, transient enhanced diffusion); read in the authors’ class handouts no. 12 and no. 14 to the book (1999).</li>
         <li>C. T. M. Kwok, R. D. Braatz, S. Paul, W. Lerch, E. G. Seebauer, “Mechanistic benefits of millisecond annealing for diffusion and activation of boron in silicon”, <i>J. Appl. Phys.</i> 105 (2009) 063514 (soak, spike and flash anneals: temperatures, times, ramp rates).</li>
-        <li>A. Agarwal, H.-J. Gossmann, A. T. Fiory, “Effect of ramp rates during rapid thermal annealing of ion implanted boron for formation of ultra-shallow junctions”, <i>J. Electron. Mater.</i> 28 (1999) 1333 (ramp-up and ramp-down rates; only the abstract was read).</li>
+        <li>A. Agarwal, H.-J. Gossmann, A. T. Fiory, “Effect of ramp rates during rapid thermal annealing of ion implanted boron for formation of ultra-shallow junctions”, <i>J. Electron. Mater.</i> 28 (1999) 1333–1339 (ramp-up and ramp-down rates; only the abstract was read).</li>
         <li>J. Hebb, A. Agarwal, M. Ameen, “Ultra-shallow junction formation using ion implantation and conventional spike anneal in a hot-wall RTP system”, 203rd Meeting of the Electrochemical Society (2003), abstract 892 (thermal budget as the time above <span class="tex">T_p - 50\ ^\circ\mathrm{C}</span>; 1 % of junction depth per °C).</li>
-        <li>Tempress Systems, <i>Process Manual</i> M220_383_02 and <i>Furnace Reference Manual</i> M320_01 (2004) (furnace recipes: standby temperature, 10 °C/min).</li>
+        <li>Tempress Systems, <i>Process Manual</i> M220.383.02 (2004) for horizontal diffusion and LPCVD furnaces (load/unload and process temperatures of a recipe; slope of 10 °C/min in the example recipes, which are LPCVD recipes).</li>
         <li>Diffusivities, <span class="tex">n_i</span> and range data: see the references of “Diffusion &amp; junction depth” and “Ion implantation”.</li>
       </ul>
     </article>
@@ -114,8 +114,8 @@
 <script src="../../assets/mfw.js?v=c4637018aa"></script>
 <script src="../diffusion/model.js?v=d59b24e82a"></script>
 <script src="../implant/model.js?v=964a1b0dd2"></script>
-<script src="model.js?v=b5654de3eb"></script>
-<script src="widget.js?v=d6c93d1984"></script>
+<script src="model.js?v=972f8579dd"></script>
+<script src="widget.js?v=2857b13386"></script>
 <div id="page-end" hidden></div>
 </body>
 </html>

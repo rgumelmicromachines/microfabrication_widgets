@@ -1074,14 +1074,16 @@
     for (const id of progress.earned(st)) if (!st.ach[id]) { st.ach[id] = today; fresh.push(ACHIEVEMENTS.find(a => a.id === id)); }
     progress.save(st);
     progress.refresh();
-    if (ev.slug && !wasDone && progress.lessonDone(st, ev.slug)) toast('Lesson finished', `+${POINTS.tour} points`);
+    const pg = ev.slug && PAGES.find(p => p.slug === ev.slug);
+    if (ev.slug && !wasDone && progress.lessonDone(st, ev.slug)) toast('Lesson finished', `+${POINTS.tour} points`, pg && { mark: pg.no, family: pg.module.id });
     fresh.forEach(a => toast(`Achievement: ${a.title}`, a.text, a));
     const r0 = progress.rank(progress.total(st) - gained), r1 = progress.rank(progress.total(st));
     const ranked = r1.index > r0.index;
-    if (ranked) toast(`New rank: ${r1.name}`, r1.next ? `${r1.next - progress.total(st)} points to ${r1.nextName}` : 'The highest rank.');
+    if (ranked) toast(`New rank: ${r1.name}`, r1.next ? `${r1.next - progress.total(st)} points to ${r1.nextName}` : 'The highest rank.', { mark: String(r1.from), family: 'all' });
     const big = ranked || fresh.length > 0 || (ev.slug && !wasDone && progress.lessonDone(st, ev.slug));
     if (!st.mute && (big || gained > 0) && ev.type !== 'need') chime(big ? 'badge' : 'point');
-    if (gained > 0) { const chip = document.querySelector('.progress-chip'); if (chip) { chip.classList.remove('is-bump'); void chip.offsetWidth; chip.classList.add('is-bump'); } }
+    // points gained: the chip in the band and the bar of the lesson answer once (mfw.css; nothing moves around them)
+    if (gained > 0) for (const e of document.querySelectorAll('.progress-chip, .mfw-tourpts')) { const c = e.matches('.progress-chip') ? 'is-bump' : 'is-gain'; e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }
     return gained;
   };
   /** Short synthesised sounds (no audio files): a soft tick for points, a three-note chime for a badge, a finished tour
@@ -1117,10 +1119,11 @@
     const [title, text, a] = toastQ.shift();
     if (!toastBox) { toastBox = document.createElement('div'); toastBox.className = 'mfw-toasts'; toastBox.setAttribute('role', 'status'); toastBox.setAttribute('aria-live', 'polite'); document.body.appendChild(toastBox); }
     const t = document.createElement('div'); t.className = 'mfw-toast'; t.title = STRINGS.dismiss;
+    if (a) t.setAttribute('data-family', a.family);                       // the top rule takes the colour of the badge
     t.innerHTML = `${a ? badge(a) : ''}<div><b>${escH(title)}</b> <span>${escH(text)}</span></div>`;
     toastBox.appendChild(t); toastShown++;
     let gone = false;
-    const leave = () => { if (gone) return; gone = true; t.classList.add('is-leaving'); setTimeout(() => { t.remove(); toastShown--; pumpToasts(); }, reduceMotion() ? 0 : 400); };
+    const leave = () => { if (gone) return; gone = true; t.classList.add('is-leaving'); setTimeout(() => { t.remove(); toastShown--; pumpToasts(); }, reduceMotion() ? 0 : 170); };
     t.addEventListener('click', leave);
     setTimeout(leave, toastQ.length ? 3200 : 6500);
   }
@@ -1134,7 +1137,23 @@
     if (header && !chip) { chip = document.createElement('a'); chip.className = 'progress-chip'; header.insertBefore(chip, header.querySelector('.theme-toggle')); }
     if (chip) {
       chip.hidden = !!st.off; chip.href = `${root}index.html#progress`;
-      chip.innerHTML = `<span class="chip-rank">${escH(rk.name)}</span><b>${total}</b><span class="chip-pts">pts</span><span class="chip-bar"><i style="width:${Math.round(100 * rk.frac)}%"></i></span>`;
+      if (!chip._b) {
+        chip.innerHTML = '<span class="chip-rank"></span><b></b><span class="chip-pts">pts</span><span class="chip-bar"><i></i></span>';
+        chip._rank = chip.querySelector('.chip-rank'); chip._b = chip.querySelector('b'); chip._bar = chip.querySelector('i');
+      }
+      chip._rank.textContent = rk.name; chip._bar.style.width = `${Math.round(100 * rk.frac)}%`;
+      // new points count up in under half a second (at once with reduced motion, in a hidden tab and on the first draw)
+      const from = chip._shown, b = chip._b;
+      cancelAnimationFrame(chip._raf); chip._shown = total;
+      if (from === undefined || total <= from || reduceMotion() || document.hidden) b.textContent = total;
+      else {
+        const t0 = now(), step = () => {
+          const k = Math.min(1, (now() - t0) / 450), n = Math.round(from + (total - from) * (1 - (1 - k) ** 3));
+          b.textContent = n;
+          if (k < 1) chip._raf = requestAnimationFrame(step);
+        };
+        step();
+      }
       chip.setAttribute('aria-label', `${rk.name} ${total} pts – your progress: ${got} of ${ACHIEVEMENTS.length} badges`); chip.title = `Your progress: ${rk.name}, ${total} points, ${got} of ${ACHIEVEMENTS.length} badges`;
     }
     document.querySelectorAll('a.tile').forEach(t => {
@@ -1146,6 +1165,16 @@
       m.hidden = !!st.off || !(pts > 0 || progress.stepsDone(st, slug));
       m.classList.toggle('is-done', done);
       m.innerHTML = `<span class="tile-bar"><i style="width:${Math.round(100 * Math.min(1, frac))}%"></i></span><span>${game ? `Best run ${st.game.best} of 100` : `${done ? 'Finished' : `${progress.stepsDone(st, slug)} of ${st.need[slug] || '?'} challenges`} · ${pts} pts`}</span>`;
+    });
+    document.querySelectorAll('section.module[data-module]').forEach(box => {
+      const md = LESSON_MODULES.find(x => x.id === box.getAttribute('data-module')), grid = box.querySelector(':scope > .grid');
+      if (!md || !grid) return;
+      const done = md.pages.filter(p => progress.lessonDone(st, p.slug)).length, begun = md.pages.some(p => progress.stepsDone(st, p.slug) > 0);
+      let m = box.querySelector(':scope > .module-prog');
+      if (!m) { m = document.createElement('p'); m.className = 'module-prog'; box.insertBefore(m, grid); }
+      m.hidden = !!st.off || !begun;
+      m.classList.toggle('is-done', done === md.pages.length);
+      m.innerHTML = `<span class="tile-bar"><i style="width:${Math.round(100 * done / md.pages.length)}%"></i></span><span>${done} of ${md.pages.length} lessons finished</span>`;
     });
     widgets.forEach(w => w._tourPoints && w._tourPoints());
     const sec = document.getElementById('progress');
@@ -2220,8 +2249,13 @@
       if (!e || !this.slug) return;
       const st = progress.load(), max = progress.lessonMax(this.cfg.steps || []), pts = progress.lessonPoints(st, this.slug);
       e.hidden = !!st.off || !max;
-      const html = `<span class="tp-bar"><i style="width:${Math.round(100 * Math.min(1, pts / (max || 1)))}%"></i></span><span class="tp-txt"><b>${pts}</b> of ${max} points in this lesson</span>`;
-      if (e._html !== html) { e.innerHTML = html; e._html = html; }
+      this.root.toggleAttribute('data-points-open', !st.off && max > 0 && pts < max);   // a dot on the tab "Challenges" (mfw.css)
+      if (!e._bar) {
+        e.innerHTML = `<span class="tp-bar"><i></i></span><span class="tp-txt"><b></b> of ${max} points in this lesson</span>`;
+        e._bar = e.querySelector('i'); e._b = e.querySelector('b');
+      }
+      const key = `${pts}/${max}`;
+      if (e._key !== key) { e._key = key; e._bar.style.width = `${Math.round(100 * Math.min(1, pts / (max || 1)))}%`; e._b.textContent = pts; e.classList.toggle('is-full', max > 0 && pts >= max); }
     }
     _setExplain(html) { if (this._explain === html) return; this._explain = html; this.explainEl.innerHTML = richToHTML(html); this._holdHeight(this.explainEl); }
     /** Grow-only min-height: live numbers in a text may change its line count, but must not push the controls around. */

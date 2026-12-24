@@ -24,6 +24,10 @@
   --link: #1d4a8c; --stage: #ffffff; --focus: #2452b8; --danger: #b3261e;
   --band: #1d3f73; --band-text: #ffffff; --band-muted: #c5d2e6; --band-line: rgba(255, 255, 255, 0.44);
   --select: rgba(36, 82, 184, 0.18);
+  /* state colours of a verdict (a right or solved step / a wrong answer, a warning): never the only sign, a mark or
+     a word goes with them. --ok is the green of the figure palette (module 6) and of "good" in the cleanroom run. */
+  --ok: #337720; --ok-soft: rgba(51, 119, 32, 0.10); --danger-soft: rgba(179, 38, 30, 0.07);
+  --band-hover: rgba(255, 255, 255, 0.10); --band-gold: #f7d96f;
   color-scheme: light;
   /* --control: the border of a control (button, select, field): at least 3:1 on ground, surface and bench grey
      (WCAG 1.4.11); --line-strong stays for rules and frames. --band-line: the same for controls on the band. */
@@ -35,11 +39,25 @@
   --link: #a8c3ee; --stage: #0b0e12; --focus: #8fb2f0; --danger: #ff8a80;
   --band: #142a4d; --band-text: #eef2f7; --band-muted: #aebcd2; --band-line: rgba(255, 255, 255, 0.38);
   --select: rgba(143, 178, 240, 0.28);
+  --ok: #83c167; --ok-soft: rgba(131, 193, 103, 0.13); --danger-soft: rgba(255, 138, 128, 0.10);
+  --band-hover: rgba(255, 255, 255, 0.08); --band-gold: #f7d96f;
   color-scheme: dark;
 }
 
 /* the page gutter: band, course map and page share it, so they keep one left edge at every width (content at most 1600px) */
 :root { --page-x: max(clamp(16px, 3vw, 40px), calc(50% - 800px)); }
+/* motion: one set of durations and curves for the whole shell. Feedback to a press or a hover is never slower than
+   --t-enter; --t-reward is for the decoration that follows a reward (a badge settling, points counting up) and never
+   holds anything back. The figure canvas is not animated by the style sheet. */
+:root {
+  --t-press: .11s; --t-fast: .15s; --t-enter: .22s; --t-reward: .45s;
+  --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  /* marks drawn like the line icons of mfw.js (24-unit grid, 1.8 stroke, round caps), used as masks */
+  --i-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --i-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");
+  --i-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h15M13.5 6l6 6-6 6'/%3E%3C/svg%3E");
+  --i-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12h-15M10.5 6l-6 6 6 6'/%3E%3C/svg%3E");
+}
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 /* scroll-padding-top: the room the sticky band takes (on a narrow lesson page also the figure strip: set by
@@ -54,6 +72,7 @@ body {
 ::selection { background: var(--select); color: inherit; }
 a { color: var(--link); text-underline-offset: 2px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
+a, summary { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 code, kbd { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9em; }
 kbd { border: 1px solid var(--line-strong); padding: 0 5px; background: var(--surface-2); }
@@ -93,18 +112,20 @@ p, li { text-wrap: pretty; }
 .theme-toggle {
   display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0;
   font: inherit; color: var(--band-text); background: transparent; border: 1px solid var(--band-line); cursor: pointer;
-  transition: background-color .15s ease-out, border-color .15s ease-out;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), transform var(--t-press) var(--ease-out);
 }
-.theme-toggle:hover { border-color: var(--band-text); }
-.theme-toggle:active { transform: scale(0.96); }
+.theme-toggle:active, .feedback-link:active, .lesson-btn:active, .progress-chip:active { transform: scale(0.96); }
 .feedback-link {
   display: inline-flex; align-items: center; gap: 6px; flex: none; height: 34px; padding: 0 11px 0 9px;
   color: var(--band-text); border: 1px solid var(--band-line); text-decoration: none;
   font-size: 14.5px; font-weight: 600; font-stretch: 88%; white-space: nowrap;
-  transition: border-color .15s ease-out;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), transform var(--t-press) var(--ease-out);
 }
 .feedback-link .icon { width: 19px; height: 19px; }
-.feedback-link:hover { border-color: var(--band-text); text-decoration: none; }
+.feedback-link:hover { text-decoration: none; }
+@media (hover: hover) {
+  .theme-toggle:hover, .feedback-link:hover, .lesson-btn:hover, .progress-chip:hover { border-color: var(--band-text); background-color: var(--band-hover); }
+}
 @media (max-width: 640px) {
   .feedback-link { width: 34px; padding: 0; justify-content: center; }
   .feedback-link span { display: none; }
@@ -119,9 +140,11 @@ p, li { text-wrap: pretty; }
   display: inline-flex; align-items: center; gap: 9px; max-width: 100%; height: 34px;
   font: inherit; font-size: 15px; color: var(--band-text); cursor: pointer;
   background: transparent; border: 1px solid var(--band-line); padding: 0 10px 0 0;
-  transition: border-color .15s ease-out;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), transform var(--t-press) var(--ease-out);
 }
-.lesson-btn:hover, .lesson-btn[aria-expanded="true"] { border-color: var(--band-text); }
+.lesson-btn[aria-expanded="true"] { border-color: var(--band-text); background-color: var(--band-hover); }
+.lesson-btn[aria-expanded="true"] .lesson-chev .icon { transform: rotate(180deg); }
+.lesson-chev .icon { transition: transform var(--t-fast) var(--ease-out); }
 .lesson-btn .lesson-no { align-self: stretch; height: auto; background: var(--band-line); color: var(--band-text); }
 .lesson-btn > .lesson-cur:first-child { padding-left: 10px; }
 .lesson-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -135,9 +158,9 @@ p, li { text-wrap: pretty; }
   position: absolute; top: calc(100% + 7px); left: 0; z-index: 40; width: max-content; min-width: 290px; max-width: min(92vw, 380px);
   background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); padding: 4px 0;
   display: grid; max-height: min(78vh, 680px); overflow-y: auto; overscroll-behavior: contain;
-  transform-origin: top left; animation: pop-in .14s ease-out;
+  transform-origin: top left; animation: pop-in var(--t-fast) var(--ease-out);
 }
-@keyframes pop-in { from { opacity: 0; transform: translateY(-3px); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 .lesson-group {
   display: flex; align-items: baseline; gap: 8px; padding: 10px 14px 4px; margin-top: 4px; border-top: 1px solid var(--line);
   font-size: 13.5px; font-weight: 650; font-stretch: 82%; color: var(--muted);
@@ -146,22 +169,41 @@ p, li { text-wrap: pretty; }
 .lesson-group span { color: var(--accent); }
 .lesson-group.is-game { color: var(--mod); border-top: 2px solid var(--line-strong); margin-top: 8px; padding-top: 12px; align-items: center; }
 .lesson-group .icon { width: 18px; height: 18px; }
-.lesson-pop a { display: flex; align-items: center; gap: 10px; padding: 6px 14px; color: var(--text); text-decoration: none; }
+.lesson-pop a { display: flex; align-items: center; gap: 10px; padding: 6px 14px; color: var(--text); text-decoration: none; transition: background-color var(--t-press) var(--ease-out); }
 .lesson-pop a:hover, .lesson-pop a:focus-visible { background: var(--surface-2); }
 .lesson-pop a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }   /* inside the row: the list clips what lies outside */
 .lesson-pop a[aria-current="page"] { background: var(--accent-soft); font-weight: 600; }
 .lesson-txt { display: grid; line-height: 1.25; }
 .lesson-pop .lesson-all { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 9px; color: var(--link); font-size: 15px; }
-.lesson-pager { display: grid; grid-template-columns: 1fr 1fr; margin-top: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.lesson-pager a { display: grid; gap: 1px; padding: 12px 0; text-decoration: none; color: var(--text); }
-.lesson-pager a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.lesson-pager { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); margin-top: 28px; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+.lesson-pager a { position: relative; display: grid; align-content: center; gap: 2px; min-height: 72px; padding: 12px 0; text-decoration: none; color: var(--text); }
+.lesson-pager a::after {
+  content: ""; position: absolute; top: 50%; width: 24px; height: 24px; margin-top: -12px; background: var(--mod);
+  -webkit-mask: var(--i-right) center / contain no-repeat; mask: var(--i-right) center / contain no-repeat;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.lesson-pager .pager-prev::after { left: -3px; -webkit-mask-image: var(--i-left); mask-image: var(--i-left); }   /* the stroke starts on the page edge */
+.lesson-pager .pager-next::after { right: -3px; }
+.lesson-pager a:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .lesson-pager .pager-prev:hover::after { transform: translateX(-4px); }
+  .lesson-pager .pager-next:hover::after { transform: translateX(4px); }
+}
+.lesson-pager a:focus-visible { outline-offset: -2px; }
 .lesson-pager small { color: var(--muted); font-size: 14px; font-stretch: 85%; }
-.lesson-pager span { font-weight: 600; color: var(--link); }
-.lesson-pager .pager-next { text-align: right; padding-left: 16px; border-left: 1px solid var(--line); }
-.lesson-pager .pager-prev { padding-right: 16px; }
+.lesson-pager span { font-size: 17px; line-height: 1.25; font-weight: 650; font-stretch: 92%; color: var(--link); }
+.lesson-pager .pager-next span { font-size: 20px; font-weight: 700; }
+.lesson-pager .pager-next { text-align: right; padding-left: 16px; padding-right: 34px; border-left: 1px solid var(--line-strong); }
+.lesson-pager .pager-prev { padding-left: 34px; padding-right: 16px; }
+@media (forced-colors: active) { .lesson-pager a::after { background: CanvasText; forced-color-adjust: none; } }
 /* the slim copy above the lesson title: one line, previous at the left edge, next at the right */
 .lesson-pager-top { display: flex; justify-content: space-between; gap: 24px; margin: -6px 0 14px; font-size: 14.5px; line-height: 1.3; }
 .lesson-pager-top a { display: flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 48%; padding: 3px 0; margin: -3px 0; text-decoration: none; color: var(--muted); }
+.lesson-pager-top b { transition: transform var(--t-fast) var(--ease-out); }
+@media (hover: hover) {
+  .lesson-pager-top .pager-prev:hover b { transform: translateX(-3px); }
+  .lesson-pager-top .pager-next:hover b { transform: translateX(3px); }
+}
 .lesson-pager-top small { flex: none; font-size: 14px; font-stretch: 85%; }
 .lesson-pager-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--link); font-weight: 600; }
 .lesson-pager-top b { flex: none; color: var(--link); font-weight: 600; }
@@ -270,9 +312,13 @@ body.mfw-noscroll { overflow: hidden; }
 .mfw button, .mfw select {
   font: inherit; font-size: 15px; color: var(--text);
   background: var(--surface); border: 1px solid var(--control); border-radius: 0; padding: 6px 12px; cursor: pointer;
-  transition: border-color .15s ease-out, background-color .15s ease-out, color .15s ease-out;
+  transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), transform var(--t-press) var(--ease-out);
 }
-@media (hover: hover) { .mfw button:hover { border-color: var(--text); } }
+/* hover: the border goes to ink, and a plain button (one without a fill of its own) takes the bench grey */
+@media (hover: hover) {
+  .mfw button:hover, .mfw select:hover { border-color: var(--text); }
+  .mfw button:where(:hover:enabled) { background-color: var(--surface-2); }
+}
 .mfw button:active { transform: scale(0.97); }
 .mfw select { padding: 5px 8px; }
 .mfw input[type="number"], .mfw input[type="text"] { border-color: var(--control); }   /* fields a page adds to the panel */
@@ -282,18 +328,30 @@ body.mfw-noscroll { overflow: hidden; }
   border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 8px 4px 7px; margin-bottom: -1px;
   font-weight: 600; font-stretch: 88%; color: var(--muted);
 }
-.mfw .mfw-tab:hover { color: var(--text); }
+.mfw .mfw-tab:hover { color: var(--text); border-bottom-color: var(--line-strong); }
 .mfw .mfw-tab:active { transform: none; }
 .mfw .mfw-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+/* points still to collect in the tour (Widget._tourPoints): a dot in the module colour after "Challenges" while the
+   other tab is open. It takes no room, so the label does not move when the tab is chosen. */
+.mfw[data-points-open] .mfw-tab[aria-selected="false"]:last-child::after {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 -15px 0 7px; border-radius: 50%; background: var(--mod); vertical-align: 0.06em;
+}
 
 /* the panel of the selected tab: a role for assistive technology, no box (its children are the grid items of .mfw-panel) */
 .mfw-tabpanel { display: contents; }
 /* text for screen readers only (the announcer of a widget) */
 .mfw-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .mfw-tour { display: grid; gap: 10px; }
-.mfw-stepper { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; gap: 8px; }
-.mfw .mfw-nav { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; }
+.mfw-stepper { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.mfw .mfw-nav { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 6px 10px; font-weight: 600; font-stretch: 92%; }
 .mfw .mfw-nav:disabled { opacity: 0.4; cursor: default; transform: none; border-color: var(--line); }
+/* a tour of questions and tasks: once the step is answered or solved (or asks for nothing), Next is the filled button –
+   the way on. While the step still waits for the reader it stays plain: the task is the thing to do. Same width in
+   both states, so nothing moves when it changes. */
+.mfw-tour:has(.mfw-dots):not(:has(.mfw-opt:enabled, .mfw-status:not(.is-done))) .mfw-stepper > .mfw-nav:last-child:enabled { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+@media (hover: hover) {
+  .mfw-tour:has(.mfw-dots):not(:has(.mfw-opt:enabled, .mfw-status:not(.is-done))) .mfw-stepper > .mfw-nav:last-child:enabled:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+}
 .mfw-count { display: grid; align-content: center; text-align: center; line-height: 1.25; min-width: 0; }
 .mfw-count-n { font-size: 13.5px; font-stretch: 82%; font-weight: 650; color: var(--muted); }
 .mfw-count-t { font-weight: 650; line-height: 1.25; min-height: 2.5em; overflow-wrap: anywhere; }
@@ -303,20 +361,38 @@ body.mfw-noscroll { overflow: hidden; }
 .mfw-speed { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 14.5px; color: var(--muted); }
 /* interactive tour: numbered dots, question / task box */
 .mfw-dots { display: flex; flex-wrap: wrap; gap: 6px; }
-.mfw .mfw-dot { width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: 14px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; }
+.mfw .mfw-dot { width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: 14px; font-weight: 650; font-stretch: 88%; display: inline-flex; align-items: center; justify-content: center; }
 .mfw .mfw-dot.is-done { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 .mfw .mfw-dot[aria-current="step"] { border-color: var(--accent); background: var(--accent); color: var(--bg); }
-.mfw-task { display: grid; gap: 8px; }
+.mfw-task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .mfw-task:empty { display: none; }
 .mfw-q { margin: 0; font-size: 16.5px; line-height: 1.5; font-weight: 600; color: var(--text); }
+.mfw-q b, .mfw-q strong { font-weight: 750; }       /* a control named in a task: bolder than the question, not the black of "bolder" */
+/* the tag "Your turn …" and the verdict share one place, under the question: the promise of points turns into the
+   points. The tag is only hidden when the answer comes (Widget._goInteractive), so the answers below never move. */
+.mfw-task > .mfw-q { grid-row: 1; grid-column: 1; }
+.mfw-task > .mfw-need, .mfw-task > .mfw-verdict { grid-row: 2; grid-column: 1; align-self: start; }
 .mfw-opts { display: grid; gap: 6px; }
-.mfw .mfw-opt { text-align: left; padding: 8px 12px; font-size: 15.5px; line-height: 1.35; }
-.mfw .mfw-opt:disabled { cursor: default; transform: none; opacity: 0.6; }
-.mfw .mfw-opt.is-right { opacity: 1; border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; }
-.mfw .mfw-opt.is-right::before { content: "✓ "; }
-.mfw .mfw-opt.is-wrong { opacity: 1; border-color: var(--danger); color: var(--danger); }
-.mfw .mfw-opt.is-wrong::before { content: "✗ "; }
-.mfw-verdict { margin: 0; min-height: 1.4em; font-size: 15px; font-weight: 600; color: var(--text-2); }
+/* the mark of an answered option (drawn, right-hand side) has its room from the start: the text never re-wraps */
+.mfw .mfw-opt { position: relative; text-align: left; padding: 9px 38px 9px 12px; font-size: 15.5px; line-height: 1.35; }
+.mfw .mfw-opt:enabled:active { transform: scale(0.985); }
+.mfw .mfw-opt:disabled { cursor: default; transform: none; color: var(--muted); border-color: var(--line); }
+.mfw .mfw-opt.is-right { border-color: var(--ok); background: var(--ok-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--ok); }
+.mfw .mfw-opt.is-wrong { border-color: var(--danger); background: var(--danger-soft); color: var(--text); }
+.mfw .mfw-opt.is-right::before, .mfw .mfw-opt.is-wrong::before {
+  content: ""; position: absolute; right: 9px; top: 50%; width: 22px; height: 22px; margin-top: -11px; background: var(--ok);
+  -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat;
+  animation: mfw-mark-in var(--t-enter) var(--ease-out) both;
+}
+.mfw .mfw-opt.is-wrong::before { background: var(--danger); -webkit-mask-image: var(--i-cross); mask-image: var(--i-cross); }
+@keyframes mfw-mark-in { from { opacity: 0; transform: scale(0.8); } }
+/* the drawn marks are backgrounds behind a mask: keep them on paper */
+.mfw .mfw-opt::before, .tile-prog > span:last-child::before, .module-prog > span:last-child::before, .mfw-tourpts .tp-txt::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.mfw-verdict { margin: 0; min-height: 1.4em; font-size: 15px; line-height: 1.4; font-weight: 700; font-stretch: 94%; color: var(--text-2); }
+.mfw-task:has(.mfw-opt.is-wrong) > .mfw-verdict { color: var(--danger); animation: mfw-verdict-in var(--t-enter) var(--ease-out) both; }
+.mfw-task:has(.mfw-opt.is-right):not(:has(.mfw-opt.is-wrong)) > .mfw-verdict { color: var(--ok); animation: mfw-verdict-in var(--t-enter) var(--ease-out) both; }
+@keyframes mfw-verdict-in { from { opacity: 0; transform: translateY(4px); } }
+@media (forced-colors: active) { .mfw .mfw-opt.is-right::before, .mfw .mfw-opt.is-wrong::before { background: CanvasText; forced-color-adjust: none; } }
 .mfw-taskrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; }
 .mfw-status { font-size: 15px; line-height: 1.35; color: var(--muted); }
 /* the controls a task needs, lent to the task box on a narrow screen (Widget._dockApply) */
@@ -324,16 +400,17 @@ body.mfw-noscroll { overflow: hidden; }
 .mfw-taskctl:empty { display: none; }
 .mfw-task:focus { outline: none; }
 .mfw-task:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
-.mfw-status.is-done { color: var(--accent); font-weight: 650; }
+.mfw-status.is-done { color: var(--ok); font-weight: 700; font-stretch: 94%; animation: mfw-verdict-in var(--t-enter) var(--ease-out) both; }
 .mfw-holdtrack { height: 2px; background: var(--line); overflow: hidden; }
 .mfw-holdbar { height: 100%; width: 0; background: var(--accent); }
 .mfw-stepsbox > summary { cursor: pointer; font-size: 15px; color: var(--link); width: max-content; }
+.mfw-group > summary:hover, .mfw-source summary:hover, .mfw-stepsbox > summary:hover, .tasks summary:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .mfw-stepsbox[open] > summary { margin-bottom: 6px; }
 .mfw-steps { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
 .mfw-steps li { border-bottom: 1px solid var(--line); }
 .mfw .mfw-chip {
   width: 100%; display: flex; gap: 12px; align-items: baseline; text-align: left;
-  background: transparent; border: 0; padding: 5px 6px; color: var(--text-2);
+  background: transparent; border: 0; padding: 5px 6px; color: var(--text-2); transition: background-color var(--t-press) var(--ease-out);
 }
 @media (hover: hover) { .mfw .mfw-chip:hover { background: var(--surface-2); } }
 .mfw .mfw-chip:active { transform: none; }
@@ -430,7 +507,8 @@ body.mfw-noscroll { overflow: hidden; }
   .brand-sub { display: none; }
   .lesson-btn { font-size: 14.5px; }
   .lesson-pager { grid-template-columns: 1fr; }
-  .lesson-pager .pager-next { text-align: left; padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+  .lesson-pager a { min-height: 64px; }
+  .lesson-pager .pager-next { text-align: left; padding-left: 0; border-left: 0; border-top: 1px solid var(--line-strong); }
   .lesson-pager-top small { display: none; }
   .mfw-speed { margin-left: 0; }
   .mfw-caption { font-size: 15px; }
@@ -479,7 +557,10 @@ body.mfw-noscroll { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .mfw-tex, .mfw-caption { transition: none; }
   .lesson-pop { animation: none; }
-  .mfw button:active, .theme-toggle:active { transform: none; }
+  .mfw button:active, .mfw .mfw-opt:enabled:active, .theme-toggle:active, .feedback-link:active, .lesson-btn:active, .progress-chip:active { transform: none; }
+  .mfw .mfw-opt::before, .mfw-verdict, .mfw-status.is-done { animation: none !important; }
+  .lesson-pager a::after, .lesson-pager-top b, .lesson-chev .icon { transition: none; }
+  .lesson-pager a:hover::after, .lesson-pager-top a:hover b { transform: none !important; }
 }
 
 /* ---------------------------------------------------------------- hub (index) */
@@ -493,16 +574,27 @@ body.mfw-noscroll { overflow: hidden; }
 .module-no { flex: none; font-size: 17px; font-weight: 650; font-stretch: 82%; color: var(--accent); }
 .module-title { scroll-margin-top: 12px; }   /* with the scroll padding of the page: clear of the sticky header when a module link jumps here */
 .module-no .icon { width: 24px; height: 24px; vertical-align: -5px; }
+/* how far the reader is in a module (written by progress.refresh once there is something to show) */
+.module { grid-template-rows: auto 1fr; }
+.module > .module-title { grid-column: 1; grid-row: 1; }
+.module > .module-prog { grid-column: 1; grid-row: 2; align-self: start; margin: 0; }
+.module > .grid { grid-column: 2; grid-row: 1 / span 2; }
+.module-prog { display: grid; gap: 4px; max-width: 200px; font-size: 13.5px; font-weight: 650; font-stretch: 85%; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 22px 26px; }
 .tile { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; text-decoration: none; color: var(--text); min-width: 0; }
-.tile-thumb { position: relative; display: block; aspect-ratio: 16 / 9; background: var(--stage); border: 1px solid var(--line-strong); overflow: hidden; transition: border-color .15s ease-out; }
-.tile-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.tile-thumb { position: relative; display: block; aspect-ratio: 16 / 9; background: var(--stage); border: 1px solid var(--line-strong); overflow: hidden; transition: border-color var(--t-fast) var(--ease-out); }
+.tile:focus-visible { outline-offset: 4px; }
+.tile-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; transition: transform var(--t-enter) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .tile:hover .tile-thumb img { transform: scale(1.03); } }
 :root[data-theme="dark"] .th-light, :root:not([data-theme="dark"]) .th-dark { display: none; }
 .tile:hover .tile-thumb { border-color: var(--text); }
 .tile h4 { display: flex; gap: 10px; align-items: baseline; font-size: 18.5px; line-height: 1.25; margin: 0; font-weight: 700; font-stretch: 92%; }
 .tile:hover h4 .tile-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tile-no { flex: none; font-size: 15px; font-weight: 650; font-stretch: 82%; color: var(--accent); min-width: 2.2em; }
-.tile p { margin: 0; color: var(--text-2); font-size: 15.5px; line-height: 1.45; }
+.tile p { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+/* three lines of teaser at most: the tiles of a row end level, and the page is a list of figures, not of paragraphs
+   (the whole sentence is the lede's business on the lesson page; phones show two lines, see below) */
+@media (min-width: 561px) { .tile p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; } }
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 0 48px; margin-top: 40px; }
 /* the footer is a landmark of the page, after main: it carries the gutter and the bottom space itself */
 .page:has(+ .footer) { padding-bottom: 0; }
@@ -513,7 +605,9 @@ body > .footer { margin-left: var(--page-x); margin-right: var(--page-x); margin
 .footer .licence-note a { color: inherit; }
 /* below 880px the module heading goes above its tiles: beside them it left room for one column only */
 @media (max-width: 880px) {
-  .module { grid-template-columns: 1fr; }
+  .module { grid-template-columns: 1fr; grid-template-rows: none; }
+  .module > .grid { grid-column: 1; grid-row: 3; }
+  .module > .module-prog { margin-bottom: 4px; }
 }
 /* phones: the contents as a list – miniature at the left, number, title and two lines of text beside it – so that a
    module fits on one screen instead of one lesson */
@@ -564,13 +658,22 @@ body[data-module] .mfw .mfw-dot.is-done { border-color: var(--mod); background: 
 body[data-module] .mfw .mfw-dot[aria-current="step"] { border-color: var(--mod); background: var(--mod); color: var(--on-mod); }
 body[data-module] .mfw-tab[aria-selected="true"] { border-bottom-color: var(--mod); }
 /* contents page */
-.module[data-module] .module-no, .module[data-module] .tile-no { color: var(--mod); }
-.module[data-module] .tile:hover .tile-thumb { border-color: var(--mod); }
+.module[data-module] .tile-no { color: var(--mod); }
+.module[data-module] .module-no { align-self: center; padding: 2px 8px 1px; background: var(--mod); color: var(--on-mod); font-size: 15px; white-space: nowrap; }
+.module.is-game .module-no { padding: 3px 6px; line-height: 0; }
+.module.is-game .module-no .icon { vertical-align: 0; }
+.module[data-module] .tile:hover .tile-thumb, .module[data-module] .tile:focus-visible .tile-thumb { border-color: var(--mod); }
+.module[data-module] .tile:active .tile-thumb { border-color: var(--text); }
 .module[data-module] .tile-thumb { border-bottom: 3px solid var(--mod); }
 
 /* ---------------------------------------------------------------- cards that fold away under their heading (lesson pages) */
 .card-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 2px 0; margin: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
-.card-toggle .icon { flex: none; width: 22px; height: 22px; color: var(--mod); transition: transform .15s ease-out; }
+.card-toggle .icon { flex: none; width: 22px; height: 22px; color: var(--mod); transition: transform var(--t-fast) var(--ease-out); }
+/* an opened card comes in with a short fade (not on paper, not with reduced motion) */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .card-body { transition: opacity var(--t-enter) var(--ease-out), transform var(--t-enter) var(--ease-out); }
+  @starting-style { .card-body { opacity: 0; transform: translateY(-4px); } }
+}
 .card-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
 .card-toggle:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .card-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -589,34 +692,42 @@ body[data-module] .lesson-pager { margin-top: 36px; }
 @media print { .card .tex-display { overflow: visible; font-size: 100% !important; } .card .tex-display .katex-display > .katex { white-space: normal; } }
 
 /* ---------------------------------------------------------------- progress: points, ranks and badges (this browser only) */
-.progress-chip { display: inline-grid; grid-template-columns: auto auto auto; align-items: baseline; gap: 0 5px; padding: 4px 10px 3px; border: 1px solid var(--band-line); color: var(--band-text); text-decoration: none; font-size: 14.5px; font-stretch: 88%; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.progress-chip:hover { border-color: var(--band-text); text-decoration: none; }
+.progress-chip { display: inline-grid; grid-template-columns: auto auto auto; align-items: baseline; gap: 0 5px; padding: 4px 10px 3px; border: 1px solid var(--band-line); color: var(--band-text); text-decoration: none; font-size: 14.5px; font-stretch: 88%; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.progress-chip:hover { text-decoration: none; }
 .progress-chip b { font-weight: 700; }
 .progress-chip .chip-rank { color: var(--band-muted); margin-right: 3px; }
 .progress-chip .chip-pts { color: var(--band-muted); }
 .chip-bar { grid-column: 1 / -1; height: 3px; margin-top: 2px; background: var(--band-line); }
-.chip-bar i { display: block; height: 100%; background: #f7d96f; }
+.chip-bar i { display: block; height: 100%; background: var(--band-gold); transition: width var(--t-reward) var(--ease-out); }
+.progress-chip b { min-width: 2ch; text-align: right; }       /* room for two digits: the first points do not push the band's buttons aside */
 .badge { flex: none; position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 2px dashed var(--line-strong); color: var(--muted); font-size: 14px; font-weight: 700; font-stretch: 80%; font-variant-numeric: tabular-nums; line-height: 1; }
 .badge.is-on { border: 2px solid var(--mod); background: var(--mod); color: var(--on-mod); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--on-mod) 35%, transparent); }
 /* pop-ups (badge, finished lesson, new rank): one at a time at the top of the window, over the header band – there
    they cover neither the figure nor the answers and sliders; low enough to end above the pinned figure (66px).
    A click or tap closes one. */
 .mfw-toasts { position: fixed; left: 0; right: 0; top: 3px; z-index: 90; display: grid; justify-items: center; padding: 0 12px; pointer-events: none; }
-.mfw-toast { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 12px; box-sizing: border-box; max-width: min(720px, 100%); min-height: 57px; padding: 5px 16px 5px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--text); border-top: 4px solid var(--m-all); font-size: 15px; line-height: 1.3; animation: mfw-toast-in .25s ease-out; }
+.mfw-toast { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 12px; box-sizing: border-box; max-width: min(720px, 100%); min-height: 57px; padding: 5px 16px 5px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--text); border-top: 4px solid var(--mod); font-size: 15px; line-height: 1.3; animation: mfw-toast-in var(--t-enter) var(--ease-out); }
 .mfw-toast > div { min-width: 0; }
 .mfw-toast b { font-weight: 700; font-stretch: 92%; margin-right: 6px; }
 .mfw-toast span { color: var(--text-2); }
 .mfw-toast .badge span { color: inherit; }
-.mfw-toast { box-shadow: 0 6px 24px -6px rgba(0, 0, 0, 0.35); transition: opacity .35s ease-out, transform .35s ease-out; }
+.mfw-toast { box-shadow: 0 6px 24px -6px rgba(0, 0, 0, 0.35); transition: opacity var(--t-fast) ease-out, transform var(--t-fast) ease-out; }
 .mfw-toast b { font-size: 16px; }
-.mfw-toast .badge { width: 40px; height: 40px; font-size: 13px; animation: mfw-badge-in .6s cubic-bezier(.16, 1, .3, 1) both .12s; }
+.mfw-toast .badge { width: 40px; height: 40px; font-size: 13px; animation: mfw-badge-in var(--t-reward) var(--ease-out) both .08s; }
 .mfw-toast.is-leaving { opacity: 0; transform: translateY(-8px); }
 @media (max-width: 640px) { .mfw-toasts { top: 2px; padding: 0 8px; } .mfw-toast { font-size: 14px; line-height: 1.25; padding: 4px 12px 4px 10px; gap: 10px; } .mfw-toast b { font-size: 15px; } }
-@keyframes mfw-toast-in { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes mfw-badge-in { from { transform: scale(0.4) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes mfw-chip-bump { 0% { background: transparent; } 30% { background: rgba(247, 217, 111, 0.35); } 100% { background: transparent; } }
-.progress-chip.is-bump { animation: mfw-chip-bump .9s ease-out; }
-@media (prefers-reduced-motion: reduce) { .mfw-toast, .mfw-toast .badge, .progress-chip.is-bump { animation: none; } .mfw-toast { transition: none; } }
+@keyframes mfw-toast-in { from { transform: translateY(-14px); opacity: 0; } }
+@keyframes mfw-badge-in { from { transform: scale(0.6) rotate(-18deg); opacity: 0; } }
+/* points gained: the number in the band swells once and the chip lights up, the bar under it grows; in the tour the
+   bar of the lesson grows and its number swells as well. Transforms and colour only: nothing around them moves. */
+@keyframes mfw-chip-bump { 30% { background-color: color-mix(in srgb, var(--band-gold) 34%, transparent); } }
+@keyframes mfw-pts-pop { 35% { transform: scale(1.28); } }
+.progress-chip.is-bump { animation: mfw-chip-bump var(--t-reward) var(--ease-out); }
+.progress-chip.is-bump b { animation: mfw-pts-pop var(--t-reward) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .mfw-toast, .mfw-toast .badge, .progress-chip.is-bump, .progress-chip.is-bump b, .mfw-tourpts.is-gain b { animation: none; }
+  .mfw-toast, .chip-bar i, .tile-bar i, .tp-bar i { transition: none; }
+}
 .progress { margin: 34px 0; scroll-margin-top: 4px; }
 .rank-card { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px 24px; align-items: end; margin: 14px 0 6px; }
 .rank-now { display: grid; }
@@ -638,17 +749,28 @@ body[data-module] .lesson-pager { margin-top: 36px; }
 .ach > div { display: grid; gap: 1px; min-width: 0; }
 .ach b { font-size: 15.5px; font-weight: 650; font-stretch: 90%; color: var(--text-2); }
 .ach small { font-size: 13px; font-stretch: 85%; }
+.ach:not(.is-on) small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ach.is-on { color: var(--text-2); }
 .ach.is-on b { color: var(--text); }
 .ach.is-on small { font-weight: 650; color: var(--text); }
 .progress-actions { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.progress-actions button { font: inherit; font-size: 14.5px; padding: 6px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--control); border-radius: 0; cursor: pointer; }
-.progress-actions button:hover { border-color: var(--text); }
+.progress-actions button { font: inherit; font-size: 14.5px; padding: 6px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--control); border-radius: 0; cursor: pointer; transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out), transform var(--t-press) var(--ease-out); }
+@media (hover: hover) { .progress-actions button:hover { border-color: var(--text); background-color: var(--surface-2); } }
+.progress-actions button:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .progress-actions button:active { transform: none; } }
 .tile-prog { display: grid; gap: 4px; font-size: 13.5px; font-weight: 650; font-stretch: 85%; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.tile-bar, .tp-bar { display: block; height: 5px; background: var(--surface-2); border: 1px solid var(--line); }
-.tile-bar i, .tp-bar i { display: block; height: 100%; background: var(--mod); }
+.tile-bar, .tp-bar { display: block; height: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+.tile-bar i, .tp-bar i { display: block; height: 100%; background: var(--mod); transition: width var(--t-reward) var(--ease-out); }
+/* a finished lesson (a finished module): a drawn check before the words */
+.tile-prog.is-done > span:last-child::before, .module-prog.is-done > span:last-child::before, .mfw-tourpts.is-full .tp-txt::before {
+  content: ""; display: inline-block; width: 1.1em; height: 1.1em; margin-right: 4px; vertical-align: -0.2em; background: var(--mod);
+  -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat;
+}
+@media (forced-colors: active) { .tile-prog.is-done > span:last-child::before, .module-prog.is-done > span:last-child::before, .mfw-tourpts.is-full .tp-txt::before { background: CanvasText; forced-color-adjust: none; } }
 .mfw-tourpts { display: grid; gap: 3px; font-size: 13.5px; font-stretch: 88%; color: var(--muted); font-variant-numeric: tabular-nums; }
-.mfw-tourpts b { color: var(--text); }
+.mfw-tourpts b { display: inline-block; color: var(--text); }
+.mfw-tourpts.is-full .tp-txt { color: var(--text-2); font-weight: 650; }
+.mfw-tourpts.is-gain b { animation: mfw-pts-pop var(--t-reward) var(--ease-out); }
 .mfw-verdict, .mfw-status.is-done { font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .progress-chip .chip-rank, .progress-chip .chip-pts { display: none; }
@@ -668,7 +790,9 @@ body[data-module] .lesson-pager { margin-top: 36px; }
 .course-map ol { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
 .course-map ol::-webkit-scrollbar { display: none; }
 .course-map li { flex: none; }
-.course-map a { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; padding: 8px 14px 6px; border-bottom: 3px solid transparent; color: var(--text-2); text-decoration: none; font-size: 14.5px; font-stretch: 90%; }
+.course-map a { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; padding: 8px 14px 6px; border-bottom: 3px solid transparent; color: var(--text-2); text-decoration: none; font-size: 14.5px; font-stretch: 90%; transition: color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out); }
+.course-map a:focus-visible { outline-offset: -2px; }                       /* the scrolling row clips what lies outside it */
+.map-lessons li.is-current a:focus-visible { outline-color: var(--on-mod); }
 .course-map a:hover { color: var(--text); border-bottom-color: var(--line-strong); }
 .course-map a span { font-weight: 700; font-stretch: 82%; color: var(--mod); font-variant-numeric: tabular-nums; }
 .course-map li:first-child a { padding-left: 0; }
@@ -682,7 +806,9 @@ body[data-module] .lesson-pager { margin-top: 36px; }
   color: var(--mod); font-weight: 650; font-size: 14.5px; font-stretch: 90%; text-decoration: none; white-space: nowrap;
 }
 .map-game .icon { width: 21px; height: 21px; align-self: center; }
+.map-game { transition: color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
 .map-game:hover { color: var(--text); border-bottom-color: var(--mod); }
+.map-lessons li:not(.is-current) a:hover { background-color: color-mix(in srgb, var(--mod) 10%, transparent); border-bottom-color: transparent; }
 .map-game.is-current { color: var(--text); border-bottom-color: var(--mod); }
 .map-game-short { display: none; }
 @media (max-width: 560px) {
@@ -734,10 +860,11 @@ a, button, summary, select, input, label { touch-action: manipulation; }
 .mfw-param input[type=range] { touch-action: pan-y; }
 @media (pointer: coarse) {
   .brand, .lesson-btn, .feedback-link, .progress-chip, .theme-toggle, .mfw .mfw-dot { position: relative; }
-  .brand::after, .lesson-btn::after, .feedback-link::after, .progress-chip::after, .theme-toggle::after, .mfw .mfw-dot::after { content: ""; position: absolute; inset: -7px -5px; }
+  .brand::after, .lesson-btn::after, .feedback-link::after, .progress-chip::after, .theme-toggle::after, .mfw .mfw-dot::after { content: ""; position: absolute; inset: -7px -6px; }
   .brand::after { inset: -11px -9px; }
-  .mfw-dots { gap: 12px; }
-  .mfw .mfw-dot::after { inset: -6px; }
+  .mfw-dots { gap: 14px; }
+  .mfw .mfw-dot::after { inset: -7px; }
+  .mfw .mfw-dot.has-points::after { inset: -8px; }               /* its border is 2px: the same 44px square */
   .mfw .mfw-stagebar:not(.is-below) button { position: relative; }
   .mfw .mfw-stagebar:not(.is-below) button::after { content: ""; position: absolute; inset: -8px -3px; }
   .course-map a, .map-game { padding-top: 11px; padding-bottom: 8px; }

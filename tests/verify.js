@@ -3634,7 +3634,10 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('… = 0.42', 0.73 / 1.73, 0.42, 0, 0.005);
     check('dose inside r = 50 nm (closed form against the integral)', EB.cdf2G(0.05, a, b, eta), ring(x => EB.psf2G(x, a, b, eta).total, 1e-6, 0.05), 1e-6);
     check('standard deviation of the forward part is α/√2', Math.sqrt(ring(x => x * x * EB.psf2G(x, a, b, 0).fwd, 1e-6, 1) / 2), a / Math.SQRT2, 1e-5);
-    check('tour step 1: the plateau is 6.7 orders of magnitude under the peak (α = 15 nm, 100 kV)', Math.log10(EB.psf2G(0, a, b, eta).fwd / EB.psf2G(0, a, b, eta).back), 6.7, 0, 0.05); }
+    check('the plateau is 6.7 orders of magnitude under the peak (α = 15 nm, 100 kV)', Math.log10(EB.psf2G(0, a, b, eta).fwd / EB.psf2G(0, a, b, eta).back), 6.7, 0, 0.05);
+    check('tour step 1 (25 kV, α = 15 nm): the plateau is 4.6 orders under the peak, at the first radius of the plot (1 nm) as at r = 0', Math.log10(EB.psf2G(1e-3, a, S.si25.beta, S.si25.eta).fwd / EB.psf2G(1e-3, a, S.si25.beta, S.si25.eta).back), 4.6, 0, 0.05);
+    check('… it holds η = 0.72 times the energy of the peak, 42 % of the total', S.si25.eta / (1 + S.si25.eta), 0.42, 0, 0.005);
+    check('… wavelength at 25 kV: 7.7 pm (readout: 7.66)', EB.wavelength(25), 7.66, 0, 0.005); }
   // power law plus Gaussian, eq. (10)
   for (const k of KEYS) {
     const s = S[k], g = s.gamma * 1e-3;
@@ -3755,19 +3758,27 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('step 2: β grows "about 11 times" from 25 to 100 kV', S.si100.beta / S.si25.beta, 11, 0, 0.5); check('… the area 120 times', (S.si100.beta / S.si25.beta) ** 2, 120, 0, 5);
     check('step 3: the block centre receives 78 %', EB.energy(EB.geometry(o, 'centre'), 0), 0.78, 0, 0.006); check('… the edge 68 %', EB.energy(EB.geometry(o, 'edge'), 0), 0.68, 0, 0.006); check('… the isolated line 58 % = 1/(1+η)', EB.energy(EB.geometry(o, 'iso'), 0), 0.58, 0, 0.006);
     check('… the spaces in the block 21 %', EB.energy(EB.geometry(o, 'centre'), 0.1), 0.21, 0, 0.006); check('… 501 lines', EB.lineCount(100, 0.2), 501, 0, 0);
-    check('step 4 starts at 1.5 D₀ with a centre line of 82 nm', wAt(o, 'centre', 1.5), 82, 0, 0.6);
+    check('steps 1 to 4 run at 1.5 D₀ (step 3 reveals, step 4 starts): centre line 82 nm, not yet the 100 nm that step 4 asks for', wAt(o, 'centre', 1.5), 82, 0, 0.6); check('… edge line 59 nm', wAt(o, 'edge', 1.5), 59, 0, 0.6);
+    truth('… nothing before step 4 is at size: at 1.5 D₀ no line is within 3 % of its written width', ['centre', 'edge', 'iso'].every(pl => Math.abs(wAt(o, pl, 1.5) - 100) > 3));
     truth('… where the edge line is open and the isolated line is not', EB.printed(EB.geometry(o, 'edge'), 1.5).state === 'line' && EB.printed(EB.geometry(o, 'iso'), 1.5).state === 'none');
     truth('step 4: the goal (100 ± 3 nm) holds at the solution and not at the start or at 2.3 D₀', Math.abs(wAt(o, 'centre', DC) - 100) <= 3 && Math.abs(wAt(o, 'centre', 1.5) - 100) > 3 && Math.abs(wAt(o, 'centre', 2.3) - 100) > 3);
     check('… the edge line is then 90 nm', wAt(o, 'edge', DC), 90, 0, 0.6); check('… the isolated line 78 nm (question of step 5)', wAt(o, 'iso', DC), 78, 0, 0.6);
     check('step 5: the isolated line needs 71 % more, offered as "about 70 %"', sizeAt('iso') / sizeAt('centre') - 1, 0.71, 0, 0.006); check('… MORE', 5 * Math.round((sizeAt('iso') / sizeAt('centre') - 1) * 20), 70, 0, 0);
+    check('… the ratio is 1.71 against 1 + η = 1.73 for a large block', sizeAt('iso') / sizeAt('centre'), 1.71, 0, 0.005); check('… the block is 3.6 β wide', 100 / S.si100.beta, 3.6, 0, 0.05);
+    { const big = pl => EB.doseToSize(EB.geometry({ ...o, L: 300 }, pl)).dose, gap = 1 + S.si100.eta - sizeAt('iso') / sizeAt('centre');
+      truth(`… which accounts for most of the difference: a 300 µm block closes ${(100 * (big('iso') / big('centre') - sizeAt('iso') / sizeAt('centre')) / gap).toFixed(0)} % of it`, (big('iso') / big('centre') - sizeAt('iso') / sizeAt('centre')) / gap > 0.6 && big('iso') / big('centre') < 1 + S.si100.eta); }
     truth('… and the other two answers are wrong by a wide margin', sizeAt('iso') / sizeAt('centre') > 1.3 && sizeAt('iso') / sizeAt('centre') < 3);
     check('… at 3.45 D₀ the centre lines of the block are 123 nm wide', wAt(o, 'centre', DI), 123, 0, 0.6);
     { const small = { ...o, L: 15 }, r = EB.doseToSize(EB.geometry(small, 'centre')).dose / EB.doseToSize(EB.geometry(small, 'iso')).dose;
       check('step 6: a 15 µm block needs 94 % of the isolated line’s dose (goal: at least 90 %)', r, 0.94, 0, 0.006);
       truth('… the goal does not hold at 100 µm or at 30 µm', sizeAt('centre') / sizeAt('iso') < 0.9 && EB.doseToSize(EB.geometry({ ...o, L: 30 }, 'centre')).dose / EB.doseToSize(EB.geometry({ ...o, L: 30 }, 'iso')).dose < 0.9);
-      check('… centre 3.25 D₀', EB.doseToSize(EB.geometry(small, 'centre')).dose, 3.25, 0, 0.006); }
+      check('… centre 3.25 D₀', EB.doseToSize(EB.geometry(small, 'centre')).dose, 3.25, 0, 0.006);
+      check('… the task names the target: 90 % of the isolated line’s 3.45 D₀ is about 3.1 D₀', 0.9 * sizeAt('iso'), 3.1, 0, 0.05);
+      check('… the isolated line, as long as the block, needs 3.46 D₀ at 15 µm (3.45 at 100 µm)', EB.doseToSize(EB.geometry(small, 'iso')).dose, 3.46, 0, 0.005);
+      truth('… because a shorter line gets less of its own back-scatter: its centre receives less at 15 µm than at 100 µm, by under 0.1 % of the dose', EB.energy(EB.geometry(small, 'iso'), 0) < EB.energy(EB.geometry(o, 'iso'), 0) && EB.energy(EB.geometry(o, 'iso'), 0) - EB.energy(EB.geometry(small, 'iso'), 0) < 1e-3); }
     { const pl = { ...o, model: 'plg' };
       check('step 7: with the power law the isolated line shrinks from 78 to 33 nm at 2.02 D₀ (exact eq. 10: 32.9 nm)', wAt(pl, 'iso', DC), 33, 0, 0.6);
+      truth('… readout: within 2 points of the threshold a line is flagged, with one more digit', Math.abs(EB.energy(EB.geometry(pl, 'iso'), 0) - 1 / DC) < 0.02 && Math.abs(EB.energy(EB.geometry(o, 'centre'), 0) - 1 / DC) > 0.02);
       check('… its centre receives 49.8 % (threshold 49.5 %)', EB.energy(EB.geometry(pl, 'iso'), 0), 0.498, 0, 0.0005); check('… threshold', 1 / DC, 0.495, 0, 0.0005); check('… it needs 3.83 D₀', EB.doseToSize(EB.geometry(pl, 'iso')).dose, 3.83, 0, 0.005);
       check('… Model & limitations: 1 % more dose (2.04 D₀) widens it to 49 nm', wAt(pl, 'iso', 2.04), 49, 0, 0.6);
       check('… the block centre keeps 100 nm', wAt(pl, 'centre', DC), 100, 0, 0.6);
@@ -3779,6 +3790,22 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('explore, default state: 348 µC/cm² on 1 mm² with 1 nA takes 58 min', EB.writeTime(2 * EB.clearingDose('si100'), 1, 1) / 60, 58, 0, 0.5);
     check('step 8: area of a 300 mm wafer (cm²)', Math.PI * 15 * 15, 707, 0, 0.5);
   }
+  // sliders: the grids of the logarithmic sliders (GRID in widget.js; the engine computes 10^(lg min + k·step))
+  { const on = (min, max, n, x) => { const lo = Math.log10(min), span = Math.log10(max) - lo, k = Math.round(n * (Math.log10(x) - lo) / span); return (k <= 0 ? min : k >= n ? max : 10 ** (lo + span * k / n)) / x - 1; };
+    const worst = (min, max, n, xs) => Math.max(...xs.map(x => Math.abs(on(min, max, n, x))));
+    truth(`slider grids hold the round values of the tour and the exercises: line width 50, 100, 200, 500 nm within ${(100 * worst(20, 1000, 316, [50, 100, 200, 500])).toFixed(3)} %, block 3, 10, 30, 100 µm within ${(100 * worst(1, 300, 270, [3, 10, 30, 100])).toFixed(3)} %, α = 10, 15, 20, 50 nm within ${(100 * worst(5, 100, 229, [10, 15, 20, 50])).toFixed(3)} %`,
+      worst(20, 1000, 316, [50, 100, 200, 500]) < 2e-4 && worst(1, 300, 270, [3, 10, 30, 100]) < 2e-4 && worst(5, 100, 229, [10, 15, 20, 50]) < 4e-4);
+    truth('… area: 350 steps of 0.02 decades, every decade from 0.001 to 10 000 mm² exactly; current: 300 steps, 1, 10 and 100 nA exactly', worst(0.001, 10000, 350, [0.01, 0.1, 1, 10, 100, 1000]) < 1e-12 && worst(0.1, 1000, 300, [1, 10, 100]) < 1e-12);
+    const near = { ...base, w: 100 * (1 + on(20, 1000, 316, 100)), L: 100 * (1 + on(1, 300, 270, 100)), alpha: 15 * (1 + on(5, 100, 229, 15)) }, d = pl => EB.doseToSize(EB.geometry(near, pl)).dose, d0 = pl => EB.doseToSize(EB.geometry(base, pl)).dose;
+    truth('… back on the grid values next to 100 nm, 100 µm and α = 15 nm the three doses to size differ by less than 0.0005 D₀ from those of the round values', ['centre', 'edge', 'iso'].every(pl => Math.abs(d(pl) - d0(pl)) < 5e-4)); }
+  // figure: lines that exist around the probed one, and the note of an almost empty plot
+  { const g = EB.geometry({ set: 'si25', model: '2g', alpha: 5, w: 1000, dens: 0.9, L: 1 }, 'centre');
+    truth('a 1 µm block of 1000 nm lines at 90 % holds one line: no neighbours in the plot or on the strips', EB.lineCount(1, g.p) === 1 && EB.extent('centre', 1, g.p).lo === 0 && EB.extent('edge', 1, g.p).lo === 0);
+    truth('… and three lines give the centre two neighbours, the edge one', EB.extent('centre', 3, 1).lo === -1 && EB.extent('centre', 3, 1).hi === 1 && EB.extent('edge', 3, 1).lo === -2 && EB.extent('edge', 3, 1).hi === 0);
+    const low = { set: 'si25', model: '2g', alpha: 100, w: 20, dens: 0.1, L: 1 }; let top = 0;
+    for (const pl of EB.PLACES) { const q = EB.geometry(low, pl); for (let i = 0; i <= 600; i++) top = Math.max(top, EB.energy(q, -1.5 * q.p + 3 * q.p * i / 600)); }
+    check('20 nm lines at 10 % with α = 100 nm at 25 kV: no curve reaches 7 % (note in the plot)', top, 0.07, 0, 0.001);
+    truth('… which is under 1/8, the lowest threshold the Dose slider reaches: no line opens there', top < 1 / 8 && EB.PLACES.every(pl => EB.printed(EB.geometry(low, pl), 8).state === 'none')); }
   // figure: every curve stays inside the fixed axes of the point-spread plot (1 nm to 300 µm, 1e-8 to 1e7 µm⁻²)
   { let top = 0;
     for (const k of KEYS) { top = Math.max(top, EB.psfPLG(1e-3, k).total, EB.psf2G(1e-3, 0.005, S[k].beta, S[k].eta).total); }

@@ -40,8 +40,10 @@
   const X_LIST = [2, 3, 5, 7.5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000];   // nm
   const J_LIST = []; for (let e = -12; e <= 12; e++) for (const m of [1, 2, 5]) J_LIST.push(m * 10 ** e);
   const NV = 160, NR = 120;
-  // chromium on n-type silicon lies between aluminium's circle, titanium and the two lines: its name has one free
-  // place, under the dot (scene units from the dot; the points of the table do not move)
+  // n-type plot: chromium lies between aluminium's circle, titanium, tungsten and the two lines, and its name beside the
+  // dot read as the name of a neighbour. It stands above the cluster with a leader line; the names of its two
+  // neighbours keep the places they had. [dx, dy, align, baseline, leader] in scene units from the dot – the points of
+  // the table do not move.
   const NAME_AT = { nCr: [-0.1, 0.4, 'center', 'bottom', [-0.085, 0.37, -0.025, 0.09]], nW: [0.24, -0.24, 'left', 'top'], nAl: [-0.11, 0.11, 'right', 'bottom'] };
   const SHAPE = 1.0;                                           // longest reach of the energy distribution into the metal: its tip stays clear of the metal's E_F label
 

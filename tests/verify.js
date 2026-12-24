@@ -3475,6 +3475,9 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
   check('exercise 1: γ for Ar on Cu', SP.gamma(I.Ar, T.Cu), 0.95, 0, 0.005); check('… Ar on W', SP.gamma(I.Ar, T.W), 0.59, 0, 0.005); check('… Xe on W', SP.gamma(I.Xe, T.W), 0.97, 0, 0.005);
   check('… yields at 500 eV on tungsten: Ar', Y('Ar', 'W', 500), 0.44, 0, 0.005); check('… Xe', Y('Xe', 'W', 500), 0.59, 0, 0.005);
   check('exercise 6: Ar → Cu, 500 eV, 60°: factor', SP.angular(60, 500, I.Ar, T.Cu), 1.91, 0, 0.005); check('… depth per time changes by 0.96', SP.angular(60, 500, I.Ar, T.Cu) * 0.5, 0.96, 0, 0.005);
+  { const v0 = 60 * SP.erosionRate(1, Y('Ar', 'Cu', 500), T.Cu), v60 = 60 * SP.erosionRate(1, Y('Ar', 'Cu', 500, 60), T.Cu);       // nm/min; J is the current density on the target surface
+    check('… (a) same current density on the surface: 74 nm/min at 0°', v0, 74, 0, 0.5); check('… 142 nm/min at 60° (also tour step 7)', v60, 142, 0, 0.5);
+    check('… (b) same beam, J·cos 60° on the surface: 71 nm/min (tour step 7: 70.8)', v60 * Math.cos(60 * RAD), 70.8, 0, 0.05); }
   { const pk = SP.peak(500, I.Ar, T.Si); check('… silicon at 500 eV: largest yield at 66°', pk.theta, 66, 0, 0.3); check('… factor 3.1', pk.factor, 3.1, 0, 0.05); }
   // ---- tour: every number of a question or a task
   check('step 1: ten Ar ions of 500 eV remove 17 Cu atoms', Math.round(10 * Y('Ar', 'Cu', 500)), 17, 0, 0);
@@ -3487,7 +3490,7 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
     check('… the search finds the minimum of a fine scan', best.cost, brute, 1e-5);
     const step = j => 10 * 5000 ** (j / 300), near = step(Math.round(300 * Math.log(best.E / 10) / Math.log(5000)));       // the log slider has 300 steps
     truth('… the slider step nearest to it solves the task (within 2 %), and so do at least five steps; the start at 5 keV does not', cost(near) <= 1.02 * best.cost && Array.from({ length: 301 }, (_, j) => step(j)).filter(E => cost(E) <= 1.02 * best.cost).length >= 5 && cost(5000) > 4 * best.cost);
-    check('… 68 times the binding energy', best.cost / T.Cu.Us, 68, 0, 0.5); check('… 1080 eV per atom at 5 keV', cost(5000), 1080, 0, 5); }
+    check('… 68 times the binding energy', best.cost / T.Cu.Us, 68, 0, 0.5); check('… 1.08 keV per atom at 5 keV', cost(5000), 1080, 0, 5); }
   { const r = Y('Ar', 'W', 500) / Y('Ar', 'Cu', 500); check('step 5: tungsten against copper at 500 eV ("about a quarter")', r, 0.27, 0, 0.01);
     check('… bound 2.6 times as strongly', T.W.Us / T.Cu.Us, 2.6, 0, 0.05); check('… 2.9 times as heavy', T.W.M / T.Cu.M, 2.9, 0, 0.05);
     truth('… the measured table agrees: 0.6 against 2.3 at 600 eV', SP.MEASURED.W[1].join() === '600,0.6' && SP.MEASURED.Cu[1].join() === '600,2.3'); }
@@ -3497,6 +3500,7 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
   { const g = SP.angular(60, 500, I.Ar, T.Cu); truth('step 7: at 60° the yield "nearly doubles" (1.91), and the question is asked where the formula is used', g > 1.8 && g < 2 && SP.angValid(500, I.Ar, T.Cu));
     check('… largest at 61.7°', SP.peak(500, I.Ar, T.Cu).theta, 61.7, 0, 0.11); }
   truth('step 8: 70° is a whole step of the angle slider, inside ± 2° of itself and inside the 0–85° range; the model there is within 5 % of the measurement', Number.isInteger(SP.MEAS_ANGLE.runs[7][2]) && SP.MEAS_ANGLE.runs[7][2] === 70 && Math.abs(SP.angular(70, 37000, I.Ar, T.Cu) / 3.80 - 1) < 0.05);
+  truth('step 9 keeps the angle of step 8 (70°) and its energy', SP.MEAS_ANGLE.runs.reduce((a, q) => (q[3] > a[3] ? q : a))[2] === 70);
   truth('step 9: silver erodes fastest and tungsten slowest under 500 eV argon', SP.fastestTarget(500, I.Ar) === 'Ag' && Object.keys(T).every(k => SP.erosionRate(1, Y('Ar', k, 500), T[k]) >= SP.erosionRate(1, Y('Ar', 'W', 500), T.W)));
   truth('… and the angle plot goes blank on silicon below 121 eV', Math.abs(SP.eAngMin(I.Ar, T.Si) - 121) < 1);
   // ---- independent re-check (second reader): statements added to the page and to the header of model.js

@@ -2891,6 +2891,23 @@ section('X-ray diffraction (Bragg equation and structure factor: Birkholz 2006 c
   { const A = tt => 1 - Math.exp(-2 * 1.31e6 * 500e-9 / Math.sin(tt / 2 * RAD));
     check('absorption factor at the Al 111 line', A(38.48), 0.98, 0, 0.005); check('… at the 420 line', A(116.6), 0.79, 0, 0.005); }
 
+  // "Model & limitations": how far the drawn heights are from a measured pattern (NBS Monograph 25, sec. 13, 1976, p. 35: peak heights)
+  { const NBS = [100, 55, 30, 6, 11, 12, 6, 3, 7, 8, 3], si = XR.reflections('diamond', XT.A_SI, CU, 'si').filter(r => !r.cancelled), mod = si.map(r => Math.round(100 * r.rel));
+    truth('silicon, Cu Kα₁: drawn heights 100, 71, 42, 11, 17, 24, 14, 9, 19, 20, 12', mod.join() === '100,71,42,11,17,24,14,9,19,20,12');
+    truth('… the three strongest lines in the order of the measured pattern (111, 220, 311)', [si.map(r => r.rel), NBS].every(L => L[0] > L[1] && L[1] > L[2] && L.slice(3).every(v => v < L[2])));
+    check('… 220 drawn 1.3 times the measured peak height', si[1].rel * 100 / NBS[1], 1.3, 0, 0.05);
+    truth('… the lines above 85°: two to four times', si.every((r, i) => r.tt < 85 || (100 * r.rel / NBS[i] >= 1.95 && 100 * r.rel / NBS[i] <= 4.05)) && si.filter(r => r.tt > 85).length === 6);
+    // polarisation factor behind a Ge (111) incident-beam monochromator, 2θ_m = 27.3° (Cline et al. 2015, eq. 5)
+    const K = Math.cos(27.3 * RAD) ** 2, gain = tt => (1 + K * Math.cos(tt * RAD) ** 2) / (1 + K) / ((1 + Math.cos(tt * RAD) ** 2) / 2), g = si.map(r => gain(r.tt) / gain(si[0].tt) - 1);
+    check('… polarisation with that monochromator: largest gain against 111 (%)', 100 * Math.max(...g), 10, 0, 0.5); truth('… at the 422 line', si[g.indexOf(Math.max(...g))].label === '422'); }
+  // Kα₁ wavelengths of Co and Cr against the NIST X-ray transition energies database (1.788 9960 Å, 2.289 7260 Å)
+  { const shift = (an, lamN) => Math.max(...['diamond', 'fcc'].map(lat => { const a = lat === 'fcc' ? XR.A_AL : XT.A_SI; return Math.max(...XR.reflections(lat, a, XR.ANODES[an].lam, 'si').map(r => Math.abs(r.tt - XR.twoTheta(r.d, lamN)))); }));
+    check('Co Kα₁ of the page against the NIST database: largest line shift (°)', shift('co', 1.788996), 0, 0, 0.001); check('… Cr Kα₁ (°)', shift('cr', 2.289726), 0, 0, 0.004);
+    check('the NIST powder is 2.3 parts in 100 000 larger than the CODATA crystal', (XR.A_SRM - XT.A_SI) / XT.A_SI * 1e5, 2.3, 0, 0.05); }
+  // assumption (6): in-plane strain referred to silicon instead of to the alloy
+  { const exact = x => { const a = EP.lattice(x) * XT.A_SI / EP.A0, eps = (a - XT.A_SI) / a; return XR.twoTheta(a * (1 + EP.strainPerp(x, eps)) / 4, CU); };
+    check('coherent layer, strain referred to the alloy: line 0.003° higher at x = 0.2', exact(0.2) - XR.layer(0.2, 0, CU).tt, 0.003, 0, 0.001); check('… 0.02° at x = 0.5', exact(0.5) - XR.layer(0.5, 0, CU).tt, 0.02, 0, 0.003); }
+
   // numbers of the tour (widgets/xrd/widget.js computes them the same way)
   { const si = XR.reflections('diamond', XT.A_SI, CU, 'si'), by = l => si.find(r => r.label === l), al = XR.reflections('fcc', XR.A_AL, CU, 'al');
     const T111 = r2(by('111').tt), T200 = r2(by('200').tt), T220 = r2(by('220').tt), T400 = r2(by('400').tt), TAL = r2(al[0].tt), TLAY = r2(XR.layer(0.2, 0, CU).tt);

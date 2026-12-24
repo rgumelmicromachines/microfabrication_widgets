@@ -936,6 +936,7 @@
       { slug: 'implant', title: 'Ion implantation' }] },
     { id: 'films', title: 'Thin films', pages: [
       { slug: 'oxidation', title: 'Thermal oxidation' },
+      { slug: 'epitaxy', title: 'Epitaxy: strain & critical thickness' },
       { slug: 'cvd', title: 'CVD growth rate' },
       { slug: 'conformality', title: 'Conformality: ALD & CVD' },
       { slug: 'pvd', title: 'Evaporation & sputtering' },

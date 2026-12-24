@@ -44,6 +44,7 @@ was on 2026-12-23 because it still matched the page; its state was not recorded 
 | diffusion | step 3 | 2026-12-23 |
 | implant | step 4 | 2026-12-23 |
 | oxidation | step 6 | 2026-12-24 |
+| epitaxy | Explore, x = 0.30, h = 100 nm, annealed (not a tour step); see below | 2026-12-24 |
 | cvd | step 4 | 2026-12-24 |
 | conformality | Explore, L/w = 300, exposure 5 Pa·s (not a tour step) | 2026-12-23 |
 | pvd | step 2 | 2026-12-23 |
@@ -58,6 +59,9 @@ was on 2026-12-23 because it still matched the page; its state was not recorded 
 | fourpoint | step 6 | 2026-12-24 |
 | interference | step 6 | 2026-12-23 |
 | processgame | finished run, see below | 2026-12-23 |
+
+`epitaxy` has a 4:3 figure: the whole figure is scaled to 450 px high (600 px wide) and centred on an 800 × 450 image in
+the figure's background colour (done by hand with Pillow, as for `pnjunction`).
 
 `pnjunction` has a 4:3 figure: its miniature is cut below the field plot (scene y = −2.26, that is 71.2 % of the
 figure's height), scaled to 800 px wide and padded to 800 × 450 with the figure's background colour.

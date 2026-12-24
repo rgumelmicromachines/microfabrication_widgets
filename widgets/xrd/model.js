@@ -10,7 +10,8 @@
    SOURCES (each one opened and read for this model, December 2026)
    [B]  M. Birkholz, Thin Film Analysis by X-Ray Scattering, Wiley-VCH 2006, chapter 1 "Principles of X-ray
         diffraction" (the publisher's sample chapter, PDF, 42 pages, read in full):
-          p. 9   d_hkl = a/√(h² + k² + l²) for cubic lattices; the Bragg equation 2·d_hkl·sin θ_B = λ (eq. 1.15)
+          p. 9   d_hkl = a/√(h² + k² + l²) for cubic lattices; the Bragg equation 2·d_hkl·sin θ_B = λ (both printed
+                 with the number 1.15 there; p. 10 refers to the Bragg equation as 1.14, p. 20 as 1.15)
           p. 10  "the phase shift 2d sin θ is a multiple of the wavelength"; the popular form 2d sin θ_B = nλ
           p. 12–13  θ/2θ scan: incident and exit angle to the surface stay equal, the detector stands at 2θ to the
                  incident beam continued; "only those lattice planes hkl that are oriented parallel to the surface
@@ -28,20 +29,26 @@
           p. 31  Table i2.1, Kα₁ wavelengths of X-ray tube anodes: Cr 0.228975 nm, Co 0.178900 nm, Cu 0.154059 nm
                  (from the International Tables for Crystallography, vol. C, which were not opened). The table's
                  rows for Mo and Ag are printed ten times too large (0.709317 and 0.559422 nm); they are not used.
+                 Cross-check: the NIST database "X-ray Transition Energies" (physics.nist.gov/XrayTrans, queried for
+                 the K-L3 line of each element; direct measurement) gives Cu 1.540 592 90(50) Å, Co 1.788 9960(10) Å,
+                 Cr 2.289 7260(30) Å. Birkholz's Co value is that one rounded; his Cr value is 2.4 × 10⁻⁵ Å larger,
+                 which moves the lines of this model by less than 0.004° (most: Al 311 at 139.4°).
           p. 36–37  a perfect single crystal diffracts the beam several times (dynamical theory): the intensity
                  formula of a polycrystal does not give its line heights.
    [C]  B. D. Cullity, Elements of X-Ray Diffraction, Addison-Wesley 1956 (scan on archive.org, item
         elementsofxraydi030864mbp; the pages named were read as page images):
-          p. 98–99  line width of a small crystal: t = 0.9·λ/(B·cos θ_B) (eq. 3-13, "the Scherrer formula"), B "the
-                 width … measured, in radians, at an intensity equal to half the maximum intensity" on the 2θ scale
-                 (Fig. 3-15), t the thickness of the crystal "in a direction perpendicular to a particular set of
-                 reflecting planes". Example there: λ = 1.5 Å, θ = 49°, t = 500 Å gives B ≈ 4 × 10⁻³ rad (0.2°).
+          p. 97–99  line width of a small crystal: t = 0.9·λ/(B·cos θ_B) (eq. 3-13, "the Scherrer formula", p. 99),
+                 B "the width … measured, in radians, at an intensity equal to half the maximum intensity" on the 2θ
+                 scale (p. 98, Fig. 3-15), t the thickness of the crystal "in a direction perpendicular to a particular
+                 set of reflecting planes" (p. 97). Example on p. 99: λ = 1.5 Å, θ = 49°, t = 500 Å gives
+                 B ≈ 4 × 10⁻³ rad (0.2°).
           p. 120–121  F = 4f for unmixed indices of a face-centred cell, 0 for mixed ones; "diamond has a
                  face-centered cubic lattice, but it contains eight carbon atoms per unit cell. All the reflections
                  present have unmixed indices, but reflections such as 200, 222, 420, etc., are missing."
           p. 128, 132  Lorentz-polarization factor (1 + cos² 2θ)/(sin² θ·cos θ); relative integrated intensity of a
                  powder line I = |F|²·p·(1 + cos² 2θ)/(sin² θ·cos θ) (eq. 4-12, p the multiplicity), which leaves out
-                 the temperature and the absorption factor.
+                 the temperature and the absorption factor. Cullity derives it for the Debye–Scherrer camera and
+                 says so (p. 132); for the θ/2θ scan [B] pp. 25–26, 35 arrive at the same angular factor.
           p. 474 (Appendix 8)  atomic scattering factors f against sin θ/λ = 0.0, 0.1 … 1.1 Å⁻¹:
                  Si 14, 11.35, 9.4, 8.2, 7.15, 6.1, 5.1, 4.2, 3.4, 2.95, 2.6, 2.3
                  Al 13, 11.0, 8.95, 7.75, 6.6, 5.5, 4.5, 3.7, 3.1, 2.65, 2.3, 2.0
@@ -53,11 +60,30 @@
         whose full width at half maximum varies as 1/cos θ, "interpreted as size-induced broadening … consistent
         with a mean volume-weighted domain size of approximately 0.4 µm"; the instrument used a Johansson
         incident-beam monochromator.
-   [J]  J. P. Cline, M. H. Mendenhall, D. Black, D. Windover, A. Henins, "The optics, alignment and calibration of
-        laboratory X-ray powder diffraction equipment with the use of NIST standard reference materials", J. Res.
-        Natl. Inst. Stand. Technol. 120 (2015) 173 (open access; pp. 182, 195, 202 and 212 were read): a Johansson
-        incident-beam monochromator removes "the Kα₂, Kα₃, and tube tails contributions"; Lorentzian width from
-        crystallite size varies as 1/cos θ, from micro-strain as tan θ.
+   [J]  J. P. Cline, M. H. Mendenhall, D. Black, D. Windover, A. Henins, "The optics and alignment of the divergent
+        beam laboratory X-ray powder diffractometer and its calibration using NIST standard reference materials",
+        J. Res. Natl. Inst. Stand. Technol. 120 (2015) 173–222 (open access; pp. 182, 195, 202–204, 208 and 212
+        were read; the certificate [S] lists this paper under another title): a Johansson incident-beam
+        monochromator removes "the Kα₂, Kα₃, and tube tails contributions" (p. 182); Lorentzian width from
+        crystallite size varies as 1/cos θ, from micro-strain as tan θ (pp. 202, 212); polarisation factor without
+        a monochromator (1 + cos² 2θ)/2 (eq. 4), with an incident-beam monochromator
+        (1 + cos² 2θ_m·cos² 2θ)/(1 + cos² 2θ_m) (eq. 5, p. 203), 2θ_m = 27.3° for the Ge (111) crystal (p. 204); at
+        high angles the line width of the instrument grows with tan θ (p. 208).
+   [M]  M. C. Morris, H. F. McMurdie, E. H. Evans, B. Paretzkin, J. H. de Groot, C. R. Hubbard, S. J. Carmel,
+        Standard X-ray Diffraction Powder Patterns, Section 13, NBS Monograph 25 (1976), nvlpubs.nist.gov (PDF;
+        pp. 1–4 and 35 were read): silicon powder SRM 640, Cu Kα₁, 25 °C, a = 5.43088 Å; intensities "measured as
+        peak heights above background … in percentages of the strongest line" (p. 3): 111 100, 220 55, 311 30,
+        400 6, 331 11, 422 12, 511 6, 440 3, 531 7, 620 8, 533 3 (p. 35). Used to judge the line heights, see (3).
+   [Z]  P. Zaumseil, "High-resolution characterization of the forbidden Si 200 and Si 222 reflections", J. Appl.
+        Cryst. 48 (2015) 528–532 (open access, read in full): scans of Si(100) substrates "very often show a peak of
+        the Si 200 reflection at about 2θ = 33°", those of Si(111) substrates "always the Si 222 reflection at
+        about 2θ = 58.9°"; 200 appears by multiple diffraction at certain in-plane orientations (Renninger 1937),
+        222 has a non-zero structure factor from "noncentrosymmetric parts in the atomic charge distribution".
+   [U]  T. Ulyanenkova et al., J. Appl. Cryst. 46 (2013) 898–902 (open access; the full text was read for the
+        names of the reflections): Si₀.₄Ge₀.₆ layers on Si(100), measured "around both symmetric 004 and
+        asymmetric 224 Bragg reflections"; thickness oscillations beside the layer peak of the coherent films.
+   [W]  MicroChemicals GmbH, application note "Silicon wafer production and specifications" (PDF, p. 3):
+        orientation tolerances of wafers "are generally +/- 0.5°" (as in widgets/crystal/model.js).
    [N]  Lattice parameter of silicon, CODATA 2022: 5.431 020 511 Å (widgets/crystal/model.js, where it is cited).
    [E]  Si₁₋ₓGeₓ: a(x) and the elastic constants as in widgets/epitaxy/model.js (Ioffe NSM archive after Dismukes
         1964 and Schäffler 2001; tetragonal distortion after Fiory et al., J. Appl. Phys. 56 (1984) 1227).
@@ -71,19 +97,32 @@
        after [C] eq. 4-12 with the scattering factors of [C] Appendix 8, interpolated linearly between the columns.
        Left out: thermal vibration (it weakens the high-angle lines) and the absorption factor of a thin film
        ([B] eq. 1.32; for a 500 nm Al film and Cu Kα it lowers the lines by 2 % at 2θ = 38° and by 21 % at 116°).
+       The polarisation factor is that of an unpolarised beam, although (1) assumes a monochromator: with
+       [J] eq. 5 and 2θ_m = 27.3° the silicon lines would gain up to 10 % against 111 (422, Cu Kα₁).
+       HOW FAR OFF: silicon with Cu Kα₁ comes out as 100, 71, 42, 11, 17, 24, 14, 9, 19, 20, 12 (111 … 533); the
+       measured peak heights of [M] are 100, 55, 30, 6, 11, 12, 6, 3, 7, 8, 3. The 220 line is drawn 1.3 times
+       too high and the lines above 2θ = 85° two to four times. The two lists are not the same quantity
+       (integrated intensity here, peak height there, and the lines of an instrument widen towards high angles
+       [J p. 208]), so the factors are an upper bound of the error of the model.
    (4) Line shape: a Lorentzian whose width is the sum of an instrument width and the size width of [C] eq. 3-13.
        [S] fits the sample broadening as a Lorentzian; a Lorentzian instrument profile is assumed, so that the two
        widths add. THE INSTRUMENT WIDTH IS A FREE PARAMETER (slider; 0.05° by default), the same at every angle.
        Micro-strain broadening is left out.
    (5) Single crystals (wafer, substrate, epitaxial layer): only the positions are modelled. Their line heights
        need the dynamical theory [B p. 36] and are drawn equal (layer: half the substrate line). The layer line gets
-       the size width of a crystal as thick as the layer; thickness fringes are not modelled.
+       the size width of a crystal as thick as the layer; thickness fringes [U] are not modelled.
+       200, 222 and the other lines the second atom cancels are exactly absent here (spherical atoms, a single
+       reflection at a time). Real (111) wafers always show a 222 peak, (100) wafers a 200 peak at some in-plane orientations [Z].
+       The reflection of the (100) wafer is written 400 throughout; work on epitaxial layers calls the surface
+       (001) and the same reflection 004 [U].
    (6) The Si₁₋ₓGeₓ layer has the in-plane lattice parameter a_Si·(1 + R·f) (R the degree of relaxation, f the
        misfit) and, along the surface normal, the relaxed alloy's parameter stretched by 2ν/(1−ν) times the
-       remaining in-plane strain, as in the epitaxy model. The alloy parameter of [E] (5.431 Å for x = 0) is scaled
-       to the CODATA value of silicon. R is set by hand: whether a film of that thickness relaxes is the subject
-       of the lesson "Heteroepitaxy".
-   (7) Wafers are cut exactly on their plane (no miscut). */
+       remaining in-plane strain, as in the epitaxy model. That strain is taken as f·(1 − R), referred to
+       silicon; referred to the alloy it is smaller by the factor 1/(1 + f), which would move the line of a
+       coherent layer by 0.003° at x = 0.2 and by 0.02° at x = 0.5. The alloy parameter of [E] (5.431 Å for
+       x = 0) is scaled to the CODATA value of silicon. R is set by hand: whether a film of that thickness
+       relaxes is the subject of the lesson "Heteroepitaxy".
+   (7) Wafers are cut exactly on their plane (no miscut; real wafers: within about 0.5° [W]). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../crystal/model.js'), require('../epitaxy/model.js'));
   else root.MFW_XRD = factory(root.MFW_XTAL, root.MFW_EPI);

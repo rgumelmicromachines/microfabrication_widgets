@@ -1777,20 +1777,47 @@
       return v;
     }
     /** Phone: brings a part of the figure into view. Below 700 px the figure is drawn wider than the screen in a strip
-        that is swiped sideways; `where` is 'left', 'right' or a fraction of the way from the left end (0) to the right
-        end (1). Smooth, at once with `{ instant: true }` and where the system asks for reduced motion. Does nothing
-        where the whole figure is in view (wide screen, "Whole figure", a phone held sideways) and nothing while a
-        finger is on the strip. A tour step asks for it with `view: 'right'` (see _stepView). */
+        that is swiped sideways. `where` says which part:
+        - 'left', 'right': an end of the strip;
+        - { left: x }: the scene coordinate x at the left edge of the window; { right: x }: x at its right edge;
+          { left: a, right: b }: the part from a to b, centred if the window is wider and from a if it is narrower.
+          This is the form that means the same on every phone (the scene is 14.22 units wide, x = 0 in the middle);
+        - a fraction 0 … 1 of the way from the left end to the right end, as it looks on a 390 × 844 px phone: what
+          stands at the left edge of the window there stands at the left edge on every phone (see _viewLeft).
+        The strip never goes past its ends. Smooth, at once with `{ instant: true }` and where the system asks for
+        reduced motion. Does nothing where the whole figure is in view (wide screen, "Whole figure", a phone held
+        sideways) and nothing while a finger is on the strip. A tour step asks for it with `view: …` (see _stepView). */
     view(where, opt = {}) {
       const sc = this.stageScroll, max = sc.scrollWidth - sc.clientWidth;
-      const f = where === 'right' ? 1 : where === 'left' ? 0 : Math.min(1, Math.max(0, +where || 0));
       if (max <= 1 || this._stripHeld || getComputedStyle(sc).overflowX === 'visible') return this;
-      const left = Math.round(f * max);
-      this._viewGoal = { f, t: now() };                                  // where the strip is heading (see fullscreen)
+      const left = this._viewLeft(where);
+      this._viewGoal = { where, t: now() };                              // where the strip is heading (see fullscreen)
       if (Math.abs(sc.scrollLeft - left) < 1) return this;
       if (opt.instant || reduceMotion() || !sc.scrollTo) sc.scrollLeft = left;
       else sc.scrollTo({ left, behavior: 'smooth' });
       return this;
+    }
+    /** Scroll position of the strip for `where` (see view), for the size the strip and its window have now.
+        A fraction used to be taken of the scroll range, strip minus window: on a narrower phone the same fraction then
+        stood further right, and the tick labels at the left edge of a plot, in view at 390 px, were cut at 360 px.
+        It is now read as the place it is on the phone the tours were tuned on (390 × 844 px: a window of 390 px less
+        the page margins on a strip of min(720 px, 52 % of the height × aspect), as mfw.css lays it out) and kept as a
+        place in the figure. The ends, 0 and 1, stay the ends. */
+    _viewLeft(where) {
+      const sc = this.stageScroll, S = sc.scrollWidth, c = sc.clientWidth, max = Math.max(0, S - c);
+      const px = x => (x / config.frameWidth + 0.5) * S;                 // scene x → px from the left end of the strip
+      let left;
+      if (where === 'left' || where === undefined || where === null) left = 0;
+      else if (where === 'right') left = max;
+      else if (typeof where === 'object') {
+        const a = where.left, b = where.right;
+        left = a === undefined ? (b === undefined ? 0 : px(b) - c) : b === undefined || px(b) - px(a) > c ? px(a) : (px(a) + px(b) - c) / 2;
+      } else {
+        const f = Math.min(1, Math.max(0, +where || 0));
+        const cRef = c + 390 - document.documentElement.clientWidth, sRef = Math.max(cRef, Math.min(720, 0.52 * 844 * this.aspect));
+        left = f >= 1 ? max : f * (sRef - cRef) / sRef * S;
+      }
+      return Math.round(Math.min(max, Math.max(0, left)));
     }
     /** The strip goes to the part of the figure the current step is about (`view` of the step; a step without it is
         about the left part or the whole figure, and the strip opens on its left part). Only in a tour that uses
@@ -2569,9 +2596,9 @@
       if (on === !!this.isFull) return;
       // a phone held upright swipes the figure sideways in both views: keep the part that was in view
       // (a strip that view() has just set gliding is kept at its goal: the change of layout stops the glide half-way)
-      const sc = this.stageScroll, goal = this._viewGoal && now() - this._viewGoal.t < 700 ? this._viewGoal.f : null;
-      const frac = goal !== null ? goal : sc.scrollWidth > sc.clientWidth + 1 ? sc.scrollLeft / (sc.scrollWidth - sc.clientWidth) : 0;
-      requestAnimationFrame(() => { if (sc.scrollWidth > sc.clientWidth + 1) sc.scrollLeft = frac * (sc.scrollWidth - sc.clientWidth); });
+      const sc = this.stageScroll, goal = this._viewGoal && now() - this._viewGoal.t < 700 ? this._viewGoal : null;
+      const frac = sc.scrollWidth > sc.clientWidth + 1 ? sc.scrollLeft / (sc.scrollWidth - sc.clientWidth) : 0;
+      requestAnimationFrame(() => { if (sc.scrollWidth > sc.clientWidth + 1) sc.scrollLeft = goal ? this._viewLeft(goal.where) : frac * (sc.scrollWidth - sc.clientWidth); });
       this.isFull = on;
       this.stageWrap.classList.toggle('is-full', on);
       document.body.classList.toggle('mfw-noscroll', on);

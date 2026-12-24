@@ -33,9 +33,13 @@
     return { xs, he, hm };
   })();
   /* Measured films, as grown. [x, thickness in nm, coherent?]
-     x = 0.2 and 0.5: molecular-beam epitaxy at 550 °C (Bean et al. 1984; Fiory et al. 1984, Table I);
-     x = 0.6: reduced-pressure CVD at 450 °C (Ulyanenkova et al. 2013). */
-  const DATA = [[0.2, 10, 1], [0.2, 50, 1], [0.2, 100, 1], [0.2, 250, 1], [0.5, 10, 1], [0.5, 50, 0], [0.5, 100, 0], [0.5, 250, 0],
+     x = 0.2, molecular-beam epitaxy: 50 nm (Bean et al. 1984, Fig. 7: on the line of the coherent film), 100 nm (Figs. 3
+     and 4, grown at 550 °C: no dislocations), 250 nm (text; Fiory et al. 1984: one in-plane X-ray peak). The 10 nm film
+     at x = 0.2 is left out: Fiory et al. call that point anomalous.
+     x = 0.5, molecular-beam epitaxy: Fiory et al. 1984, Table I. The growth temperature of these films is not given;
+     the 100 nm film of Bean et al., Figs. 3 and 4 (550 °C) has dislocations as well.
+     x = 0.6: reduced-pressure CVD at 450 °C (Ulyanenkova et al. 2013); the 29 nm film had relaxed by 3 % only. */
+  const DATA = [[0.2, 50, 1], [0.2, 100, 1], [0.2, 250, 1], [0.5, 10, 1], [0.5, 50, 0], [0.5, 100, 0], [0.5, 250, 0],
     [0.6, 2, 1], [0.6, 6, 1], [0.6, 29, 0], [0.6, 50, 0], [0.6, 100, 0], [0.6, 200, 0]];
 
   // ---------------------------------------------------------- layout (scene units, 4:3 frame: x ±7.11, y ±5.33)
@@ -49,7 +53,7 @@
     title: 'Strained epitaxy and critical thickness',
     aspect: 4 / 3,
     alt: v => `${alloy(v.x).replace(/[_{}]/g, '')} film, ${nm(v.h)} thick, on silicon (001)${v.anneal ? ', annealed' : ', as grown'}: misfit ${pct(v.F.f)}. ${STATE[stateOf(v.F)]}: ${stateText(v.F)}. In-plane stress ${gpa(v.F.sigma)}. Equilibrium critical thickness ${nm(v.F.he)}, metastable limit of growth at 550 °C ${nm(v.F.hm)}.`,
-    source: 'Lattice parameter and elastic constants of Si<sub>1−x</sub>Ge<sub>x</sub>: Ioffe Institute, NSM archive (after Dismukes et al. 1964 and Schäffler 2001). Equilibrium critical thickness and equilibrium strain: M. Ohring, <i>The Materials Science of Thin Films</i> (1992), eqs. 7-4 to 7-7, in the form for 60° dislocations (A. I. Zhmakin, arXiv:1102.5000, eqs. 1–2). Metastable limit: Ohring’s eq. 7-9 with w = 1.96 nm, a fit to films grown by molecular-beam epitaxy at 550 °C. Points: films measured by Bean et al., <i>J. Vac. Sci. Technol. A</i> 2 (1984) 436, Fiory et al., <i>J. Appl. Phys.</i> 56 (1984) 1227 and Ulyanenkova et al., <i>J. Appl. Cryst.</i> 46 (2013) 898. The plot is to scale. The lattice drawing is schematic: ten rows of atoms stand for the whole film, the mismatch is enlarged, and the dislocations are drawn as plain edge dislocations.',
+    source: 'Lattice parameter and elastic constants of Si<sub>1−x</sub>Ge<sub>x</sub>: Ioffe Institute, NSM archive (after Dismukes et al. 1964 and Schäffler 2001). Equilibrium critical thickness and equilibrium strain: M. Ohring, <i>The Materials Science of Thin Films</i> (1992), eqs. 7-4 to 7-7, in the form for 60° dislocations (P. Politi et al., <i>Phys. Rep.</i> 324 (2000) 271, eq. 124; A. I. Zhmakin, arXiv:1102.5000, eqs. 1–2). Metastable limit: Ohring’s eq. 7-9 with w = 1.96 nm, a fit to films grown by molecular-beam epitaxy at 550 °C. Points: films measured by Bean et al., <i>J. Vac. Sci. Technol. A</i> 2 (1984) 436, Fiory et al., <i>J. Appl. Phys.</i> 56 (1984) 1227 and Ulyanenkova et al., <i>J. Appl. Cryst.</i> 46 (2013) 898. The plot is to scale. The lattice drawing is schematic: ten rows of atoms stand for the whole film, the mismatch is enlarged, and the dislocations are drawn as plain edge dislocations.',
     freeText: v => `Explore – ${STATE[stateOf(v.F)]}: ${stateText(v.F)}. Change the <b>Germanium fraction</b> and the <b>Film thickness</b> and cross the two limits in the plot; then tick <b>Anneal</b> and see which films survive it.`,
 
     params: {
@@ -151,7 +155,7 @@
       });
       p.circle(ax.X(v.x), ax.Y(v.h), 0.13, { fill: C.yellow, stroke: C.bg, width: 2 });
       p.text(hideState ? `this film: x = ${fmt.num(v.x, 2)}, h = ${nm(v.h)}` : `this film: ${fmt.num(v.h / F.he, v.h / F.he < 10 ? 1 : 0)} × the equilibrium limit of ${nm(F.he)}`, PX - 0.75, -4.72, { size: T_FOOT, color: C.text });
-      p.text('Points: films as grown at 550 °C (x = 0.6: at 450 °C).', PX - 0.75, -5.04, { size: T_FOOT, color: C.muted, alpha: hideState ? 0.001 : 1 });
+      p.text('Points: films as grown by MBE (x = 0.6: CVD, 450 °C).', PX - 0.75, -5.04, { size: T_FOOT, color: C.muted, alpha: hideState ? 0.001 : 1 });
     },
 
     readout: (v, w) => {

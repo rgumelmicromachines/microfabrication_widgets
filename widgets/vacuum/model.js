@@ -10,6 +10,12 @@
      Knudsen's formula, d in cm, l in cm, p̄ in mbar):  C = 135·d⁴p̄/l + 12.1·(d³/l)·(1 + 192·d·p̄)/(1 + 237·d·p̄) L/s;
      molecular limit 12.1·d³/l (O'Hanlon eq. 3.23); entrance effect of a short pipe approximated by Dushman's series
      combination with the aperture conductance 11.6·A (O'Hanlon eqs. 3.21, 3.24), i.e. l → l + 4d/3 in the molecular term.
+     ASSUMPTION: p̄ is taken as the chamber pressure (the pressure at the pump end is not computed). The mean pressure
+     lies between p/2 and p, so the viscous term is overestimated by up to 2× while the flow is not yet molecular;
+     in molecular flow the conductance does not depend on p̄. Solving S·p₂ = C((p + p₂)/2)·(p − p₂) for the pump-end
+     pressure p₂ in every step instead (scipy LSODA) gives up to 8–9 % more pressure during the pump-out of the volume
+     for the pipes of the tour (10 × 30 cm and 3 × 100 cm), up to 36 % for S = 3000 L/s on V = 10–100 L, and the same
+     curve once the volume is empty (tests/verify.js pins the 2 s value).
    Effective speed 1/S_eff = 1/S + 1/C (Leybold eq. 1.24). Pump-down V·dp/dt = −S_eff·p + Q(t) (Leybold eqs. 2.32, 2.38).
    Outgassing (P. Chiggiato, "Outgassing properties of vacuum materials for particle accelerators", CAS 2017,
      arXiv:2006.07124): water from unbaked metals q(t) ≈ 3×10⁻⁹/t[h] mbar·L/(s·cm²) (eq. 13, "a good approximation

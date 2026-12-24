@@ -4,7 +4,8 @@ State of the site and of the work, for whoever continues (person or model). The 
 structure and the engine API are in `README.md`; design decisions are in `DESIGN.md` and `PRODUCT.md`. This file is
 the part that changes: read it first, and rewrite the dated sections when you finish a working day.
 
-Last updated: 2026-12-23, against `main` at commit 722f298 (pull request #62). Rewritten as a whole on that day:
+Last updated: 2026-12-24, against `main` after pull request #95 (the dated sections "2026-12-24" are current; the
+rest was last rewritten as a whole on 2026-12-23, against commit 722f298, pull request #62). Rewritten as a whole on that day:
 every statement below was checked against the code, `node tests/verify.js`, the texts of pull requests #45–#62 or a
 screenshot, and says so where it could not be checked ("not verified"). The entries for #68 and for the accessibility pass, and open
 item 19, were added later on the same day. The section "2026-12-24" below, the counts and the numbering table were
@@ -13,7 +14,7 @@ brought up to date on 2026-12-24 (pull requests #72–#78).
 ## Where things stand
 
 - **42 lessons in 8 modules plus the cleanroom run** (counted from `MODULES`; the game is kept apart from the modules, at the right
-  end of the course map), all live from `main`. **3272 physics checks** in `tests/verify.js`, all passing. Every
+  end of the course map), all live from `main`. **3459 physics checks** in `tests/verify.js`, all passing. Every
   page passed `tools/audit.js` in the pull request that last changed it.
 - Numbering as it is now (the only source is `MODULES` in `assets/mfw.js`; the Lithography module was renumbered
   three times on 2026-12-23, so numbers in older notes, branch names and pull-request titles are often stale):
@@ -276,6 +277,55 @@ What was built and changed, newest first:
   partly relaxed and fully relaxed films with one marker; the MOSFET page gives no number for the accuracy of the
   bulk-charge factor (the textbook states none); the lecture discrepancies found while writing the three lessons
   are in the local log only.
+
+## 2026-12-24, third part: wrap-up (pull requests #86–#95)
+
+State at the end: 42 lessons, 3459 checks, every page passed `tools/audit.js` on `main` after #95. Supersedes
+what the section below says is "started" or "given to a worker".
+
+- **The six lessons of #83 are fact-checked** by independent passes (#86 thermal budget, #87 X-ray diffraction, #88
+  contacts, #90 cleanroom, e-beam, sputtering) **and were clicked through** on desktop and phone size, with the
+  findings applied (#91, #92, #94). What stays unverified or open in them:
+  - `thermalbudget`: the lamp-anneal ramp-down of about 75 °C/s (abstract not reachable); no measured ramp rate of
+    a furnace was opened (10 °C/min is a recipe setting).
+  - `contact`: aluminium's barrier on p-type silicon (0.58 V) rests on an online table that names no source;
+    the heading's boundary between thermionic and thermionic-field emission follows the textbook condition, not the
+    share of the current; A* = 100 A/(cm²K²) is used for holes as a stand-in (a lead, not opened: 32 for holes).
+  - `cleanroom`: deposition is gravity only, a lower bound – measured deposition is 4–7 times higher for the counts
+    offered (Whyte, Agricola & Derks, read in full); one coefficient of the NASA fallout rule (578) contradicts the
+    same report's figure and needs Hamberg's 1982 paper.
+  - `ebeam`: the main source is still an unpublished preprint (v2 of September 2026 is what the page uses); three
+    published sources agree with its proximity parameters within their own spread.
+  - `sputtering`: the angular formula uses one constant per target, back-calculated for the page from the NPL
+    tables for argon (owner may revert to the single stand-in 1.8: `fs` in `model.js`); those tables are themselves
+    calculated, so this is not agreement with measurement; krypton is unchecked; xenon at 500 eV on Ti–Cu is up to
+    43 % low against NPL.
+  - `xrd`: drawn powder intensities are up to 2–4 times too high at high angles (stated on the page).
+- **Design pass** (#89): green/red verdicts with drawn marks, filled "Next" once a step is answered, points chip
+  that counts up, pager with a large "next", module tags and module progress on the contents page, motion tokens.
+  Judgment calls that are one rule each in `mfw.css`: the three-line cut of tile teasers, the wording "n of m
+  lessons finished", the state colour `--ok`.
+- **Phone fixes** (#93): numbers that tasks ask about are live labels in the visible half; header formulas split
+  per half; the cleanroom run keeps its next button in view.
+- **Engine** (#95): Explore is redrawn after leaving a tour; a task's controls are docked under the task text at
+  every width; `view` accepts `{ left: x }` / `{ right: x }` and a fraction is a place in the figure; focus on the
+  last step; `texToText` loses no symbol (`node tools/tex-fallback.js`); 400 px miniatures through `srcset`
+  (`tools/thumbs.py` writes both sizes, `tools/head.py` writes the attributes, `node tools/tile-sizes.js` checks the
+  `sizes` list after a change of the contents-page layout).
+- **Open after the wrap-up:**
+  - nothing was tested on Firefox, Safari (iOS) or with a screen reader; `srcset` selection was measured in Chrome
+    only;
+  - labels still cut on 360 px phones in figures the phone pass did not touch; three-panel and very wide figures
+    (conformality, lithography, etching) in the phone strip; a phone-only text class so that "on a phone, swipe the
+    figure" need not show on desktop;
+  - etching and stress tasks name 5–6 controls in their `solution`, all now shown under the task – trim them;
+  - two small layout shifts that predate the docking: 6.5 px figure offset at 1920×1080 when the panel is shorter
+    than the figure column; 17 px scroll on softbake step 6 when the caption wraps;
+  - toasts cover the header for a moment; nine step dots wrap on a phone (ebeam, sputtering, xrd);
+  - moscap, dark theme, step 4: the E_F label in the gate landed above its line in one of three identical runs
+    (a placement race);
+  - the image-reversal decision and the measured-but-not-done items of the section below still stand, except the
+    miniatures and `texToText`, which are done.
 
 ## 2026-12-24, second part (pull requests #79–#84)
 

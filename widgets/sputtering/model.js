@@ -4,10 +4,11 @@
    erosion rate in nm/s. Usable in the browser and in Node tests.
 
    SOURCES (each one opened and read for this page, December 2026)
-   [YT] Y. Yamamura, H. Tawara, "Energy dependence of ion-induced sputtering yields from monatomic solids at normal
-        incidence", report NIFS-DATA-23, National Institute for Fusion Science, Nagoya, March 1995,
-        https://www.nifs.ac.jp/report/NIFS-DATA-023.pdf (scanned; read page by page). The journal version, At. Data
-        Nucl. Data Tables 62 (1996) 149, was NOT opened; equation numbers below are those of the report.
+   [YT] Y. Yamamura, H. Tawara, "Energy dependence of ion-induced sputtering yields from monoatomic solids at normal
+        incidence" (the cover's spelling; "monatomic" in the journal), report NIFS-DATA-23, National Institute for
+        Fusion Science, Nagoya, March 1995, https://www.nifs.ac.jp/report/NIFS-DATA-023.pdf (scanned; read page by
+        page). The journal version, At. Data Nucl. Data Tables 62 (1996) 149, was NOT opened; equation numbers below
+        are those of the report.
         eq. (4)   reduced nuclear stopping, Thomas–Fermi:
                   s_n^TF(ε) = 3.441·√ε·ln(ε + 2.718) / [1 + 6.355·√ε + ε·(6.882·√ε − 1.708)]
         eq. (15)  Y(E) = 0.042 · Q(Z₂)·α*(M₂/M₁)/U_s · S_n(E) / (1 + Γ·k_e·ε^0.3) · [1 − √(E_th/E)]^s
@@ -16,30 +17,55 @@
                   The report prints the first line with "M₁ ≥ M₂" and the second with "M₁ ≤ M₂". Its own worked
                   example (§7, He → Au, M₂/M₁ = 48.75) uses the FIRST line and gets α* = 3.37, so the two conditions
                   are interchanged in print. This model follows the worked example: first line for M₂ ≥ M₁.
+                  Two later texts from the same group, both opened, print it that way: the erratum sheet of report
+                  NIFS-DATA-34 (T. Ono, T. Kawamura, K. Ishii, Y. Yamamura, April 1996, p. after the cover:
+                  first line "M₁ ≤ M_k", second "M₁ ≥ M_k", with 0.088) and eq. (1.3) of [OKM], which quotes the
+                  journal version and has 0.0875 in place of 0.088. With 0.0875 the two lines meet exactly at
+                  M₁ = M₂ (0.2525); the yields of this page would change by less than 0.5 %. The report's 0.088 is kept.
         eq. (18)  E_th/U_s = 6.7/γ for M₁ ≥ M₂,  (1 + 5.7·(M₁/M₂))/γ for M₁ ≤ M₂
         eq. (19)  γ = 4·M₁·M₂/(M₁ + M₂)²   (energy transfer factor of an elastic head-on collision)
         eq. (20)  k_e = 0.079 · (M₁ + M₂)^(3/2) / (M₁^(3/2)·M₂^(1/2)) · Z₁^(2/3)·Z₂^(1/2) / (Z₁^(2/3) + Z₂^(2/3))^(3/4)
         eq. (21)  S_n(E) = 84.78 · Z₁·Z₂/(Z₁^(2/3) + Z₂^(2/3))^(1/2) · M₁/(M₁ + M₂) · s_n^TF(ε)
         eq. (22)  ε = 0.03255 / [Z₁·Z₂·(Z₁^(2/3) + Z₂^(2/3))^(1/2)] · M₂/(M₁ + M₂) · E(eV)
         Table 1   U_s (heat of sublimation, eV), Q, W and s for 34 targets; the twelve used here are copied below.
+                  The captions of the graphs repeat Q, U_s, s and W (as a multiple of U_s) for every target; they
+                  agree with Table 1 for eleven of the twelve. For molybdenum the captions say W = 0.45·U_s (3.07),
+                  Table 1 has 2.39 (0.35·U_s). Table 1 is used; with 3.07 the yield would change by less than 1 %
+                  for neon and by less than 0.1 % for the heavier ions.
+        p. 10     "The sputtering data near the threshold energy region for some ion-target combinations cannot be
+                  described by the present empirical formula".
         §7        worked example, 1 keV He → Au: ε = 0.0451, s_n = 0.318, k_e = 2.96, S_n = 19.15, Γ = 1.38,
                   α* = 3.37, γ = 0.07878, E_th = 54.0 eV, Y = 0.140 (the example takes M₂ = 195.1 for gold, which is
                   the mass of platinum; tests/verify.js repeats it with that number).
         Table 3   which ion–target pairs have measured data behind the fit: Ne, Ar, Kr and Xe ions on every target
-                  used here.
+                  used here (argon on Mo: 10 references, on Ta: 8, on W: 10).
+   [OKM] T. Ono, T. Kenmotsu, T. Muramoto, "Simulation of the sputtering process", ch. 1 in D. Depla, S. Mahieu
+        (eds.), Reactive Sputter Deposition, Springer Series in Materials Science 109, Springer 2008 (the publisher's
+        sample pages were read: http://www2.ciando.com/img/books/extract/3540766642_lp.pdf). Eqs. (1.1)–(1.5) repeat
+        the formula of [YT] from the journal version; p. 8: this formula and the revised Bohdansky formula "can
+        represent experimental results within the errors of better than 30% in many cases"; p. 10: the angular
+        formula, their eq. (1.6), "is acceptable for not-too-low energies, i.e., above 1 keV, though it is not correct
+        for self-sputtering and for heavy projectiles with energies near the threshold energy".
    [MG] L. I. Maissel, R. Glang (eds.), Handbook of Thin Film Technology, McGraw-Hill 1970 (scan at
         https://archive.org/details/HandbookOfThinFilmTech, pages read as images).
         ch. 4 (L. I. Maissel), Table 2, p. 4-40: measured sputter yields in argon at 200, 600, 1000, 2000, 5000 and
-                  10 000 eV, collected from Laegreid & Wehner (J. Appl. Phys. 32 (1961) 365) and seven other papers;
+                  10 000 eV, collected from Laegreid & Wehner (J. Appl. Phys. 32 (1961) 365) and, for the twelve
+                  targets here, nine other papers (refs. 146–148, 150–154 and 157 of that chapter);
                   p. 4-41: "the actual numbers given in the table were usually obtained by reading off a curve. They
                   may therefore be in error by as much as 20%." → MEASURED below.
-        ch. 3 (G. K. Wehner, G. S. Anderson), Table 1, p. 3-19: sputtering thresholds of Stuart & Wehner for Ne, Ar,
-                  Kr and Xe ions, found by extrapolating the measured yield curve; the text: the thresholds "vary
-                  very little for different ions" and are "roughly 4 H" (H the heat of sublimation) → MEAS_TH below.
+        ch. 3 (G. K. Wehner, G. S. Anderson), Table 1, p. 3-19: sputtering thresholds of Stuart & Wehner (J. Appl.
+                  Phys. 33 (1962) 2345) for Ne, Ar, Kr and Xe ions, found by extrapolating the measured yield curve;
+                  the text (p. 3-18): the thresholds "differ very little for different ions" and are "roughly 4 H"
+                  (H the heat of sublimation) → MEAS_TH below.
                   p. 3-15: the yield "rises first exponentially, then linearly, then less than linearly, approaches a
                   flat maximum, and decreases again"; p. 3-17 and Fig. 4: yields rise with oblique incidence, and the
-                  maximum is attributed to surface roughness. p. 3-34: a krypton discharge with 5 mA/cm² of 1500 eV
-                  ions and Y = 2.2 on stainless steel sputtered 5000 Å/min (checked in tests/verify.js).
+                  maximum is attributed to surface roughness; in Fig. 4 (200 eV mercury ions) molybdenum rises
+                  more than sixfold, nickel and tungsten about twofold, platinum not at all. p. 3-34: a krypton discharge
+                  with 5 mA/cm² of 1500 eV ions and Y = 2.2 on stainless steel sputtered 5000 Å/min, and a deposit of
+                  1.6 mm grew in a 160 h run (checked in tests/verify.js).
+        ch. 4, p. 4-15: "Less than 1% of the total applied power goes into the ejection of sputtered material and
+                  secondary electrons. About 75% of the remaining, nonproductive power is dissipated as heat at the
+                  cathode by the ions and energetic neutrals that strike it."
    [G]  M. W. Gorrilla, L. Brieda, M. R. Nakles, A. C. Barrie, "A fast method of fully characterizing sputtering
         angular dependence", AIAA paper 2008-5094, https://www.particleincell.com/files/papers/AIAA-2008-5094.pdf –
         prints the angular formula of Yamamura, Itikawa and Itoh (report IPPJ-AM-26, Nagoya 1983, which could NOT be
@@ -52,6 +78,11 @@
         Table 1 and text: Xe → Al at 220 eV with f_s = 1.8, a = 0.1052 Å, R₀ = 2.56 Å gives f = 7.84, Σ = 4.01
         (reproduced in tests/verify.js). a is the Lindhard screening length of [YT] eq. (3),
         a = 0.4685·(Z₁^(2/3) + Z₂^(2/3))^(−1/2) Å, which gives the 0.1052 Å of the example.
+        A conference paper is a secondary source for this formula. Two checks: (i) with these equations, R₀ = N^(−1/3)
+        and one f_s for each target, the ratios Y(45°)/Y(0°) of the NPL tables for argon come out to 0.3 % at all
+        five energies and for all twelve targets (tests/verify.js), so [NPL] used the same equations, eq. (5)
+        included; (ii) M. Nakano, S. Hosoda, K. Nishiyama, Trans. Japan Soc. Aero. Space Sci. 58 (2015) 213 (opened),
+        print eqs. (1)–(4) in the same form, but put the threshold of the normal-incidence formula into eq. (4).
    [O]  T. Ono et al., report NIFS-DATA-114, https://www.nifs.ac.jp/report/NIFS-DATA-114.pdf – only for the
         definition R₀ = N^(−1/3) (N the number density of target atoms) and the meaning of the factors of eq. (1).
    [NPL] M. P. Seah et al., National Physical Laboratory, "Sputter yield values",
@@ -59,7 +90,9 @@
         Ar and Xe ions at 0° and 45°, 500 eV to 10 keV (semi-empirical; the page states agreement with experiment
         "at the 10% level" for 34 elements and uses the equations of Yamamura, Itikawa and Itoh for 45°), and the
         sheet "Densities and Energies of Sublimation", from which the densities ρ below are taken. Used as an
-        independent check in tests/verify.js, not in the model.
+        independent check in tests/verify.js, not in the model. The NPL equation builds on the older formula of
+        Matsunami et al., which according to the page "appears better than the more recent formulation of Yamamura
+        and Tawara"; the two sets of numbers are therefore not expected to agree closely.
    [C]  K. B. Cheney, E. E. Rogers, E. T. Pitkin, "Research on experimental evaluation of sputtering yield rates",
         report ARL 63-125, 1963 (DTIC AD0415285, copy at https://archive.org/details/DTIC_AD0415285), Appendix A,
         p. 83: measured yields of polycrystalline copper under 36–38.5 keV argon ions at five angles. The report
@@ -72,13 +105,30 @@
    ASSUMPTIONS (also under "Model & limitations" on the page)
    – Normal-incidence yield: the fit formula [YT] is one curve through data of many laboratories; single data sets
      lie up to a factor of two from it (MEASURED against the curve: factor 0.50 to 1.60; the NPL tables: 0.53 to
-     1.67 for Ne, Ar and Xe on the twelve targets).
+     1.67 for Ne, Ar and Xe on the twelve targets). The extremes are Mo, Ta and W under argon: at 200 eV the curve
+     is 0.50 to 0.67 times the handbook value, at 5 keV 1.44 to 1.60 times. At 5 keV the NPL tables are higher
+     still (1.8 to 2.1 times the handbook; the curve is 0.67 to 0.84 times NPL). The curve is the fit of [YT] to the
+     data sets they plot (their Figs. 171, 250 and 262: ten, eight and ten references, with points between about
+     1.5 and 3 atoms per ion at 5 to 10 keV); the handbook's rows for Ta and W cite two papers (Laegreid & Wehner
+     1961; Carlston et al., Phys. Rev. 138 (1965) A759).
    – The threshold E_th of [YT] is a parameter of that fit. Measured thresholds [MG] hardly depend on the ion; the
      fit's values rise with the ion mass (Xe → Al: 40 eV in the fit, 18 eV measured).
    – Angular factor: f_s, "Sigmund's f", is given in [G] for one pair only (Xe → Al, 1.8). It is used here for
      EVERY pair: a labelled stand-in, not a sourced value for the other pairs. With it the factor at 45° lies
      within 23 % of the NPL tables for Ne and Ar (500 eV–10 keV) and within 17 % for Xe from 2 keV; for Xe on Ti, Cr
      and Ni at 500 eV it is up to 42 % lower.
+     The fitted f_s of each pair are in report IPPJ-AM-26, which neither the writer nor the checker of this page
+     could open. A back-calculation (this page's, in tests/verify.js; not a published table): the NPL ratios
+     Y(45°)/Y(0°) for argon follow from the formula with f_s = 1.85 (Al, Si), 1.78 (Ti), 1.76 (Cr), 1.73 (Ni),
+     1.71 (Cu), 1.57 (Mo), 1.52 (Ag), 1.29 (Ta), 1.28 (W) and 1.25 (Pt, Au). The NPL tables for neon and xenon give
+     the same value for a target, except Ne on Al and Si and Xe on Ti to Ag, where the value rises towards low
+     energy. So 1.8 is close for Al to Cu and too large for the heavy targets: against these values the largest
+     factor of a curve (at θ_opt) is 3 to 5 % low for Al and Si, 1 to 7 % high for Ti to Cu, 10 to 26 % high for Mo
+     and Ag and 19 to 59 % high for Ta, W, Pt and Au (500 eV to 10 keV, all four ions). Another group fitted
+     f_s = 2.1 for Xe → Mo (M. Tartz et al., Eur. Phys. J. D 61 (2011) 587, as quoted by M. E. Meyer et al., AIAA
+     paper 2019-3987, eq. 16; only the latter was opened).
+   – The angular formula is rated "acceptable … above 1 keV" and "not correct … for heavy projectiles with energies
+     near the threshold energy" [OKM]. The page uses it below 1 keV as well (tour step 7 and exercise 6 at 500 eV).
    – Eq. (2) diverges as E falls to E_th-ang. The worked example of [G] has ζ = 0.43; the factor is computed only
      for ζ ≥ 0.4 (E ≥ 2.78·E_th-ang) and reported as "not modelled" below that. That limit is this page's choice.
    – Flat, smooth, amorphous target. Real surfaces are rough, which lowers the yield at grazing incidence: the

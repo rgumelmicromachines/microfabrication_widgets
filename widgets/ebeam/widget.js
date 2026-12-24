@@ -29,6 +29,10 @@
   // a tour question is waiting for its answer (tour only): 'profiles' hides what the three lines receive and how they
   // come out, 'size' only the doses that would bring each line to size (the answer of the step "The isolated line")
   const quizOf = (v, w) => (w && w.mode === 'tour' ? v.quiz : 'none');
+  // the widget as draw() and readout() last saw it: the alt text is called with the values alone and has to know
+  // whether a question is open, so that it does not name what the figure hides
+  let live = null;
+  const altText = v => `Electron beam of ${stackText(v)}, ${v.model === 'plg' ? 'power-law plus Gaussian' : `double Gaussian with α = ${nm(v.alpha)}`} point-spread function, back-scatter range ${um(v.S.beta)}, ratio η = ${fmt.num(v.S.eta, 2)}. Lines of ${nm(v.w)} at a pitch of ${nm(v.pat.p * 1e3)} in a block of ${um(v.L)}, written with ${dz(v.dose)} times the clearing dose: ${quizOf(v, live) === 'profiles' ? 'what the three lines receive and how wide they come out is not shown yet' : PLACES.map(pl => `${LONG[pl]} ${widthText(v.r[pl])}`).join(', ')}. Exposure of ${area(v.A)} with ${amp(v.I)}: ${dur(v.t)}.`;
 
   // ---------------------------------------------------------- the three lines: everything but the dose is kept
   let memoKey = '', memo = null;
@@ -98,8 +102,8 @@
 
   MFW.widget('#app', {
     title: 'Electron-beam lithography: proximity effect',
-    alt: v => `Electron beam of ${stackText(v)}, ${v.model === 'plg' ? 'power-law plus Gaussian' : `double Gaussian with α = ${nm(v.alpha)}`} point-spread function, back-scatter range ${um(v.S.beta)}, ratio η = ${fmt.num(v.S.eta, 2)}. Lines of ${nm(v.w)} at a pitch of ${nm(v.pat.p * 1e3)} in a block of ${um(v.L)}, written with ${dz(v.dose)} times the clearing dose: ${PLACES.map(pl => `${LONG[pl]} ${widthText(v.r[pl])}`).join(', ')}. Exposure of ${area(v.A)} with ${amp(v.I)}: ${dur(v.t)}.`,
-    source: 'Point-spread functions, their parameters for 180 nm of AR-P 6200 (CSAR) on silicon and InP, the clearing dose and its scaling with the voltage: N. B. Hougs et al., arXiv:2506.21236 (2025), eqs. 4, 5, 9–11, Table 1 and Table 1 of the Supporting Information. The deposited dose is the point-spread function folded with the written pattern (a sum of error functions); the resist clears where it reaches the clearing dose of a large area. α of the double Gaussian is a free parameter. Beam currents of mask writers: E. Platzgummer et al., <i>J. Micro/Nanolith. MEMS MOEMS</i> 12 (2013) 031108. Electron wavelength from the CODATA 2022 constants. Both plots, the strips of resist and the top view are to scale; the stripes inside the block and the distance to the isolated line are schematic.',
+    alt: v => altText(v),
+    source: 'Point-spread functions, their parameters for 180 nm of AR-P 6200 (CSAR) on silicon and InP, the clearing dose and its scaling with the voltage: N. B. Hougs et al., preprint arXiv:2506.21236 (version 2, 2026), eqs. 4, 5, 9–11, Tables 1 and 2; β and η agree within 13 % with measurements of E. H. Anderson et al., <i>J. Vac. Sci. Technol. B</i> 19 (2001) 2504, and a table of G. Owen (1990). The deposited dose is the point-spread function folded with the written pattern (a sum of error functions); the resist clears where it reaches the clearing dose of a large area. α of the double Gaussian is a free parameter. Beam currents of mask writers: E. Platzgummer et al., <i>J. Micro/Nanolith. MEMS MOEMS</i> 12 (2013) 031108. Electron wavelength from the CODATA 2022 constants. Both plots, the strips of resist and the top view are to scale; the stripes inside the block and the distance to the isolated line are schematic.',
     freeText: v => `Explore – ${stackText(v)}: ${PLACES.map(pl => `${NAME[pl]} ${widthText(v.r[pl])}`).join(', ')} at ${dz(v.dose)} D₀. Change the <b>Dose</b>, the <b>Block size</b> and the <b>Pattern density</b>, then the voltage, and watch the three lines drift apart.`,
 
     params: {
@@ -123,6 +127,7 @@
     },
 
     draw(p, v, w) {
+      live = w;
       const S = v.S, pat = v.pat, psf = v.psf, col = COL(), quiz = quizOf(v, w), plg = v.model === 'plg';
       const key = (x, y, colr, dash, label, a = 1) => { p.alpha(a, () => { p.line(x, y, x + 0.42, y, { color: colr, width: 3, dash, noOcc: true }); p.text(label, x + 0.52, y, { size: T_KEY, color: C.text }); }); return x + 0.52 + p.measure(label, T_KEY) + 0.32; };
 
@@ -215,6 +220,7 @@
     },
 
     readout: (v, w) => {
+      live = w;
       const quiz = quizOf(v, w), S = v.S;
       const row = pl => {
         const r = v.r[pl];
@@ -246,11 +252,11 @@
       { name: 'Dose for the block', view: 'right', caption: v => `D = ${dz(v.dose)} D₀: block centre ${widthText(v.r.centre)}`, set: { ...BASE, dose: 1.5, quiz: 'size' }, duration: 1,
         task: v => `The resist is removed wherever it received the clearing dose D₀ of a large area: wherever a curve lies above the dashed line D₀/D. Raise the <b>Dose</b> until the line in the block centre is as wide as written, ${nm(v.w)} (± ${nm(0.03 * v.w)}).`,
         goal: v => v.r.centre.state === 'line' && Math.abs(v.r.centre.width * 1e3 - v.w) <= 0.03 * v.w, solution: { dose: DOSE_C },
-        text: v => `With D = ${dz(v.dose)} D₀ the line in the block centre is ${widthText(v.r.centre)} wide. A dense block of lines and spaces needs about twice the clearing dose, because the edge of a line receives half of what its centre does. The same dose leaves the line at the block edge at ${widthText(v.r.edge)} and the isolated line at ${widthText(v.r.iso)}. No single dose brings all three lines to their written width.` },
+        text: v => `With D = ${dz(v.dose)} D₀ the line in the block centre is ${widthText(v.r.centre)} wide. Equal lines and spaces in a large block need about twice the clearing dose, because a written edge there receives half of the incident dose. The same dose leaves the line at the block edge at ${widthText(v.r.edge)} and the isolated line at ${widthText(v.r.iso)}. No single dose brings all three lines to their written width.` },
       { name: 'The isolated line', view: 'right', caption: v => `D = ${dz(v.dose)} D₀: isolated line ${widthText(v.r.iso)}, block centre ${widthText(v.r.centre)}`, from: { ...BASE, dose: DOSE_C, quiz: 'size' }, set: { dose: DOSE_I, quiz: 'none' }, duration: 2.5,
         ask: { q: v => `At ${dz(v.dose)} D₀ the block centre is right and the isolated line is only ${widthText(v.r.iso)} wide. How much more dose does the isolated line need to reach ${nm(v.w)}?`,
           options: ['Less than 10 % more', `About ${MORE} % more`, 'About four times as much'], correct: 1 },
-        text: v => `The isolated line needs ${dz(v.r.iso.toSize)} D₀, ${pct(v.r.iso.toSize / v.r.centre.toSize - 1)} more than the block centre (${dz(v.r.centre.toSize)} D₀). For lines much wider than α the ratio is 1 + 2η·w/p, here 1 + η = ${fmt.num(1 + v.S.eta, 2)}: in the block the back-scatter supplies the share that the isolated line has to get from its own beam. Written with this dose, the block is overexposed: its centre lines come out ${widthText(v.r.centre)} wide. A pattern generator therefore gives each shape its own dose, less in dense areas and more for isolated shapes. This is proximity-effect correction.` },
+        text: v => `The isolated line needs ${dz(v.r.iso.toSize)} D₀, ${pct(v.r.iso.toSize / v.r.centre.toSize - 1)} more than the block centre (${dz(v.r.centre.toSize)} D₀). For lines much wider than α in a block much larger than β the ratio is 1 + 2η·w/p, here 1 + η = ${fmt.num(1 + v.S.eta, 2)}: in the block the back-scatter supplies the share that the isolated line has to get from its own beam. Written with this dose, the block is overexposed: its centre lines come out ${widthText(v.r.centre)} wide. A pattern generator therefore gives each shape its own dose, less in dense areas and more for isolated shapes. This is proximity-effect correction.` },
       { name: 'A block smaller than β', caption: v => `L = ${um(v.L)}, β = ${um(v.S.beta)}: block centre at size with ${dz(v.r.centre.toSize)} D₀`, set: { ...BASE, dose: DOSE_I }, duration: 1,
         task: v => `The block centre needs ${dz(v.r.centre.toSize)} D₀ for its written width, the isolated line ${dz(v.r.iso.toSize)} D₀. Shrink the <b>Block size</b> until the block centre needs at least 90 % of the dose of the isolated line. Watch the block and the circle in the top view.`,
         goal: v => v.r.centre.toSize >= 0.9 * v.r.iso.toSize, solution: { L: L_SMALL },
@@ -258,7 +264,7 @@
       { name: 'A third range', view: 'right', caption: v => `Power law + Gaussian: isolated line ${widthText(v.r.iso)} at ${dz(v.dose)} D₀`, from: { ...BASE, dose: DOSE_C }, set: { model: 'plg' }, duration: 1.5,
         ask: { q: v => `Between the two ranges, measured point-spread functions fall off as a power law, far more slowly than a Gaussian. Suppose the short-range part is this power law, with the same total energy. At ${dz(v.dose)} D₀ the isolated line is ${widthText(v.r.iso)} wide now. What happens to it?`,
           options: ['It gets wider: the tail adds energy', 'It gets narrower: part of its own energy lands outside the line', 'Nothing: the tail holds too little energy to matter'], correct: 1 },
-        text: v => `The total energy is the same, but the power-law tail carries part of the short-range energy hundreds of nanometres away from where the beam was. The centre of the isolated line now receives ${pct(v.r.iso.centre)} of the incident dose, hardly more than the threshold D₀/D = ${pct(1 / v.dose)}: the line is ${widthText(v.r.iso)}, and it needs ${dz(v.r.iso.toSize)} D₀ for its written width. The block centre is unchanged, because there every line receives the tails of its neighbours. In the left plot the grey dashed curve is the double Gaussian: between α and β it lies up to ${fmt.num(v.psf.gap, 1)} orders of magnitude below the power law. The double Gaussian remains a good model for the long range, β and η, and a poor one for the dose a fine line needs.` },
+        text: v => `The total energy is the same, but the power-law tail carries part of the short-range energy hundreds of nanometres away from where the beam was. The centre of the isolated line now receives ${fmt.num(100 * v.r.iso.centre, 1)} % of the incident dose, hardly more than the threshold D₀/D = ${fmt.num(100 / v.dose, 1)} %: the line is ${widthText(v.r.iso)}, and it needs ${dz(v.r.iso.toSize)} D₀ for its written width. The block centre is unchanged, because there every line receives the tails of its neighbours. In the left plot the grey dashed curve is the double Gaussian: between α and β it lies up to ${fmt.num(v.psf.gap, 1)} orders of magnitude below the power law. The double Gaussian remains a good model for the long range, β and η, and a poor one for the dose a fine line needs.` },
       { name: 'Writing time', view: 'right', caption: v => `${doseAbs(v.D)} on ${area(v.A)} with ${amp(v.I)}: ${dur(v.t)}`, set: { ...BASE, dose: DOSE_C, A: A_BIG, I: 1 }, duration: 1,
         task: v => `The beam delivers the dose as charge: dose times area is current times time. This pattern has ${area(v.A)} of exposed area and needs ${doseAbs(v.D)}; with ${amp(v.I)} the exposure alone takes ${dur(v.t)}. Raise the <b>Beam current</b> until it takes less than one hour.`,
         goal: v => v.t <= T_GOAL, solution: { I: I_SOL },

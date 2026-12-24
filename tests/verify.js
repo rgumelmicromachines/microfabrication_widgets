@@ -3201,6 +3201,33 @@ section('Cleanroom air (ISO 14644-1 class limits, settling with slip correction,
     check('page task 4: D0 = 0.62 per cm²', s5.D0, 0.62, 0.002);
     check('page task 4: 5 mm dies, 86 %', s5.yP, 0.857, 2e-3);
     check('page task 4: 20 mm dies, 8 %', s20.yP, 0.084, 3e-3); }
+  // independent check: the 1999 table, FED-STD-209E, the slip fit outside its range
+  check('the 1999 table had 37 limits: the 33 of 2015 and the four dropped ones', 33 + CR.DROPPED_1999.length, 37, 0, 0);
+  check('page task 2: ISO 6 and class 1000 meet at 0.5 µm within 0.4 %', 35300 / CR.limit(6, 0.5) - 1, 0.0038, 0, 2e-4);
+  check('FED-STD-209E, class 1000 at 5 µm: the exponent 2.2 gives 6.3 per ft³, the table 7.00 (“approximated by”)', 1000 * 0.1 ** 2.2, 6.31, 1e-3);
+  { const ar = D => { const Kn = 2 * CR.MFP / (D * 1e-6); return 1 + Kn * (1.142 + 0.558 * Math.exp(-0.999 / Kn)); };
+    truth('slip factor with the constants of Allen and Raabe (Kim et al., Table 1): within 0.6 % from 0.1 to 5 µm, within 0.5 % from 0.2 µm', [0.1, 0.2, 0.3, 0.5, 1, 2, 5].every(D => Math.abs(ar(D) / CR.slip(D) - 1) < (D < 0.2 ? 0.006 : 0.005))); }
+  check('Reynolds number of a settling 5 µm sphere (air 1.19 kg/m³)', 1.19 * CR.settle(5) * 5e-6 / CR.MU, 2.5e-4, 0.01);
+  // measured deposition velocities of cumulative counts (Whyte, Agricola & Derks 2016, Table 5) against the model
+  check('limitations: settling speed at 0.3 µm is 0.00041 cm/s', CR.settle(0.3) * 100, 0.00041, 0.012);
+  check('limitations: at 0.5 µm 0.00098 cm/s', CR.settle(0.5) * 100, 0.00098, 0.003);
+  check('limitations: at 5 µm 0.077 cm/s', CR.settle(5) * 100, 0.077, 0.005);
+  check('limitations: Whyte et al., ≥ 0.3 µm, 0.0028 cm/s – about 7 times the model', 0.0028 / (CR.settle(0.3) * 100), 6.8, 0.01);
+  check('limitations: ≥ 0.5 µm, 0.0064 cm/s – 6.5 times', 0.0064 / (CR.settle(0.5) * 100), 6.5, 0.01);
+  check('limitations: ≥ 5 µm, 0.29 cm/s in an ISO 8 room – about 4 times', 0.29 / (CR.settle(5) * 100), 3.8, 0.01);
+  check('limitations: ≥ 5 µm in an ISO 5 room, 5 × 0.29 cm/s – up to 19 times', 5 * 0.29 / (CR.settle(5) * 100), 19, 0.01);
+  check('limitations: Stokes with the measured sizes (their Table 4), 0.31 cm/s – four times a 5 µm sphere', 0.31 / (CR.settle(5) * 100), 4.0, 0.02);
+  check('Hamberg\'s rule as Whyte et al. quote it in SI units: 230 380 per m² and hour at 29 300 per m³', CR.fallout5(29300, 'normal') / 24, 230380, 0.002);
+  check('… and 6 535 per m² and hour at 293 per m³', CR.fallout5(293, 'normal') / 24, 6535, 0.005);
+  check('… and a deposition velocity of 0.24 cm/s at their 19 514 particles ≥ 5 µm per m³', CR.fallout5(19514, 'normal') / 86400 / 19514 * 100, 0.24, 0.005);
+  { const r = N => CR.fallout5(CR.limit(N, 5), 'laminar') * 1000 / CR.HAMBERG_P.laminar / (CR.limit(N, 5) * CR.settle(5) * 86400);
+    check('limitations: the lower 68 % line of the report\'s figure (p about 1000) gives 1 times the model in ISO 8', r(8), 1.0, 0.01);
+    check('… and 5 times in ISO 5', r(5), 4.8, 0.01); }
+  check('limitations: from 0.3 to 0.1 µm the settling speed falls by another factor of five', CR.settle(0.3) / CR.settle(0.1), 4.8, 0.01);
+  { const A = CR.WAFER_AREA * 1e-6, t = 3600, small = CR.limit(6, 0.5) * CR.settle(0.5) * A * t, big = CR.limit(6, 5) * CR.settle(5) * A * t;
+    const twoSizes = (CR.limit(6, 0.5) - CR.limit(6, 5)) * CR.settle(0.5) * A * t + big;
+    check('tour 5: with the 293 large particles counted at their own speed, the 22 become 36 (so 22 is a lower bound)', twoSizes, 36, 0.001);
+    truth('tour 5: the large ones come on top of the small ones', twoSizes > small && twoSizes < small + big); }
 }
 
 section('Thermal budget (sum of D·t, implanted Gaussian after diffusion: Plummer, Deal & Griffin ch. 7–8; ramps; Kwok et al. 2009; Hebb et al. 2003)');
@@ -3472,9 +3499,41 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
   truth('step 8: 70° is a whole step of the angle slider, inside ± 2° of itself and inside the 0–85° range; the model there is within 5 % of the measurement', Number.isInteger(SP.MEAS_ANGLE.runs[7][2]) && SP.MEAS_ANGLE.runs[7][2] === 70 && Math.abs(SP.angular(70, 37000, I.Ar, T.Cu) / 3.80 - 1) < 0.05);
   truth('step 9: silver erodes fastest and tungsten slowest under 500 eV argon', SP.fastestTarget(500, I.Ar) === 'Ag' && Object.keys(T).every(k => SP.erosionRate(1, Y('Ar', k, 500), T[k]) >= SP.erosionRate(1, Y('Ar', 'W', 500), T.W)));
   truth('… and the angle plot goes blank on silicon below 121 eV', Math.abs(SP.eAngMin(I.Ar, T.Si) - 121) < 1);
+  // ---- independent re-check (second reader): statements added to the page and to the header of model.js
+  { // step 6: "at this energy"; at 5 keV xenon gives more than argon on every target, in the model and in the NPL tables
+    let lo = 500, hi = 5000; for (let k = 0; k < 60; k++) { const m = Math.sqrt(lo * hi); if (Y('Xe', 'Al', m) < Y('Ar', 'Al', m)) lo = m; else hi = m; }
+    check('step 6: xenon overtakes argon on aluminium near 1.3 keV (model)', lo, 1270, 0, 15);
+    truth('… at 5 keV xenon gives the higher yield on all twelve targets, in the model and in the NPL tables; on aluminium 3.23 against 2.54', Object.keys(T).every(k => Y('Xe', k, 5000) > Y('Ar', k, 5000) && NPL.Xe0[k][3] > NPL.Ar0[k][3])
+      && Y('Xe', 'Al', 5000).toFixed(2) === '3.23' && Y('Ar', 'Al', 5000).toFixed(2) === '2.54'); }
+  check('step 4: at the cheapest energy the binding energy is 1.5 % of the ion energy (handbook: less than 1 % of the applied power for ejected material and secondary electrons – the same order)', T.Cu.Us / SP.cheapest(I.Ar, T.Cu, 5e4).cost, 0.015, 0, 5e-4);
+  { // Mo, Ta, W under argon: the curve against the handbook and against NPL (Model & limitations)
+    const hb = (k, E) => SP.MEASURED[k].find(m => m[0] === E)[1], three = ['Mo', 'Ta', 'W'], r200 = three.map(k => Y('Ar', k, 200) / hb(k, 200)), r5 = three.map(k => Y('Ar', k, 5000) / hb(k, 5000)),
+      n5 = three.map(k => Y('Ar', k, 5000) / NPL.Ar0[k][3]), nh = three.map(k => NPL.Ar0[k][3] / hb(k, 5000));
+    truth('Mo, Ta, W at 200 eV: curve 0.50 to 0.67 times the handbook; at 5 keV 1.44 to 1.60 times', Math.abs(Math.min(...r200) - 0.50) < 0.005 && Math.abs(Math.max(...r200) - 0.67) < 0.005 && Math.abs(Math.min(...r5) - 1.44) < 0.005 && Math.abs(Math.max(...r5) - 1.60) < 0.005);
+    truth('… at 5 keV the curve is 0.67 to 0.84 times NPL, and NPL 1.8 to 2.1 times the handbook', Math.abs(Math.min(...n5) - 0.67) < 0.005 && Math.abs(Math.max(...n5) - 0.84) < 0.005 && Math.min(...nh) > 1.8 && Math.max(...nh) < 2.15);
+    truth('… these three hold the smallest and the largest ratio of the whole measured table', three.includes(Object.keys(SP.MEASURED).reduce((a, k) => (Math.min(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y)) < a[1] ? [k, Math.min(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y))] : a), ['', 9])[0])
+      && three.includes(Object.keys(SP.MEASURED).reduce((a, k) => (Math.max(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y)) > a[1] ? [k, Math.max(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y))] : a), ['', 0])[0])); }
+  { // f_s: what the NPL tables imply (a back-calculation; the angular factor written out here with a free f_s)
+    const g = (th, E, i, t, fs) => { const z = SP.zeta(E, i, t), f = fs * (1 + 2.5 * (1 - z) / z), c = Math.cos(th * RAD); return c ** -f * Math.exp(-f * Math.cos(SP.thetaOpt(E, i, t) * RAD) * (1 / c - 1)); };
+    check('the angular factor written out with f_s = 1.8 is the model', g(45, 1000, I.Ar, T.Cu, 1.8), SP.angular(45, 1000, I.Ar, T.Cu), 1e-12);
+    const FS = { Al: 1.85, Si: 1.85, Ti: 1.78, Cr: 1.76, Ni: 1.73, Cu: 1.71, Mo: 1.57, Ag: 1.52, Ta: 1.29, W: 1.28, Pt: 1.25, Au: 1.25 };
+    const dev = ion => { let w = 0; for (const k of Object.keys(T)) NPL_E.forEach((E, j) => { w = Math.max(w, Math.abs(g(45, E, I[ion], T[k], FS[k]) / (NPL[ion + '45'][k][j] / NPL[ion + '0'][k][j]) - 1)); }); return w; };
+    truth('NPL ratios Y(45°)/Y(0°) for argon follow from the formula with one f_s per target (1.85 for Al … 1.25 for Au) to 0.3 %, at all five energies', dev('Ar') < 0.003);
+    truth('… the same values fit neon to 5 % (worst: Si at 500 eV) and xenon on Al, Si, Ta, W, Pt, Au to 0.6 %', dev('Ne') < 0.05 && ['Al', 'Si', 'Ta', 'W', 'Pt', 'Au'].every(k => NPL_E.every((E, j) => Math.abs(g(45, E, I.Xe, T[k], FS[k]) / (NPL.Xe45[k][j] / NPL.Xe0[k][j]) - 1) < 0.006)));
+    const pk = (E, i, t, fs) => { let b = 1; for (let th = 0; th < 90; th += 0.1) b = Math.max(b, g(th, E, i, t, fs)); return b; };
+    const excess = ks => { let lo = 9, hi = 0; for (const k of ks) for (const i of Object.keys(I)) for (const E of NPL_E) if (SP.angValid(E, I[i], T[k])) { const r = pk(E, I[i], T[k], 1.8) / pk(E, I[i], T[k], FS[k]); lo = Math.min(lo, r); hi = Math.max(hi, r); } return [lo, hi]; };
+    const light = excess(['Al', 'Si', 'Ti', 'Cr', 'Ni', 'Cu']), mid = excess(['Mo', 'Ag']), heavy = excess(['Ta', 'W', 'Pt', 'Au']);
+    truth('with f_s = 1.8 the largest factor of a curve is within 8 % of that for Al to Cu (page)', light[0] > 0.95 && light[1] < 1.08);
+    truth('… 10 to 26 % too high for Mo and Ag, 19 to 59 % too high for Ta, W, Pt and Au (page)', Math.abs(mid[0] - 1.10) < 0.006 && Math.abs(mid[1] - 1.26) < 0.006 && Math.abs(heavy[0] - 1.19) < 0.006 && Math.abs(heavy[1] - 1.59) < 0.006); }
+  { // two readings of the report that the model does not follow, and what they would change
+    const span = (f) => { let w = 0; for (const i of Object.keys(I)) for (const k of Object.keys(T)) for (let j = 0; j <= 60; j++) { const E = 10 * 5000 ** (j / 60), a = SP.yield0(E, I[i], T[k]); if (a > 0) w = Math.max(w, Math.abs(f(E, I[i], T[k]) / a - 1)); } return w; };
+    const alt = (E, i, t) => { const r = t.M / i.M, a = r >= 1 ? SP.alphaStar(r) : 0.0875 * r ** -0.15 + 0.165 * r; return SP.yield0(E, i, t) * a / SP.alphaStar(r); };
+    truth('0.0875 for 0.088 in the second line of eq. 17 (as the book chapter prints it) changes no yield by 0.5 %; the two lines then meet at M₁ = M₂', span(alt) < 0.005 && Math.abs(0.0875 + 0.165 - SP.alphaStar(1)) < 1e-12);
+    const mo = i => { let w = 0; for (let j = 0; j <= 60; j++) { const E = 10 * 5000 ** (j / 60), a = SP.yield0(E, i, T.Mo), b = SP.yield0(E, i, { ...T.Mo, W: 0.45 * T.Mo.Us }); if (a > 0) w = Math.max(w, Math.abs(b / a - 1)); } return w; };
+    truth('W = 0.45·U_s for molybdenum (graph captions of the report) instead of 2.39 (Table 1): under 1 % for neon, under 0.1 % for argon, krypton and xenon', mo(I.Ne) < 0.01 && mo(I.Ar) < 0.001 && mo(I.Kr) < 0.001 && mo(I.Xe) < 0.001 && Math.abs(0.35 * T.Mo.Us - T.Mo.W) < 0.005); }
 }
 
-section('Electron-beam lithography (point-spread functions and parameters: Hougs et al., arXiv:2506.21236; currents: Platzgummer et al. 2013; CODATA 2022)');
+section('Electron-beam lithography (point-spread functions and parameters: Hougs et al., arXiv:2506.21236v2; cross-checks: Anderson et al. 2001, Owen 1990 as quoted by van de Kraats & Murali; currents: Platzgummer et al. 2013; CODATA 2022)');
 {
   const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
   const EB = W('ebeam'), S = EB.SETS, KEYS = Object.keys(S);
@@ -3482,8 +3541,8 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
   // 2π∫f(r)·r·dr from r0 to r1, in ln r
   const ring = (f, r0, r1) => simpson(u => { const r = Math.exp(u); return 2 * Math.PI * r * r * f(r); }, Math.log(r0), Math.log(r1), 6000);
   // sourced values, as the tables print them
-  truth('Hougs SI Table 1 (simulated, 180 nm CSAR on Si): 25, 50, 100, 150 kV', JSON.stringify(['si25', 'si50', 'si100', 'si150'].map(k => [S[k].V, S[k].Etot, S[k].beta, S[k].eta, S[k].gamma, S[k].sigma, S[k].nuTab]))
-    === '[[25,242,2.57,0.72,1.85,2.58,3.1],[50,122,8.27,0.72,1.5,2.5,2.9],[100,66,27.7,0.73,1.41,2.45,2.9],[150,48,60,0.71,1.4,2.43,2.9]]');
+  truth('Hougs Table 2 of version 2 (simulated, 180 nm CSAR on Si): 25, 50, 100, 150 kV; version 1 had 48 eV, 60 µm, 0.71 at 150 kV', JSON.stringify(['si25', 'si50', 'si100', 'si150'].map(k => [S[k].V, S[k].Etot, S[k].beta, S[k].eta, S[k].gamma, S[k].sigma, S[k].nuTab]))
+    === '[[25,242,2.57,0.72,1.85,2.58,3.1],[50,122,8.27,0.72,1.5,2.5,2.9],[100,66,27.7,0.73,1.41,2.45,2.9],[150,51,57.2,0.72,1.4,2.43,2.9]]');
   truth('Hougs Table 1 (measured at 150 kV): Si 225 µC/cm², 59 µm, 0.67, 15 nm, 2.69, 24.9 nm; InP 165, 23, 1.16, 12, 2.52, 22.2', JSON.stringify(['si150m', 'inp150m'].map(k => [S[k].V, S[k].sub, S[k].D0, S[k].beta, S[k].eta, S[k].gamma, S[k].sigma, S[k].nuTab]))
     === '[[150,"Si",225,59,0.67,15,2.69,24.9],[150,"InP",165,23,1.16,12,2.52,22.2]]');
   truth('exactly these six stacks are offered; the simulated ones are on silicon', KEYS.join() === 'si25,si50,si100,si150,si150m,inp150m' && KEYS.filter(k => !S[k].measured).every(k => S[k].sub === 'Si'));
@@ -3491,11 +3550,13 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
   truth('currents: 0.1 and 10 nA (Hougs), about 0.1 µA shaped beam and 1 µA in 512 × 512 beams (Platzgummer)', EB.I_GAUSS.join() === '0.1,10' && EB.I_VSB === 100 && EB.I_MULTI === 1000 && EB.N_BEAMS === 262144);
   // clearing doses: measured, or scaled by eq. (11)
   check('clearing dose, measured Si stack (µC/cm²)', EB.clearingDose('si150m'), 225, 0, 0); check('… InP', EB.clearingDose('inp150m'), 165, 0, 0);
-  check('eq. 11: D₀(25 kV) = 225·48/242 (table on the page: 44.6)', EB.clearingDose('si25'), 44.6, 0, 0.05);
-  check('… 50 kV: 225·48/122 (88.5)', EB.clearingDose('si50'), 88.5, 0, 0.05);
-  check('… 100 kV: 225·48/66 (164)', EB.clearingDose('si100'), 163.6, 0, 0.05);
+  check('eq. 11: D₀(25 kV) = 225·51/242 (table on the page: 47.4)', EB.clearingDose('si25'), 47.4, 0, 0.05);
+  check('… 50 kV: 225·51/122 (94.1)', EB.clearingDose('si50'), 94.1, 0, 0.05);
+  check('… 100 kV: 225·51/66 (174)', EB.clearingDose('si100'), 173.9, 0, 0.05);
   check('… 150 kV simulated = the measured value it is scaled from', EB.clearingDose('si150'), 225, 1e-12);
-  truth('the scaled clearing dose rises with the voltage, a little more slowly than in proportion ("nearly linear")', [1.79, 1.77, 1.64, 1.5].every((q, i) => Math.abs(EB.clearingDose(['si25', 'si50', 'si100', 'si150'][i]) / [25, 50, 100, 150][i] - q) < 0.006));
+  check('… at 30 kV, between the 25 and 50 kV rows on logarithmic axes: 57 µC/cm² (data sheet of the resist: 55, another developer)', EB.clearingDose('si25') * 1.2 ** (Math.log(EB.clearingDose('si50') / EB.clearingDose('si25')) / Math.log(2)), 57, 0, 0.5);
+  check('… dose ratio 100 kV to 50 kV: 1.85 (Anderson et al. measured a factor of 2 in HSQ)', EB.clearingDose('si100') / EB.clearingDose('si50'), 1.85, 0, 0.005);
+  truth('the scaled clearing dose rises with the voltage, a little more slowly than in proportion ("nearly linear")', [1.90, 1.88, 1.74, 1.5].every((q, i) => Math.abs(EB.clearingDose(['si25', 'si50', 'si100', 'si150'][i]) / [25, 50, 100, 150][i] - q) < 0.006));
   // mathematics
   check('erfc(0.5)', EB.erfc(0.5), 0.4795001222, 3e-7); check('erfc(1)', EB.erfc(1), 0.1572992071, 3e-7); check('erfc(2)', EB.erfc(2), 0.004677734981, 3e-7); check('erfc(−1) = 2 − erfc(1)', EB.erfc(-1), 2 - 0.1572992071, 3e-7);
   check('½[erf(a) − erf(b)] far out in the tail keeps its digits', EB.halfErfDiff(4, 4.5), 0.5 * (EB.erfc(4.5) - EB.erfc(4)), 1e-12);
@@ -3525,6 +3586,10 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('… printed form at r = 100 nm', EB.psfPLG(0.1, k).total, 1 / (Math.PI * (1 + s.eta)) * (1 / EB.nu2(k) / ((0.1 / g) ** s.sigma + Math.exp(0.01 / (s.beta / 4) ** 2)) + s.eta / s.beta ** 2 * Math.exp(-0.01 / s.beta ** 2)), 1e-12);
     const ratio = EB.nu2(k) * 1e6 / s.nuTab ** 2, integral = (ratio + s.eta) / (1 + s.eta);
     truth(`… ν = ${(Math.sqrt(EB.nu2(k)) * 1e3).toFixed(2)} nm against ${s.nuTab} nm in the table (5–15 % above); with the tabulated ν the function would integrate to ${integral.toFixed(3)} (1.06–1.19)`, Math.sqrt(ratio) > 1.045 && Math.sqrt(ratio) < 1.155 && integral > 1.055 && integral < 1.19);
+    { const nuOf = q => Math.sqrt(2 * simpson(u => { const r = Math.exp(u); return r * r * EB.plShape(q, r); }, Math.log(1e-8 * q.gamma), Math.log(3 * q.beta), 8000)) * 1e3;
+      const half = s.gamma >= 10 ? 0.5 : 0.005, lo = nuOf({ ...s, gamma: s.gamma - half, sigma: s.sigma + 0.005 }), hi = nuOf({ ...s, gamma: s.gamma + half, sigma: s.sigma - 0.005 });
+      check('… the same ν by a second integration', nuOf(s), Math.sqrt(EB.nu2(k)) * 1e3, 1e-6);
+      truth(`… rounding of γ and σ moves ν by ${(50 * (hi - lo) / nuOf(s)).toFixed(1)} % at most (5 % measured, 1 % simulated) and does not reach the tabulated ${s.nuTab} nm (${lo.toFixed(2)}–${hi.toFixed(2)} nm)`, lo > s.nuTab * 1.02 && (hi - lo) / 2 / nuOf(s) < (s.gamma >= 10 ? 0.05 : 0.01)); }
     // the sum of Gaussians used for the calculation
     const m = EB.mixPLG(k);
     let worst = 0;
@@ -3532,7 +3597,22 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     truth(`… the sum of ${m.length} Gaussians follows eq. 10 within 4 % at every radius (${(100 * worst).toFixed(1)} %)`, worst < 0.04);
     check('… and holds the whole dose', m.reduce((t, c) => t + c.c, 0), 1, 1e-6);
     check('… its back-scatter component is the Gaussian of eq. 10', m[m.length - 1].c, s.eta / (1 + s.eta), 1e-12);
-    truth('… dose inside 5, 50, 500 nm and 5 µm within 0.006 of the integral of eq. 10', [0.005, 0.05, 0.5, 5].every(R => Math.abs(EB.mixCdf(m, R) - ring(r => EB.psfPLG(r, k).total, 1e-9, R)) < 0.006));
+    truth('… dose inside 5, 50, 500 nm and 5 µm within 0.001 of the integral of eq. 10', [0.005, 0.05, 0.5, 5].every(R => Math.abs(EB.mixCdf(m, R) - ring(r => EB.psfPLG(r, k).total, 1e-9, R)) < 0.001));
+    { let lo = s.beta / 4, hi = 3 * s.beta; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if ((mid / g) ** s.sigma > Math.exp((4 * mid / s.beta) ** 2)) lo = mid; else hi = mid; }
+      const widest = Math.max(...m.slice(0, -1).map(c => c.s));
+      truth(`… the exponential of eq. 10 overtakes the power law only at ${(lo / s.beta).toFixed(2)} β (1.1–1.3 β), and the widest Gaussian of the sum is ${(widest / s.beta).toFixed(2)} β wide`, lo / s.beta > 1.05 && lo / s.beta < 1.3 && widest > 0.4 * s.beta && widest <= s.beta * (1 + 1e-12));
+      check('… beyond β/4 the term still holds 0.3–1 % of the dose', ring(r => EB.psfPLG(r, k).short, s.beta / 4, 4 * s.beta), 0.0065, 0, 0.004); }
+    // eq. 10 itself folded with one line (no sum of Gaussians): polar integration about the point x, at half the length
+    { const exact = (x, w, L) => { const a = w / 2 - x, b = w / 2 + x, half = L / 2;
+        const theta = r => { const lo = Math.acos(Math.max(-1, Math.min(1, a / r))), hi = Math.acos(Math.max(-1, -b / r)); if (hi <= lo) return 0; if (r <= half) return 2 * (hi - lo); const y = Math.asin(half / r); return 2 * (Math.max(0, Math.min(hi, y) - lo) + Math.max(0, hi - Math.max(lo, Math.PI - y))); };
+        const cuts = [1e-8 * g, Math.min(Math.abs(a), b), Math.max(Math.abs(a), b), half, Math.hypot(Math.max(Math.abs(a), b), half), 3 * s.beta].filter(v => v > 0).sort((p, q) => p - q);
+        let sum = a > 0 ? Math.PI * (1e-8 * g) ** 2 : 0;
+        for (let i = 1; i < cuts.length; i++) if (cuts[i] > cuts[i - 1] * (1 + 1e-12)) sum += simpson(u => { const r = Math.exp(u); return EB.plShape(s, r) * r * r * theta(r); }, Math.log(cuts[i - 1]), Math.log(cuts[i]), 2000);
+        return sum / (Math.PI * (1 + s.eta) * EB.nu2(k)) + s.eta / (1 + s.eta) * EB.halfErfDiff((x + w / 2) / s.beta, (x - w / 2) / s.beta) * (1 - EB.erfc(L / (2 * s.beta))); };
+      const iso = w => ({ comps: m, w, p: 2 * w, L: 100, place: 'iso' }), err = (w, x) => Math.abs(EB.energy(iso(w), x) / exact(x, w, 100) - 1);
+      truth(`… folded with an isolated line of 100 nm, 300 nm or 1 µm it gives the dose of eq. 10 at the centre and at the edge within 0.1 % (${(100 * Math.max(err(0.1, 0), err(0.1, 0.05), err(0.3, 0.15), err(1, 0), err(1, 0.5))).toFixed(3)} %)`, Math.max(err(0.1, 0), err(0.1, 0.05), err(0.3, 0.15), err(1, 0), err(1, 0.5)) < 1e-3);
+      truth(`… with a 20 nm line within 0.9 % (${(100 * Math.max(err(0.02, 0), err(0.02, 0.01))).toFixed(3)} %)`, Math.max(err(0.02, 0), err(0.02, 0.01)) < 9e-3);
+      if (k === 'si100') { check('… si100, 100 nm line: exact dose at the centre 0.49835', exact(0, 0.1, 100), 0.49835, 0, 2e-5); check('… exact dose to size 3.829 D₀', 1 / exact(0.05, 0.1, 100), 3.829, 0, 5e-4); } }
   }
   // "deviates by up to four orders of magnitude": a double Gaussian with the same peak, β and η under the measured function
   { const gap = k => { const s = S[k], a = Math.sqrt(EB.nu2(k)); let mx = 0; for (let i = 0; i <= 600; i++) { const r = a * (s.beta / a) ** (i / 600); mx = Math.max(mx, Math.log10(EB.psfPLG(r, k).total / EB.psf2G(r, a, s.beta, s.eta).total)); } return mx; };
@@ -3568,7 +3648,7 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     check('… block centre: 2.00 D₀', EB.doseToSize(EB.geometry(o, 'centre')).dose, 2, 0.005);
     check('… straight block edge, F = 0.25: 2.53 D₀ (exercise 3)', EB.doseToSize(EB.geometry(o, 'edge')).dose, 2.53, 0.01);
     check('sizeLimit(0.73, 0.25)', EB.sizeLimit(eta, 0.25), 2.53, 0, 0.005); check('exercise 3: corner, F = 0.125: 2.93', EB.sizeLimit(eta, 0.125), 2.93, 0, 0.005);
-    check('exercise 2: 327 µC/cm²', 2 * 163.6, 327, 0, 0.5); check('exercise 2: 566 µC/cm²', 3.46 * 163.6, 566, 0, 0.5);
+    check('exercise 2: 348 µC/cm²', 2 * EB.clearingDose('si100'), 348, 0, 0.5); check('exercise 2: 602 µC/cm²', 3.46 * EB.clearingDose('si100'), 602, 0, 0.5); check('… D₀ = 174 µC/cm²', EB.clearingDose('si100'), 174, 0, 0.5);
     check('ratio isolated to block centre = 1 + 2ηF', EB.sizeLimit(eta, 0) / EB.sizeLimit(eta, 0.5), 1 + 2 * eta * 0.5, 1e-12); }
   // development: printed width, onset, merging
   { const g = EB.geometry(base, 'centre'), iso = EB.geometry(base, 'iso'), edge = EB.geometry(base, 'edge');
@@ -3592,7 +3672,7 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
     truth('a larger block receives more, up to a few β', c({ L: 300 }, 'centre') > c({ L: 30 }, 'centre') && c({ L: 30 }, 'centre') > c({ L: 3 }, 'centre') && c({ L: 300 }, 'centre') / c({ L: 150 }, 'centre') < 1.001);
     truth('a block much smaller than β is like the isolated line', Math.abs(need({ L: 1 }, 'centre') / need({ L: 1 }, 'iso') - 1) < 0.01);
     truth('more back scatter (InP, η = 1.16) widens the gap between isolated line and block', need({ set: 'inp150m', L: 300 }, 'iso') / need({ set: 'inp150m', L: 300 }, 'centre') > need({ L: 300 }, 'iso') / need({ L: 300 }, 'centre'));
-    truth('at 25 kV (β = 2.57 µm) a 30 µm block is already "large"; at 150 kV (β = 60 µm) it is not', Math.abs(need({ set: 'si25', L: 30 }, 'centre') - 2) < 0.01 && need({ set: 'si150', L: 30 }, 'centre') > 3);
+    truth('at 25 kV (β = 2.57 µm) a 30 µm block is already "large"; at 150 kV (β = 57.2 µm) it is not', Math.abs(need({ set: 'si25', L: 30 }, 'centre') - 2) < 0.01 && need({ set: 'si150', L: 30 }, 'centre') > 3);
     truth('with the power-law tail the isolated line needs more dose and the 1:1 block centre the same', need({ model: 'plg' }, 'iso') > 1.08 * need({}, 'iso') && Math.abs(need({ model: 'plg' }, 'centre') / need({}, 'centre') - 1) < 1e-3);
     truth('a wider α makes the isolated line need more', need({ alpha: 40 }, 'iso') > need({ alpha: 15 }, 'iso')); }
   // writing time
@@ -3601,8 +3681,14 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
   check('exercise 6: electrons per nm² at 225 µC/cm²', EB.electronsPerNm2(225), 14.0, 0, 0.05); check('… on 10 nm × 10 nm', 100 * EB.electronsPerNm2(225), 1404, 0, 0.5); check('… 1/√N (%)', 100 / Math.sqrt(100 * EB.electronsPerNm2(225)), 2.7, 0, 0.05);
   check('… per cm²', 225e-6 / EB.Q_E, 1.40e15, 0.005);
   // exercise 5: growth of β with the voltage
-  check('exercise 5: β(50)/β(25) = 3.22', S.si50.beta / S.si25.beta, 3.22, 0, 0.005); check('… β(100)/β(50) = 3.35', S.si100.beta / S.si50.beta, 3.35, 0, 0.005); check('… β(150)/β(100) = 2.17', S.si150.beta / S.si100.beta, 2.17, 0, 0.005);
-  check('… exponents 1.69', Math.log(S.si50.beta / S.si25.beta) / Math.log(2), 1.69, 0, 0.005); check('… 1.74', Math.log(S.si100.beta / S.si50.beta) / Math.log(2), 1.74, 0, 0.005); check('… 1.91', Math.log(S.si150.beta / S.si100.beta) / Math.log(1.5), 1.91, 0, 0.005);
+  check('exercise 5: β(50)/β(25) = 3.22', S.si50.beta / S.si25.beta, 3.22, 0, 0.005); check('… β(100)/β(50) = 3.35', S.si100.beta / S.si50.beta, 3.35, 0, 0.005); check('… β(150)/β(100) = 2.065', S.si150.beta / S.si100.beta, 2.065, 0, 0.0005);
+  check('… exponents 1.69', Math.log(S.si50.beta / S.si25.beta) / Math.log(2), 1.69, 0, 0.005); check('… 1.74', Math.log(S.si100.beta / S.si50.beta) / Math.log(2), 1.74, 0, 0.005); check('… 1.79', Math.log(S.si150.beta / S.si100.beta) / Math.log(1.5), 1.79, 0, 0.005);
+  // cross-checks with older work (Model & limitations): Anderson et al. 2001, β = 8 and 26 µm at 50 and 100 kV; Owen 1990 (as quoted), 9.5 and 31.2 µm, η = 0.74
+  check('exercise 5: Anderson et al., 8 → 26 µm from 50 to 100 kV: n = 1.70', Math.log(26 / 8) / Math.log(2), 1.70, 0, 0.005);
+  truth('β of the preprint lies 3–7 % above Anderson et al. and 11–13 % below the table of Owen, at 50 and 100 kV', [S.si50.beta / 8 - 1, S.si100.beta / 26 - 1].every(d => d > 0.03 && d < 0.07) && [1 - S.si50.beta / 9.5, 1 - S.si100.beta / 31.2].every(d => d > 0.11 && d < 0.135));
+  truth('η of the simulated stacks is 0.72–0.73 (Owen: 0.74)', ['si25', 'si50', 'si100', 'si150'].every(k => S[k].eta >= 0.72 && S[k].eta <= 0.73));
+  check('26 µm at 100 kV continued to 150 kV with V^1.7: 52 µm', 26 * 1.5 ** 1.7, 52, 0, 0.5); check('… 31.2 µm: 62 µm (preprint: 57.2 simulated, 59 measured)', 31.2 * 1.5 ** 1.7, 62, 0, 0.5);
+  truth('slopes of the power law here: 2.4–2.7 (Anderson et al.: about 2.1)', KEYS.every(k => S[k].sigma >= 2.4 && S[k].sigma <= 2.7));
   // numbers of the tour (widgets/ebeam/widget.js computes them from the same calls)
   { const o = { ...base, dose: 2 }, sizeAt = pl => EB.doseToSize(EB.geometry(o, pl)).dose, wAt = (oo, pl, d) => 1e3 * EB.printed(EB.geometry(oo, pl), d).width;
     const up2 = d => Math.ceil(d * 100 - 1e-9) / 100, DC = up2(sizeAt('centre')), DI = up2(sizeAt('iso'));
@@ -3623,22 +3709,23 @@ section('Electron-beam lithography (point-spread functions and parameters: Hougs
       truth('… the goal does not hold at 100 µm or at 30 µm', sizeAt('centre') / sizeAt('iso') < 0.9 && EB.doseToSize(EB.geometry({ ...o, L: 30 }, 'centre')).dose / EB.doseToSize(EB.geometry({ ...o, L: 30 }, 'iso')).dose < 0.9);
       check('… centre 3.25 D₀', EB.doseToSize(EB.geometry(small, 'centre')).dose, 3.25, 0, 0.006); }
     { const pl = { ...o, model: 'plg' };
-      check('step 7: with the power law the isolated line shrinks from 78 to 44 nm at 2.02 D₀', wAt(pl, 'iso', DC), 44, 0, 1);
-      check('… its centre receives 50 % (threshold 49.5 %)', EB.energy(EB.geometry(pl, 'iso'), 0), 0.50, 0, 0.006); check('… it needs 3.81 D₀', EB.doseToSize(EB.geometry(pl, 'iso')).dose, 3.81, 0, 0.006);
+      check('step 7: with the power law the isolated line shrinks from 78 to 33 nm at 2.02 D₀ (exact eq. 10: 32.9 nm)', wAt(pl, 'iso', DC), 33, 0, 0.6);
+      check('… its centre receives 49.8 % (threshold 49.5 %)', EB.energy(EB.geometry(pl, 'iso'), 0), 0.498, 0, 0.0005); check('… threshold', 1 / DC, 0.495, 0, 0.0005); check('… it needs 3.83 D₀', EB.doseToSize(EB.geometry(pl, 'iso')).dose, 3.83, 0, 0.005);
+      check('… Model & limitations: 1 % more dose (2.04 D₀) widens it to 49 nm', wAt(pl, 'iso', 2.04), 49, 0, 0.6);
       check('… the block centre keeps 100 nm', wAt(pl, 'centre', DC), 100, 0, 0.6);
       const a = 0.015; let gap = 0; for (let i = 0; i <= 220; i++) { const r = 1e-3 * 3e5 ** (i / 220); if (r > a && r < 27.7) gap = Math.max(gap, Math.log10(EB.psfPLG(r, 'si100').total / EB.psf2G(r, a, 27.7, 0.73).total)); }
       check('… the double Gaussian with α = 15 nm lies up to 4.0 orders under it', gap, 4.0, 0, 0.05); }
     { const D = DC * EB.clearingDose('si100');
-      check('step 8: 331 µC/cm²', D, 331, 0, 0.5); check('… 1 cm² with 1 nA: 3.8 days', EB.writeTime(D, 100, 1) / 86400, 3.8, 0, 0.05); check('… with 100 nA: 55 min', EB.writeTime(D, 100, 100) / 60, 55, 0, 0.5);
+      check('step 8: 351 µC/cm²', D, 351, 0, 0.5); check('… 1 cm² with 1 nA: 4.1 days', EB.writeTime(D, 100, 1) / 86400, 4.1, 0, 0.05); check('… with 100 nA: 59 min', EB.writeTime(D, 100, 100) / 60, 59, 0, 0.5);
       truth('… 100 nA is the smallest current named by a source that brings it under one hour (10 nA does not)', EB.writeTime(D, 100, 100) <= 3600 && EB.writeTime(D, 100, 10) > 3600 && [0.1, 10, 100, 1000].find(I => EB.writeTime(D, 100, I) <= 3600) === 100); }
-    check('explore, default state: 327 µC/cm² on 1 mm² with 1 nA takes 55 min', EB.writeTime(2 * EB.clearingDose('si100'), 1, 1) / 60, 55, 0, 0.5);
+    check('explore, default state: 348 µC/cm² on 1 mm² with 1 nA takes 58 min', EB.writeTime(2 * EB.clearingDose('si100'), 1, 1) / 60, 58, 0, 0.5);
     check('step 8: area of a 300 mm wafer (cm²)', Math.PI * 15 * 15, 707, 0, 0.5);
   }
   // figure: every curve stays inside the fixed axes of the point-spread plot (1 nm to 300 µm, 1e-8 to 1e7 µm⁻²)
   { let top = 0;
     for (const k of KEYS) { top = Math.max(top, EB.psfPLG(1e-3, k).total, EB.psf2G(1e-3, 0.005, S[k].beta, S[k].eta).total); }
     truth(`figure: the highest peak (${top.toExponential(1)} µm⁻²) stays two decades under the top of the plot, clear of the letters α, γ and β`, top < 1e5 && top > 1e3);
-    truth('figure: the map zoom list covers every block and every β', Math.max(1.25 * 300, 2.6 * 60) <= 500 && Math.max(...KEYS.map(k => S[k].beta)) === 60); }
+    truth('figure: the map zoom list covers every block and every β', Math.max(1.25 * 300, 2.6 * 59) <= 500 && Math.max(...KEYS.map(k => S[k].beta)) === 59); }
 }
 
 section('Metal–semiconductor contact (Hu 2010 ch. 4; Padovani & Stratton 1966; Li, Jena & Xing 2022; Van Zeghbroeck, Table 3.2.1)');

@@ -3,7 +3,8 @@
    and in Node tests. Concentrations in particles per m³, particle sizes in µm, speeds in m/s, wafer and die
    dimensions in mm, defect densities in cm⁻².
 
-   SOURCES (each one opened and read for this page, December 2026)
+   SOURCES (each one opened and read for this page, December 2026; re-opened and compared in an independent check,
+   which added [W1], [W2] and [BP])
    [I99] ISO 14644-1:1999(E), "Cleanrooms and associated controlled environments – Part 1: Classification of air
         cleanliness", full text as incorporated by reference into US regulations,
         https://law.resource.org/pub/us/cfr/ibr/inc/iso/iso.14644-1.1999.pdf
@@ -16,8 +17,8 @@
    [I15] ISO 14644-1:2015(E), second edition, "… Part 1: Classification of air cleanliness by particle
         concentration": the publisher's free preview (foreword to clause 5),
         https://cdn.standards.iteh.ai/samples/53394/b5d9892aab0b4683bfb17888f661d555/ISO-14644-1-2015.pdf
-        Table 1        the same limits as [I99] except seven cells that are no longer given (ISO 1 at 0,2 µm; ISO 2
-                       at 0,5 µm; ISO 3 at 1 µm; ISO 5 at 5 µm – and the notes below); notes: a – all concentrations
+        Table 1        33 limits: the 37 of [I99] except four cells that are no longer given (ISO 1 at 0,2 µm;
+                       ISO 2 at 0,5 µm; ISO 3 at 1 µm; ISO 5 at 5 µm – see the notes below). Notes: a – all concentrations
                        are cumulative; c – "not applicable … due to very high particle concentration"; d – "sampling
                        and statistical limitations for particles in low concentrations make classification
                        inappropriate"; e – sample collection limitations above 1 µm at low concentrations; g – ISO
@@ -37,6 +38,10 @@
         sec. 3.1       viscosity of air at 23 °C: μ = 1.83245 × 10⁻⁵ kg m⁻¹ s⁻¹ (Birge 1945, the reference value of
                        the paper)
         sec. 3.2       mean free path of air λ = 67.3 nm at 101.3 kPa and 23 °C
+        Table 1        earlier fits in the same form, among them Allen and Raabe (1985, PSL spheres): α = 1.142,
+                       β = 0.558, γ = 0.999. The fit of [K] covers Kn = 0.5 … 83; this page uses it down to
+                       Kn = 0.027 (5 µm), where only α matters. With the constants of Allen and Raabe C differs by
+                       0.6 % at 0.1 µm and by less than 0.5 % from 0.2 µm upwards.
         p. 31          particles of a few mean free paths "settle more rapidly than predicted by Stokes's law"
    [G]  NIST, CODATA values of the constants, https://physics.nist.gov/cgi-bin/cuu/Value?gn : standard acceleration
         of gravity 9.806 65 m s⁻² (exact).
@@ -54,9 +59,60 @@
                        Ñ_c the number of particles > 5 µm per ft³ of air and dN/dt the particles > 5 µm settled per
                        ft² per day (c = 1; c = 1.076 for particles per 0.1 m² per day)
         Table 3-6      p = 28 510 (still or low-velocity air, < 15 air changes/h), 2 851 (normal cleanroom, 15–20 air
-                       changes/h), 578 (laminar flow bench, air velocity > 90 ft/min; the last digit is hard to read
-                       in the scan and is confirmed by the text layer of the file only as "57_")
+                       changes/h), 578 (laminar flow bench, air velocity > 90 ft/min). The last digit of 578 is
+                       blotted in the scan (the text layer has "57_"); enlarged 16 times it shows two closed loops,
+                       an 8. No second print of the number was found; a last digit off by 5 moves the result by 1 %.
+        Fig. 3-15      the fit with its "+95%", "+68%", "-68%" and "-95%" lines. Measured on the scan, the 95 % lines
+                       lie a factor of about 10 above and below the mean (so 28 510 is the +95 % line) and the 68 %
+                       lines a factor of 2.4 to 3.1. The -68 % line, which Hamberg recommends for laminar flow
+                       ([BP]), therefore stands for p of about 900 to 1 200, not 578. The same holds for the figure
+                       of [BP] (-68 % line at N_c = 1: about 960). The table and the figures of the report
+                       disagree by a factor of 1.7; HAMBERG_P.laminar keeps the printed 578, and the page says so.
+        Table 3-5      the tabulated limits of FED-STD-209E follow the exponent 2.2 only approximately (class 1 000:
+                       7.00 per ft³ at 5 µm, eq. 3-28 gives 6.3); the report itself says "approximated by".
         p. 3-20        "Air quality in operational cleanrooms is generally well below maximum."
+   [BP] L. E. Bareiss, R. M. Payton, H. A. Papazian, "Shuttle/Spacelab contamination environment and effects
+        handbook", NASA Contractor Report 3993 (1986), https://ntrs.nasa.gov/citations/19870009168 (scanned copy,
+        pp. 2-46 to 2-49)
+        eq. 2.2-2      Hamberg's regression: n = 2.851 × 10³·N_c^0.773, n the particles > 5 µm settled per ft² in
+                       24 h, N_c the particles > 5 µm per ft³ of air – "the mean curve" of the data
+        p. 2-47        Hamberg's recommendation: the mean for conventional cleanrooms with 15 to 20 air changes per
+                       hour; "the maximum 95 percent confidence limits" for rooms with far fewer air changes,
+                       approaching still air; "the minimum 68 percent confidence limits" for rooms with directional
+                       velocities near 90 ft/min. So the p of [T] for still air and for the laminar flow bench are
+                       confidence limits of one regression, not separate measurements.
+        Fig. 2.2-22    measured on the scan at N_c = 1: mean about 2.8 × 10³, upper 95 % limit about 3.0 × 10⁴,
+                       lower 68 % limit about 9.6 × 10², lower 95 % limit about 2.6 × 10²
+   [W1] W. Whyte, K. Agricola, M. Derks, "Airborne particle deposition in cleanrooms: Deposition mechanisms", Clean
+        Air and Containment Review 24 (2015) 4–9; copy of the Glasgow University repository (eprints.gla.ac.uk/111678)
+        as archived at https://web.archive.org/web/20240331063120/http://eprints.gla.ac.uk/111678/1/111678.pdf
+        abstract       "The main mechanism for particles above about 0.5µm is gravitational settling. Turbulent
+                       deposition and electrostatic attraction can also occur at all particle sizes, and for
+                       particles below 0.5µm Brownian diffusion is important."
+        p. 4           settling of spheres: about 0.0008 cm/s at 0.5 µm, 0.08 cm/s at 5 µm, 8 cm/s at 50 µm (Stokes
+                       without slip; this model gives 0.00098 and 0.077 cm/s with slip)
+        p. 5           the count that matters in a cleanroom is the cumulative one (all particles over a stated size)
+   [W2] W. Whyte, K. Agricola, M. Derks, "Airborne particle deposition in cleanrooms: Relationship between deposition
+        rate and airborne concentration", Clean Air and Containment Review 25 (2016) 4–10; copy of the Glasgow
+        repository (eprints.gla.ac.uk/119091) as archived at
+        https://web.archive.org/web/20240331063123/https://eprints.gla.ac.uk/119091/1/119091.pdf
+        eq. 2          deposition rate = airborne concentration × deposition velocity
+        p. 5           aerodynamic diameter: "the diameter of a sphere with a density of 1000kg/m³ that has the same
+                       aerodynamic properties"; skin particles 1100 kg/m³, polyester of cleanroom garments
+                       1380 kg/m³, "it is therefore reasonable to assume a density of 1200kg/m³ for airborne
+                       particles found in cleanrooms"
+        p. 5, 6        Hamberg's rule in SI units gives 230 380 particles ≥ 5 µm per m² and hour at the ISO 8 limit
+                       of 29 300 per m³ (fallout5 here: 230 700) and a deposition velocity of 0.24 cm/s; Parasuraman
+                       et al. (2012): 0.44 cm/s; Carr et al. (1994) measured 0.003 cm/s for the cumulative count
+                       ≥ 0.3 µm during manufacture in a semiconductor cleanroom (neither paper was opened)
+        Table 4        from the size distribution measured in their room (ISO 8, particles ≥ 5 µm) and Stokes' law
+                       with 1200 kg/m³: 0.31 cm/s for the count ≥ 5 µm – 3.5 times the Stokes speed of a 5 µm sphere
+                       of that density and 4.0 times settle(5) here, because the count holds larger particles too
+        Table 5        deposition velocity of cumulative counts (cm/s): 0.0028 (≥ 0.3 µm), 0.0064 (≥ 0.5 µm),
+                       0.29 (≥ 5 µm), 0.91 (≥ 10 µm), from one fit through their measurements (≥ 10 µm), the Stokes
+                       calculation, Hamberg, Parasuraman and Carr; the value for ≥ 0.5 µm is an interpolation
+        p. 9, 10       the values hold for an ISO 8 room; for ≥ 5 µm 1.7 times more in ISO 7, 3 times in ISO 6,
+                       5 times in ISO 5; those for ≥ 0.3 and ≥ 0.5 µm "can be applied to a range of cleanroom classes"
    [B]  Yu. I. Bogdanov, N. A. Bogdanova, A. V. Rudnev, "Multilevel clustering fault model for IC manufacture",
         arXiv:physics/0310012 (2003), sec. 2 – a review of the yield formulas with their original references
         eq. (3)        Poisson yield Y = e^(−λ), λ the mean number of faults per chip
@@ -72,9 +128,9 @@
         14644-1", mini-environments of class 1; electrostatic attraction as a deposition mechanism; particles harm
         "not … by their physical size" alone "but also by their chemical composition". No rule that ties the critical
         size to the feature size is in the text of the chapter (its tables were not read), so the page states none.
-   Not opened (they refused automated access): W. Whyte, K. Agricola, M. Derks, "Airborne particle deposition in
-   cleanrooms", Clean Air and Containment Review 24 (2015) and 25 (2016) – measured deposition velocities;
-   B. Y. H. Liu, K. Ahn, "Particle deposition on semiconductor wafers", Aerosol Sci. Technol. 6 (1987) 215.
+   Not opened (no open copy): B. Y. H. Liu, K. Ahn, "Particle deposition on semiconductor wafers", Aerosol Sci.
+   Technol. 6 (1987) 215–224 (bibliographic data from Crossref) – named by [W1] among the studies of the deposition
+   of particles of 1 µm and smaller in semiconductor manufacturing; the kind of source one would need below 0.3 µm.
 
    THE MODEL
    (1) Air: C(N, D) = 10^N·(0.1/D)^2.08 per m³ ([I99] eq. 1), for N = 1…9 and D = 0.1…5 µm.
@@ -92,13 +148,20 @@
    ASSUMPTIONS (also on the page under "Model & limitations")
    - The air holds exactly the class limit at the considered size. Real rooms in operation are usually well below
      it ([T] p. 3-20), so the counts are those of a room at the edge of its class.
-   - Every counted particle has the threshold size D (the smallest and slowest of those counted) and is a sphere of
-     density ρ_p = 1000 kg/m³ (unit density – a stand-in; no source for the density of cleanroom particles was
-     opened; v_s is proportional to it). Buoyancy in air is neglected.
+   - Every counted particle has the threshold size D (the smallest and slowest of those counted). A cumulative
+     count also holds the larger, faster particles, so this is a lower bound even for gravity alone ([W2] Table 4:
+     0.31 cm/s against 0.077 cm/s here for the count ≥ 5 µm in their room). For the same reason the results for two
+     sizes do not add up: the particles ≥ 5 µm are part of those ≥ 0.5 µm, but the estimate for ≥ 0.5 µm treats
+     them as 0.5 µm small.
+   - The particle is a sphere of density ρ_p = 1000 kg/m³ – the convention of the aerodynamic diameter ([W2] p. 5),
+     a stand-in for real particles; [W2] assume 1200 kg/m³ for the particles people shed. v_s is proportional to
+     the density. Buoyancy in air is neglected (0.12 %), and so is the finite Reynolds number (2.5 × 10⁻⁴ at 5 µm).
    - Gravity only, in still air at 23 °C and 101.3 kPa (the conditions of [K]). Diffusion, turbulence, electrostatic
-     attraction and the air flow of the room are left out; no opened source quantifies them for a wafer. At 5 µm the
-     empirical fallout of [T] is 0.6 to 2.8 times this estimate for a laminar flow bench, 3 to 14 times for a normal
-     cleanroom and 28 to 137 times for still air (ISO 5 to 8; checked in tests/verify.js).
+     attraction and the air flow of the room are left out. At 5 µm the empirical fallout of [T] is 0.6 to 2.8 times
+     this estimate for a laminar flow bench, 3 to 14 times for a normal cleanroom and 28 to 137 times for still air
+     (ISO 5 to 8; checked in tests/verify.js). The deposition velocities of [W2] Table 5 are 6.8 times v_s for the
+     count ≥ 0.3 µm, 6.5 times for ≥ 0.5 µm and 3.8 times for ≥ 5 µm (ISO 8). Below 0.3 µm, where diffusion adds to
+     gravity ([W1]), no number was opened: there the model is a lower bound of unknown distance.
    - The wafer lies face up, open to the room air; every particle that lands stays, and every one of them kills the
      die it lands on. Which size kills depends on the pattern; the page leaves that choice (the considered size D)
      to the reader.

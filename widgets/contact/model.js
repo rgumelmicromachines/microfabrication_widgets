@@ -6,7 +6,7 @@
    specific contact resistance in Ω·cm². V is the forward bias (positive: metal positive against n-type silicon,
    metal negative against p-type silicon).
 
-   SOURCES (all four opened and read)
+   SOURCES (all five opened and read)
    [Hu] C. Hu, Modern Semiconductor Devices for Integrated Circuits, Pearson 2010, ch. 4, Part III "Metal–semiconductor
      junction", pp. 133–148 (the PDF of the chapter on the author's page chu.berkeley.edu):
      p. 134, Table 4–4   measured barrier heights of eight metals on silicon with their work functions (Hu takes the
@@ -24,12 +24,17 @@
      p. 143, eqs. 4.21.1–4.21.5   ohmic contact: T ≈ W_dep/2 = √(ε_sφ_Bn/(2qN_d)), P ≈ e^(−Hφ_Bn/√N_d),
                          H ≡ (4π/h)·√(ε_s m_n/q) as printed, J_S→M ≈ ½·q·N_d·v_thx·P with v_thx = √(2kT/(πm_n)) (eq. 4.17.2)
      p. 144, eq. 4.21.7  R_c = 2·e^(Hφ_Bn/√N_d)/(q·v_thx·H·√N_d); footnote 9: the mass under the barrier is not m_n, and
-                         "B and H are usually determined experimentally"; Fig. 4–45: a TiSi₂ contact 0.3 µm in diameter
-                         on n⁺ silicon has 140 Ω, R_c ≈ 10⁻⁷ Ω·cm² (printed as "107"); Fig. 4–46: R_c of a more detailed
-                         model for φ_B = 0.3–0.6 V and 1–5 × 10²⁰ cm⁻³
+                         "B and H are usually determined experimentally"; Fig. 4–45: I–V curves of TiSi₂ contacts 0.3 µm
+                         in diameter on n⁺ and on p⁺ silicon; the text gives "140 Ω" and R_c ≈ 10⁻⁷ Ω·cm² (printed as
+                         "107") without saying for which of the two (read from the figure at 1 mA and 25 °C: about
+                         130 Ω on n⁺, 155 Ω on p⁺); Fig. 4–46: R_c of a more detailed model for φ_B = 0.3–0.6 V and
+                         1–5 × 10²⁰ cm⁻³
+     p. 155, Problem 4.24   takes 0.65 eV for the barrier of aluminium on n-type silicon
    [PS] F. A. Padovani, R. Stratton, "Field and thermionic-field emission in Schottky barriers", Solid-State
      Electronics 9 (1966) 695–707 (read as a scan of the journal pages):
-     eq. 1    barrier Φ = Nq²(x − l)²/2ε, l the width of the space-charge region (eq. 2), image force neglected
+     eq. 1    barrier Φ = Nq²(x − l)²/2ε, l the width of the space-charge region (eq. 2), image force neglected;
+              p. 696: without the image force "the high energy tail of the derived emitted electron energy
+              distribution will be overestimated near the top of the barrier"
      eq. 7, 13   α = 2(2m*)^½/ħ, E_00 = 2q[N/2ε]^½/α, that is E_00 = (qħ/2)·√(N/(m*ε))
      eqs. 22, 23 the exponent of the barrier's transparency at an energy E_m above the conduction-band edge of the bulk,
                  b = (1/E_00)·[E_b^½(E_b − E_m)^½ − E_m·log((E_b^½ + (E_b − E_m)^½)/E_m^½)] with E_b the band bending
@@ -55,9 +60,15 @@
    [VZ] B. Van Zeghbroeck, Principles of Semiconductor Devices, online textbook, Boulder 2022, ch. 3
      (truenano.com/PSD20/chapter3): Table 3.2.1 – measured barrier heights of Ag, Al, Au, Cr, Ni, Pt, W on n- and
      p-type Ge, Si and GaAs with the work functions in vacuum (the table names no source); sec. 3.5.2 – a tunnel
-     contact needs a depletion region of "about 3 nm or less", a doping of 10¹⁹ cm⁻³ or higher; sec. 3.5.3 – aluminium
-     on silicon is annealed at 475 °C in forming gas, below the Al–Si eutectic, and on lightly doped silicon it
-     tends to form a Schottky barrier.
+     contact needs a depletion region "on the order of 3 nm or less", a doping of 10¹⁹ cm⁻³ or higher; sec. 3.5.3 –
+     aluminium on silicon is annealed at 475 °C in forming gas, below the Al–Si eutectic, and on lightly doped
+     silicon it tends to form a Schottky barrier.
+   [Na] J. K. Nangoi, C. J. Palmstrøm, C. G. Van de Walle, "First-principles studies of Schottky barriers and
+     tunneling properties at Al(111)/Si(111) and CoSi₂(111)/Si(111) interfaces", Phys. Rev. B 110 (2024) 035302
+     (read as arXiv:2403.13986), sec. III B: "Experimentally measured n-type SBHs are in the range 0.67–0.79 eV"
+     for aluminium on silicon (their refs. 5, 6: Miura et al., Appl. Phys. Lett. 61 (1992) 1057 and Phys. Rev. B 50
+     (1994) 4893 – not opened). The only check of the aluminium value of [VZ] that could be opened; for aluminium
+     on p-type silicon no measurement was opened.
    Constants: h = 6.62607015 × 10⁻³⁴ J·s (exact, SI), electron mass 9.1093837139 × 10⁻³¹ kg (CODATA 2022, NIST page
    physics.nist.gov/cgi-bin/cuu/Value?me, opened).
 
@@ -73,27 +84,35 @@
    function f. Its two limits: thermionic emission alone, (k/(qA*T))·e^(qφ_B/kT) (from Hu eqs. 4.18.5–4.18.6), and
    Hu's tunnelling estimate, eq. 4.21.7, which in terms of E_00 reads 2E_00·e^(qφ_B/E_00)/(q·N·v_thx).
 
-   A NOTE ON Hu's H. Eqs. 4.20.1 and 4.21.1 with V_H − E = qφ_Bn give the exponent (4π/h)·φ_Bn·√(ε_s m_n/N_d), which
-   is qφ_Bn/E_00 of [PS]. The printed eq. 4.21.3 has a q under the root in addition, with which the exponent is not a
-   pure number. This model uses the form that follows from 4.20.1 and 4.21.1.
+   A NOTE ON Hu's H. Eqs. 4.20.1 and 4.21.1 with the barrier as an energy, V_H − E = qφ_Bn, give the exponent
+   (4π/h)·φ_Bn·√(ε_s m_n/N_d), which is qφ_Bn/E_00 of [PS]. The printed eq. 4.21.3 has a q under the root in
+   addition: that is what comes out when φ_Bn in volts is put for V_H − E, as the sentence before eq. 4.21.1 has
+   it, and with it the exponent is not a pure number. This model uses the form with the barrier as an energy.
 
    ASSUMPTIONS (also on the page under "Model & limitations")
    - barrier heights are the tabulated room-temperature values, taken independent of doping and bias: no image-force
-     lowering [PS neglect it too], no interfacial layer, no dependence on how the surface was prepared;
+     lowering [PS neglect it too], no interfacial layer, no dependence on how the surface was prepared. The pair
+     for aluminium comes from a table without a stated source [VZ]; 0.72 V lies inside the measured range for
+     n-type silicon quoted by [Na], the p-type value could not be checked;
    - depletion approximation for the barrier shape [Hu eq. 4.16.5, PS eqs. 1–2], uniform doping, full ionisation;
    - the Fermi level of the bulk from Fermi–Dirac statistics with one effective density of states for both bands,
      n_i·exp(E_g/2kT) = 2.63 × 10¹⁹ cm⁻³ (the value that reproduces the non-degenerate model of
      widgets/semiconductor/model.js, with E_i at mid-gap); no band-gap narrowing, no impurity band;
    - WKB transparency below the barrier top, 1 above it: no quantum-mechanical reflection above the top, no
      scattering. Tunnelling through the tip of the barrier therefore adds to Hu's thermionic current even at light
-     doping (19 % more for aluminium on n-type silicon with 10¹⁵ cm⁻³, half as much again at 10¹⁶ cm⁻³);
-   - A* = 100 A/(cm²K²), Hu's rounded value, for electrons and for holes (Hu gives one value);
+     doping (19 % more for aluminium on n-type silicon with 10¹⁵ cm⁻³, half as much again at 10¹⁶ cm⁻³). This is
+     an upper estimate: the tip is sharp only because the image force is left out [PS p. 696, quoted above];
+   - A* = 100 A/(cm²K²), Hu's rounded value, for electrons and for holes. Hu's K contains m_n and he gives one
+     value; for holes m_p takes its place (p. 144), so for holes 100 is a stand-in;
    - tunnelling mass m* = 0.26 m₀, the value [Li] use for electrons in silicon along [111]. With ε_r = 11.7 it gives
      E_00 = 30.1 meV at 8 × 10¹⁸ cm⁻³, where [PS] state 29 meV. It is used for holes too – a stand-in: no hole value
      was found in a source that was opened. Hu applies his Fig. 4–46 to n⁺ and p⁺ silicon alike (Problem 4.26);
    - the same m* serves as m_n in v_thx of Hu's estimate (eq. 4.21.7);
    - beyond flat band (V > V_bi) the integral runs with D = 1 at all energies: every carrier that arrives crosses.
-     In a real contact the resistance of the silicon limits the current there; the page marks this part. */
+     In a real contact the resistance of the silicon limits the current there; the page marks this part. The same
+     holds at zero bias where the barrier is lower than the distance of the Fermi level from the band edge in the
+     bulk (V_bi < 0: PtSi on p-type silicon below 3.6 × 10¹⁵ cm⁻³): a real contact has an accumulation layer
+     there, the model has flat bands. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../semiconductor/model.js'));
   else root.MFW_CONTACT = factory(root.MFW_SEMI);
@@ -110,8 +129,8 @@
   const M_T = 0.26;                                 // tunnelling mass in m₀ [Li, Fig. 9]
   const CHI_SI = 4.05;                              // electron affinity of Si, eV [Hu Fig. 4–35]
   const N_EFF = ni * Math.exp(Eg / (2 * kT));       // effective density of states of the site's silicon model, cm⁻³
-  const W_TUNNEL = 3;                               // nm: "about 3 nm or less" [VZ sec. 3.5.2]
-  const HU_CONTACT = { d: 0.3, R: 140 };            // µm, Ω: the TiSi₂ contact of [Hu Fig. 4–45]
+  const W_TUNNEL = 3;                               // nm: "on the order of 3 nm or less" [VZ sec. 3.5.2]
+  const HU_CONTACT = { d: 0.3, R: 140 };            // µm, Ω: the TiSi₂ contacts of [Hu Fig. 4–45, text p. 144]
   const AREA_03 = Math.PI * (HU_CONTACT.d / 2 * 1e-4) ** 2;   // its area, cm²
 
   /** [Hu Table 4–4], in the order of the table: work function ψ_M (V), φ_Bn and, where the table has it, φ_Bp (V). */

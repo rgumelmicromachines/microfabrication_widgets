@@ -2238,6 +2238,122 @@ section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 19
     check('page, limitations: Fiory 100 nm film 99 % relaxed, model 92 %', 195 / (100 * EP.misfit(0.5)), 99, 0, 0.5); check('… model (%)', 100 * EP.relaxEq(0.5, 100), 92, 0, 0.5);
     check('page task 6: h_m(0.3) (nm)', EP.hcMeta(0.3), 68, 0, 0.5);
     check('page table: b of Si (nm)', EP.burgers(0), 0.384, 0, 5e-4); check('page table: M of Si (GPa)', EP.biaxial(0), 180, 0, 0.5); check('page table: misfit of Ge (%)', 100 * EP.misfit(1), 4.18, 0, 0.005); }
+
+}
+
+// ------------------------------------------------------------------ stylus profilometry
+section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs. 1–5; styli: Vorburger & Raja 1990; Bruker DektakXT brochure)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const PF = W('profilometer'), RAD = Math.PI / 180;
+  // constants as the sources give them
+  truth('standard styli: radii 2, 5, 10 µm and included angles 60°, 90° (Vorburger & Raja, p. 53)', PF.R_STANDARD.join() === '2,5,10' && PF.CONE_ANGLES.join() === '60,90');
+  truth('profiler brochure: radius options 50 nm to 25 µm, reference stylus 12.5 µm, load 1 to 15 mg', PF.R_RANGE.join() === '0.05,25' && PF.R_REFERENCE === 12.5 && PF.FORCE_MG.join() === '1,15');
+  truth('… repeatability 4 Å, vertical resolution 1 Å, range 1 mm, scan 55 mm', PF.STEP_REPEAT_NM === 0.4 && PF.VERT_RESOLUTION_NM === 0.1 && PF.VERT_RANGE_UM === 1000 && PF.SCAN_LENGTH_MM === 55);
+  check('{111} wall on (100): the angle of the etching lesson (°)', PF.WALL_111, W('etching').ANGLE / RAD, 1e-12);
+  check('… cos θ = 1/√3', Math.cos(PF.WALL_111 * RAD), 1 / Math.sqrt(3), 1e-12);
+  // the tip: a sphere that passes into a cone without a step and without a kink
+  for (const [r, cone] of [[12.5, 60], [2, 90], [0.05, 60], [25, 90]]) {
+    const T = PF.tip(r, cone), a = cone / 2 * RAD, e = 1e-6 * r;
+    check(`tip r = ${r}, ${cone}°: no step where sphere and cone meet`, PF.tipZ(T, T.ut + 1e-12), PF.tipZ(T, T.ut - 1e-12), 1e-9);
+    check('… slope of the sphere there = slope of the cone = cot a', (PF.tipZ(T, T.ut) - PF.tipZ(T, T.ut - e)) / e, 1 / Math.tan(a), 1e-4);
+    check('… slope of the cone', (PF.tipZ(T, 3 * T.ut + e) - PF.tipZ(T, 3 * T.ut)) / e, 1 / Math.tan(a), 1e-6);
+    check('… the sphere ends at the height r·(1 − sin a)', PF.tipZ(T, T.ut), r * (1 - Math.sin(a)), 1e-12);
+    for (const z of [0.01 * r, 0.3 * r, 2 * r, 20 * r]) check(`… half-width is the inverse of the tip profile (z = ${z})`, PF.tipZ(T, PF.tipHalf(T, z)), z, 1e-9);
+    check('… steepest slope it follows = 90° − a', PF.maxSlope(T), 90 - cone / 2, 1e-12);
+  }
+  { const T = PF.tip(12.5, 60);
+    check('sphere 12.5 µm: 3-4-5 triangle, t(10) = 5 µm', PF.tipZ(T, 10), 5, 1e-12);
+    check('sag over a 5 µm chord: 12.5 − √(12.5² − 2.5²) (µm)', PF.tipZ(T, 2.5), 12.5 - Math.sqrt(150), 1e-12);
+    check('thin step, h ≪ r: edge √(h(2r − h)) ≈ √(2rh)', PF.tipHalf(T, 0.01), Math.sqrt(2 * 12.5 * 0.01), 3e-4); }
+  // the imaging equation, evaluated exactly, against a brute-force maximum over a fine grid (independent of the model's shortcut)
+  { let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let worst = 0, over = 0, below = 0, cases = 0;
+    for (let c = 0; c < 60; c++) {
+      const kind = R() < 0.5 ? 'trench' : 'line', w = 1 + 40 * R(), h = 0.05 + 10 * R(), wall = R() < 0.5 ? 90 : PF.WALL_111;
+      const S = PF.sample(kind, w, h, wall), T = PF.tip(0.05 * 500 ** R(), R() < 0.5 ? 60 : 90), L = 1.5 * w + h + 2;
+      for (let j = 0; j < 12; j++) {
+        const x = (2 * R() - 1) * L, N = 40000;
+        let best = -Infinity;
+        for (let i = 0; i <= N; i++) { const q = x - 60 + 120 * i / N; best = Math.max(best, PF.surfaceZ(S, q) - PF.tipZ(T, q - x)); }
+        const z = PF.trace(S, T, x);
+        worst = Math.max(worst, z - best); if (best > z + 1e-9) over++; if (z < PF.surfaceZ(S, x) - 1e-9) below++; cases++;
+      }
+    }
+    check(`exact trace against a brute-force maximum on a 3 nm grid, ${cases} random cases: largest difference (µm; the grid allows 0.003·cot 30°)`, worst, 0, 0, 0.0053);
+    check('… and no grid point lies above the exact trace', over, 0, 0, 0);
+    check('the trace never lies below the surface (Villarrubia: the image is an upper bound)', below, 0, 0, 0); }
+  // closed forms
+  { const m = (kind, w, h, wall, r, cone) => PF.measure(PF.sample(kind, w, h, wall), PF.tip(r, cone));
+    for (const [w, h, r, cone] of [[20, 2, 12.5, 60], [5, 2, 12.5, 60], [5, 2, 2, 60], [5, 2, 2, 90], [3, 5, 0.05, 60], [100, 0.5, 25, 90], [1, 10, 5, 60]]) {
+      const T = PF.tip(r, cone), M = m('trench', w, h, 90, r, cone);
+      check(`vertical trench ${w} × ${h} µm, r = ${r}, ${cone}°: recorded depth = min(h, t(w/2))`, M.dMeas, Math.min(h, PF.tipZ(T, w / 2)), 1e-9);
+      check('… bottom in the trace = w − 2·(half-width of the tip at h), or nothing', M.lowMeas, Math.max(0, w - PF.minWidth(T, h)), 1e-6, 1e-9);
+      truth('… reaches the bottom exactly when w ≥ width of the tip at h', M.reached === (w >= PF.minWidth(T, h)));
+    }
+    for (const [w, h, r, cone, wall] of [[50, 0.1, 12.5, 60, 90], [10, 2, 5, 90, 90], [1, 10, 25, 60, 90], [10, 2, 5, 60, PF.WALL_111], [200, 0.05, 0.05, 90, PF.WALL_111]]) {
+      const T = PF.tip(r, cone), M = m('line', w, h, wall, r, cone);
+      check(`line ${w} × ${h} µm, r = ${r}, ${cone}°, wall ${wall.toFixed(0)}°: the height is recorded exactly`, M.dMeas, h, 1e-12);
+      if (wall === 90) check('… each edge is as wide as the tip\'s half-width at h', M.edge, PF.tipHalf(T, h), 1e-6);
+      truth('… the foot in the trace is never narrower than the true foot', M.lowMeas >= M.lowTrue - 1e-9);
+    }
+    // sloped walls
+    const S = PF.sample('trench', 20, 10, PF.WALL_111);
+    check('KOH trench 20 µm × 10 µm: flat bottom 20 − 2·10/√2 (µm)', S.lowFlat, 20 - 20 / Math.SQRT2, 1e-12);
+    check('… with a 60° cone and r = 2 µm the bottom loses r·tan(θ/2) on each side', m('trench', 20, 10, PF.WALL_111, 2, 60).lowMeas, S.lowFlat - 2 * 2 * Math.tan(PF.WALL_111 / 2 * RAD), 1e-6);
+    check('… largest radius that touches the bottom: (b/2)/tan(θ/2) (µm)', PF.maxRadiusSloped(S.lowFlat, PF.WALL_111), 5.658, 2e-4);
+    truth('… r = 5.6 µm reaches the bottom, r = 5.7 µm does not', m('trench', 20, 10, PF.WALL_111, 5.6, 60).reached && !m('trench', 20, 10, PF.WALL_111, 5.7, 60).reached);
+    truth('… a 90° cone (flank 45° < 54.7°) never reaches it, however sharp', !m('trench', 20, 10, PF.WALL_111, 0.05, 90).reached);
+    { const T = PF.tip(0.05, 90), x0 = 6, x1 = 8;                    // on the wall of the trace: the slope of the flank, not of the wall
+      check('… and its trace rises at 45° where the wall rises at 54.7°', Math.atan((PF.trace(S, T, x1) - PF.trace(S, T, x0)) / (x1 - x0)) / RAD, 45, 1e-6);
+      const T6 = PF.tip(0.05, 60);
+      check('… the 60° cone follows the wall: 54.7°', Math.atan((PF.trace(S, T6, x1) - PF.trace(S, T6, x0)) / (x1 - x0)) / RAD, PF.WALL_111, 1e-6); }
+    const V = PF.sample('trench', 10, 10, PF.WALL_111);
+    check('sloped walls that meet: V-groove of the depth w/√2 (µm)', V.d, 10 / Math.SQRT2, 1e-12); truth('… flagged, no flat bottom', V.vgroove && V.lowFlat === 0);
+    truth('… no tip with a radius reaches its sharp bottom', !m('trench', 10, 10, PF.WALL_111, 0.05, 60).reached);
+    // trends
+    let mono = true, prev = Infinity;
+    for (let i = 0; i <= 40; i++) { const d = m('trench', 5, 2, 90, 0.05 * 500 ** (i / 40), 60).dMeas; if (d > prev + 1e-12) mono = false; prev = d; }
+    truth('a blunter tip never records a deeper trench (r from 50 nm to 25 µm)', mono);
+    truth('a 90° cone never records a deeper trench than a 60° cone of the same radius', [0.05, 0.5, 2, 5, 12.5, 25].every(r => m('trench', 5, 2, 90, r, 90).dMeas <= m('trench', 5, 2, 90, r, 60).dMeas + 1e-12));
+    { const Sx = PF.sample('trench', 20, 2, 90), T = PF.tip(12.5, 60);
+      truth('the trace is symmetric for a symmetric feature', [1, 3.3, 7, 9.9].every(x => Math.abs(PF.trace(Sx, T, x) - PF.trace(Sx, T, -x)) < 1e-12));
+      check('upper corners stay in place: the trace leaves the top level at x = w/2', PF.trace(Sx, T, 10 - 1e-3), -PF.tipZ(T, 1e-3), 1e-9, 1e-12);
+      truth('… and lies on it outside', PF.trace(Sx, T, 10) === 0 && PF.trace(Sx, T, 15) === 0);
+      const c = PF.contact(Sx, T, 10 - Math.sqrt(46));
+      truth('where the apex first stands on the bottom the tip touches the corner and the bottom at once', c.pts.length === 2 && Math.abs(c.z + 2) < 1e-9); }
+
+    // numbers of the tour and of the exercises (widgets/profilometer)
+    check('tour 1: trench 100 µm × 0.5 µm, r = 12.5 µm: depth right', m('trench', 100, 0.5, 90, 12.5, 60).dMeas, 0.5, 1e-12);
+    { const M = m('trench', 20, 2, 90, 12.5, 60);
+      truth('tour 2: 20 µm × 2 µm, r = 12.5 µm: the depth is right', M.reached && Math.abs(M.err) < 1e-12);
+      check('tour 2: the apex is √46 µm from the wall when the tip touches the corner', M.edge, Math.sqrt(46), 1e-6); check('tour 2: bottom in the trace 6.44 µm of 20', M.lowMeas, 6.44, 0, 0.005); }
+    check('tour 3, exercise 1: 5 µm trench, r = 12.5 µm records 0.253 µm ("about 0.25 µm")', m('trench', 5, 2, 90, 12.5, 60).dMeas, 0.253, 0, 0.0005);
+    truth('tour 4: the task starts unsolved (r = 12.5 µm) and r = 2 µm solves it', Math.abs(m('trench', 5, 2, 90, 12.5, 60).err) > 0.01 && Math.abs(m('trench', 5, 2, 90, 2, 60).err) <= 0.01);
+    truth('tour 4: within 1 % up to r = 2.35 µm, not at 2.4 µm', Math.abs(m('trench', 5, 2, 90, 2.35, 60).err) <= 0.01 && Math.abs(m('trench', 5, 2, 90, 2.4, 60).err) > 0.01);
+    check('tour 4, exercise 2: width of the 2 µm, 60° tip at a height of 2 µm (µm)', PF.minWidth(PF.tip(2, 60), 2), 4.62, 0, 0.005);
+    check('tour 5, exercise 2: the 90° tip of the same radius records 1.67 µm ("about 1.7 µm")', m('trench', 5, 2, 90, 2, 90).dMeas, 1.672, 0, 0.001);
+    check('tour 5: its width at 2 µm (µm)', PF.minWidth(PF.tip(2, 90), 2), 5.66, 0, 0.005); check('tour 5: its rounded end is r·(1 − sin 45°) high (µm)', PF.tip(2, 90).zt, 0.586, 0, 0.0005);
+    { const M = m('line', 50, 0.1, 90, 12.5, 60);
+      check('tour 6, exercise 3: 100 nm line, the height is right (µm)', M.dMeas, 0.1, 1e-12); check('tour 6: each edge 1.58 µm', M.edge, 1.578, 0, 0.001); check('tour 6: foot 53.2 µm for 50 µm', M.lowMeas, 53.16, 0, 0.01);
+      const M5 = m('line', 50, 0.5, 90, 12.5, 60); check('exercise 3: 500 nm film, edge 3.50 µm', M5.edge, 3.5, 0, 0.001); check('… foot 57.0 µm', M5.lowMeas, 57.0, 0, 0.01); }
+    { const st = m('trench', 20, 10, PF.WALL_111, 12.5, 90), so = m('trench', 20, 10, PF.WALL_111, 2, 60), goal = M => Math.abs(M.err) <= 0.01 && M.lowMeas >= 0.5 * M.lowTrue;
+      truth('tour 7: starts unsolved (90° cone, r = 12.5 µm); 60° cone with r = 2 µm solves it', !goal(st) && goal(so));
+      truth('tour 7: the 90° cone cannot solve it at any radius; the 60° cone does up to r = 2.8 µm, not at 2.9 µm', [0.05, 0.2, 1, 2, 5].every(r => !goal(m('trench', 20, 10, PF.WALL_111, r, 90))) && goal(m('trench', 20, 10, PF.WALL_111, 2.8, 60)) && !goal(m('trench', 20, 10, PF.WALL_111, 2.9, 60)));
+      check('tour 7, exercise 4: flat bottom 5.86 µm ("5.9 µm" in the task)', so.lowTrue, 5.858, 0, 0.001); check('exercise 4: 3.79 µm of it in the trace of the 2 µm tip', so.lowMeas, 3.79, 0, 0.005); }
+    truth('"Your turn", exercise 5: no tip reaches the bottom of a trench 3 µm × 5 µm', [60, 90].every(c => !m('trench', 3, 5, 90, 0.05, c).reached));
+    check('exercise 5: a 60° cone alone is 2h·tan 30° wide at h = 5 µm (µm)', 2 * 5 * Math.tan(30 * RAD), 5.77, 0, 0.005);
+    check('exercise 5: largest h/w for the 60° cone', 1 / (2 * Math.tan(30 * RAD)), 0.87, 0, 0.005);
+    check('exercise 6: a 60° flank on a plot stretched 50× (°)', Math.atan(50 * Math.tan(60 * RAD)) / RAD, 89.3, 0, 0.05); check('… a 54.7° wall (°)', Math.atan(50 * Math.SQRT2) / RAD, 89.2, 0, 0.05);
+    // figure: the scan always holds the feature and the smeared edges (the same rule as in widget.js)
+    { let okFit = true;
+      for (const kind of ['trench', 'line']) for (const w of [1, 7, 200]) for (const h of [0.05, 1, 10]) for (const r of [0.05, 12.5, 25]) for (const cone of [60, 90]) for (const wall of [90, PF.WALL_111]) {
+        const S = PF.sample(kind, w, h, wall), M = PF.measure(S, PF.tip(r, cone));
+        const need = Math.max(0.9 * S.outer, 1.15 * (kind === 'line' ? M.lowMeas / 2 : 0), (kind === 'line' ? 1.3 : 1) * S.d);
+        if (!(need >= S.outer / 2 && need >= M.lowMeas / 2 * (kind === 'line' ? 1 : 0) && need >= S.d && isFinite(need))) okFit = false;
+      }
+      truth('figure: the scan range holds the feature, its depth and the foot of the trace in every corner of the sliders', okFit); }
+  }
 }
 
 section('Progress: points and achievements (engine, kept in the browser)');
@@ -2261,7 +2377,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 35, 0, 0);
+    check('number of lessons with a tour', lessons.length, 36, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

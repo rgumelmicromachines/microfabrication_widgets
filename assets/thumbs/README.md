@@ -62,6 +62,7 @@ listed here on 2026-12-24.
 | fourpoint | step 6 | 2026-12-24 |
 | interference | step 6 | 2026-12-23 |
 | ellipsometry | Explore, the page's default state (not a tour step) | older |
+| profilometer | step 2, answered, stylus at 16 % (x = 3.2 µm) | 2026-12-24 |
 | processgame | finished run, see below | 2026-12-24 |
 
 `epitaxy` has a 4:3 figure: the whole figure is scaled to 450 px high (600 px wide) and centred on an 800 × 450 image in

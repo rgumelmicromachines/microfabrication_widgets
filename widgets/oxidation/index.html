@@ -53,7 +53,7 @@
         <li>How long does it take to grow 500 nm of wet oxide on a bare (100) wafer at 1100 °C? Calculate first, then check with the target slider.
           <details><summary>Answer</summary>At 1100 °C: <span class="tex">B = 0.529\ \mathrm{\mu m^2/h}</span>, <span class="tex">B/A = 2.90\ \mathrm{\mu m/h}</span>, <span class="tex">A = 0.182\ \mathrm{\mu m}</span>. <span class="tex">t = (0.5^2 + 0.182\cdot0.5)/0.529 \approx 0.65\ \mathrm{h} \approx 39\ \mathrm{min}</span>.</details></li>
         <li>A wafer already carries 100 nm of oxide. How much longer does it take to reach 200 nm in dry O₂ at 1000 °C than starting from bare silicon would take to reach 100 nm?
-          <details><summary>Answer</summary>(100) Si: <span class="tex">B = 0.0104\ \mathrm{\mu m^2/h}</span>, <span class="tex">A = 0.233\ \mathrm{\mu m}</span>. Bare wafer (τ for the 25 nm offset = 0.62 h) to 100 nm: ≈ 2.6 h. From 100 nm (τ = 3.20 h) to 200 nm: ≈ 5.1 h – about twice as long for the same 100 nm, because the oxidant has to cross a thicker oxide.</details></li>
+          <details><summary>Answer</summary>(100) Si: <span class="tex">B = 0.0104\ \mathrm{\mu m^2/h}</span>, <span class="tex">A = 0.233\ \mathrm{\mu m}</span>. Bare wafer (τ for the 25 nm offset = 0.62 h) to 100 nm: ≈ 2.6 h. From 100 nm (τ = 3.19 h) to 200 nm: ≈ 5.1 h – about twice as long for the same 100 nm, because the oxidant has to cross a thicker oxide.</details></li>
         <li>Why is it pointless to quote an oxidation time for 10 nm of dry oxide from this model?
           <details><summary>Answer</summary>Deal–Grove does not describe the fast initial regime of dry oxidation (below ~25 nm). It absorbs it in the offset τ; thin gate oxides need other models or calibrated data.</details></li>
         <li>The colour of a wafer repeats as the oxide grows. Find two thicknesses below 600 nm that look blue. What is their difference, and why?
@@ -67,7 +67,7 @@
         <li>Rate constants are for 1 atm dry O₂ and for steam (the H₂O row of Plummer's Table 6-2, which agrees with Deal &amp; Grove's 640-Torr data within about 15 %) in the range ~800–1200 °C. Pressure, chlorine addition and heavy substrate doping change them. Real furnaces differ by tens of per cent – always calibrate.</li>
         <li>Dry O₂: the model is shifted by τ corresponding to a 25 nm starting oxide (the textbook convention of Plummer et al.; Deal &amp; Grove themselves adopted 23 nm). Below that the curve is not physical, and below ~950 °C the convention overestimates dry growth compared with measured furnace charts (e.g. the EPFL CMI oxidation charts: ≈ 1.5–1.7× at 900 °C, ≥ 2× at 800–850 °C and for short times).</li>
         <li>The cross-section is drawn to scale with an automatic zoom in 1–2–5 steps (2 nm to 20 µm full height); the scale bar shows the current zoom.</li>
-        <li>The oxide colour is computed from thin-film interference at normal incidence in daylight; real colours depend on the light source, viewing angle and your display.</li>
+        <li>The oxide colour is computed from thin-film interference at normal incidence in daylight; real colours depend on the light source, viewing angle and your display. In the calculation a 6504 K black body stands in for daylight (D65), the CIE 1931 observer is the analytic fit of Wyman et al. (2013), the oxide has the index of fused silica, and the optical constants of silicon are Green's values every 50 nm from 400 to 700 nm (interpolated linearly, held constant outside; adding his values at 380, 390, 750 and 780 nm changes no colour by more than 1 step in 255 for oxides up to 1 µm).</li>
       </ul>
     </article>
 
@@ -78,6 +78,7 @@
         <li>J. D. Plummer, M. D. Deal, P. B. Griffin, <i>Silicon VLSI Technology</i>, Prentice Hall 2000, ch. 6 (Table 6-2).</li>
         <li>I. H. Malitson, “Interspecimen comparison of the refractive index of fused silica”, <i>J. Opt. Soc. Am.</i> 55 (1965) 1205.</li>
         <li>M. A. Green, “Self-consistent optical parameters of intrinsic silicon at 300 K including temperature coefficients”, <i>Sol. Energy Mater. Sol. Cells</i> 92 (2008) 1305.</li>
+        <li>C. Wyman, P.-P. Sloan, P. Shirley, “Simple analytic approximations to the CIE XYZ color matching functions”, <i>J. Comput. Graph. Tech.</i> 2(2) (2013) 1–11.</li>
         <li>W. A. Pliskin, E. E. Conrad, “Nondestructive determination of thickness and refractive index of transparent films”, <i>IBM J. Res. Dev.</i> 8 (1964) 43 (oxide colour chart).</li>
       </ul>
     </article>

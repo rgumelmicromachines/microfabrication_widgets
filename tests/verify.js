@@ -44,7 +44,7 @@ section('Oxidation – internal consistency and page answers');
   check('page task 1: B (µm²/h)', r.B, 0.529, 0.005); check('page task 1: B/A (µm/h)', r.BA, 2.90, 0.005); check('page task 1: A (µm)', r.A, 0.182, 0.01); }
 { const r = OX.rates('dry', 1000, '100'); const tau0 = OX.tauOf(r, 0.025), tau1 = OX.tauOf(r, 0.1);
   check('page task 2: τ(25 nm) (h)', tau0, 0.62, 0.01); check('page task 2: bare → 100 nm (h)', OX.timeTo(r, 0.1, tau0), 2.58, 0.01);
-  check('page task 2: τ(100 nm) (h)', tau1, 3.20, 0.01); check('page task 2: 100 → 200 nm (h)', OX.timeTo(r, 0.2, tau1), 5.13, 0.01); }
+  check('page task 2: τ(100 nm) (h)', tau1, 3.19, 0, 0.005); check('page task 2: 100 → 200 nm (h)', OX.timeTo(r, 0.2, tau1), 5.10, 0, 0.005); }
 check('(111)/(100) linear-rate ratio', OX.rates('dry', 1000, '111').BA / OX.rates('dry', 1000, '100').BA, 1.68, 1e-9);
 check('wet/dry B ratio at 1000 °C (tour says ~30)', OX.rates('wet', 1000, '100').B / OX.rates('dry', 1000, '100').B, 30, 0.05);
 check('n(SiO2) at 550 nm (Malitson)', OX.nSiO2(550), 1.4599, 2e-4);
@@ -750,6 +750,178 @@ section('Vacuum: conductance, pump-down, outgassing');
       check('volume-only curve never above the full curve (samples)', above, 0, 0, 0);
       check('volume-only at 5 s is below the molecular exponential', VA.pAt(z, 5) < Math.exp(-VA.sEff(o.S, VA.molecularConductance(o.d, o.l)) * 5 / o.V) ? 1 : 0, 1, 0); }
     check('baked aluminium ends below baked steel after 100 h', VA.pAt(VA.pumpDown({ ...o, mat: 'albaked' }, 3.6e5), 3.6e5) < VA.pAt(b, 3.6e5) ? 1 : 0, 1, 0); }
+}
+
+// ------------------------------------------------------------------ second numerical pass over eight lessons
+// Reference values come from code that does not load the models: Python with scipy (CODATA 2022 constants in SI units,
+// LSODA for the rate equations, a Crank–Nicolson solver for Fick's law, a finite-difference Newton solver for the
+// Poisson–Boltzmann equation, a characteristic-matrix calculation for the oxide film, a Hankel-integral form of the
+// thickness factor), and from the tables of sources re-opened for this pass (named at each check).
+section('Independent recomputation (carriers, pn junction, vacuum, segregation, diffusion, implantation, oxidation, four-point probe)');
+{ const SC = W('semiconductor'), PN = W('pnjunction'), VA = W('vacuum'), IM = W('implant'), FP = W('fourpoint');
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const rk4 = (f, y, x0, x1, N) => { const h = (x1 - x0) / N; let x = x0; for (let i = 0; i < N; i++) { const k1 = f(x, y), k2 = f(x + h / 2, y + h / 2 * k1), k3 = f(x + h / 2, y + h / 2 * k2), k4 = f(x + h, y + h * k3); y += h / 6 * (k1 + 2 * k2 + 2 * k3 + k4); x += h; } return y; };
+
+  // ---- carriers and the pn junction: depletion approximation recomputed in SI units
+  { const a = SC.junction(1e18, 1e15, -10, 300), b = SC.junction(3e14, 5e18, -20, 250);
+    check('1e18/1e15 at −10 V: W (µm)', a.W, 3.7348, 2e-4); check('… C_j (nF/cm²)', a.Cj * 1e9, 2.7738, 2e-4); check('… E_max (kV/cm)', a.Emax / 1e3, 57.704, 2e-4);
+    check('3e14/5e18 at −20 V, 250 K: V_bi (V)', b.Vbi, 0.86809, 2e-4); check('… W (µm)', b.W, 9.4846, 2e-4); check('… E_max (kV/cm)', b.Emax / 1e3, 44.004, 2e-4);
+    check('1e17/1e16 at 450 K: V_bi (V)', SC.junction(1e17, 1e16, 0, 450).Vbi, 0.50369, 2e-4);
+    // Poisson's equation integrated numerically over the box charge gives back the junction voltage
+    const j = SC.junction(1e17, 1e16, 0, 300), N = 22000, xp = j.xp * 1e-4, xn = j.xn * 1e-4, h = (xp + xn) / N; let E = 0, V = 0;
+    for (let i = 0; i < N; i++) { const x = -xp + (i + 0.5) * h, rho = x < 0 ? -1e17 : 1e16, E1 = E + SC.Q * rho * h / SC.EPS_S; V -= (E + E1) / 2 * h; E = E1; }
+    check('∫∫ρ/ε_s over the depletion charge = V_bi (V)', V, j.Vbi, 1e-4); check('… and the field returns to zero at x_n (V/cm)', E, 0, 0, 1e-3 * j.Emax); }
+  // tour of “Carriers and the pn junction”
+  { const j0 = SC.junction(1e18, 1e15, 0, 300), j1 = SC.junction(1e18, 1e15, -10, 300);
+    check('tour “Reverse bias”: junction voltage at zero bias (V)', j0.Vj, 0.78, 0, 0.005); check('… and at −10 V (V)', j1.Vj, 10.8, 0, 0.05);
+    check('… rises about 14-fold', j1.Vj / j0.Vj, 14, 0, 0.5); check('… the width grows about 3.7×', j1.W / j0.W, 3.7, 0, 0.05);
+    check('tour “Junction capacitance”: 10.3 nF/cm² at zero bias', j0.Cj * 1e9, 10.3, 0, 0.05);
+    check('… solution −2.35 V halves it (ratio)', SC.junction(1e18, 1e15, -2.35, 300).Cj / j0.Cj, 0.5, 0, 0.025);
+    check('… exact answer 3·V_bi (V)', 3 * j0.Vbi, 2.33, 0, 0.005);
+    truth('tour “Temperature”: V_bi falls from 300 K to 450 K', SC.junction(1e18, 1e15, 0, 450).Vbi < 0.7 * j0.Vbi);
+    truth('tour “Turning intrinsic”: n_i reaches a tenth of 1e15 between 465 K and 470 K; the solution 480 K is past it', SC.ni(465) < 1e14 && SC.ni(470) >= 1e14 && SC.ni(480) >= 1e14);
+    check('page task 3: n_i grows about 560× from 300 K to 400 K', SC.ni(400) / SC.ni(300), 564, 0.005);
+    check('page task 2: one-sided W (µm)', Math.sqrt(2 * SC.EPS_S * (SC.junction(1e19, 1e15, 0, 300).Vbi + 5) / (SC.Q * 1e15)) * 1e4, 2.75, 0, 0.005);
+    check('n_i fit as quoted by PVEducation (re-opened): 5.29e19·(T/300)^2.54·exp(−6726/T) at 350 K', SC.ni(350), 5.29e19 * (350 / 300) ** 2.54 * Math.exp(-6726 / 350), 1e-12); }
+
+  // ---- inside the pn junction: finite-difference Newton solution of the Poisson–Boltzmann equation (40001 nodes)
+  { const j = PN.junction(1e17, 1e16, 0);
+    check('1e17/1e16 at 0 V: peak field vs finite differences (kV/cm)', j.Emax / 1e3, 45.365, 1e-3);
+    check('… potential 0.1 µm into the n side (V)', PN.at(j.sol, 0.1).psi, 0.46558, 5e-4); check('… electrons 0.3 µm into the n side (cm⁻³)', PN.at(j.sol, 0.3).n, 6.0834e15, 1e-3);
+    check('… holes 30 nm into the p side (cm⁻³)', PN.at(j.sol, -0.03).p, 5.6740e16, 1e-3);
+    check('1e16/1e16 at +0.6 V: peak field (kV/cm)', PN.junction(1e16, 1e16, 0.6).Emax / 1e3, 10.741, 1e-3); check('… barrier (V)', PN.junction(1e16, 1e16, 0.6).barrier, 0.1165, 0, 2e-4);
+    check('1e15/1e15 at −5 V: peak field (kV/cm)', PN.junction(1e15, 1e15, -5).Emax / 1e3, 29.283, 1e-3);
+    check('1e17/1e16 at −2.4 V: peak field (kV/cm)', PN.junction(1e17, 1e16, -2.4).Emax / 1e3, 93.719, 1e-3);
+    check('tour “Forward bias”: barrier at +0.5 V (eV)', PN.junction(1e17, 1e16, 0.5).barrier, 0.28, 0, 0.005);
+    check('tour “Soft edges”: Debye lengths differ by √10', PN.junction(1e16, 1e15, 0).LDn / PN.junction(1e16, 1e15, 0).LDp, Math.sqrt(10), 1e-9); }
+
+  // ---- vacuum
+  { // kinetic theory: molecular pipe and aperture conductances, v̄ = √(8RT/πM) for air (M = 28.96 g/mol) at 20 °C
+    const vbar = Math.sqrt(8 * 8.314462618 * 293.15 / (Math.PI * 28.96e-3));                       // m/s
+    check('pipe: (π/12)·v̄·d³/l in L/s for cm (source: 12.1)', VA.molecularConductance(1, 1e9) * 1e9, Math.PI / 12 * vbar * 0.1, 0.003);
+    check('aperture: v̄/4 per cm² (source: 11.6), in the entrance term 12.1·d³/(4d/3)', VA.molecularConductance(1, 0) / (Math.PI / 4), vbar / 4 * 0.1, 0.005);
+    const o = { V: 100, S: 300, d: 10, l: 30 }, c = VA.pumpDown({ ...o, mat: 'ss' }, 3.6e5), b = VA.pumpDown({ ...o, mat: 'baked' }, 3.6e5);
+    // V·dp/dt = −S_eff(p)·p + Q(t) integrated with LSODA (rtol 1e-10)
+    for (const [t, p] of [[600, 1.0736e-4], [3600, 2.4757e-5], [9700, 9.6541e-6], [36000, 2.6594e-6], [3.6e5, 2.6792e-7]]) check(`pump-down vs LSODA after ${t} s (Pa)`, VA.pAt(c, t), p, 2e-3);
+    check('baked steel: plateau Q/S_eff vs LSODA (Pa)', VA.pAt(b, 3600), 2.6815e-8, 2e-3);
+    { const s = VA.pumpDown({ V: 1000, S: 10, d: 1, l: 200, mat: 'ss' }, 3.6e5); check('smallest pump on the largest chamber: pressure first rises above 1 Pa (LSODA: 1.035 Pa after 10 min)', VA.pAt(s, 600), 1.0352, 2e-3); }
+    // limitation on the page: the mean pipe pressure instead of the chamber pressure (pump-end pressure solved for in every step)
+    check('with the mean pipe pressure the tour chamber is 8 % higher after 2 s (LSODA 4.356e-2 Pa)', 4.356e-2 / VA.pAt(c, 2), 1.08, 0, 0.015);
+    check('… and the same after 10 s', 3.126e-4 / VA.pAt(c, 10), 1, 0, 0.002);
+    // tour
+    check('tour “The pipe limits the pump”: 10 cm × 30 cm leaves about 140 L/s', VA.sEff(300, VA.molecularConductance(10, 30)), 145, 0, 1);
+    check('… 3 cm × 100 cm leaves about 3 L/s', VA.sEff(300, VA.molecularConductance(3, 100)), 3.1, 0, 0.05);
+    truth('tour “A wider pipe”: 16 cm reaches half the pump speed, 14 cm does not', VA.sEff(300, VA.molecularConductance(16, 100)) >= 150 && VA.sEff(300, VA.molecularConductance(14, 100)) < 150);
+    // Chiggiato 2017 (re-opened): Table 3 and the 1 m², 100 L/s example ("in the order of 10⁻⁸ mbar" after 10 h)
+    check('Table 3: unbaked steel after 100 h (mbar·L/(s·cm²))', VA.MAT.ss.q1h / 100, 3e-11, 1e-12); check('Table 3: baked steel', VA.MAT.baked.q1h, 3e-12, 1e-12); check('Table 3: baked aluminium alloys', VA.MAT.albaked.q1h, 1e-13, 1e-12);
+    check('example: 1 m², 100 L/s, 10 h (mbar)', 3e-10 * 1e4 / 100, 3e-8, 1e-12); }
+
+  // ---- segregation: the mass balance d[(1 − f)·C_L]/df = −k₀·C_L integrated with RK4
+  for (const [d, tab] of [['B', 1.58], ['P', 4.47], ['As', 5.01], ['Sb', 9.48]]) { const k = SEG.K_SEG[d];
+    check(`Scheil ${d}: melt at f = 0.9 from the differential mass balance`, rk4((f, C) => (1 - k) * C / (1 - f), 1, 0, 0.9, 4000), SEG.CL(k, 0.9), 1e-8);
+    check(`page table: C_s(0.9)/C_s(0) for ${d}`, SEG.CS(k, 0.9) / SEG.CS(k, 0), tab, 0, 0.005); }
+  check('tour “Tail of the ingot”: P, 10 % of the melt holds 45 % of the dopant', 0.1 ** SEG.K_SEG.P, 0.447, 0, 0.001);
+
+  // ---- diffusion: Crank–Nicolson solution of Fick's law (6001 nodes, 4000 steps per stage), trapezoidal R_s
+  { const st = (dop, NB, T1, t1, T2, t2) => { const Dt1 = DF.D(dop, T1) * t1 * 60 * 1e8, Dt2 = DF.D(dop, T2) * t2 * 60 * 1e8, Cs = DF.solubility(dop, T1), pr = x => DF.driveIn(x, Cs, Dt1, Dt2), xj = DF.crossing(pr, NB, 2 * Math.sqrt(Dt1 + Dt2) * 6 + 0.01);
+      return { Dt1, Dt2, Cs, xj, Cs2: pr(0), Rs: DF.sheetResistance(pr, NB, xj, dop === 'B' ? 'p' : 'n'), Q: DF.predepDose(Cs, Dt1) }; };
+    const a = st('B', 1e15, 950, 30, 1100, 0), b = st('B', 1e15, 950, 30, 1100, 60), c = st('B', 1e15, 950, 30, 1150, 60), d = st('B', 1e15, 950, 30, 1100, 130), e = st('B', 1e15, 950, 30, 960, 60), f = st('P', 1e17, 1000, 60, 1200, 240);
+    check('predeposition B 950 °C 30 min: x_j (µm)', a.xj, 0.1667, 1e-3); check('… R_s (Ω/□)', a.Rs, 234.7, 2e-3); check('… dose (cm⁻²)', a.Q, 4.567e14, 1e-3);
+    check('+ 60 min at 1100 °C: x_j (µm)', b.xj, 1.391, 1e-3); check('… surface concentration (cm⁻³)', b.Cs2, 1.132e19, 2e-3); check('… R_s (Ω/□)', b.Rs, 174.1, 2e-3);
+    check('+ 60 min at 1150 °C: x_j (µm)', c.xj, 2.266, 1e-3); check('… R_s (Ω/□)', c.Rs, 152.0, 2e-3);
+    check('+ 60 min at 960 °C (D₂t₂ = 2.6·D₁t₁): x_j (µm)', e.xj, 0.3170, 2e-3); check('… surface concentration (cm⁻³)', e.Cs2, 5.460e19, 2e-3);
+    check('P 1000 °C 60 min + 1200 °C 4 h into 1e17: x_j (µm)', f.xj, 6.688, 1e-3); check('… R_s (Ω/□)', f.Rs, 6.45, 3e-3);
+    // tour and page
+    check('tour “Gaussian approximation”: solution 960 °C gives D₂t₂/D₁t₁ below 4', e.Dt2 / e.Dt1, 2.62, 0, 0.02);
+    check('tour “Temperature”: D(1150 °C)/D(1100 °C), boron (about 3×)', DF.D('B', 1150) / DF.D('B', 1100), 2.83, 0, 0.01); check('… phosphorus', DF.D('P', 1150) / DF.D('P', 1100), 3.00, 0, 0.01);
+    check('tour “Sheet resistance”: solution 130 min gives x_j = 2 µm', d.xj, 2.0, 0, 0.1);
+    check('page task 3: x_j grows 1.6–1.7×', c.xj / b.xj, 1.63, 0, 0.01);
+    check('page table: D_B(1000 °C) (cm²/s)', DF.D('B', 1000), 1.4e-14, 0, 0.05e-14); check('page table: D_P(1000 °C)', DF.D('P', 1000), 1.3e-14, 0, 0.05e-14); check('page table: D_P(1100 °C)', DF.D('P', 1100), 1.6e-13, 0, 0.05e-13);
+    check('page task 1: D_B(950 °C)', DF.D('B', 950), 3.8e-15, 0, 0.05e-15); check('page task 1: C_s(950 °C)', a.Cs, 1.55e20, 0, 0.005e20);
+    // Plummer, Deal & Griffin, class handout no. 12 (1999), table of intrinsic diffusivities (re-opened)
+    truth('diffusivity table equals the handout (B, P, As, Sb)', JSON.stringify(DF.DIFF) === JSON.stringify({ B: [[0.05, 3.5], [0.95, 3.5]], P: [[3.85, 3.66], [4.44, 4.00], [44.2, 4.37]], As: [[0.011, 3.44], [31.0, 4.15]], Sb: [[0.214, 3.65], [15.0, 4.08]] }));
+    // solid solubility: the curves of the figure in the same handout (p. 4), read again from a 300 dpi rendering by their colour
+    for (const [dop, T, C] of [['B', 900, 1.25e20], ['B', 950, 1.59e20], ['B', 1000, 2.06e20], ['B', 1100, 2.71e20], ['B', 1200, 2.72e20], ['P', 900, 6.82e20], ['P', 1000, 1.22e21], ['P', 1100, 1.35e21], ['P', 1200, 1.43e21]])
+      check(`solubility of ${dop} at ${T} °C vs the figure (cm⁻³)`, DF.solubility(dop, T), C, 0.05);
+    // limitations on the page
+    { let worst = 0; for (let ex = 14; ex <= 20.0001; ex += 0.05) for (const [dp, cr] of [['P', 'n'], ['B', 'p']]) worst = Math.max(worst, Math.abs(1 / (1.602176634e-19 * 10 ** ex * DF.mobility(cr, 10 ** ex)) / FP.rho(dp, 10 ** ex) - 1));
+      check('Arora mobility vs Thurber resistivity, 1e14–1e20: within 12 % (worst, at 1e20)', worst, 0.119, 0, 0.001); }
+    check('Morin & Maita n_i vs Misiakos & Tsamakis at 300 K: 42 % higher', DF.ni(26.85) / SC.ni(300), 1.42, 0, 0.005); check('… at 700 K: 3 % higher', DF.ni(426.85) / SC.ni(700), 1.03, 0, 0.005); }
+
+  // ---- implantation
+  { // Ben Saleh et al., Tables 2, 3, 5 (re-opened; µm in the paper)
+    for (const [ion, E, Rp, dRp] of [['B', 10, 40.0, 23.1], ['B', 50, 174.6, 64.2], ['B', 200, 574.9, 116.9], ['As', 20, 19.6, 6.9], ['As', 150, 99.7, 28.2], ['As', 200, 130.3, 35.5], ['P', 10, 16.9, 8.3], ['P', 80, 108.4, 39.9], ['P', 100, 134.2, 47.0], ['P', 200, 261.2, 76.1]]) {
+      const r = IM.range(ion, 'Si', E); check(`${ion} ${E} keV in Si: R_p (nm)`, r.Rp, Rp, 1e-9); check(`${ion} ${E} keV in Si: ΔR_p (nm)`, r.dRp, dRp, 1e-9); }
+    let lo = 9, hi = 0, slo = 9, shi = 0;
+    for (const ion of ['B', 'P', 'As']) for (let E = 10; E <= 200; E += 1) { const s = IM.range(ion, 'Si', E).Rp, r = IM.range(ion, 'resist', E).Rp / s, x = IM.range(ion, 'sio2', E).Rp / s; lo = Math.min(lo, r); hi = Math.max(hi, r); slo = Math.min(slo, x); shi = Math.max(shi, x); }
+    check('page note: range in resist / range in Si, lowest', lo, 1.7, 0, 0.03); check('… highest', hi, 2.0, 0, 0.03);
+    check('page note: range in SiO₂ / range in Si, lowest (−12 %)', slo, 0.88, 0, 0.01); check('… highest (+10 %)', shi, 1.10, 0, 0.01);
+    // limitation on the page: the part of the Gaussian above the surface, ½·erfc(R_p/(√2·ΔR_p))
+    { const above = (ion, E) => { const r = IM.range(ion, 'Si', E); return 0.5 * IM.erfc(r.Rp / (Math.SQRT2 * r.dRp)); };
+      check('boron 10 keV: 4 % of the Gaussian lies above the surface', above('B', 10), 0.042, 0, 0.002); check('phosphorus 10 keV: 2 %', above('P', 10), 0.021, 0, 0.002); check('arsenic 10 keV: 0.4 %', above('As', 10), 0.0042, 0, 0.0003);
+      truth('… and less at every higher energy', ['B', 'P', 'As'].every(ion => { let prev = above(ion, 10); for (let E = 11; E <= 200; E++) { const a = above(ion, E); if (a > prev) return false; prev = a; } return true; })); }
+    // tour
+    check('tour “Energy sets the depth”: solution 93 keV (nm)', IM.range('B', 'Si', 93).Rp, 300, 0, 25);
+    const rm = IM.range('B', 'resist', 30), m3 = IM.mask(1e15, rm, 300, 1e16), m45 = IM.mask(1e15, rm, 450, 1e16);
+    check('tour “Masking”: B 30 keV in resist, R_p ≈ 200 nm', rm.Rp, 200, 0, 2); check('… ΔR_p ≈ 50 nm', rm.dRp, 50, 0, 1);
+    truth('… 300 nm is not enough, 450 nm is', !m3.ok && m45.ok); check('… 2.3 % of the dose passes 300 nm (numerical integral of the Gaussian)', m3.pass, 2.275e-2, 2e-3);
+    check('… needed thickness (nm, root of N(d) = N_B)', m3.need, 410.9, 1e-3);
+    check('tour “Heavy and light ions”: arsenic is almost seven times heavier than boron-11', 74.92 / 11.01, 6.8, 0, 0.05); }
+
+  // ---- oxidation: dx/dt = B/(A + 2x) integrated with LSODA; the same equation with RK4 here
+  { const ox = (amb, T, ori, t, x0 = 0) => { const r = OX.rates(amb, T, ori); return OX.thickness(r, t, OX.tauOf(r, OX.startThickness(amb, x0))); };
+    for (const [amb, T, ori, t, x0, x] of [['dry', 1000, '100', 1, 0, 0.05807], ['dry', 1000, '100', 30, 0, 0.46090], ['wet', 1000, '100', 1, 0, 0.38845], ['wet', 1080, '100', 1, 0, 0.59436], ['wet', 1100, '100', 0.25, 0, 0.28389],
+      ['wet', 1100, '111', 0.25, 0, 0.31356], ['dry', 800, '111', 100, 0.5, 0.58110], ['wet', 1200, '111', 100, 0, 9.07442]]) {
+      check(`${amb} ${T} °C (${ori}) ${t} h from ${x0 * 1000} nm vs LSODA (µm)`, ox(amb, T, ori, t, x0), x, 0, 6e-6);
+      const r = OX.rates(amb, T, ori); check('… and vs RK4 of dx/dt = B/(A + 2x)', rk4((tt, xx) => r.B / (r.A + 2 * xx), OX.startThickness(amb, x0), 0, t, 40000), x, 0, 6e-6); }
+    check('tour “Long oxidation”: 30 h gives about 8× the 1 h oxide', ox('dry', 1000, '100', 30) / ox('dry', 1000, '100', 1), 7.94, 0, 0.01);
+    check('tour “Temperature”: 1 h of steam at 1000 °C grows about 390 nm', ox('wet', 1000, '100', 1) * 1000, 390, 0, 5); check('… solution 1080 °C grows about 600 nm', ox('wet', 1080, '100', 1) * 1000, 600, 0, 50);
+    check('tour “Wafer orientation”: 15 min at 1100 °C, (100) (nm)', ox('wet', 1100, '100', 0.25) * 1000, 280, 0, 5); check('… (111) is 1.10× thicker, not 1.68×', ox('wet', 1100, '111', 0.25) / ox('wet', 1100, '100', 0.25), 1.10, 0, 0.01);
+    check('tour “Time to a target”: solution 0.645 h reaches 500 nm (µm)', ox('wet', 1100, '100', 0.645), 0.5, 0, 0.001);
+    { const r = OX.rates('dry', 1000, '100'); check('tour “Two rate limits”: where the limits cross the curve is at 0.62 A', OX.thickness(r, r.A * r.A / r.B, 0) / r.A, (Math.sqrt(5) - 1) / 2, 1e-12); }
+    // Plummer, Deal & Griffin, class handout no. 10 (1999), table of rate constants (re-opened)
+    truth('rate constants equal the handout (dry O₂ and H₂O rows)', OX.DG.dry.C1 === 7.72e2 && OX.DG.dry.E1 === 1.23 && OX.DG.dry.C2 === 6.23e6 && OX.DG.dry.E2 === 2.0 && OX.DG.wet.C1 === 3.86e2 && OX.DG.wet.E1 === 0.78 && OX.DG.wet.C2 === 1.63e8 && OX.DG.wet.E2 === 2.05);
+    // air / SiO₂ / Si by the characteristic matrix (N = n − ik convention), same n and k
+    for (const [d, l, R] of [[0, 550, 0.367336], [100, 550, 0.102025], [300, 450, 0.417173], [490, 633, 0.233619], [1000, 405, 0.358265]]) check(`reflectance, ${d} nm oxide at ${l} nm vs characteristic matrix`, OX.reflectance(d, l), R, 0, 2e-6);
+    // M. A. Green 2008 as tabulated by refractiveindex.info (re-opened): the seven rows of the model
+    for (const [l, nn, k] of [[400, 5.613, 0.296], [450, 4.691, 0.086302], [500, 4.294, 0.044165], [550, 4.077, 0.027968], [600, 3.940, 0.019934], [650, 3.844, 0.014431], [700, 3.772, 0.010528]]) {
+      check(`Si n at ${l} nm (Green 2008)`, OX.nkSi(l)[0], nn, 1e-9); check(`Si k at ${l} nm (Green 2008)`, OX.nkSi(l)[1], k, 0, 6e-5); }
+    // Wyman, Sloan & Shirley 2013, Listing 1 (re-opened; the listing uses reciprocal widths rounded to three figures)
+    for (const [l, x, y, z] of [[450, 0.34375, 0.03341, 1.78139], [520, 0.06984, 0.70711, 0.08499], [550, 0.43371, 0.99446, 0.00876], [600, 1.05593, 0.63414, 0.00004], [650, 0.28363, 0.11005, 0]]) {
+      check(`x̄(${l} nm) vs the published listing`, OX.cmf.xbar(l), x, 0, 3e-3); check(`ȳ(${l} nm)`, OX.cmf.ybar(l), y, 0, 3e-3); check(`z̄(${l} nm)`, OX.cmf.zbar(l), z, 0, 3e-3); }
+    // limitation on the page: silicon n and k held constant outside 400–700 nm. With Green's rows at 380, 390, 750 and 780 nm (re-opened) the colour moves by at most 1 step in 255
+    { const EXT = [[380, 6.616, 0.946], [390, 6.039, 0.445], [400, 5.613, 0.296], [450, 4.691, 0.0863], [500, 4.294, 0.0442], [550, 4.077, 0.0280], [600, 3.940, 0.0199], [650, 3.844, 0.0144], [700, 3.772, 0.0105], [750, 3.717, 0.0078185], [780, 3.691, 0.0063933]];
+      const nk = l => { let i = 1; while (i < EXT.length - 1 && EXT[i][0] < l) i++; const a = EXT[i - 1], b = EXT[i], u = Math.min(1, Math.max(0, (l - a[0]) / (b[0] - a[0]))); return [a[1] + u * (b[1] - a[1]), a[2] + u * (b[2] - a[2])]; };
+      const Rext = (d, l) => { const n1 = OX.nSiO2(l), [n2, k2] = nk(l), r01 = (1 - n1) / (1 + n1), den = (n1 + n2) ** 2 + k2 * k2, re = ((n1 - n2) * (n1 + n2) - k2 * k2) / den, im = -2 * n1 * k2 / den, ph = 4 * Math.PI * n1 * d / l, c = Math.cos(ph), sn = Math.sin(ph), er = re * c - im * sn, ei = re * sn + im * c; return ((r01 + er) ** 2 + ei * ei) / ((1 + r01 * er) ** 2 + (r01 * ei) ** 2); };
+      check('extended Si table reproduces the model inside 400–700 nm', Rext(300, 520), OX.reflectance(300, 520), 1e-12);
+      let worst = 0; for (let d = 0; d <= 1000; d += 5) { const a = OX.oxideRGB(d), b = OX.rgbOf(l => Rext(d, l)); worst = Math.max(worst, ...a.map((x, i) => Math.abs(x - b[i]))); }
+      check('oxide colour with Si data from 380 to 780 nm instead of 400–700 nm: largest change (steps of 255)', worst, 1, 0, 1); }
+    check('Si consumed per oxide grown: (ρ/M)_SiO₂ / (ρ/M)_Si for 2.27 and 2.329 g/cm³', 2.27 / 60.084 / (2.329 / 28.0855), OX.SI_CONSUMED, 0.012); }
+
+  // ---- four-point probe
+  { // thin disc with an insulating edge: image sources at R²/x (two-dimensional potential), probes at ±s/2 and ±3s/2
+    const cImg = ds => { const R = ds / 2, src = [[-1.5, 1], [1.5, -1]], all = src.concat(src.map(([x, s]) => [R * R / x, s])), phi = x => all.reduce((a, [x0, s]) => a - s * Math.log(Math.abs(x - x0)), 0) / (2 * Math.PI); return 1 / (phi(-0.5) - phi(0.5)); };
+    for (const ds of [3.5, 5, 8, 12.6, 40]) check(`C(d/s = ${ds}) vs the image solution for a disc`, FP.cCircle(ds), cImg(ds), 1e-9);
+    // thickness factor from the Hankel form V = (Iρ/π)·∫[J₀(ks) − J₀(2ks)]·coth(kw) dk (scipy quad), not the image series
+    for (const [ws, F] of [[0.4, 0.99951], [0.5, 0.99736], [1.0, 0.92146], [1.25, 0.84905], [2.0, 0.63366]]) check(`F(w/s = ${ws}) vs the Hankel integral`, FP.fThick(ws), F, 0, 2e-5);
+    // Thurber et al. 1981, Tables 9 and 12 (re-opened): 300 K coefficients are those of the model; the 23 °C columns give the page's "2–3 % lower"
+    const rhoP23 = N => { const x = Math.log10(N / 1e16); return 10 ** ((-3.0769 + 2.2108 * x - 0.62272 * x * x + 0.057501 * x ** 3) / (1 - 0.68157 * x + 0.19833 * x * x - 0.018376 * x ** 3)) / (FP.Q * N); };
+    const rhoB23 = N => (0.00209 + (0.02024 - 0.00209) / (1 + (N / 3.88e18) ** -0.737)) / (FP.Q * N);
+    check('phosphorus, 1e14: 23 °C fit / 300 K fit', rhoP23(1e14) / FP.rho('P', 1e14), 0.969, 0, 0.002); check('boron, 1e14: 23 °C fit / 300 K fit', rhoB23(1e14) / FP.rho('B', 1e14), 0.972, 0, 0.002);
+    check('phosphorus, 1e16: 23 °C fit / 300 K fit', rhoP23(1e16) / FP.rho('P', 1e16), 0.973, 0, 0.002);
+    // NBS TN 555, Table 2 (re-opened)
+    truth('ASTM F84-68T currents: 100, 10, 1, 0.1, 0.01 mA with limits 0.012, 0.6, 60, 1200 Ω·cm', JSON.stringify(FP.CURRENTS) === JSON.stringify([[0.012, 0.1], [0.6, 0.01], [60, 1e-3], [1200, 1e-4], [null, 1e-5]]));
+    // tour and page
+    const m0 = FP.measure({ dop: 'B', N: 1e16, w: 0.5, d: 300, s: 1.59, I: 1e-3 }), m8 = FP.measure({ dop: 'B', N: 1e16, w: 2, d: 8, s: 1.59, I: 1e-3 });
+    check('tour start / page: 6.5 V across the 0.5 µm layer at 1 mA', m0.V, 6.55, 0, 0.05);
+    check('tour “Small samples”: 8 mm is five probe spacings', m8.ds, 5, 0, 0.05); check('… C', m8.C, 3.373, 0, 0.002); check('… 4.532·V/I is 34 % too high', m8.naive / m8.Rs - 1, 0.34, 0, 0.01);
+    check('… below 1 % from d/s = 40', FP.K_INF / FP.cCircle(40) - 1, 0.0054, 0, 0.0005);
+    truth('tour “Thick samples”: F > 0.9 at s = 1.59 mm, F ≤ 0.9 at the solution s = 0.8 mm (w = 1 mm)', FP.fThick(1 / 1.59) > 0.9 && FP.fThick(1 / 0.8) <= 0.9);
+    check('… correction under 0.3 % at w/s = 0.5', 1 - FP.fThick(0.5), 0.0026, 0, 0.0003);
+    check('tour “From resistivity to doping”: 10 Ω·cm boron (cm⁻³)', FP.dopingFor('B', 10), 1.376e15, 2e-3); check('… the solution 1.38e15 gives (Ω·cm)', FP.rho('B', 1.38e15), 10, 0, 1.5);
+    check('… boron/phosphorus resistivity at 1e14', FP.rho('B', 1e14) / FP.rho('P', 1e14), 3.05, 0, 0.02); check('… at 1e17', FP.rho('B', 1e17) / FP.rho('P', 1e17), 2.42, 0, 0.02); check('… at 1e19', FP.rho('B', 1e19) / FP.rho('P', 1e19), 1.53, 0, 0.02); check('… at 1e20', FP.rho('B', 1e20) / FP.rho('P', 1e20), 1.52, 0, 0.02);
+    { const pr = FP.vdpPair(100, 4); check('tour “Van der Pauw”: R_A = 4·R_B, the simple average is 16 % too high', Math.PI * (pr.RA + pr.RB) / (2 * Math.LN2) / 100 - 1, 0.162, 0, 0.002); }
+    check('page: depletion width in a 1e16 layer against 1e19, zero bias (µm)', SC.junction(1e19, 1e16, 0, 300).W, 0.34, 0, 0.005); check('… in a 1e14 layer (µm)', SC.junction(1e19, 1e14, 0, 300).W, 3.17, 0, 0.01); }
 }
 
 section('Edge cases found in the audit');

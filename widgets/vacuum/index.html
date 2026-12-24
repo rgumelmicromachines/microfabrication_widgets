@@ -68,7 +68,7 @@
       <ul>
         <li>Figure: the chamber (a cube) and the pipe are drawn to scale; the high-vacuum pump is a schematic turbomolecular pump of fixed size, whatever its speed.</li>
         <li>High-vacuum stage only: pumping starts at 1 Pa after 5 min of roughing; the pump speed is constant (real pumps lose speed near their ultimate pressure and at their upper pressure limit). Air-like gas at room temperature.</li>
-        <li>Pipe conductance from Knudsen's interpolation formula (viscous to molecular), with Dushman's series combination as an approximate entrance correction for short pipes (it can be off by 10–15 % for intermediate l/d). Chamber treated as a cube; its own conductance and that of valves and traps are ignored.</li>
+        <li>Pipe conductance from Knudsen's interpolation formula (viscous to molecular), with Dushman's series combination as an approximate entrance correction for short pipes (it can be off by 10–15 % for intermediate l/d). The formula asks for the mean pressure in the pipe; the model puts in the chamber pressure, which is up to twice the mean. This matters only while the gas of the volume is being pumped out and the flow is not yet molecular: solving for the pressure at the pump end as well raises the chamber pressure in that phase by up to about 10 % for the pipes of the tour, and by up to about a third for the largest pump on a small chamber. Once the volume is empty the two curves are the same. Chamber treated as a cube; its own conductance and that of valves and traps are ignored.</li>
         <li>Outgassing follows the rates used at CERN for the design of vacuum systems (Chiggiato 2017): water from unbaked metal walls, 3 × 10⁻⁹ mbar·L/(s·cm²) divided by the pumping time in hours, the same for steel and aluminium; after a bake-out a constant hydrogen rate, 3 × 10⁻¹² for stainless steel and about 10⁻¹³ for aluminium alloys. These are clean, all-metal walls. Other compilations give far more for unbaked steel (9 × 10⁻⁸ after 1 h in Leybold's table, thirty times as much), so the times are indicative. The water rate of unbaked walls does not fall as 1/t for ever; after weeks hydrogen takes over, which the page leaves out. With baked walls only the final pressure is meaningful: a bake runs under vacuum and venting brings the water back, so a pump-down from 1 Pa with baked walls does not occur. With a very small effective speed the 1/t law, extrapolated back to the first minutes, gives more gas than the pump removes, and the computed pressure first rises above the 1 Pa start: such a system would not have reached 1 Pa in 5 min of roughing. Elastomer seals, permeation and leaks are not included.</li>
         <li>Flow-regime boundaries follow O’Hanlon (molecular for Kn &gt; 1); other references put the molecular boundary at Kn &gt; 0.5.</li>
         <li>The molecules drawn in the chamber are schematic (their number falls with the logarithm of the pressure).</li>
@@ -89,7 +89,7 @@
 </main>
 
 <script src="../../assets/mfw.js?v=1dbb9fb3ee"></script>
-<script src="model.js?v=8feddc714d"></script>
+<script src="model.js?v=264782b02b"></script>
 <script src="widget.js?v=8aa5bb08ca"></script>
 <div id="page-end" hidden></div>
 </body>

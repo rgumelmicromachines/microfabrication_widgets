@@ -133,7 +133,10 @@
    of particles of 1 µm and smaller in semiconductor manufacturing; the kind of source one would need below 0.3 µm.
 
    THE MODEL
-   (1) Air: C(N, D) = 10^N·(0.1/D)^2.08 per m³ ([I99] eq. 1), for N = 1…9 and D = 0.1…5 µm.
+   (1) Air: C(N, D) = 10^N·(0.1/D)^2.08 per m³ ([I99] eq. 1), for N = 1…9 and D = 0.1…5 µm. The page offers the
+       six sizes of Table 1 and round sizes between them (SIZE_STEPS; [I15] 5.3 takes the limit at an intermediate
+       size from the formula), and round open times from 1 min to 24 h (TIME_STEPS), so that every number of the
+       standard's table and of the exercises can be set exactly.
    (2) Settling: weight = Stokes drag with slip ([K] eq. 1), derived here in one line:
            (π/6)·D³·ρ_p·g = 3πμ·v·D/C(Kn)   ⇒   v_s = ρ_p·g·D²·C(Kn)/(18μ)
    (3) Deposition onto a horizontal surface: flux J = C·v_s (particles per m² and second); on a wafer of area A in
@@ -143,7 +146,11 @@
    (5) The wafer map is one random draw of exactly this process: particle i (i = 1, 2, …) is on the wafer once the
        expected number n has passed its arrival mark τ_i, the τ_i being a unit-rate Poisson process; positions are
        uniform over the wafer. The same marks are used for every setting of one "wafer number", so particles only
-       ever appear as n grows.
+       ever appear as n grows. The wafer number is the seed of the generator. The offset of the seed (SEED_OFFSET)
+       was picked so that wafer no. 1, the wafer of the tour, is a typical draw: its particle count and its counted
+       yield lie within one standard deviation of the expectation in every state of the tour and of the exercises
+       (the first offset tried gave a wafer that ran 3 to 3.6 standard deviations high). The other wafers are
+       whatever their seeds give; the twenty together scatter around the expectation (tests/verify.js).
 
    ASSUMPTIONS (also on the page under "Model & limitations")
    - The air holds exactly the class limit at the considered size. Real rooms in operation are usually well below
@@ -213,6 +220,20 @@
   const fed209 = N => (Number.isInteger(N) && N >= 3 && N <= 8 ? 10 ** (N - 3) : null);
   const M3_PER_FT3 = 1 / 35.3;                              // [T] Table 3-5: 100 per ft³ = 3 530 per m³
 
+  // ------------------------------------------------------------------ what the sliders offer (choices of the page)
+  /** Considered sizes (µm): the six of Table 1 and round sizes between them. */
+  const SIZE_STEPS = [0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.7, 1, 1.5, 2, 3, 4, 5];
+  /** Times the wafer lies open (minutes): round values from 1 min to 24 h. */
+  const TIME_STEPS = [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
+  /** Value at position i of such a list. Between two positions (the figure glides from one to the next) the
+      geometric mean weighted by the fraction, so a whole position gives the listed value exactly. */
+  const stepValue = (list, i) => {
+    const k = Math.min(list.length - 1, Math.max(0, i)), a = Math.floor(k), f = k - a;
+    return f < 1e-9 ? list[a] : list[a] * (list[a + 1] / list[a]) ** f;
+  };
+  /** Position of the value x in such a list, −1 if it is not one of the offered values. */
+  const stepIndex = (list, x) => list.findIndex(s => Math.abs(s - x) <= 1e-9 * s);
+
   // ------------------------------------------------------------------ settling
   const SLIP = { alpha: 1.165, beta: 0.483, gamma: 0.997 }; // [K] abstract
   const MFP = 67.3e-9;                                      // m, mean free path of air at 101.3 kPa and 23 °C [K] sec. 3.2
@@ -234,6 +255,8 @@
   const fallout5 = (c5, room) => 10 * 1.076 * HAMBERG_P[room] * (c5 * M3_PER_FT3) ** 0.773;
 
   // ------------------------------------------------------------------ yield [B]
+  /** Mean number of particles ≥ D µm on a die of edge a (mm) after tMin minutes in air at the limit of class N. */
+  const perDie = (N, D, tMin, a) => flux(N, D) * tMin * 60 * 1e-4 * a * a / 100;
   const yPoisson = lam => Math.exp(-lam);
   const yMurphy = lam => (lam < 1e-9 ? 1 : ((1 - Math.exp(-lam)) / lam) ** 2);
   const ySeeds = lam => 1 / (1 + lam);
@@ -259,13 +282,14 @@
     return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
   const M_SIM = 20000;                                      // particles kept per wafer; beyond that see waferMap
+  const SEED_OFFSET = 511;                                  // picked: wafer no. 1 is a typical draw, see THE MODEL (5)
   const sets = new Map();
   /** Particle sequence of wafer number `seed`: arrival marks tau (unit-rate Poisson process, in units of the expected
       number on the wafer) and positions x, y in units of the wafer radius, uniform over the disc. */
   function particleSet(seed) {
     seed = Math.round(seed);
     if (sets.has(seed)) return sets.get(seed);
-    const r = rng(seed * 7919 + 17), tau = new Float64Array(M_SIM), x = new Float32Array(M_SIM), y = new Float32Array(M_SIM);
+    const r = rng(seed * 7919 + SEED_OFFSET), tau = new Float64Array(M_SIM), x = new Float32Array(M_SIM), y = new Float32Array(M_SIM);
     let t = 0;
     for (let i = 0; i < M_SIM; i++) {
       t += -Math.log(1 - r()); tau[i] = t;
@@ -311,6 +335,7 @@
   }
 
   return { SIZES, D_MIN, D_MAX, N_MIN, N_MAX, EXPONENT, D_REF, TABLE_2015, DROPPED_1999, limit, limitRounded, tabulated, span, inSpan, gap, classOf, fed209, M3_PER_FT3,
-    SLIP, MFP, MU, G, RHO_P, slip, settle, flux, HAMBERG_P, HAMBERG_ROOM, fallout5, yPoisson, yMurphy, ySeeds, yNegBin,
-    WAFER_D, WAFER_AREA, dieGrid, M_SIM, particleSet, waferMap, state };
+    SIZE_STEPS, TIME_STEPS, stepValue, stepIndex,
+    SLIP, MFP, MU, G, RHO_P, slip, settle, flux, HAMBERG_P, HAMBERG_ROOM, fallout5, perDie, yPoisson, yMurphy, ySeeds, yNegBin,
+    WAFER_D, WAFER_AREA, dieGrid, M_SIM, SEED_OFFSET, particleSet, waferMap, state };
 }));

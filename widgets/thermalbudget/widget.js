@@ -16,6 +16,8 @@
   // whole per cent in the middle, one decimal near the ends, so that 99.6 % and 0.4 % do not read as 100 % and 0 %
   const pct = x => (x >= 0.9995 ? '100 %' : x <= 0 ? '0 %' : x < 0.00095 ? `${tr(100 * x, 1)} %` : `${fmt.num(100 * x, x > 0.99 || x < 0.0995 ? 1 : 0)} %`);
   const sci = (x, u) => `${fmt.sci(x, 1)} ${u}`;
+  // shares under the bars: never longer than '99.9 %', so that every chip keeps the room measured for it
+  const share = x => (x > 0 && x < 0.00095 ? '<0.1 %' : pct(x)), WIDEST = ['<0.1 %', '100 %', '99.9 %', '88.8 %', '44.4 %', '00.0 %'];
 
   // numbers of the tour, taken from the model so that the texts cannot drift from the figure
   const TOUR = (() => {
@@ -24,7 +26,7 @@
     const tEq1050 = TB.D('B', 900) * 1800 / TB.D('B', 1050);
     const spike = TB.step('B', { T: 1050, t: 1, r: 100, ramps: true });
     const hot = TB.step('B', { T: 1060, t: 1, r: 100, ramps: true }), deg = TB.step('B', { T: 1051, t: 1, r: 100, ramps: true });
-    return { L1, tEq, tEq1050, rampGain: spike.total / spike.hold, lenGain: Math.sqrt(hot.total / spike.total) - 1, lenPerDeg: Math.sqrt(deg.total / spike.total) - 1, dGain: TB.D('B', 1060) / TB.D('B', 1050) - 1 };
+    return { L1, tEq, tEq1050, rampGain: spike.total / spike.hold, budGain: hot.total / spike.total - 1, lenGain: Math.sqrt(hot.total / spike.total) - 1, lenPerDeg: Math.sqrt(deg.total / spike.total) - 1, dGain: TB.D('B', 1060) / TB.D('B', 1050) - 1 };
   })();
 
   let memoKey = null, memo = null;
@@ -50,7 +52,7 @@
   // ---------------------------------------------------------- layout (scene units, 16:9 frame: x ±7.11, y ±4)
   const LX0 = -6.2, LW = 5.2, SW = LW / 2;                       // recipe: left edge, width, width of one step
   const AY = 0.25, AH = 2.7, T_LO = 600, T_HI = 1300;            // temperature axis
-  const BB0 = -1.0, BB1 = -0.7, BA0 = -2.4, BA1 = -2.1;         // bars: thermal budget, width
+  const BB0 = -0.92, BB1 = -0.62, BA0 = -2.46, BA1 = -2.16;     // bars: thermal budget, width
   const PX = 0.95, PY = -2.7, PW = 5.9, PH = 5.3;                // profile plot
   const T_TITLE = 0.22, T_KEY = 0.2, T_TICK = 0.2, T_FOOT = 0.18;
   const DASH = [0.1, 0.08], DOT = [0.03, 0.07], NBD = [0.08, 0.08];
@@ -125,26 +127,29 @@
         if (o.hatched) hatch(x, y - 0.08, 0.2, 0.16, c);
         p.text(label, x + 0.28, y, { size: T_KEY, color: C.text });
       });
+      // where the second chip of a row starts: under step 2 of the recipe, or further right if the widest first label needs it
+      const second = lead => LX0 + Math.max(SW, 0.28 + Math.max(...WIDEST.map(q => p.measure(lead + q, T_KEY))) + 0.25);
       { // thermal budget: the D·t of every step, the part collected on its ramps hatched
         const tot = v.total, f = x => x / tot, segs = [];
         for (let i = 0; i < v.n; i++) { segs.push([f(v.parts[i].hold), col[i], false]); segs.push([f(v.parts[i].ramp), col[i], true]); }
-        p.text('thermal budget ΣDt', LX0, -0.42, { size: T_TITLE, bold: true, color: C.greyA });
-        p.text(`like ${secs(v.teq)} at ${degC(TB.T_REF)}`, LX0 + LW, -0.42, { size: T_KEY, color: C.text, align: 'right' });
+        p.text('thermal budget ΣDt', LX0, -0.36, { size: T_TITLE, bold: true, color: C.greyA });
+        p.text(`like ${secs(v.teq)} at ${degC(TB.T_REF)}`, LX0 + LW, -0.36, { size: T_KEY, color: C.text, align: 'right' });
         bar(BB0, BB1, segs);
-        chip(LX0, -1.26, col[0], `step 1: ${pct(f(v.parts[0].total))}`);
-        chip(LX0 + 1.75, -1.26, col[1], `step 2: ${pct(v.n === 2 ? f(v.parts[1].total) : 0)}`, { alpha: v.on2 ? 1 : 0.001 });
-        chip(LX0 + 3.5, -1.26, C.greyB, `ramps: ${pct(f(v.parts.reduce((q, s) => q + s.ramp, 0)))}`, { alpha: v.ramps ? 1 : 0.001, hatched: true });
+        chip(LX0, -1.17, col[0], `step 1: ${share(f(v.parts[0].total))}`);
+        chip(second('step 1: '), -1.17, col[1], `step 2: ${share(v.n === 2 ? f(v.parts[1].total) : 0)}`, { alpha: v.on2 ? 1 : 0.001 });
+        // the ramps are a part of the steps, not a third share: a line of their own, worded as a part
+        chip(LX0, -1.43, C.greyB, `of which on the ramps: ${share(f(v.parts.reduce((q, s) => q + s.ramp, 0)))}`, { alpha: v.ramps ? 1 : 0.001, hatched: true });
       }
       { // width of the profile: the straggle of the implant and the heat
         const sh = v.share, segs = [[sh.implant, colI, false]];
         for (let i = 0; i < v.n; i++) segs.push([sh.hold[i] + sh.ramp[i], col[i], false]);
-        p.text('width σ of the profile', LX0, -1.8, { size: T_TITLE, bold: true, color: C.greyA });
-        p.text('σ^2 = ΔR_p^2 + 2ΣDt', LX0 + LW, -1.8, { size: T_KEY, color: C.text, align: 'right' });
+        p.text('width σ of the profile', LX0, -1.9, { size: T_TITLE, bold: true, color: C.greyA });
+        p.text('σ^2 = ΔR_p^2 + 2ΣDt', LX0 + LW, -1.9, { size: T_KEY, color: C.text, align: 'right' });
         bar(BA0, BA1, segs);
-        chip(LX0, -2.64, colI, `implant: ${pct(sh.implant)}`);
-        chip(LX0 + 2.1, -2.64, col[0], `hot steps: ${pct(v.heat)}`, { c2: v.on2 ? col[1] : null });
+        chip(LX0, -2.71, colI, `implant: ${share(sh.implant)}`);
+        chip(second('implant: '), -2.71, col[0], `hot steps: ${share(v.heat)}`, { c2: v.on2 ? col[1] : null });
       }
-      p.text(`σ: ${nm(v.sig0)} → ${nm(v.sigN)} · √(ΣDt) = ${nm(v.len)}`, LX0, -3.02, { size: T_KEY, color: C.text });
+      p.text(`σ: ${nm(v.sig0)} → ${nm(v.sigN)} · √(ΣDt) = ${nm(v.len)}`, LX0, -3.06, { size: T_KEY, color: C.text });
       p.text('Temperatures and the bars are to scale.', LX0, -3.44, { size: T_FOOT, color: C.muted });
       p.text('Time axis and ramp slopes are schematic.', LX0, -3.72, { size: T_FOOT, color: C.muted });
 
@@ -188,10 +193,10 @@
     steps: [
       { name: 'Heat after the implant', caption: 'Every hot step widens the implanted profile', set: { dop: 'B', E: 50, T1: 1000, t1: 1800, on2: false, ramps: false }, duration: 1.5,
         text: v => `${CAP[v.dop]} was implanted at ${keV(v.E)}: a Gaussian ${nm(v.sig0)} wide (dashed, right). The wafer then spends ${secs(v.t1)} at ${degC(v.T1)}, where D = ${fmt.sci(v.parts[0].D, 1)} cm²/s. The profile stays close to a Gaussian and its width grows to σ = √(ΔR<sub>p</sub>² + 2Dt) = ${nm(v.sigN)}; the junction moves from ${nm(v.xj0)} to ${nm(v.xjN)}. The lower bar on the left shows how much of σ² the implant brought and how much the heat added.` },
-      { name: 'The same step twice', view: 'right', caption: '(Dt)_{eff} = D_1t_1 + D_2t_2: the products add, the lengths do not', from: { dop: 'B', E: 50, T1: 1000, t1: 1800, on2: false, ramps: false }, set: { on2: true, T2: 1000, t2: 1800 }, duration: 2,
+      { name: 'The same step twice', view: 'left', caption: '(Dt)_{eff} = D_1t_1 + D_2t_2: the products add, the lengths do not', from: { dop: 'B', E: 50, T1: 1000, t1: 1800, on2: false, ramps: false }, set: { on2: true, T2: 1000, t2: 1800 }, duration: 2,
         ask: { q: v => `Later in the process the wafer goes through the same ${secs(v.t1)} at ${degC(v.T1)} a second time, during an oxidation, say. The diffusion length √(Dt) of one such step is ${nm(v.len)}. What is it for both together?`,
           options: [`${nm(2 * TOUR.L1)}: twice as far`, `${nm(Math.SQRT2 * TOUR.L1)}: √2 times as far`, `Still ${nm(TOUR.L1)}: this dopant has already diffused`], correct: 1 },
-        text: v => `The final profile depends only on the sum of the D·t products of all steps: (Dt)<sub>eff</sub> = D<sub>1</sub>t<sub>1</sub> + D<sub>2</sub>t<sub>2</sub>. Two equal steps double D·t, so the length grows by √2, to ${nm(v.len)}. The profile after step 1 is dotted, the final one solid: σ = ${nm(v.sigN)}, junction at ${nm(v.xjN)}. Every oxidation, deposition and anneal that follows an implant adds to this sum, which is called the thermal budget.` },
+        text: v => `The final profile depends only on the sum of the D·t products of all steps: (Dt)<sub>eff</sub> = D<sub>1</sub>t<sub>1</sub> + D<sub>2</sub>t<sub>2</sub>. Two equal steps double D·t, so the length grows by √2, to ${nm(v.len)}. On the right, the profile after step 1 is dotted and the final one solid: σ = ${nm(v.sigN)}, junction at ${nm(v.xjN)}. Every oxidation, deposition and anneal that follows an implant adds to this sum, which is called the thermal budget.` },
       { name: 'Hot and short', caption: v => `D(${degC(v.T2)}) is ${tr(TB.D(v.dop, v.T2) / TB.D(v.dop, v.T1))} × D(${degC(v.T1)})`, from: { dop: 'B', E: 50, T1: 900, t1: 1800, on2: false, ramps: false }, set: { on2: true, T2: 1100, t2: TOUR.tEq }, duration: 2,
         ask: { q: v => `Step 1 is now ${secs(v.t1)} at ${degC(v.T1)}. A second step at 1100 °C is to add exactly the same D·t. How long may it last?`,
           options: [`About ${secs(1800 * 1173.15 / 1373.15)}: a little shorter, like the absolute temperature`, `About ${secs(180)}: ten times shorter`, `About ${secs(TOUR.tEq)}`], correct: 2 },
@@ -207,7 +212,7 @@
       { name: 'Ten degrees', caption: v => `${degC(v.T1)}: √(ΣDt) = ${nm(v.len)}`, from: { dop: 'B', E: 50, T1: 1050, t1: 1, on2: false, ramps: true, r1: 100 }, set: { T1: 1060 }, duration: 2,
         ask: { q: v => `The temperature sensor of the tool reads 10 °C low, so the spike peaks at 1060 °C instead of ${degC(v.T1)}. By how much does the diffusion length √(Dt), now ${nm(v.len)}, grow?`,
           options: ['About 1 %, like the absolute temperature', `About ${fmt.num(100 * TOUR.lenGain, 0)} %`, `About ${fmt.num(100 * TOUR.dGain, 0)} %`], correct: 1 },
-        text: v => `Ten degrees raise D by ${fmt.num(100 * TOUR.dGain, 0)} %, and the length goes with the square root: ${fmt.num(100 * TOUR.lenGain, 0)} % more, ${nm(v.len)} now. A single degree makes ${fmt.num(100 * TOUR.lenPerDeg, 1)} %. A maker of anneal tools reported a similar figure for another quantity, the junction depth of a 500 eV boron implant: 1 % per °C for a spike at 1050 °C. Their tool held the peak to 1 °C from wafer to wafer and to 3 °C across a wafer, and even so they expected ten times more spread in junction depth from the temperature than from the time near the peak.` },
+        text: v => `Ten degrees raise D at the peak by ${fmt.num(100 * TOUR.dGain, 0)} %. The D·t of the spike grows a little more, by ${fmt.num(100 * TOUR.budGain, 0)} %, because each ramp also counts for longer at the hotter peak. The length goes with the square root: ${fmt.num(100 * TOUR.lenGain, 0)} % more, ${nm(v.len)} now. A single degree makes ${fmt.num(100 * TOUR.lenPerDeg, 1)} %. A maker of anneal tools reported a similar figure for another quantity, the junction depth of a 500 eV boron implant: 1 % per °C for a spike at 1050 °C. Their tool held the peak to 1 °C from wafer to wafer and to 3 °C across a wafer, and even so they expected ten times more spread in junction depth from the temperature than from the time near the peak.` },
       { name: 'Shallow implants', caption: v => `${keV(v.E)}: the hot step makes up ${pct(v.heat)} of σ²`, set: { dop: 'B', E: 50, T1: 1000, t1: 600, on2: false, ramps: false }, duration: 1,
         task: v => `After ${secs(v.t1)} at ${degC(v.T1)} the heat makes up ${pct(v.heat)} of σ² of this ${keV(v.E)} implant; most of the width is still the straggle of the implant. Lower the <b>Implant energy</b> until the hot step makes up more than half of σ² (in the lower bar the coloured part is then longer than the grey one).`,
         goal: v => v.heat > 0.5, solution: { E: 15 },

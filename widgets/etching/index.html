@@ -42,11 +42,11 @@
       <table>
         <tr><th>Etchant</th><th>Si (100)</th><th>SiO₂</th><th>Si₃N₄</th><th>Resist</th></tr>
         <tr><td>KOH 30 %, 80 °C</td><td>1.1 µm/min</td><td>7.7 nm/min</td><td>≈ 0</td><td>dissolves</td></tr>
-        <tr><td>TMAH 25 %, 80 °C</td><td>≈ 0.55 µm/min</td><td>~10⁴× slower than Si</td><td>≈ 0</td><td>not usable</td></tr>
+        <tr><td>TMAH 25 %, 80 °C</td><td>≈ 0.55 µm/min</td><td>≈ 0.1 nm/min</td><td>≈ 0</td><td>not usable</td></tr>
         <tr><td>HNA type: HNO₃/H₂O/NH₄F, RT</td><td>0.15 µm/min</td><td>8.7 nm/min</td><td>–</td><td>usable</td></tr>
         <tr><td>Bosch DRIE</td><td>1.5–2.4 µm/min*</td><td>≈ 24 nm/min</td><td>–</td><td>≈ 30–35 nm/min</td></tr>
       </table>
-      <p class="note">Williams, Gupta &amp; Wasilik (2003); TMAH after Tabata (2001). * rates of the 2003 tool; newer DRIE tools and recipes are considerably faster – use the rate of your own tool.</p>
+      <p class="note">Williams, Gupta &amp; Wasilik (2003); TMAH after Tabata (2001), who measured 1.0 µm/min for Si(100) and 0.23 nm/min for SiO₂ at 90 °C in 22 % TMAH, a ratio of about 4300 (5500 at 80 °C with the activation energies used here). * rates of the 2003 tool; newer DRIE tools and recipes are considerably faster – use the rate of your own tool.</p>
     </article>
 
     <article class="card tasks">
@@ -70,6 +70,7 @@
         <li>Rates are constant in time: no loading effect, no aspect-ratio-dependent etching (ARDE) in DRIE, no hydrogen-bubble roughness. The temperature dependence uses one activation energy per material.</li>
         <li>When the mask is consumed the drawing stops changing – in reality the whole surface would then be attacked.</li>
         <li>A closed V-groove deepens only as its {111} walls recede. A groove that closes just below the wafer thickness therefore reaches the back side much later than the wafer thickness divided by the (100) rate; the break-through time in the read-out takes this into account.</li>
+        <li>In DRIE the etch rates of the masks follow the silicon rate slider: the selectivity (about 60 : 1 for photoresist, 80 : 1 for thermal oxide, from the rates of the 2003 tool) is taken as constant. Real selectivities change with the recipe.</li>
         <li>DRIE scallops and the mask thickness are drawn larger than real for visibility; the scallops are drawn at most a fifth of the trench width deep. At scales where the window is too narrow for a dimension arrow, only its label <i>W</i> is shown.</li>
       </ul>
     </article>

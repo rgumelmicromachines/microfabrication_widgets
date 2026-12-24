@@ -1785,7 +1785,7 @@
           mark(k, true); verdict.textContent += award(k === q.correct ? 'right' : 'wrong'); caption(true); explain(); solved(); replay();
           say(`${verdict.textContent} ${resolveText(st.text, this.values)}`);
           if (focused) box.focus({ preventScroll: true });                // the button is disabled now: keep the keyboard in the tour
-          setTimeout(() => { if (this.step === i) reveal(false, null, SLOW); }, 500);   // a moment to look up from the buttons to the figure
+          setTimeout(() => { if (this.step === i && this.mode === 'tour') reveal(false, null, SLOW); }, 500);   // a moment to look up from the buttons to the figure
           if (st.enter) st.enter(this);
         }));
         say(`${head} ${S.question}: ${qEl.textContent} ${S.answers(btns.length)}.`);
@@ -1983,6 +1983,7 @@
         // opened with #tour; the steps set the layers they name themselves
         const ex = this.cfg.explore || {}, own = this.cfg.layers || {};
         (ex.show || []).concat(ex.hide || []).forEach(n => { if (!this._stepLayers.has(n)) this._fadeLayer(n, n in own ? (own[n] ? 1 : 0) : 1, 0.5); });
+        if (this._tourHidden) { Object.assign(this.P, this._tourHidden); this._tourHidden = null; }   // see below
         this.goStep(this.step >= 0 ? this.step : 0);
       } else {
         const ex = this.cfg.explore || {};
@@ -1990,6 +1991,14 @@
         (ex.hide || []).forEach(n => this._fadeLayer(n, 0, 0.5));
         this.caption('', true); this._capSrc = null; this._textSrc = null; this._goalFn = null;
         this._dockWant = null; this._dockApply(); this._capHold(null);
+        // parameters without a control that the steps drive (`hidden: true`: what a question covers, how far a scan
+        // has come) belong to the tour: Explore shows the figure with their declared values. They are kept for the
+        // way back, so that the step is found as it was left. And the figure is drawn again: a page may draw
+        // differently in the two modes (w.mode), and nothing else here would ask for a frame.
+        const P = this.cfg.params || {};
+        this._tourHidden = {};
+        this._stepKeys.forEach(k => { if (P[k] && P[k].hidden) { this._endTween(k); this._tourHidden[k] = this.P[k]; this.P[k] = P[k].value; } });
+        this.dirty = true;
         this._resetHeights();
         this._setExplain(resolveText(this.cfg.freeText || this.S.free, this.values));
       }

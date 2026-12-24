@@ -221,23 +221,140 @@
     hours(h) { return h < 1 ? `${fmt.sig(h * 60, 2)} min` : `${fmt.sig(h, 3)} h`; },
   };
 
-  /** Plain-text approximation of a LaTeX string (used for snapshots and when KaTeX is unavailable). */
-  const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', varepsilon: 'ε', theta: 'θ',
-    lambda: 'λ', mu: 'μ', nu: 'ν', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Omega: 'Ω',
-    cdot: '·', times: '×', approx: '≈', le: '≤', ge: '≥', leq: '≤', geq: '≥', pm: '±', infty: '∞', to: '→',
-    Rightarrow: '⇒', rightarrow: '→', propto: '∝', partial: '∂', perp: '⊥', circ: '°', degree: '°',
-    ln: 'ln', log: 'log', exp: 'exp', sin: 'sin', cos: 'cos', tan: 'tan', min: 'min', max: 'max', quad: ' ', qquad: '  ' };
+  /** Plain-text reading of a LaTeX formula, shown when KaTeX cannot be loaded (see ensureKaTeX). Nothing of the
+      formula may be lost: a command without an entry below is written out by its name.
+      - Greek letters and symbols by the table TEX_SYM (\phi and \varphi stay two letters, as in KaTeX);
+      - exponents and indices of digits as ² and ₂, others as x^n, t_ox, x_(j,0); e^{…} as exp(…);
+      - \frac{a}{b} as a/b, with brackets wherever a reader could split it differently; \sqrt as √(…);
+      - spaces as TeX sets them: none from the source, one around relations and binary + and −, \, and \quad kept. */
+  const TEX_SYM = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ',
+    vartheta: 'ϑ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', varpi: 'ϖ', rho: 'ρ', varrho: 'ϱ', sigma: 'σ',
+    varsigma: 'ς', tau: 'τ', upsilon: 'υ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ',
+    Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+    infty: '∞', partial: '∂', nabla: '∇', hbar: 'ℏ', ell: 'ℓ', perp: '⊥', parallel: '∥', angle: '∠', circ: '∘', degree: '°', prime: '′',
+    square: '□', dots: '…', ldots: '…', cdots: '⋯', langle: '⟨', rangle: '⟩', mid: '|', vert: '|', Vert: '‖', ast: '*', star: '⋆',
+    bullet: '•', emptyset: '∅', forall: '∀', exists: '∃', Re: 'Re', Im: 'Im', lbrace: '{', rbrace: '}', lbrack: '[', rbrack: ']',
+    backslash: '\\', div: '÷', cup: '∪', cap: '∩', oplus: '⊕', otimes: '⊗', setminus: '∖' };
+  // relations take a space on both sides; ± and ∓ are spaced like + and − (not when they are signs)
+  const TEX_REL = { approx: '≈', le: '≤', ge: '≥', leq: '≤', geq: '≥', ll: '≪', gg: '≫', ne: '≠', neq: '≠', equiv: '≡', sim: '∼', simeq: '≃',
+    cong: '≅', propto: '∝', to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', Leftarrow: '⇐',
+    Leftrightarrow: '⇔', Longrightarrow: '⟹', Longleftrightarrow: '⟺', longrightarrow: '⟶', mapsto: '↦', uparrow: '↑', downarrow: '↓',
+    in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', times: '×' };
+  const TEX_BIN = { pm: '±', mp: '∓' };
+  const TEX_FN = new Set(['ln', 'log', 'lg', 'exp', 'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'sinh', 'cosh', 'tanh', 'coth', 'arcsin', 'arccos',
+    'arctan', 'min', 'max', 'lim', 'sup', 'inf', 'det', 'arg', 'gcd', 'erf', 'erfc', 'sinc']);
+  const TEX_BIG = { sum: '∑', prod: '∏', int: '∫', oint: '∮', iint: '∬' };
+  const TEX_ACCENT = { bar: '\u0304', overline: '\u0304', tilde: '\u0303', widetilde: '\u0303', hat: '\u0302', widehat: '\u0302', vec: '\u20d7', dot: '\u0307', ddot: '\u0308' };
+  const TEX_FONT = new Set(['mathrm', 'mathbf', 'mathit', 'mathsf', 'mathtt', 'mathnormal', 'operatorname', 'boldsymbol', 'bm', 'boxed', 'underline',
+    'underbrace', 'overbrace', 'mathcal', 'mathscr', 'mathbb']);
+  const TEX_TEXT = new Set(['text', 'textrm', 'textit', 'textbf', 'textsf', 'texttt', 'textnormal', 'mbox']);
+  const TEX_SKIP = new Set(['left', 'right', 'middle', 'big', 'Big', 'bigg', 'Bigg', 'bigl', 'bigr', 'Bigl', 'Bigr', 'biggl', 'biggr', 'Biggl', 'Biggr',
+    'bigm', 'Bigm', 'displaystyle', 'textstyle', 'scriptstyle', 'limits', 'nolimits', 'nonumber', 'strut', 'mathstrut', 'hfill', 'centering']);
+  const TEX_SCRIPT = { E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ', B: 'ℬ' }, TEX_BB = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' };
+  const TEX_HALF = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾' };
+  const SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
+  const TEX_WORD = /^[\p{L}\p{N}\p{M}.₀-₉⁰¹²³⁴-⁹⁻⁺_°′√]+$/u;                 // one factor: needs no brackets in a fraction or under a root
+  const TEX_OPERAND = /[\p{L}\p{N}\p{M})\]}|°′*₀-₉⁰¹²³⁴-⁹⁻⁺∞…%!.]$/u;      // what a binary sign can follow
   function texToText(tex) {
-    let s = tex.replace(/\\(?:mathrm|text|mathbf|operatorname)\{([^{}]*)\}/g, '​$1​')
-      .replace(/\\([dt]?frac)\b/g, '\\frac')
-      .replace(/\\([A-Za-z]+)/g, (m0, w) => (w === 'frac' || w === 'sqrt' ? m0 : (GREEK[w] !== undefined ? GREEK[w] : '')));
-    const scripts = t => t.replace(/\^\{([^{}]*)\}/g, (m0, g) => fmt.sup(g)).replace(/\^(\w)/g, (m0, g) => fmt.sup(g))
-      .replace(/_\{([^{}]*)\}/g, '$1').replace(/_(\w)/g, '$1');
-    for (let i = 0; i < 5; i++) {
-      s = scripts(s).replace(/\\sqrt\{([^{}]*)\}/g, '√⟮$1⟯').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '⟮$1⟯/⟮$2⟯');
-    }
-    s = scripts(s).replace(/\\[,;!: ]/g, ' ').replace(/[{}​]/g, '').replace(/\s+/g, ' ').trim();
-    return s.replace(/⟮([^⟮⟯\s+\-−·*/=]+)⟯/g, '$1').replace(/⟮/g, '(').replace(/⟯/g, ')');
+    const s = String(tex);
+    let i = 0;
+    const tight = t => t.replace(/\s*([+−±∓=<>≤≥≈≪≫∝·×/])\s*/g, '$1').trim();          // scripts are set without spaces
+    // one factor (E_a, 2kT, √(Dt), a group already in brackets) stands in a fraction as it is; anything else gets brackets
+    // (a numerator may also be a factor with its argument, Y(θ)/Y₀; below the bar that would read as a product)
+    const bracket = (t, num) => (TEX_WORD.test(t) || (num ? /^[\p{L}\p{N}\p{M}_₀-₉√∛∜]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)[⁰¹²³⁴-⁹⁻⁺]*$/u : /^[√∛∜]?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)[⁰¹²³⁴-⁹⁻⁺]*$/).test(t) ? t : `(${t})`);
+    // does a factor follow here (a letter, a number, a bracket, a symbol)? Then a fraction before it needs brackets.
+    const factorNext = () => {
+      let j = i;
+      for (;;) { if (s[j] === ' ') j++; else if (s[j] === '\\' && ',;:! '.includes(s[j + 1])) j += 2; else break; }
+      if (/[A-Za-z0-9([]/.test(s[j] || '')) return true;
+      const m = s[j] === '\\' && /^[A-Za-z]+/.exec(s.slice(j + 1)), n = m && m[0];
+      return !!n && (n in TEX_SYM || n in TEX_BIG || n in TEX_ACCENT || TEX_FN.has(n) || TEX_FONT.has(n) || /^(?:[dtc]?frac|sqrt|left|[Bb]igg?l)$/.test(n));
+    };
+    // text: inside \text{…}, where spaces count; script: inside an exponent or index; one: a single token (an argument without braces)
+    const seq = (text, script, one) => {
+      let out = '', fn = '', eAt = -1;                                            // fn: a function name ('f') or a big operator ('o') waits for what it applies to
+      let subAt = -1;                                                  // where an index in letters ends: K_T t, not K_Tt
+      const operand = t => { if ((fn && !/^[([]/.test(t)) || (subAt === out.length && /^[\p{L}\p{N}]/u.test(t))) out += ' '; fn = ''; out += t; };
+      const rel = t => { fn = ''; out = script ? out + t : `${out.trimEnd()} ${t} `; };
+      const bin = t => { fn = ''; out = !script && TEX_OPERAND.test(out.trimEnd()) ? `${out.trimEnd()} ${t} ` : out + t; };
+      const arg = (asText, asScript) => { if (!asText) while (s[i] === ' ') i++; if (s[i] === '{') { i++; const r = seq(asText, asScript); i++; return r; } return seq(asText, asScript, true); };
+      while (i < s.length && s[i] !== '}') {
+        const c = s[i];
+        if (c === '\\') {
+          const m = /^[A-Za-z]+/.exec(s.slice(i + 1)), n = m ? m[0] : s[i + 1] || '';
+          i += 1 + n.length;
+          if (m) while (s[i] === ' ') i++;                              // TeX swallows the spaces after a command word
+          if (n === ',' || n === ';' || n === ':' || n === '>' || n === ' ') { if (!fn) out += ' '; }
+          else if (n === '!') { /* negative space */ }
+          else if (n === 'quad' || n === 'qquad') { fn = ''; out += n === 'quad' ? '\u2003' : '\u2003\u2003'; }
+          else if (n === '\\') { if (s[i] === '[') i = s.indexOf(']', i) + 1 || s.length; fn = ''; out = `${out.trimEnd()}; `; }   // line break (cases, aligned)
+          else if (n === 'begin' || n === 'end') { const env = arg(true); if (env === 'cases') out += n === 'begin' ? '{ ' : ' }'; }
+          else if (TEX_SKIP.has(n)) { if ((n === 'left' || n === 'right') && s[i] === '.') i++; }
+          else if (/^[dtc]?frac$/.test(n) || n === 'binom') {
+            const a = arg().trim(), b = arg().trim(), half = n !== 'binom' && TEX_HALF[`${a}/${b}`];
+            const f = n === 'binom' ? `C(${a}, ${b})` : half || `${bracket(a, true)}/${bracket(b)}`;
+            const lone = half || n === 'binom';
+            if (fn === 'f') { fn = ''; out += lone ? ` ${f}` : `(${f})`; }                 // ln(a/b)
+            else {                                                         // x(a/b) and (a/b)x, but ∑ a/b
+              const wrap = !lone && !script && ((!fn && TEX_OPERAND.test(out)) || factorNext());
+              if (fn) { fn = ''; out += ' '; }
+              operand(wrap ? `(${f})` : f);
+            }
+          }
+          else if (n === 'sqrt') {
+            let root = '';
+            if (s[i] === '[') { const j = s.indexOf(']', i) + 1 || s.length; root = fmt.sup(s.slice(i + 1, j - 1)); i = j; }
+            const a = arg().trim();                                       // √y, √N_d, √2, but √(2π) and √(Dt)
+            operand(`${root === '³' ? '∛' : root === '⁴' ? '∜' : root + '√'}${/^(?:\p{L}\p{M}*(?:_[\p{L}\p{N}]+|[₀-₉]+)?|[\p{N}.]+)$/u.test(a) ? a : `(${a})`}`);
+          }
+          else if (TEX_TEXT.has(n)) { const a = arg(true); fn = ''; out += (!script && TEX_OPERAND.test(out) && /^[\p{L}\p{N}]/u.test(a) ? ' ' : '') + a; }
+          else if (TEX_FONT.has(n)) {
+            let a = arg(false, script);
+            if (n === 'mathcal' || n === 'mathscr') a = a.replace(/[A-Z]/g, ch => TEX_SCRIPT[ch] || ch);
+            if (n === 'mathbb') a = a.replace(/[A-Z]/g, ch => TEX_BB[ch] || ch);
+            if (TEX_FN.has(a)) { if (TEX_OPERAND.test(out)) out += ' '; out += a; fn = 'f'; } else operand(a);   // \mathrm{erfc}
+          }
+          else if (n in TEX_ACCENT) operand(arg(false, script).replace(/[^\u0300-\u036f\u20d0-\u20ff]/gu, ch => ch + TEX_ACCENT[n]).normalize('NFC'));
+          else if (n === 'phantom' || n === 'hphantom' || n === 'vphantom' || n === 'color') arg(true);
+          else if (n === 'textcolor') { arg(true); operand(arg(text, script)); }
+          else if (TEX_FN.has(n)) { if (TEX_OPERAND.test(out)) out += ' '; out += n; fn = 'f'; }
+          else if (n in TEX_BIG) { if (TEX_OPERAND.test(out)) out += ' '; out += TEX_BIG[n]; fn = 'o'; }
+          else if (n === 'times' && /[0-9]$/.test(out) && s.startsWith('10^', i)) { fn = ''; out += '×'; }   // 4.4×10¹⁹, as fmt.sci writes it
+          else if (n in TEX_REL) rel(TEX_REL[n]);
+          else if (n in TEX_BIN) bin(TEX_BIN[n]);
+          else if (n === 'cdot') { fn = ''; out = `${out.trimEnd()}·`; }
+          else if (n in TEX_SYM) operand(TEX_SYM[n]);
+          else if (n === '|') operand('‖');
+          else operand(n);                                                 // \% \{ \} \# \& \_ \$ – and any command this table does not know, by its name
+        } else {
+          i++;
+          if (c === '{') { const start = i, g = seq(text, script); i++; if (s.slice(start, i - 1) === ',') out += ','; else operand(g); }   // 2{,}08: a decimal comma
+          else if (text) out += c;
+          else if (c === '^' || c === '_') {
+            const a = tight(arg(false, true));
+            if (c === '_') { out += /^[0-9]+$/.test(a) ? a.replace(/./g, d => SUB[d]) : `_${/^[\p{L}\p{N}\p{M}⊥∥∞₀-₉]+$/u.test(a) ? a : `(${a})`}`; if (/[\p{L}\p{N}]$/u.test(out) && !/[₀-₉]$/.test(out)) subAt = out.length; }
+            else if (/^[0-9+−]+$/.test(a)) out += fmt.sup(a.replace(/−/g, '-'));
+            else if (a === '∘') out += '°';
+            else if (a === '′') out += a;
+            else if (eAt === out.length) out = `${out.slice(0, -1)}${TEX_OPERAND.test(out.slice(0, -1)) ? ' ' : ''}exp(${a})`;   // e^{−E/kT}: on one line
+            else out += `^${/^[\p{L}\p{N}\p{M}.,∞*₀-₉]+$/u.test(a) ? a : `(${a})`}`;
+          }
+          else if (c === ' ' || c === '\n' || c === '\t') { /* spaces of the source mean nothing in a formula */ }
+          else if (c === '~') out += ' ';
+          else if (c === '&') out += ' ';
+          else if (c === '-' || c === '+') bin(c === '-' ? '−' : '+');
+          else if (c === '=' || c === '<' || c === '>') rel(c);
+          else if (c === ',' || c === ';') { fn = ''; out += script ? c : `${c} `; }
+          else if (c === "'") out += '′';
+          else { operand(c); if (c === 'e') eAt = out.length; }
+        }
+        if (one) break;
+      }
+      return out;
+    };
+    let out = '';
+    while (i < s.length) { out += seq(false, false); if (s[i] === '}') i++; }       // a stray closing brace ends nothing
+    return out.replace(/ +/g, ' ').replace(/ ?(\u2003+) ?/g, '$1').replace(/([([]) /g, '$1').replace(/ ([)\],;])/g, '$1').replace(/^[\s\u2003]+|[\s\u2003]+$/g, '').normalize('NFC');
   }
 
   /** Split "x_{j} = 10^{19}" into runs: mode 0 normal, −1 subscript, +1 superscript. */
@@ -1660,20 +1777,47 @@
       return v;
     }
     /** Phone: brings a part of the figure into view. Below 700 px the figure is drawn wider than the screen in a strip
-        that is swiped sideways; `where` is 'left', 'right' or a fraction of the way from the left end (0) to the right
-        end (1). Smooth, at once with `{ instant: true }` and where the system asks for reduced motion. Does nothing
-        where the whole figure is in view (wide screen, "Whole figure", a phone held sideways) and nothing while a
-        finger is on the strip. A tour step asks for it with `view: 'right'` (see _stepView). */
+        that is swiped sideways. `where` says which part:
+        - 'left', 'right': an end of the strip;
+        - { left: x }: the scene coordinate x at the left edge of the window; { right: x }: x at its right edge;
+          { left: a, right: b }: the part from a to b, centred if the window is wider and from a if it is narrower.
+          This is the form that means the same on every phone (the scene is 14.22 units wide, x = 0 in the middle);
+        - a fraction 0 … 1 of the way from the left end to the right end, as it looks on a 390 × 844 px phone: what
+          stands at the left edge of the window there stands at the left edge on every phone (see _viewLeft).
+        The strip never goes past its ends. Smooth, at once with `{ instant: true }` and where the system asks for
+        reduced motion. Does nothing where the whole figure is in view (wide screen, "Whole figure", a phone held
+        sideways) and nothing while a finger is on the strip. A tour step asks for it with `view: …` (see _stepView). */
     view(where, opt = {}) {
       const sc = this.stageScroll, max = sc.scrollWidth - sc.clientWidth;
-      const f = where === 'right' ? 1 : where === 'left' ? 0 : Math.min(1, Math.max(0, +where || 0));
       if (max <= 1 || this._stripHeld || getComputedStyle(sc).overflowX === 'visible') return this;
-      const left = Math.round(f * max);
-      this._viewGoal = { f, t: now() };                                  // where the strip is heading (see fullscreen)
+      const left = this._viewLeft(where);
+      this._viewGoal = { where, t: now() };                              // where the strip is heading (see fullscreen)
       if (Math.abs(sc.scrollLeft - left) < 1) return this;
       if (opt.instant || reduceMotion() || !sc.scrollTo) sc.scrollLeft = left;
       else sc.scrollTo({ left, behavior: 'smooth' });
       return this;
+    }
+    /** Scroll position of the strip for `where` (see view), for the size the strip and its window have now.
+        A fraction used to be taken of the scroll range, strip minus window: on a narrower phone the same fraction then
+        stood further right, and the tick labels at the left edge of a plot, in view at 390 px, were cut at 360 px.
+        It is now read as the place it is on the phone the tours were tuned on (390 × 844 px: a window of 390 px less
+        the page margins on a strip of min(720 px, 52 % of the height × aspect), as mfw.css lays it out) and kept as a
+        place in the figure. The ends, 0 and 1, stay the ends. */
+    _viewLeft(where) {
+      const sc = this.stageScroll, S = sc.scrollWidth, c = sc.clientWidth, max = Math.max(0, S - c);
+      const px = x => (x / config.frameWidth + 0.5) * S;                 // scene x → px from the left end of the strip
+      let left;
+      if (where === 'left' || where === undefined || where === null) left = 0;
+      else if (where === 'right') left = max;
+      else if (typeof where === 'object') {
+        const a = where.left, b = where.right;
+        left = a === undefined ? (b === undefined ? 0 : px(b) - c) : b === undefined || px(b) - px(a) > c ? px(a) : (px(a) + px(b) - c) / 2;
+      } else {
+        const f = Math.min(1, Math.max(0, +where || 0));
+        const cRef = c + 390 - document.documentElement.clientWidth, sRef = Math.max(cRef, Math.min(720, 0.52 * 844 * this.aspect));
+        left = f >= 1 ? max : f * (sRef - cRef) / sRef * S;
+      }
+      return Math.round(Math.min(max, Math.max(0, left)));
     }
     /** The strip goes to the part of the figure the current step is about (`view` of the step; a step without it is
         about the left part or the whole figure, and the strip opens on its left part). Only in a tour that uses
@@ -1689,9 +1833,12 @@
       if (i < 0 || i >= steps.length) return Promise.resolve();
       if (this.mode !== 'tour') { this.mode = 'tour'; this._applyMode(); }
       const st = steps[i], target = stepState(this.cfg, i);
+      // Back onto the first step or Next onto the last disables the button that was pressed: the keyboard focus would
+      // fall to the page (see _focusStep)
+      const act = document.activeElement, nav = !opt.instant && act && act.matches && act.matches('.mfw-nav') && this.root.contains(act) ? act : null;
       this.step = i; this._markStep(i);
       this._stepView(!!opt.instant);
-      if (this.interactive) return this._goInteractive(i, st, target, opt);
+      if (this.interactive) { const pr = this._goInteractive(i, st, target, opt); if (nav && nav.disabled) this._focusStep(nav); return pr; }
       this._stepLayers.forEach(n => this._fadeLayer(n, target.layers[n] || 0, opt.instant ? 0 : 0.6));
       const vals = {};
       this._stepKeys.forEach(k => { vals[k] = k in target.P ? target.P[k] : this.cfg.params[k].value; });
@@ -1702,7 +1849,21 @@
       this._textSrc = st.text; this._setExplain(resolveText(st.text, v));
       if (!opt.instant) this._say(`${this.S.stepOf(i + 1, steps.length)}: ${st.name || ''}. ${resolveText(st.text, v)}`);
       if (st.enter) st.enter(this);
+      if (nav && nav.disabled) this._focusStep(nav);
       return pr;
+    }
+    /** The tour button that had the keyboard focus was disabled by the step it led to (Back on the first step, Next on
+        the last): the focus goes to what the step shows – its question or task, or else its text – so that Tab and
+        the arrow keys go on from there, as after any other step that needs the reader (_toTask). In the enlarged
+        view, where neither is on screen, it goes to the other arrow. */
+    _focusStep(from) {
+      const a = document.activeElement;
+      if (a && a !== from && a !== document.body && this.root.contains(a)) return;       // _toTask has placed it already
+      if (this.isFull) { const b = [...this.root.querySelectorAll('.mfw-fsnav')].find(x => !x.disabled); if (b) b.focus(); return; }
+      const box = this.taskEl && this.taskEl.childNodes.length ? this.taskEl : this.explainEl;
+      box.focus({ preventScroll: true });
+      const r = box.getBoundingClientRect(), top = parseFloat(document.documentElement.style.scrollPaddingTop) || 60;
+      if (r.top < top || r.top > window.innerHeight - 40) box.scrollIntoView({ block: 'nearest' });   // rarely: the text is under the pinned figure or below the window
     }
     /** One step of an interactive tour.
         - `ask: { q, options: [...], correct: index }` – predict: the question comes first, the figure moves to the state
@@ -1785,7 +1946,7 @@
           mark(k, true); verdict.textContent += award(k === q.correct ? 'right' : 'wrong'); caption(true); explain(); solved(); replay();
           say(`${verdict.textContent} ${resolveText(st.text, this.values)}`);
           if (focused) box.focus({ preventScroll: true });                // the button is disabled now: keep the keyboard in the tour
-          setTimeout(() => { if (this.step === i) reveal(false, null, SLOW); }, 500);   // a moment to look up from the buttons to the figure
+          setTimeout(() => { if (this.step === i && this.mode === 'tour') reveal(false, null, SLOW); }, 500);   // a moment to look up from the buttons to the figure
           if (st.enter) st.enter(this);
         }));
         say(`${head} ${S.question}: ${qEl.textContent} ${S.answers(btns.length)}.`);
@@ -1817,8 +1978,8 @@
         }
         if (opt.instant) { const pr = reveal(true, st.solution); reached(); return pr; }
         hush();
-        // a control of the task that sits in a folded group is brought out; on a narrow screen the controls of the
-        // task come up under its text, so that the task and the slider are seen together (see _dockApply)
+        // a control of the task that sits in a folded group is brought out, and the controls of the task come up
+        // under its text, so that the task and the slider are seen together (see _dockApply)
         keys.forEach(k => { const det = this.controls[k].lab.closest('details'); if (det) det.open = true; });
         this._dockWant = { slot, keys }; this._dockApply();
         // keep room for the explanation that appears when the task is solved, so the sliders do not move under the hand
@@ -1877,11 +2038,13 @@
       window.addEventListener('resize', go);
       setTimeout(() => { go(); window.removeEventListener('resize', go); }, 700);
     }
-    /** Narrow screens (one column): the controls a task needs are lent to the task box, under its text – in the panel
-        they sit below the explanation and the characteristics table, a screen or two away from the task. They go back
-        to their place when the step is left, in Explore and on a wide screen (where the panel is beside the figure). */
+    /** The controls a task needs (those of its `solution`) are lent to the task box, under its text: in the panel they
+        sit below the explanation – on a phone a screen or two from the task, on a desktop about 350 px, which at
+        1280 × 720 is below the window. They go back to their place when the step is left and in Explore.
+        (Until 2026-12-24 only below 1180 px. Measured there on 13 lessons at three desktop sizes: nothing moves
+        while a docked slider is held or the task is solved, and the controls return to their place.) */
     _dockApply() {
-      const want = this._dockWant, on = !!want && this.mode === 'tour' && !(this._mqWide && this._mqWide.matches);
+      const want = this._dockWant, on = !!want && this.mode === 'tour';
       if (on === !!this._docked) return;
       if (on) {
         this._docked = want.keys.map(k => this.controls[k]).filter(c => c && c.lab.parentNode).map(c => {
@@ -1983,6 +2146,7 @@
         // opened with #tour; the steps set the layers they name themselves
         const ex = this.cfg.explore || {}, own = this.cfg.layers || {};
         (ex.show || []).concat(ex.hide || []).forEach(n => { if (!this._stepLayers.has(n)) this._fadeLayer(n, n in own ? (own[n] ? 1 : 0) : 1, 0.5); });
+        if (this._tourHidden) { Object.assign(this.P, this._tourHidden); this._tourHidden = null; }   // see below
         this.goStep(this.step >= 0 ? this.step : 0);
       } else {
         const ex = this.cfg.explore || {};
@@ -1990,6 +2154,14 @@
         (ex.hide || []).forEach(n => this._fadeLayer(n, 0, 0.5));
         this.caption('', true); this._capSrc = null; this._textSrc = null; this._goalFn = null;
         this._dockWant = null; this._dockApply(); this._capHold(null);
+        // parameters without a control that the steps drive (`hidden: true`: what a question covers, how far a scan
+        // has come) belong to the tour: Explore shows the figure with their declared values. They are kept for the
+        // way back, so that the step is found as it was left. And the figure is drawn again: a page may draw
+        // differently in the two modes (w.mode), and nothing else here would ask for a frame.
+        const P = this.cfg.params || {};
+        this._tourHidden = {};
+        this._stepKeys.forEach(k => { if (P[k] && P[k].hidden) { this._endTween(k); this._tourHidden[k] = this.P[k]; this.P[k] = P[k].value; } });
+        this.dirty = true;
         this._resetHeights();
         this._setExplain(resolveText(this.cfg.freeText || this.S.free, this.values));
       }
@@ -2108,6 +2280,7 @@
         }
       }
       this.explainEl = el('div', 'mfw-explain', this.panel);
+      this.explainEl.tabIndex = -1;                                        // takes the focus on the first and the last tour step (see _focusStep), not a tab stop
       if (this.hasTour && !this.interactive) {
         this.stepsBox = el('details', 'mfw-stepsbox', this.panel);
         el('summary', null, this.stepsBox, `${S.steps} (${cfg.steps.length})`);
@@ -2425,9 +2598,9 @@
       if (on === !!this.isFull) return;
       // a phone held upright swipes the figure sideways in both views: keep the part that was in view
       // (a strip that view() has just set gliding is kept at its goal: the change of layout stops the glide half-way)
-      const sc = this.stageScroll, goal = this._viewGoal && now() - this._viewGoal.t < 700 ? this._viewGoal.f : null;
-      const frac = goal !== null ? goal : sc.scrollWidth > sc.clientWidth + 1 ? sc.scrollLeft / (sc.scrollWidth - sc.clientWidth) : 0;
-      requestAnimationFrame(() => { if (sc.scrollWidth > sc.clientWidth + 1) sc.scrollLeft = frac * (sc.scrollWidth - sc.clientWidth); });
+      const sc = this.stageScroll, goal = this._viewGoal && now() - this._viewGoal.t < 700 ? this._viewGoal : null;
+      const frac = sc.scrollWidth > sc.clientWidth + 1 ? sc.scrollLeft / (sc.scrollWidth - sc.clientWidth) : 0;
+      requestAnimationFrame(() => { if (sc.scrollWidth > sc.clientWidth + 1) sc.scrollLeft = goal ? this._viewLeft(goal.where) : frac * (sc.scrollWidth - sc.clientWidth); });
       this.isFull = on;
       this.stageWrap.classList.toggle('is-full', on);
       document.body.classList.toggle('mfw-noscroll', on);

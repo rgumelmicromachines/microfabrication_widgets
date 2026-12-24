@@ -165,7 +165,7 @@
 
     // interactive tour: predict (ask) and try (goal) steps – see Widget._goInteractive in assets/mfw.js
     steps: [
-      { name: 'Anisotropic KOH etch', caption: 'KOH etches (100) fast and {111} very slowly', set: { etch: 'koh', mask: 'si3n4', tm: 100, W: 100, t: 30, T: 80, rate: 2 }, show: ['dims'], duration: 2.5,
+      { name: 'Anisotropic KOH etch', view: 0.33, caption: 'KOH etches (100) fast and {111} very slowly', set: { etch: 'koh', mask: 'si3n4', tm: 100, W: 100, t: 30, T: 80, rate: 2 }, show: ['dims'], duration: 2.5,
         text: v => `A 100 µm window in a nitride mask on a (100) wafer, 30 min in 30 % KOH at 80 °C. The (100) bottom etches at ${fmt.sig(v.R, 2)} µm/min, but the densely bonded {111} planes are ~40× slower, so they survive as sidewalls: depth ${um(v.depth)}, and almost no undercut.` },
       { name: 'The 54.74° sidewall', caption: '{111} planes meet the (100) surface at 54.74°', show: ['angle'],
         text: 'The sidewalls are {111} crystal planes, inclined at arctan √2 = 54.74° to the (100) surface. The geometry is fixed by the crystal, not by the process: the top opening, the depth and the bottom width are linked by w<sub>bottom</sub> = W − √2·d.' },
@@ -177,11 +177,11 @@
         task: 'The mask is now 500 nm of thermal oxide instead of nitride. KOH etches the oxide as well, and this mask is used up before the 90 min are over (the vertical red line marked “mask gone” in the plot). Increase the <b>Mask thickness</b> until the oxide lasts for the whole etch.',
         goal: v => v.etch === 'koh' && v.mask === 'sio2' && v.t >= 90 && v.maskLeft > 0, solution: { etch: 'koh', mask: 'sio2', T: 80, t: 90, tm: 800 },
         text: v => `KOH etches thermal oxide at ${fmt.sig(v.mr, 2)} nm/min (selectivity ~${fmt.sig(v.sel, 2)}:1): a 500 nm mask lasts only ${mins(500 / v.mr)}. The ${mins(v.t)} etch consumes ${fmt.sig(v.mr * v.t, 3)} nm of oxide, so the ${fmt.sig(v.tm, 3)} nm mask survives with ${fmt.sig(v.maskLeft, 3)} nm to spare. LPCVD nitride is not measurably etched and is the standard KOH mask; photoresist dissolves at once.` },
-      { name: 'Temperature', caption: v => `${v.T} °C: KOH etching is thermally activated`, from: { mask: 'si3n4', tm: 100 }, set: { mask: 'si3n4', tm: 100, T: 60, t: 90 }, duration: 2,
+      { name: 'Temperature', view: 'right', caption: v => `${v.T} °C: KOH etching is thermally activated`, from: { mask: 'si3n4', tm: 100 }, set: { mask: 'si3n4', tm: 100, T: 60, t: 90 }, duration: 2,
         ask: { q: 'The KOH bath is cooled from 80 °C to 60 °C. How does the etch rate of silicon change?',
           options: ['Hardly at all – about 6 % slower, like the absolute temperature', 'About 3× slower', 'About 30× slower'], correct: 1 },
         text: v => `At ${v.T} °C the Si rate is ${fmt.sig(v.R, 2)} µm/min (E<sub>a</sub> ≈ 0.59 eV) – ${fmt.sig(E.siRate(v.etch, 80, v.rate) / v.R, 2)}× slower than at 80 °C, and the groove is ${um(v.depth)} deep after ${mins(v.t)}. Temperature control of the bath (±1 °C) is therefore essential for depth control.` },
-      { name: 'TMAH', caption: 'TMAH: CMOS-compatible, slower, oxide hardly etched', set: { etch: 'tmah', T: 80, mask: 'sio2', tm: 100 }, duration: 1.5,
+      { name: 'TMAH', view: 0.15, caption: 'TMAH: CMOS-compatible, slower, oxide hardly etched', set: { etch: 'tmah', T: 80, mask: 'sio2', tm: 100 }, duration: 1.5,
         text: v => `TMAH contains no alkali ions (K⁺ contaminates CMOS gate oxides), so it is used when circuits are on the wafer. It is slower (${fmt.sig(v.R, 2)} µm/min), has a lower (100):(111) ratio, but etches SiO₂ several thousand times slower than Si (selectivity ~${fmt.sig(v.sel, 2)}:1) – even ${fmt.sig(v.tm, 3)} nm of oxide survives, with ${fmt.sig(v.maskLeft, 3)} nm left.` },
       { name: 'Isotropic etching', caption: 'Isotropic: undercut = depth, rounded profile', set: { etch: 'iso', mask: 'sio2', tm: 1000, t: 60 }, duration: 1.5,
         ask: { q: 'An isotropic etch removes silicon at the same rate in every direction. When the cavity below the mask window is 9 µm deep, how far has it spread sideways under each mask edge?',

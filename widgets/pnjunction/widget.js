@@ -249,7 +249,7 @@
     ]),
 
     steps: [
-      { name: 'Ions and carriers', caption: 'Fixed ions, mobile carriers, and a region without carriers in between', set: { NA: 1e17, ND: 1e16, V: 0, approx: true }, duration: 1,
+      { name: 'Ions and carriers', view: 0.5, caption: 'Fixed ions, mobile carriers, and a region without carriers in between', set: { NA: 1e17, ND: 1e16, V: 0, approx: true }, duration: 1,
         text: v => `On the p side every acceptor atom has taken an electron from the lattice: it is a fixed negative ion, and a mobile hole moves nearby. The n side is the mirror image, with fixed positive donor ions and free electrons. Near the junction the carriers have left. Electrons diffused to the p side and recombined there with holes, holes did the same on the n side, and the bare ions they left behind charge the region: negative on the p side, positive on the n side. Their field points from n to p and pushes carriers back until diffusion and drift balance. This depletion region is ${um(v.dep.W)} wide here.` },
       { name: 'Equal charge on both sides', view: 'right', caption: 'N_A·x_p = N_D·x_n', from: { NA: 1e16, ND: 1e16, V: 0 }, set: { NA: 1e17, ND: 1e16, V: 0 }, duration: 1.5,
         ask: { q: 'Both sides now carry 10¹⁶ cm⁻³ and the depletion region is symmetric. The p side is made ten times more heavily doped. The bare charge on the two sides must stay equal and opposite. What happens to the p-side part of the depletion region compared with the n-side part?',

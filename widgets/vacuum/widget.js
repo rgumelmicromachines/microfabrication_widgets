@@ -151,7 +151,7 @@
         ask: { q: 'The pump is moved away from the chamber: the pipe between them is now 3 cm wide and 100 cm long instead of 10 cm × 30 cm. How much pumping speed is left at the chamber?',
           options: ['Almost as much as before: about 140 L/s', 'About 30 L/s', 'About 3 L/s'], correct: 2 },
         text: v => `The pump can only remove what the pipe lets through. In molecular flow a round pipe conducts C = 12.1·d³/(l + 4d/3) L/s (d, l in cm, air; ≈ 12.1·d³/l for a long pipe): a ${fmt.sig(v.d, 2)} cm × ${fmt.sig(v.l, 3)} cm pipe gives only ${ls(v.Cmol)}, so the ${ls(v.S)} pump acts as ${ls(v.SeffMol)} – ${fmt.sig(100 * v.SeffMol / v.S, 2)} % of its speed.` },
-      { name: 'A wider pipe', caption: 'C ∝ d³: the diameter counts most', set: { d: 3, l: 100 }, duration: 1,
+      { name: 'A wider pipe', view: 'right', caption: 'C ∝ d³: the diameter counts most', set: { d: 3, l: 100 }, duration: 1,
         task: 'Keep the pipe 100 cm long and make it wider: raise the <b>Pipe diameter <i>d</i></b> until at least half of the pump speed reaches the chamber (S<sub>eff</sub> of 150 L/s or more in the readout).',
         goal: v => v.SeffMol >= 150, solution: { d: 16 },
         text: v => `A ${fmt.sig(v.d, 2)} cm × ${fmt.sig(v.l, 3)} cm pipe conducts ${ls(v.Cmol)}, and the ${ls(v.S)} pump acts as ${ls(v.SeffMol)} (${fmt.num(100 * v.SeffMol / v.S, 0)} % of S). Conductance grows with d³ – pumps are mounted as close and as wide as possible.` },

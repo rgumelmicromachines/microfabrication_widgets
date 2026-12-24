@@ -3499,6 +3499,38 @@ section('Sputter yield (Yamamura & Tawara 1995, eqs. 15–22; angular formula of
   truth('step 8: 70° is a whole step of the angle slider, inside ± 2° of itself and inside the 0–85° range; the model there is within 5 % of the measurement', Number.isInteger(SP.MEAS_ANGLE.runs[7][2]) && SP.MEAS_ANGLE.runs[7][2] === 70 && Math.abs(SP.angular(70, 37000, I.Ar, T.Cu) / 3.80 - 1) < 0.05);
   truth('step 9: silver erodes fastest and tungsten slowest under 500 eV argon', SP.fastestTarget(500, I.Ar) === 'Ag' && Object.keys(T).every(k => SP.erosionRate(1, Y('Ar', k, 500), T[k]) >= SP.erosionRate(1, Y('Ar', 'W', 500), T.W)));
   truth('… and the angle plot goes blank on silicon below 121 eV', Math.abs(SP.eAngMin(I.Ar, T.Si) - 121) < 1);
+  // ---- independent re-check (second reader): statements added to the page and to the header of model.js
+  { // step 6: "at this energy"; at 5 keV xenon gives more than argon on every target, in the model and in the NPL tables
+    let lo = 500, hi = 5000; for (let k = 0; k < 60; k++) { const m = Math.sqrt(lo * hi); if (Y('Xe', 'Al', m) < Y('Ar', 'Al', m)) lo = m; else hi = m; }
+    check('step 6: xenon overtakes argon on aluminium near 1.3 keV (model)', lo, 1270, 0, 15);
+    truth('… at 5 keV xenon gives the higher yield on all twelve targets, in the model and in the NPL tables; on aluminium 3.23 against 2.54', Object.keys(T).every(k => Y('Xe', k, 5000) > Y('Ar', k, 5000) && NPL.Xe0[k][3] > NPL.Ar0[k][3])
+      && Y('Xe', 'Al', 5000).toFixed(2) === '3.23' && Y('Ar', 'Al', 5000).toFixed(2) === '2.54'); }
+  check('step 4: at the cheapest energy the binding energy is 1.5 % of the ion energy (handbook: less than 1 % of the applied power for ejected material and secondary electrons – the same order)', T.Cu.Us / SP.cheapest(I.Ar, T.Cu, 5e4).cost, 0.015, 0, 5e-4);
+  { // Mo, Ta, W under argon: the curve against the handbook and against NPL (Model & limitations)
+    const hb = (k, E) => SP.MEASURED[k].find(m => m[0] === E)[1], three = ['Mo', 'Ta', 'W'], r200 = three.map(k => Y('Ar', k, 200) / hb(k, 200)), r5 = three.map(k => Y('Ar', k, 5000) / hb(k, 5000)),
+      n5 = three.map(k => Y('Ar', k, 5000) / NPL.Ar0[k][3]), nh = three.map(k => NPL.Ar0[k][3] / hb(k, 5000));
+    truth('Mo, Ta, W at 200 eV: curve 0.50 to 0.67 times the handbook; at 5 keV 1.44 to 1.60 times', Math.abs(Math.min(...r200) - 0.50) < 0.005 && Math.abs(Math.max(...r200) - 0.67) < 0.005 && Math.abs(Math.min(...r5) - 1.44) < 0.005 && Math.abs(Math.max(...r5) - 1.60) < 0.005);
+    truth('… at 5 keV the curve is 0.67 to 0.84 times NPL, and NPL 1.8 to 2.1 times the handbook', Math.abs(Math.min(...n5) - 0.67) < 0.005 && Math.abs(Math.max(...n5) - 0.84) < 0.005 && Math.min(...nh) > 1.8 && Math.max(...nh) < 2.15);
+    truth('… these three hold the smallest and the largest ratio of the whole measured table', three.includes(Object.keys(SP.MEASURED).reduce((a, k) => (Math.min(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y)) < a[1] ? [k, Math.min(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y))] : a), ['', 9])[0])
+      && three.includes(Object.keys(SP.MEASURED).reduce((a, k) => (Math.max(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y)) > a[1] ? [k, Math.max(...SP.MEASURED[k].map(([E, y]) => Y('Ar', k, E) / y))] : a), ['', 0])[0])); }
+  { // f_s: what the NPL tables imply (a back-calculation; the angular factor written out here with a free f_s)
+    const g = (th, E, i, t, fs) => { const z = SP.zeta(E, i, t), f = fs * (1 + 2.5 * (1 - z) / z), c = Math.cos(th * RAD); return c ** -f * Math.exp(-f * Math.cos(SP.thetaOpt(E, i, t) * RAD) * (1 / c - 1)); };
+    check('the angular factor written out with f_s = 1.8 is the model', g(45, 1000, I.Ar, T.Cu, 1.8), SP.angular(45, 1000, I.Ar, T.Cu), 1e-12);
+    const FS = { Al: 1.85, Si: 1.85, Ti: 1.78, Cr: 1.76, Ni: 1.73, Cu: 1.71, Mo: 1.57, Ag: 1.52, Ta: 1.29, W: 1.28, Pt: 1.25, Au: 1.25 };
+    const dev = ion => { let w = 0; for (const k of Object.keys(T)) NPL_E.forEach((E, j) => { w = Math.max(w, Math.abs(g(45, E, I[ion], T[k], FS[k]) / (NPL[ion + '45'][k][j] / NPL[ion + '0'][k][j]) - 1)); }); return w; };
+    truth('NPL ratios Y(45°)/Y(0°) for argon follow from the formula with one f_s per target (1.85 for Al … 1.25 for Au) to 0.3 %, at all five energies', dev('Ar') < 0.003);
+    truth('… the same values fit neon to 5 % (worst: Si at 500 eV) and xenon on Al, Si, Ta, W, Pt, Au to 0.6 %', dev('Ne') < 0.05 && ['Al', 'Si', 'Ta', 'W', 'Pt', 'Au'].every(k => NPL_E.every((E, j) => Math.abs(g(45, E, I.Xe, T[k], FS[k]) / (NPL.Xe45[k][j] / NPL.Xe0[k][j]) - 1) < 0.006)));
+    const pk = (E, i, t, fs) => { let b = 1; for (let th = 0; th < 90; th += 0.1) b = Math.max(b, g(th, E, i, t, fs)); return b; };
+    const excess = ks => { let lo = 9, hi = 0; for (const k of ks) for (const i of Object.keys(I)) for (const E of NPL_E) if (SP.angValid(E, I[i], T[k])) { const r = pk(E, I[i], T[k], 1.8) / pk(E, I[i], T[k], FS[k]); lo = Math.min(lo, r); hi = Math.max(hi, r); } return [lo, hi]; };
+    const light = excess(['Al', 'Si', 'Ti', 'Cr', 'Ni', 'Cu']), mid = excess(['Mo', 'Ag']), heavy = excess(['Ta', 'W', 'Pt', 'Au']);
+    truth('with f_s = 1.8 the largest factor of a curve is within 8 % of that for Al to Cu (page)', light[0] > 0.95 && light[1] < 1.08);
+    truth('… 10 to 26 % too high for Mo and Ag, 19 to 59 % too high for Ta, W, Pt and Au (page)', Math.abs(mid[0] - 1.10) < 0.006 && Math.abs(mid[1] - 1.26) < 0.006 && Math.abs(heavy[0] - 1.19) < 0.006 && Math.abs(heavy[1] - 1.59) < 0.006); }
+  { // two readings of the report that the model does not follow, and what they would change
+    const span = (f) => { let w = 0; for (const i of Object.keys(I)) for (const k of Object.keys(T)) for (let j = 0; j <= 60; j++) { const E = 10 * 5000 ** (j / 60), a = SP.yield0(E, I[i], T[k]); if (a > 0) w = Math.max(w, Math.abs(f(E, I[i], T[k]) / a - 1)); } return w; };
+    const alt = (E, i, t) => { const r = t.M / i.M, a = r >= 1 ? SP.alphaStar(r) : 0.0875 * r ** -0.15 + 0.165 * r; return SP.yield0(E, i, t) * a / SP.alphaStar(r); };
+    truth('0.0875 for 0.088 in the second line of eq. 17 (as the book chapter prints it) changes no yield by 0.5 %; the two lines then meet at M₁ = M₂', span(alt) < 0.005 && Math.abs(0.0875 + 0.165 - SP.alphaStar(1)) < 1e-12);
+    const mo = i => { let w = 0; for (let j = 0; j <= 60; j++) { const E = 10 * 5000 ** (j / 60), a = SP.yield0(E, i, T.Mo), b = SP.yield0(E, i, { ...T.Mo, W: 0.45 * T.Mo.Us }); if (a > 0) w = Math.max(w, Math.abs(b / a - 1)); } return w; };
+    truth('W = 0.45·U_s for molybdenum (graph captions of the report) instead of 2.39 (Table 1): under 1 % for neon, under 0.1 % for argon, krypton and xenon', mo(I.Ne) < 0.01 && mo(I.Ar) < 0.001 && mo(I.Kr) < 0.001 && mo(I.Xe) < 0.001 && Math.abs(0.35 * T.Mo.Us - T.Mo.W) < 0.005); }
 }
 
 section('Electron-beam lithography (point-spread functions and parameters: Hougs et al., arXiv:2506.21236v2; cross-checks: Anderson et al. 2001, Owen 1990 as quoted by van de Kraats & Murali; currents: Platzgummer et al. 2013; CODATA 2022)');

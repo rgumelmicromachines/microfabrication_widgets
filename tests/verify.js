@@ -132,6 +132,34 @@ check('page task: proximity contact b_min (µm)', LI.proximityLimit(0.365, 0, 1.
 check('page task: proximity 10 µm b_min (µm)', LI.proximityLimit(0.365, 10, 1.4), 2.96, 0.01);
 check('page task: i-line NA0.5 σ0.5 min pitch (µm)', LI.minPitch(0.365, 0.5, 0.5), 0.487, 0.005);
 check('DTU worked example: i-line, d = 2 µm, s = 0 → 0.91 µm', LI.proximityLimit(0.365, 0, 2), 0.91, 0.01);
+// second numerical check (2026-12-24): wavelengths, and the image against two independent calculations
+// mercury lines in air, NIST Handbook of Basic Atomic Spectroscopic Data, Hg I: 3650.153, 4046.563, 4358.328 Å
+check('i-line vs NIST 365.0153 nm (µm)', LI.LAMBDA.i, 0.3650153, 0, 5e-5); check('h-line vs NIST 404.6563 nm (µm)', LI.LAMBDA.h, 0.4046563, 0, 5e-5); check('g-line vs NIST 435.8328 nm (µm)', LI.LAMBDA.g, 0.4358328, 0, 5e-5);
+{ // contact/proximity, coherent: the angular-spectrum sum of the model against a real-space Rayleigh–Sommerfeld integral
+  // (Hankel kernel, 2 µm lines and spaces, grating 1200 µm long with tapered ends; python/scipy, values pinned here)
+  const at = z => Array.from(LI.aerialImage({ mode: 'proximity', lambda: 0.365, hp: 2, xs: [0, 0.5, 1, 1.5, 2], gap: z, resist: 0, collimation: 0 }));
+  [0.79611, 0.89806, 0.25, 0.14804, 0.28797].forEach((v, i) => check(`proximity image 10.7 µm below the mask at x = ${i * 0.5} µm vs real-space integral`, at(10.7)[i], v, 0, 2e-4));
+  [1.37388, 0.59864, 0.25, 0.18557, 0.03634].forEach((v, i) => check(`proximity image 3 µm below the mask at x = ${i * 0.5} µm vs real-space integral`, at(3)[i], v, 0, 2e-3));
+  check('under the mask edge of an equal line/space grating the intensity is exactly 1/4 (half the amplitude)', at(27.3)[2], 0.25, 1e-9); }
+{ // projection: the source average of the model against a much finer source grid (81 × 81 points on a square, those inside the disk)
+  const ref = (o, xs) => { const p = 2 * o.hp, r = o.sigma * o.NA / o.lambda, fc = 1 / o.lambda, G = 81, I = xs.map(() => 0); let cnt = 0;
+    for (let a = 0; a < G; a++) for (let b = 0; b < G; b++) { const sx = r * (2 * a / (G - 1) - 1), sy = r * (2 * b / (G - 1) - 1); if (sx * sx + sy * sy > r * r * (1 + 1e-12)) continue; cnt++;
+      const re = xs.map(() => 0), im = xs.map(() => 0);
+      for (let m = -9; m <= 9; m++) { const c = LI.coef(m), fx = sx + m / p, f2 = fx * fx + sy * sy; if (c === 0 || f2 > (o.NA / o.lambda) ** 2) continue;
+        const ph = 2 * Math.PI * o.defocus * (Math.sqrt(fc * fc - f2) - fc); xs.forEach((x, j) => { const q = 2 * Math.PI * m / p * x + ph; re[j] += c * Math.cos(q); im[j] += c * Math.sin(q); }); }
+      xs.forEach((x, j) => { I[j] += re[j] * re[j] + im[j] * im[j]; }); }
+    return I.map(v => v / cnt); };
+  const worst = o => { const xs = Array.from({ length: 41 }, (_, i) => -2 * o.hp + 4 * o.hp * i / 40), a = LI.aerialImage({ mode: 'projection', ...o, xs }), b = ref(o, xs); return Math.max(...xs.map((x, j) => Math.abs(a[j] - b[j]))); };
+  check('projection image vs fine source grid: i-line, NA 0.5, σ 0.5, 0.3 µm lines (largest difference, open frame = 1)', worst({ lambda: 0.365, hp: 0.3, NA: 0.5, sigma: 0.5, defocus: 0 }), 0, 0, 0.006);
+  check('same for ArF, NA 0.85, 120 nm lines, 0.13 µm defocus', worst({ lambda: 0.193, hp: 0.12, NA: 0.85, sigma: 0.5, defocus: 0.13 }), 0, 0, 0.006);
+  check('same for KrF, NA 0.7, σ 0.3, 0.2 µm lines, 0.2 µm defocus', worst({ lambda: 0.248, hp: 0.2, NA: 0.7, sigma: 0.3, defocus: 0.2 }), 0, 0, 0.006);
+  // page task 3 and tour: printed width of 120 nm lines against defocus (dose 2.5)
+  const cdAt = z => { const a = img({ mode: 'projection', lambda: 0.193, NA: 0.85, sigma: 0.5, defocus: z, hp: 0.12 }); return LI.clearedWidth(a.xs, a.I, 0.4); };
+  check('page task 3: printed width in focus (nm)', 1000 * cdAt(0), 107, 0.005);
+  check('page task 3: 5.5 % narrower at 0.10 µm defocus', 100 * (1 - cdAt(0.1) / cdAt(0)), 5.5, 0, 0.3);
+  check('page task 3: 12 % narrower at 0.13 µm', 100 * (1 - cdAt(0.13) / cdAt(0)), 12, 0, 0.6);
+  check('page task 3: 10 % narrower at about 0.12 µm', 100 * (1 - cdAt(0.124) / cdAt(0)), 10, 0, 0.6);
+  { const a = img({ mode: 'projection', lambda: 0.365, NA: 0.5, sigma: 0.5, defocus: 0, hp: 0.3 }); check('tour “Shrinking the features”: 0.3 µm spaces print about 0.10 µm wide (fine source grid: 0.100 µm)', LI.clearedWidth(a.xs, a.I, 0.4), 0.1, 0, 0.006); } }
 
 // ------------------------------------------------------------------ etching
 section('Etching');
@@ -306,6 +334,17 @@ check('tour: soft bake 1.8 µm → 1.35 µm', SP.state({ rpm: 4000, p: 20, k: 90
   n++; const okS = !R.warnSpread && Sp.warnSpread && !SP.recipe({ ...D, rpm: 1000, spreadRpm: 1000 }).warnSpread && !SP.recipe({ ...D, rpm: 1000, spreadRpm: 0 }).warnSpread; if (!okS) fails++;
   console.log(`${okS ? 'ok  ' : 'FAIL'}  recipe: a spread speed above the coating speed is flagged (and only that)`);
   check('recipe: with spread 1500 rpm and coating 1000 rpm the chuck slows down after the spread', Sp.rpmAt(Sp.T.spread1 - 0.01) - Sp.rpmAt(Sp.T.spin0 + 0.01), 500, 1e-9); }
+{ // second numerical check (2026-12-24): the Emslie–Bonner–Peck shape quoted on the page, h = h₀/√(1 + t/τ) with
+  // τ = 3η/(4ρω²h₀²), against a Runge–Kutta solution of dh/dt = −2ρω²h³/(3η) (SI units; 30 mPa·s, 1000 kg/m³, 50 µm)
+  const rho = 1000, eta = 0.03, h0 = 50e-6, run = rpm => { const om = rpm * 2 * Math.PI / 60, K = 2 * rho * om * om / (3 * eta), f = h => -K * h * h * h; let h = h0; const dt = 1e-4;
+    for (let i = 0; i < 300000; i++) { const k1 = f(h), k2 = f(h + dt * k1 / 2), k3 = f(h + dt * k2 / 2), k4 = f(h + dt * k3); h += dt * (k1 + 2 * k2 + 2 * k3 + k4) / 6; }
+    const tau = 3 * eta / (4 * rho * om * om * h0 * h0); return { h, closed: h0 / Math.sqrt(1 + 30 / tau), tau }; };
+  const a = run(2000), b = run(4000);
+  check('liquid film after 30 s at 2000 rpm: closed form vs Runge–Kutta (m)', a.closed, a.h, 1e-6); check('same at 4000 rpm (m)', b.closed, b.h, 1e-6);
+  check('τ ∝ 1/ω²: four times shorter at twice the speed', a.tau / b.tau, 4, 1e-12);
+  check('long after τ a liquid film (no evaporation) would thin as 1/ω: half at twice the speed', b.h / a.h, 0.5, 5e-3);
+  check('page: the spin dry of the default recipe is shown 4× faster', SP.recipe({ rpm: 4000, spinTime: 60, spreadRpm: 500, spreadTime: 8, accel: 2000, ebr: true, ebrRpm: 500, ebrTime: 5, dryRpm: 2000, dryTime: 15 }).lapseAt(90), 4, 1e-9);
+  check('soft-bake band of the page: 10–35 % solvent down to about 4 % thins the film by 6 % (thin) to 32 % (thick), mass balance', 1 - 0.65 / 0.96, 0.32, 0.02); }
 
 // ------------------------------------------------------------------ dry etching
 const DE = W('dryetch');
@@ -460,6 +499,30 @@ section('Image reversal (Dill exposure, bake bookkeeping, flood exposure, Mack d
   truth('long development lifts the 3 µm line', go({}, 200).lifted && !go({}, 150).lifted);
   check('page task 1: exposed share at 90 mJ/cm²', 1 - Math.exp(-0.0239 * 90), 0.88, 0.005); check('page task 1: at 40 mJ/cm²', 1 - Math.exp(-0.0239 * 40), 0.62, 0.01);
   check('page task 2: time for 30 % over-development (s)', 61 / 0.7, 87, 0.005);
+  // second numerical check (2026-12-24): pinned from an independent calculation (python/scipy: ODE solver for the first
+  // exposure, flood exposure on a grid 8× finer in depth with 4000 dose steps, fast marching for the front)
+  check('developer reaches the substrate (s; independent 60.9)', go({}, 120).tClear, 60.9, 0.003);
+  check('undercut after 120 s (µm; independent 0.489)', go({}, 120).under, 0.489, 0, 0.005);
+  check('undercut after 150 s (µm; independent 0.894)', go({}, 150).under, 0.894, 0, 0.005);
+  check('undercut at 75 mJ/cm², 120 s (µm; independent 0.724)', go({ E1: 75 }, 120).under, 0.724, 0, 0.005);
+  check('PAC left at the bottom of the opening after the 400 mJ/cm² flood (independent 0.0029)', IRV.process({ I, X: hp, d, E1: 90, eta: 1, E2: 400, nz: NZ }).p[NZ * NX + NX - 1], 0.0029, 0, 5e-4);
+  check('page task 1: a surface with 62 % inhibitor dissolves at about 10 of 21 nm/s', 1000 * DVm.rate(0.62, DVm.MACK.pb100), 10, 0.03);
+  { // "Model & limitations": what the Dill set that the MicroChemicals table lists for AZ 5214E at 365 nm would give
+    // (A = 0.6181 /µm, B = 0.0314 /µm, C = 0.0284 cm²/mJ; the page uses the AZ 1500 set)
+    const keep = { ...DVm.DILL }, R0 = IRV.process({ I, X: hp, d, E1: 90, eta: 1, E2: 400, nz: NZ });
+    check('page: AZ 1500 set, 90 mJ/cm²: 89 % exposed at the surface', 1 - R0.m1[0], 0.89, 0.006); check('page: and 52 % at the substrate', 1 - R0.m1[NZ * NX], 0.52, 0.01);
+    try { Object.assign(DVm.DILL, { A: 0.6181, B: 0.0314, C: 0.0284 });
+      const R = IRV.process({ I, X: hp, d, E1: 90, eta: 1, E2: 400, nz: NZ });
+      check('page: AZ 5214E set: about 92 % at the surface', 1 - R.m1[0], 0.92, 0.01); check('page: and 82 % at the substrate', 1 - R.m1[NZ * NX], 0.82, 0.01);
+      const best = () => { let b = 0; for (let E1 = 40; E1 <= 120; E1 += 5) { const Rr = IRV.process({ I, X: hp, d, E1, eta: 1, E2: 400, nz: NZ }); for (let t = 60; t <= 240; t += 6) { const q = IRV.measure(Rr, t); if (!q.gone && !q.lifted && q.open && q.left >= 1) b = Math.max(b, q.under); } } return b; };
+      truth('page: with the AZ 5214E set this model gives no undercut at 90 mJ/cm² (120, 150 and 200 s)', [120, 150, 200].every(t => IRV.measure(R, t).under < 0.01));
+      check('page: AZ 5214E set, largest undercut at any dose and time that leaves 1 µm of resist (µm)', best(), 0.15, 0, 0.02);
+      Object.assign(DVm.DILL, keep);
+      check('page: the AZ 1500 set of the page reaches about 1 µm under the same condition', best(), 1.0, 0.05);
+      check('AZ 5214E: penetration depth 1/(A + B) lies in the 1–2 µm of the note (µm)', 1 / (0.6181 + 0.0314), 1.54, 0.01);
+    } finally { Object.assign(DVm.DILL, keep); }
+    check('the AZ 1500 set is back in place', DVm.DILL.A, 1.0133, 1e-12);
+    check('AZ 1500 absorbs about twice as strongly: (A + B) ratio', (1.0133 + 0.2177) / (0.6181 + 0.0314), 1.9, 0.01); }
 }
 
 // ------------------------------------------------------------------ negative resist
@@ -489,6 +552,18 @@ section('Negative resist (Beer–Lambert dose, gel threshold, development front)
   check('page task 3: depth at κ = 0.5 (µm)', NG.depthX(8, 0.5, 1.5), 2.1, 0.01);
   truth('tour task "Thick films": at 22 gel doses the 5 µm lines hold on columns, but the film is not cross-linked to the substrate', !go({ d: 5, E: 22 }, 2).m.lifted && go({ d: 5, E: 20 }, 2).m.lifted && NG.depthX(22, 1, 1.5) < 5);
   truth('tour task "Thick films": the solution of 32 gel doses reaches the substrate and the lines stay open', NG.depthX(32, 1, 1.5) >= 5 && !go({ d: 5, E: 32 }, 2).m.lifted && go({ d: 5, E: 32 }, 2).m.open);
+  { // second numerical check (2026-12-24): which resist stays, found without the front solver – flood fill of the soluble
+    // resist from the soluble part of the surface (4-neighbours); a line holds if a cross-linked or unreachable node is left
+    // at the substrate under it
+    const holds = q => { const { R } = go(q, 2), seen = new Uint8Array(R.g.length), st = [];
+      for (let i = 0; i < NX; i++) if (!R.g[i]) { seen[i] = 1; st.push(i); }
+      while (st.length) { const k = st.pop(), i = k % NX, j = (k - i) / NX;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj, m = b * NX + a; if (a < 0 || a >= NX || b < 0 || b > NZ || seen[m] || R.g[m]) continue; seen[m] = 1; st.push(m); } }
+      return !seen[NZ * NX]; };
+    truth('tour “Thick films”: by connectivity alone the 5 µm lines hold from 21 gel doses and are loose at 20', holds({ d: 5, E: 21 }) && !holds({ d: 5, E: 20 }) && holds({ d: 5, E: 32 }) && !holds({ d: 5, E: 8 }));
+    truth('… and the front solver says the same', [8, 20, 21, 22, 32].every(E => holds({ d: 5, E }) === !go({ d: 5, E }, 2).m.lifted));
+    check('page task 2: two more micrometres cost almost four times the dose', NG.doseFor(5, 1, 1.5) / NG.doseFor(3, 1, 1.5), 3.8, 0.01);
+    check('page task 4: undercut at 8 and at 60 gel doses is similar (µm apart)', go({ E: 60 }).m.under - go({}).m.under, 0.1, 0, 0.05); }
   { const TFm = W('interference'), FP = W('fourpoint'), STm = W('stress');
     const low = (d, a, b) => { let best = [0, 9]; for (let l = a; l <= b; l += 0.1) { const r = TFm.reflectance('sio2', d, l, 0); if (r < best[1]) best = [l, r]; } return best[0]; };
     check('interference page: lowest point of R(λ) for 100 nm oxide (nm), red of the condition at 583', low(100, 450, 700), 609, 0.003);
@@ -532,6 +607,21 @@ section('Lift-off (line-of-sight deposition into a resist opening)');
   { const s = LO.state({ ...g0, gamma: -20, h: 5, w: 2 }); check('closed opening: the walls meet at the fraction w/(2|u|) of their length', s.sMeet, 2 / (2 * 5 * Math.tan(20 * d2r)), 1e-12);
     truth('closed opening: no wall sample lies below the crossing, nothing reaches the substrate', s.closed && s.walls.every(wl => wl.profile.every(q => q[0] <= s.sMeet)) && s.fMax === 0 && LO.state(g0).sMeet === 1); }
   truth('tour “Thick films”: buried at h = 1.5, free at h = 3', LO.state({ ...g0, t: 1.6 }).buried && !LO.state({ ...g0, t: 1.6, h: 3 }).buried);
+  { // second numerical check (2026-12-24): the window formulas against ray casting – every arrival direction is traced from
+    // the surface point towards the source and tested against the resist (top surfaces and both walls as segments)
+    const cast = (P, nrm, g, skip) => { const u = g.h * Math.tan(g.gamma * d2r), S = [[[-1e3, g.h], [0, g.h]], [[0, g.h], [-u, 0]], [[g.w, g.h], [1e3, g.h]], [[g.w, g.h], [g.w + u, 0]]];
+      const lo = Math.max(-90, g.th0 - g.psi), hi = Math.min(90, g.th0 + g.psi), N = 6000; let tot = 0, norm = 0;
+      for (let i = 0; i < N; i++) { const th = (lo + (hi - lo) * (i + 0.5) / N) * d2r, c = Math.cos(th - nrm * d2r), dx = Math.sin(th), dz = Math.cos(th); norm += Math.cos(th); if (c <= 0) continue;
+        let hit = false; for (let k = 0; k < 4 && !hit; k++) { if (k === skip) continue; const [a, b] = S[k], ex = b[0] - a[0], ez = b[1] - a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-14) continue;
+          const sv = ((a[0] - P[0]) * ez - (a[1] - P[1]) * ex) / den, q = ((a[0] - P[0]) * dz - (a[1] - P[1]) * dx) / den; if (sv > 1e-9 && q >= -1e-12 && q <= 1 + 1e-12) hit = true; }
+        if (!hit) tot += c; }
+      return tot / norm; };
+    for (const g of [{ ...g0, gamma: 5, th0: 12 }, { ...g0, gamma: 15, psi: 90 }, { h: 2, w: 1, gamma: 10, t: 0.3, psi: 30, th0: 8 }, { h: 3, w: 2, gamma: -15, t: 0.5, psi: 20, th0: 15 }]) {
+      const u = LO.undercut(g.h, g.gamma), tag = `γ ${g.gamma}°, ψ ${g.psi}°, θ₀ ${g.th0}°`;
+      for (const f of [0.1, 0.45, 0.8]) { const x = Math.max(0, -u) + f * (g.w - 2 * Math.max(0, -u)) + (f - 0.5) * 2 * Math.max(0, u) * 0.9; check(`substrate deposit vs ray casting, ${tag}, x = ${x.toFixed(2)} µm`, LO.onSubstrate(x, g), cast([x, 0], 0, g, -1), 0, 2e-3); }
+      for (const side of [-1, 1]) for (const sv of [0.2, 0.7]) { if (g.w + 2 * u < 0 && sv > 0.5) continue; const z = g.h * (1 - sv), x = side < 0 ? -u * sv : g.w + u * sv;
+        check(`sidewall deposit vs ray casting, ${tag}, ${side < 0 ? 'left' : 'right'} wall at ${sv} of its length`, LO.onWall(side, sv, g), cast([x, z], side < 0 ? 90 + g.gamma : -(90 + g.gamma), g, side < 0 ? 1 : 3), 0, 2e-3); } }
+    check('page task 1: the far edge of a 1 cm source 40 cm away is seen at 8.5° from the wafer edge (ψ + θ₀ = 8.6°)', Math.atan(6 / 40) / d2r, 8.6, 0.01); }
 }
 
 // ------------------------------------------------------------------ film stress
@@ -1070,6 +1160,18 @@ section('Soft bake (residual solvent, PAC decomposition)');
   check('“Run bake” in the oven (default 100 °C, warm-up 300 s) ends 600 s past the warm-up: at the plateau (wt%)', SB.state({ mode: 'oven', T: 100, t: 900, warmup: 300 }).w, 13.8, 5e-3);
   check('the default 60 s lie inside the warm-up of the oven: film unchanged (wt%)', SB.state({ mode: 'oven', T: 100, t: 60, warmup: 300 }).w, SB.W0, 1e-12);
   check('as-spun film: relative thickness 1', SB.thickness(SB.W0), 1, 1e-12);
+  { // second numerical check (2026-12-24): the series against a finite-volume solution of the diffusion equation in the
+    // film (no flux into the wafer, zero concentration at the surface), and the numbers that were corrected on the page
+    const fv = (D, t, l, N = 60) => { const dz = l / N, dt = 0.2 * dz * dz / D, c = new Float64Array(N).fill(1); let tt = 0;
+      while (tt < t) { const h = Math.min(dt, t - tt), q = new Float64Array(N + 1); for (let i = 1; i < N; i++) q[i] = -D * (c[i] - c[i - 1]) / dz; q[N] = D * c[N - 1] / (dz / 2);
+        for (let i = 0; i < N; i++) c[i] -= h * (q[i + 1] - q[i]) / dz; tt += h; }
+      return 1 - c.reduce((x, y) => x + y) / N; };
+    for (const [T, t] of [[100, 60], [70, 60], [110, 90], [130, 5], [100, 5]]) check(`slab series vs numerical diffusion equation, ${T} °C, ${t} s (fraction desorbed)`, SB.slabFraction(SB.diffusivity(T), t), fv(SB.diffusivity(T), t, SB.L_FILM), 2e-3);
+    check('gas constant in kcal/(mol·K) = 8.314462618 J/(mol·K) / 4184', SB.R, 8.314462618 / 4184, 1e-6);
+    check('page task 2: the 30 min oven bake costs 28 times the 1 min hotplate bake', (1 - SB.pacLeft(100, 1800)) / (1 - SB.pacLeft(100, 60)), 28, 0.02);
+    check('tour “Too hot”: 90 s at 125 °C destroys almost twenty times as much as 60 s at 100 °C', (1 - SB.pacLeft(125, 90)) / (1 - SB.pacLeft(100, 60)), 19, 0.02);
+    check('E_d from the two fitted D of the paper (70 and 110 °C) = 5.62 kcal/mol', Math.log(1.94e-10 / 8.22e-11) * SB.R / (1 / 343.15 - 1 / 383.15), 5.62, 0.005);
+    check('diffusion time l²/D at 100 °C (s): cm² / (cm²/s)', SB.state({ mode: 'hotplate', T: 100, t: 60 }).tau, 81, 0.01); }
 }
 
 section('Stress migration (McPherson–Dunn creep model)');
@@ -1184,6 +1286,28 @@ section('Development (Dill exposure, Mack rate, front propagation)');
   check('page task 6: Al lost in 65 s at 10 nm/min (nm)', DV.alLoss('mif', 65)[0], 11, 0.02);
   check('page task 6: Al lost in 65 s at 70 nm/min (nm)', DV.alLoss('mif', 65)[1], 76, 0.01);
   check('AZ Developer: no attack on Al', DV.alLoss('azdev', 600)[1], 0, 0, 0);
+  { // second numerical check (2026-12-24). Values pinned from an independent calculation (python/scipy: adaptive ODE
+    // solver for the reduced Dill equation, adaptive quadrature of ∫dz/r, root finding for the dose to clear, and a
+    // heap-based fast-marching solver on the grid of the page in place of the sweeps)
+    check('clear time, 46 mJ/cm², 1.2 µm, 70 °C set (s; scipy 49.386)', DV.clearTime(46, 1.2, S), 49.386, 1e-3);
+    check('clear time, 25 mJ/cm² (s; scipy 838.7)', DV.clearTime(25, 1.2, S), 838.74, 1e-3);
+    check('depth developed at 25 mJ/cm² in 60 s (µm; scipy 0.6488)', DV.depth(25, 1.2, 60, S), 0.64878, 1e-3);
+    check('dose to clear, 1.2 µm, 60 s (mJ/cm²; scipy 43.55)', DV.doseToClear(1.2, 60, S), 43.55, 1e-3);
+    check('dose to clear, 2 µm, 60 s (mJ/cm²; scipy 85.15)', DV.doseToClear(2, 60, S), 85.15, 1e-3);
+    check('dose to clear, 100 °C set, 120 s (mJ/cm²; scipy 41.85)', DV.doseToClear(1.2, 120, S2), 41.85, 1e-3);
+    check('contrast at the dose to clear, 1.2 µm, 60 s (scipy 2.05–2.06)', DV.contrast(1.2, 60, S).gamma, 2.055, 0.01);
+    { const xs = []; for (let i = 0; i < 81; i++) xs.push(2 * i / 80); const I = LI.aerialImage({ mode: 'proximity', lambda: 0.365, hp: 2, xs, gap: 0, resist: 1.2, collimation: 2 });
+      const w = (E, t) => 2 * (2 - DV.footEdge(DV.develop2D({ I, E, d: 1.2, S, X: 2, nz: 32 }), t));
+      check('line width, 60 mJ/cm², 60 s: sweeps vs fast marching on the same grid (µm; 2.2970)', w(60, 60), 2.2970, 0, 1e-3);
+      check('line width, 140 mJ/cm², 180 s (µm; fast marching 1.8856)', w(140, 180), 1.8856, 0, 1e-3);
+      check('line width, 300 mJ/cm², 60 s (µm; fast marching 1.7306)', w(300, 60), 1.7306, 0, 1e-3); }
+    // "Model & limitations": reflection at the bottom of the resist at 365 nm, Fresnel, normal incidence. Constants as in
+    // the standing-wave lesson: resist 1.7123 + 0.0358i (MicroChemicals), Si 6.522 + 2.705i (Aspnes & Studna 1983),
+    // Al 0.39877 + 4.3957i (Rakić 1995)
+    const Rf = (n1, k1, n2, k2) => ((n1 - n2) ** 2 + (k1 - k2) ** 2) / ((n1 + n2) ** 2 + (k1 + k2) ** 2);
+    check('page: silicon under the resist reflects about 40 % at 365 nm', Rf(1.7123, 0.0358, 6.522, 2.705), 0.40, 0.02);
+    check('page: aluminium under the resist reflects about 86 %', Rf(1.7123, 0.0358, 0.39877, 4.3957), 0.86, 0.01);
+    check('silicon in air at 365 nm: 59 % (the manufacturer\'s note says “about 30 %” without a wavelength)', Rf(1, 0, 6.522, 2.705), 0.59, 0.01); }
   truth('a saturating dose gives m = 0 at every depth, not NaN', DV.pacProfile(1e5, 1.2, 40).every(m => m === 0));
   truth('no dose clears the film in zero time, or faster than d/r_max: dose to clear is infinite', DV.doseToClear(1.2, 0, S) === Infinity && DV.doseToClear(1.2, 30, S2) === Infinity && isNaN(DV.contrast(1.2, 0, S).gamma));
 }
@@ -1240,6 +1364,18 @@ section('Alignment and overlay (linear model, two marks, thermal run-out)');
   check('number of die sites (10 mm grid, r ≤ 45 mm)', AL.sites().length, 69, 0, 0);
   check('root sum of squares: 0.5, 0.5, 0.65 (µm)', AL.rss([0.5, 0.5, 0.65]), 0.96, 0.005);
   check('page task 5: plus 1.0 µm systematic (µm)', AL.rss([0.5, 0.5, 0.65]) + 1, 2.0, 0.03);
+  // second numerical check (2026-12-24): numbers of "Model & limitations" and of the tour, and the sources re-read that day
+  check('limitations: soda-lime with the 20–100 °C value 8.24 (DGG, laboratory D): run-out over 100 mm per K (µm)', (8.24 - AL.ALPHA_SI) * 0.1, 0.56, 0.01);
+  check('limitations: fused silica 0.49 instead of 0.54 changes the run-out against silicon by less than 3 %', (AL.ALPHA_SI - 0.49) / (AL.ALPHA_SI - AL.MASKS.fs.alpha) - 1, 0.024, 0.02);
+  check('Corning HPFS 5–35 °C (0.52) and 0–200 °C (0.57) bracket the 0.54 used', (0.52 + 0.57) / 2, AL.MASKS.fs.alpha, 0.01);
+  check('tour “Rotation”: 40 µrad is about two thousandths of a degree', 40e-6 * 180 / Math.PI, 0.002, 0.15);
+  check('tour “Rotation”: the marks read −1.7 and +0.7 µm in Δy', AL.marks({ Tx: 0.8, Ty: -0.5, th: 40, M: 0 }, 60).left.dy, -1.7, 1e-9);
+  check('tour “Enclosure”: the worst die needs 1.86 µm, so the solution of 2 µm is within the 0.4 µm allowed', AL.map({ Tx: 0.6, Ty: 0.4, th: 25, M: AL.runout('soda', 2) }, 2).need, 1.856, 1e-3);
+  check('tour “Run-out”: fused silica at 3 K leaves 0.31 µm, above the 0.2 µm asked for', AL.maxError({ Tx: 0, Ty: 0, th: 0, M: AL.runout('fs', 3) }), 0.31, 0.01);
+  { // the largest error over the whole disc, not only its rim
+    const o2 = { Tx: 0.6, Ty: 0.4, th: 25, M: 12.8 }; let mx = 0; for (let r = 0; r <= 50; r += 0.5) for (let i = 0; i < 720; i++) { const a = i * Math.PI / 360, q = AL.overlay(r * Math.cos(a), r * Math.sin(a), o2); mx = Math.max(mx, Math.hypot(q.dx, q.dy)); }
+    check('|Δ|max vs a scan of the whole wafer (µm)', AL.maxError(o2), mx, 1e-4); }
+  check('marks: the 2 × 14 µm chrome cross leaves 1 µm of gap in the 4 × 16 µm wafer cross', (4 - 2) / 2 + (16 - 14) / 2, 2, 1e-12);
 }
 
 section('Cleanroom run (data-sheet values, chained lesson models, scoring)');

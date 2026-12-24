@@ -24,7 +24,13 @@
      – in the flood exposure the converted product absorbs like bleached resist (A·p + B with p the intact PAC only);
      – thermal decomposition of the PAC during the reversal bake (Fig. 105 of the note) is left out;
      – Dill parameters of the AZ 1500 series and Mack parameters of AZ 1350J (prebake 100 °C) stand in for an image
-       reversal resist such as AZ 5214E, for which neither set was found. */
+       reversal resist such as AZ 5214E. No Mack set was found for such a resist. Dill parameters do exist: the table
+       on p. 2 of the MicroChemicals note "Optical parameters of photoresists" lists for AZ 5214E at 365 nm
+       A = 0.6181 /µm, B = 0.0314 /µm, C = 0.0284 cm²/mJ (read 2026-12-24), about half the absorption of AZ 1500.
+       With them this model exposes a 1.4 µm film almost evenly (92 % at the surface, 82 % at the substrate after
+       90 mJ/cm²; AZ 1500: 89 % and 52 %) and gives no undercut at that dose, at most 0.15 µm with 1 µm of resist
+       left (AZ 1500 set: about 1 µm; tests/verify.js). The page keeps the AZ 1500 set and says so: every dose, time
+       and undercut of the tour is tuned to it. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../development/model.js'));
   else root.MFW_IRV = factory(root.MFW_DEV);

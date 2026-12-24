@@ -46,7 +46,10 @@
     derived: v => S.state(v),
 
     tex: [
-      { at: [0, 3.42], tex: '\\sigma = \\sigma_{int} + \\frac{E_f}{1-\\nu_f}\\!\\int_{T_{dep}}^{T}\\!(\\alpha_s - \\alpha_f)\\,dT,\\qquad \\frac{1}{R} = \\frac{6\\,\\sigma\\,h_f}{M_s\\,h_s^2},\\qquad \\delta = \\frac{r^2}{2R}', size: 0.32 },
+      // one line above each half of the figure (a phone shows one half at a time): curvature and bow above the wafer,
+      // the stress above its curve
+      { at: [-3.7, 3.42], tex: '\\frac{1}{R} = \\frac{6\\,\\sigma\\,h_f}{M_s\\,h_s^2},\\qquad \\delta = \\frac{r^2}{2R}', size: 0.32 },
+      { at: [3.75, 3.42], tex: '\\sigma = \\sigma_{int} + \\frac{E_f}{1-\\nu_f}\\!\\int_{T_{dep}}^{T}\\!(\\alpha_s - \\alpha_f)\\,dT', size: 0.32 },
     ],
 
     draw(p, v, w) {

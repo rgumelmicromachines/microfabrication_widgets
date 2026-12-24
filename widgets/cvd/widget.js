@@ -26,7 +26,10 @@
     derived: v => G.growth(v),
 
     tex: [
-      { at: [0, 3.42], tex: 'V = \\dfrac{k_S\\,h_G}{k_S + h_G}\\,\\dfrac{C_T\\,Y}{N_1},\\qquad k_S = {{ks:auto}}\\ \\mathrm{cm/s},\\quad h_G = {{hG:auto}}\\ \\mathrm{cm/s}', size: 0.33 },
+      // one line above each half of the figure (a phone shows one half at a time): the two conductances above their
+      // bars, the growth rate above its curve
+      { at: [-3.5, 3.42], tex: 'k_S = {{ks:auto}}\\ \\mathrm{cm/s},\\quad h_G = {{hG:auto}}\\ \\mathrm{cm/s}', size: 0.33 },
+      { at: [3.7, 3.42], tex: 'V = \\dfrac{k_S\\,h_G}{k_S + h_G}\\,\\dfrac{C_T\\,Y}{N_1}', size: 0.33 },
     ],
 
     draw(p, v) {

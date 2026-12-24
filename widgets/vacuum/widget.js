@@ -41,7 +41,10 @@
     },
 
     tex: [
-      { at: [0, 3.42], tex: 'V\\frac{dp}{dt} = -S_{eff}\\,p + Q(t),\\qquad \\frac{1}{S_{eff}} = \\frac{1}{S} + \\frac{1}{C},\\qquad S_{eff} = {{SeffMol:auto}}\\ \\mathrm{L/s}\\ (\\text{molecular flow})', size: 0.32 },
+      // one line above each half of the figure (a phone shows one half at a time): the balance above the chamber, the
+      // effective pump speed above the curve it shapes
+      { at: [-3.6, 3.42], tex: 'V\\frac{dp}{dt} = -S_{eff}\\,p + Q(t)', size: 0.28 },
+      { at: [3.9, 3.42], tex: '\\frac{1}{S_{eff}} = \\frac{1}{S} + \\frac{1}{C},\\quad S_{eff} = {{SeffMol:auto}}\\ \\mathrm{L/s}\\ (\\text{molecular flow})', size: 0.28 },
     ],
 
     draw(p, v, w) {
@@ -152,7 +155,7 @@
           options: ['Almost as much as before: about 140 L/s', 'About 30 L/s', 'About 3 L/s'], correct: 2 },
         text: v => `The pump can only remove what the pipe lets through. In molecular flow a round pipe conducts C = 12.1·d³/(l + 4d/3) L/s (d, l in cm, air; ≈ 12.1·d³/l for a long pipe): a ${fmt.sig(v.d, 2)} cm × ${fmt.sig(v.l, 3)} cm pipe gives only ${ls(v.Cmol)}, so the ${ls(v.S)} pump acts as ${ls(v.SeffMol)} – ${fmt.sig(100 * v.SeffMol / v.S, 2)} % of its speed.` },
       { name: 'A wider pipe', view: 'right', caption: 'C ∝ d³: the diameter counts most', set: { d: 3, l: 100 }, duration: 1,
-        task: 'Keep the pipe 100 cm long and make it wider: raise the <b>Pipe diameter <i>d</i></b> until at least half of the pump speed reaches the chamber (S<sub>eff</sub> of 150 L/s or more in the readout).',
+        task: 'Keep the pipe 100 cm long and make it wider: raise the <b>Pipe diameter <i>d</i></b> until at least half of the pump speed reaches the chamber (S<sub>eff</sub> of 150 L/s or more in the formula above the curve).',
         goal: v => v.SeffMol >= 150, solution: { d: 16 },
         text: v => `A ${fmt.sig(v.d, 2)} cm × ${fmt.sig(v.l, 3)} cm pipe conducts ${ls(v.Cmol)}, and the ${ls(v.S)} pump acts as ${ls(v.SeffMol)} (${fmt.num(100 * v.SeffMol / v.S, 0)} % of S). Conductance grows with d³ – pumps are mounted as close and as wide as possible.` },
       { name: 'Flow regimes', caption: 'Kn = λ/d: viscous flow at high pressure, molecular flow in high vacuum', set: { d: 10, l: 30, tc: 1 }, duration: 1.5,

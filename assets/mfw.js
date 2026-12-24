@@ -221,23 +221,140 @@
     hours(h) { return h < 1 ? `${fmt.sig(h * 60, 2)} min` : `${fmt.sig(h, 3)} h`; },
   };
 
-  /** Plain-text approximation of a LaTeX string (used for snapshots and when KaTeX is unavailable). */
-  const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', varepsilon: 'ε', theta: 'θ',
-    lambda: 'λ', mu: 'μ', nu: 'ν', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Omega: 'Ω',
-    cdot: '·', times: '×', approx: '≈', le: '≤', ge: '≥', leq: '≤', geq: '≥', pm: '±', infty: '∞', to: '→',
-    Rightarrow: '⇒', rightarrow: '→', propto: '∝', partial: '∂', perp: '⊥', circ: '°', degree: '°',
-    ln: 'ln', log: 'log', exp: 'exp', sin: 'sin', cos: 'cos', tan: 'tan', min: 'min', max: 'max', quad: ' ', qquad: '  ' };
+  /** Plain-text reading of a LaTeX formula, shown when KaTeX cannot be loaded (see ensureKaTeX). Nothing of the
+      formula may be lost: a command without an entry below is written out by its name.
+      - Greek letters and symbols by the table TEX_SYM (\phi and \varphi stay two letters, as in KaTeX);
+      - exponents and indices of digits as ² and ₂, others as x^n, t_ox, x_(j,0); e^{…} as exp(…);
+      - \frac{a}{b} as a/b, with brackets wherever a reader could split it differently; \sqrt as √(…);
+      - spaces as TeX sets them: none from the source, one around relations and binary + and −, \, and \quad kept. */
+  const TEX_SYM = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ',
+    vartheta: 'ϑ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', varpi: 'ϖ', rho: 'ρ', varrho: 'ϱ', sigma: 'σ',
+    varsigma: 'ς', tau: 'τ', upsilon: 'υ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ',
+    Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+    infty: '∞', partial: '∂', nabla: '∇', hbar: 'ℏ', ell: 'ℓ', perp: '⊥', parallel: '∥', angle: '∠', circ: '∘', degree: '°', prime: '′',
+    square: '□', dots: '…', ldots: '…', cdots: '⋯', langle: '⟨', rangle: '⟩', mid: '|', vert: '|', Vert: '‖', ast: '*', star: '⋆',
+    bullet: '•', emptyset: '∅', forall: '∀', exists: '∃', Re: 'Re', Im: 'Im', lbrace: '{', rbrace: '}', lbrack: '[', rbrack: ']',
+    backslash: '\\', div: '÷', cup: '∪', cap: '∩', oplus: '⊕', otimes: '⊗', setminus: '∖' };
+  // relations take a space on both sides; ± and ∓ are spaced like + and − (not when they are signs)
+  const TEX_REL = { approx: '≈', le: '≤', ge: '≥', leq: '≤', geq: '≥', ll: '≪', gg: '≫', ne: '≠', neq: '≠', equiv: '≡', sim: '∼', simeq: '≃',
+    cong: '≅', propto: '∝', to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', Leftarrow: '⇐',
+    Leftrightarrow: '⇔', Longrightarrow: '⟹', Longleftrightarrow: '⟺', longrightarrow: '⟶', mapsto: '↦', uparrow: '↑', downarrow: '↓',
+    in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', times: '×' };
+  const TEX_BIN = { pm: '±', mp: '∓' };
+  const TEX_FN = new Set(['ln', 'log', 'lg', 'exp', 'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'sinh', 'cosh', 'tanh', 'coth', 'arcsin', 'arccos',
+    'arctan', 'min', 'max', 'lim', 'sup', 'inf', 'det', 'arg', 'gcd', 'erf', 'erfc', 'sinc']);
+  const TEX_BIG = { sum: '∑', prod: '∏', int: '∫', oint: '∮', iint: '∬' };
+  const TEX_ACCENT = { bar: '\u0304', overline: '\u0304', tilde: '\u0303', widetilde: '\u0303', hat: '\u0302', widehat: '\u0302', vec: '\u20d7', dot: '\u0307', ddot: '\u0308' };
+  const TEX_FONT = new Set(['mathrm', 'mathbf', 'mathit', 'mathsf', 'mathtt', 'mathnormal', 'operatorname', 'boldsymbol', 'bm', 'boxed', 'underline',
+    'underbrace', 'overbrace', 'mathcal', 'mathscr', 'mathbb']);
+  const TEX_TEXT = new Set(['text', 'textrm', 'textit', 'textbf', 'textsf', 'texttt', 'textnormal', 'mbox']);
+  const TEX_SKIP = new Set(['left', 'right', 'middle', 'big', 'Big', 'bigg', 'Bigg', 'bigl', 'bigr', 'Bigl', 'Bigr', 'biggl', 'biggr', 'Biggl', 'Biggr',
+    'bigm', 'Bigm', 'displaystyle', 'textstyle', 'scriptstyle', 'limits', 'nolimits', 'nonumber', 'strut', 'mathstrut', 'hfill', 'centering']);
+  const TEX_SCRIPT = { E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ', B: 'ℬ' }, TEX_BB = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' };
+  const TEX_HALF = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾' };
+  const SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
+  const TEX_WORD = /^[\p{L}\p{N}\p{M}.₀-₉⁰¹²³⁴-⁹⁻⁺_°′√]+$/u;                 // one factor: needs no brackets in a fraction or under a root
+  const TEX_OPERAND = /[\p{L}\p{N}\p{M})\]}|°′*₀-₉⁰¹²³⁴-⁹⁻⁺∞…%!.]$/u;      // what a binary sign can follow
   function texToText(tex) {
-    let s = tex.replace(/\\(?:mathrm|text|mathbf|operatorname)\{([^{}]*)\}/g, '​$1​')
-      .replace(/\\([dt]?frac)\b/g, '\\frac')
-      .replace(/\\([A-Za-z]+)/g, (m0, w) => (w === 'frac' || w === 'sqrt' ? m0 : (GREEK[w] !== undefined ? GREEK[w] : '')));
-    const scripts = t => t.replace(/\^\{([^{}]*)\}/g, (m0, g) => fmt.sup(g)).replace(/\^(\w)/g, (m0, g) => fmt.sup(g))
-      .replace(/_\{([^{}]*)\}/g, '$1').replace(/_(\w)/g, '$1');
-    for (let i = 0; i < 5; i++) {
-      s = scripts(s).replace(/\\sqrt\{([^{}]*)\}/g, '√⟮$1⟯').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '⟮$1⟯/⟮$2⟯');
-    }
-    s = scripts(s).replace(/\\[,;!: ]/g, ' ').replace(/[{}​]/g, '').replace(/\s+/g, ' ').trim();
-    return s.replace(/⟮([^⟮⟯\s+\-−·*/=]+)⟯/g, '$1').replace(/⟮/g, '(').replace(/⟯/g, ')');
+    const s = String(tex);
+    let i = 0;
+    const tight = t => t.replace(/\s*([+−±∓=<>≤≥≈≪≫∝·×/])\s*/g, '$1').trim();          // scripts are set without spaces
+    // one factor (E_a, 2kT, √(Dt), a group already in brackets) stands in a fraction as it is; anything else gets brackets
+    // (a numerator may also be a factor with its argument, Y(θ)/Y₀; below the bar that would read as a product)
+    const bracket = (t, num) => (TEX_WORD.test(t) || (num ? /^[\p{L}\p{N}\p{M}_₀-₉√∛∜]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)[⁰¹²³⁴-⁹⁻⁺]*$/u : /^[√∛∜]?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)[⁰¹²³⁴-⁹⁻⁺]*$/).test(t) ? t : `(${t})`);
+    // does a factor follow here (a letter, a number, a bracket, a symbol)? Then a fraction before it needs brackets.
+    const factorNext = () => {
+      let j = i;
+      for (;;) { if (s[j] === ' ') j++; else if (s[j] === '\\' && ',;:! '.includes(s[j + 1])) j += 2; else break; }
+      if (/[A-Za-z0-9([]/.test(s[j] || '')) return true;
+      const m = s[j] === '\\' && /^[A-Za-z]+/.exec(s.slice(j + 1)), n = m && m[0];
+      return !!n && (n in TEX_SYM || n in TEX_BIG || n in TEX_ACCENT || TEX_FN.has(n) || TEX_FONT.has(n) || /^(?:[dtc]?frac|sqrt|left|[Bb]igg?l)$/.test(n));
+    };
+    // text: inside \text{…}, where spaces count; script: inside an exponent or index; one: a single token (an argument without braces)
+    const seq = (text, script, one) => {
+      let out = '', fn = '', eAt = -1;                                            // fn: a function name ('f') or a big operator ('o') waits for what it applies to
+      let subAt = -1;                                                  // where an index in letters ends: K_T t, not K_Tt
+      const operand = t => { if ((fn && !/^[([]/.test(t)) || (subAt === out.length && /^[\p{L}\p{N}]/u.test(t))) out += ' '; fn = ''; out += t; };
+      const rel = t => { fn = ''; out = script ? out + t : `${out.trimEnd()} ${t} `; };
+      const bin = t => { fn = ''; out = !script && TEX_OPERAND.test(out.trimEnd()) ? `${out.trimEnd()} ${t} ` : out + t; };
+      const arg = (asText, asScript) => { if (!asText) while (s[i] === ' ') i++; if (s[i] === '{') { i++; const r = seq(asText, asScript); i++; return r; } return seq(asText, asScript, true); };
+      while (i < s.length && s[i] !== '}') {
+        const c = s[i];
+        if (c === '\\') {
+          const m = /^[A-Za-z]+/.exec(s.slice(i + 1)), n = m ? m[0] : s[i + 1] || '';
+          i += 1 + n.length;
+          if (m) while (s[i] === ' ') i++;                              // TeX swallows the spaces after a command word
+          if (n === ',' || n === ';' || n === ':' || n === '>' || n === ' ') { if (!fn) out += ' '; }
+          else if (n === '!') { /* negative space */ }
+          else if (n === 'quad' || n === 'qquad') { fn = ''; out += n === 'quad' ? '\u2003' : '\u2003\u2003'; }
+          else if (n === '\\') { if (s[i] === '[') i = s.indexOf(']', i) + 1 || s.length; fn = ''; out = `${out.trimEnd()}; `; }   // line break (cases, aligned)
+          else if (n === 'begin' || n === 'end') { const env = arg(true); if (env === 'cases') out += n === 'begin' ? '{ ' : ' }'; }
+          else if (TEX_SKIP.has(n)) { if ((n === 'left' || n === 'right') && s[i] === '.') i++; }
+          else if (/^[dtc]?frac$/.test(n) || n === 'binom') {
+            const a = arg().trim(), b = arg().trim(), half = n !== 'binom' && TEX_HALF[`${a}/${b}`];
+            const f = n === 'binom' ? `C(${a}, ${b})` : half || `${bracket(a, true)}/${bracket(b)}`;
+            const lone = half || n === 'binom';
+            if (fn === 'f') { fn = ''; out += lone ? ` ${f}` : `(${f})`; }                 // ln(a/b)
+            else {                                                         // x(a/b) and (a/b)x, but ∑ a/b
+              const wrap = !lone && !script && ((!fn && TEX_OPERAND.test(out)) || factorNext());
+              if (fn) { fn = ''; out += ' '; }
+              operand(wrap ? `(${f})` : f);
+            }
+          }
+          else if (n === 'sqrt') {
+            let root = '';
+            if (s[i] === '[') { const j = s.indexOf(']', i); root = fmt.sup(s.slice(i + 1, j)); i = j + 1; }
+            const a = arg().trim();                                       // √y, √N_d, √2, but √(2π) and √(Dt)
+            operand(`${root === '³' ? '∛' : root === '⁴' ? '∜' : root + '√'}${/^(?:\p{L}\p{M}*(?:_[\p{L}\p{N}]+|[₀-₉]+)?|[\p{N}.]+)$/u.test(a) ? a : `(${a})`}`);
+          }
+          else if (TEX_TEXT.has(n)) { const a = arg(true); fn = ''; out += (!script && TEX_OPERAND.test(out) && /^[\p{L}\p{N}]/u.test(a) ? ' ' : '') + a; }
+          else if (TEX_FONT.has(n)) {
+            let a = arg(false, script);
+            if (n === 'mathcal' || n === 'mathscr') a = a.replace(/[A-Z]/g, ch => TEX_SCRIPT[ch] || ch);
+            if (n === 'mathbb') a = a.replace(/[A-Z]/g, ch => TEX_BB[ch] || ch);
+            if (TEX_FN.has(a)) { if (TEX_OPERAND.test(out)) out += ' '; out += a; fn = 'f'; } else operand(a);   // \mathrm{erfc}
+          }
+          else if (n in TEX_ACCENT) operand(arg(false, script).replace(/[^\u0300-\u036f\u20d0-\u20ff]/gu, ch => ch + TEX_ACCENT[n]).normalize('NFC'));
+          else if (n === 'phantom' || n === 'hphantom' || n === 'vphantom' || n === 'color') arg(true);
+          else if (n === 'textcolor') { arg(true); operand(arg(text, script)); }
+          else if (TEX_FN.has(n)) { if (TEX_OPERAND.test(out)) out += ' '; out += n; fn = 'f'; }
+          else if (n in TEX_BIG) { if (TEX_OPERAND.test(out)) out += ' '; out += TEX_BIG[n]; fn = 'o'; }
+          else if (n === 'times' && /[0-9]$/.test(out) && s.startsWith('10^', i)) { fn = ''; out += '×'; }   // 4.4×10¹⁹, as fmt.sci writes it
+          else if (n in TEX_REL) rel(TEX_REL[n]);
+          else if (n in TEX_BIN) bin(TEX_BIN[n]);
+          else if (n === 'cdot') { fn = ''; out = `${out.trimEnd()}·`; }
+          else if (n in TEX_SYM) operand(TEX_SYM[n]);
+          else if (n === '|') operand('‖');
+          else operand(n);                                                 // \% \{ \} \# \& \_ \$ – and any command this table does not know, by its name
+        } else {
+          i++;
+          if (c === '{') { const start = i, g = seq(text, script); i++; if (s.slice(start, i - 1) === ',') out += ','; else operand(g); }   // 2{,}08: a decimal comma
+          else if (text) out += c;
+          else if (c === '^' || c === '_') {
+            const a = tight(arg(false, true));
+            if (c === '_') { out += /^[0-9]+$/.test(a) ? a.replace(/./g, d => SUB[d]) : `_${/^[\p{L}\p{N}\p{M}⊥∥∞₀-₉]+$/u.test(a) ? a : `(${a})`}`; if (/[\p{L}\p{N}]$/u.test(out) && !/[₀-₉]$/.test(out)) subAt = out.length; }
+            else if (/^[0-9+−]+$/.test(a)) out += fmt.sup(a.replace(/−/g, '-'));
+            else if (a === '∘') out += '°';
+            else if (a === '′') out += a;
+            else if (eAt === out.length) out = `${out.slice(0, -1)}${TEX_OPERAND.test(out.slice(0, -1)) ? ' ' : ''}exp(${a})`;   // e^{−E/kT}: on one line
+            else out += `^${/^[\p{L}\p{N}\p{M}.,∞*₀-₉]+$/u.test(a) ? a : `(${a})`}`;
+          }
+          else if (c === ' ' || c === '\n' || c === '\t') { /* spaces of the source mean nothing in a formula */ }
+          else if (c === '~') out += ' ';
+          else if (c === '&') out += ' ';
+          else if (c === '-' || c === '+') bin(c === '-' ? '−' : '+');
+          else if (c === '=' || c === '<' || c === '>') rel(c);
+          else if (c === ',' || c === ';') { fn = ''; out += script ? c : `${c} `; }
+          else if (c === "'") out += '′';
+          else { operand(c); if (c === 'e') eAt = out.length; }
+        }
+        if (one) break;
+      }
+      return out;
+    };
+    let out = '';
+    while (i < s.length) { out += seq(false, false); if (s[i] === '}') i++; }       // a stray closing brace ends nothing
+    return out.replace(/ +/g, ' ').replace(/ ?(\u2003+) ?/g, '$1').replace(/([([]) /g, '$1').replace(/ ([)\],;])/g, '$1').replace(/^[\s\u2003]+|[\s\u2003]+$/g, '').normalize('NFC');
   }
 
   /** Split "x_{j} = 10^{19}" into runs: mode 0 normal, −1 subscript, +1 superscript. */

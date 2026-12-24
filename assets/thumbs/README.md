@@ -57,6 +57,7 @@ was on 2026-12-23 because it still matched the page; its state was not recorded 
 | stressmigration | step 4 | 2026-12-23 |
 | fourpoint | step 6 | 2026-12-24 |
 | interference | step 6 | 2026-12-23 |
+| profilometer | step 2, answered, stylus at 16 % (x = 3.2 µm) | 2026-12-24 |
 | processgame | finished run, see below | 2026-12-23 |
 
 `pnjunction` has a 4:3 figure: its miniature is cut below the field plot (scene y = −2.26, that is 71.2 % of the

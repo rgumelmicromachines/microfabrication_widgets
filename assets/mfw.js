@@ -952,7 +952,8 @@
     { id: 'char', title: 'Characterization', pages: [
       { slug: 'fourpoint', title: 'Four-point probe' },
       { slug: 'interference', title: 'Film colour & reflectometry' },
-      { slug: 'ellipsometry', title: 'Ellipsometry' }] },
+      { slug: 'ellipsometry', title: 'Ellipsometry' },
+      { slug: 'profilometer', title: 'Stylus profilometry' }] },
     { id: 'game', title: 'Cleanroom run', game: true, pages: [
       { slug: 'processgame', title: 'Lithography run' }] },
   ].filter(m => m.pages.length);

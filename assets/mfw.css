@@ -395,8 +395,8 @@ body.mfw-noscroll { overflow: hidden; }
 @media (forced-colors: active) { .mfw .mfw-opt.is-right::before, .mfw .mfw-opt.is-wrong::before { background: CanvasText; forced-color-adjust: none; } }
 .mfw-taskrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; }
 .mfw-status { font-size: 15px; line-height: 1.35; color: var(--muted); }
-/* the controls a task needs, lent to the task box on a narrow screen (Widget._dockApply) */
-.mfw-taskctl { display: grid; gap: 12px; min-width: 0; }
+/* the controls a task needs, lent to the task box for that step (Widget._dockApply); two columns where the panel has the room, as in .mfw-params */
+.mfw-taskctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 24px; min-width: 0; }
 .mfw-taskctl:empty { display: none; }
 .mfw-task:focus { outline: none; }
 .mfw-task:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }

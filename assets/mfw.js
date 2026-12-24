@@ -1978,8 +1978,8 @@
         }
         if (opt.instant) { const pr = reveal(true, st.solution); reached(); return pr; }
         hush();
-        // a control of the task that sits in a folded group is brought out; on a narrow screen the controls of the
-        // task come up under its text, so that the task and the slider are seen together (see _dockApply)
+        // a control of the task that sits in a folded group is brought out, and the controls of the task come up
+        // under its text, so that the task and the slider are seen together (see _dockApply)
         keys.forEach(k => { const det = this.controls[k].lab.closest('details'); if (det) det.open = true; });
         this._dockWant = { slot, keys }; this._dockApply();
         // keep room for the explanation that appears when the task is solved, so the sliders do not move under the hand
@@ -2038,11 +2038,13 @@
       window.addEventListener('resize', go);
       setTimeout(() => { go(); window.removeEventListener('resize', go); }, 700);
     }
-    /** Narrow screens (one column): the controls a task needs are lent to the task box, under its text – in the panel
-        they sit below the explanation and the characteristics table, a screen or two away from the task. They go back
-        to their place when the step is left, in Explore and on a wide screen (where the panel is beside the figure). */
+    /** The controls a task needs (those of its `solution`) are lent to the task box, under its text: in the panel they
+        sit below the explanation – on a phone a screen or two from the task, on a desktop about 350 px, which at
+        1280 × 720 is below the window. They go back to their place when the step is left and in Explore.
+        (Until 2026-12-24 only below 1180 px. Measured there on 13 lessons at three desktop sizes: nothing moves
+        while a docked slider is held or the task is solved, and the controls return to their place.) */
     _dockApply() {
-      const want = this._dockWant, on = !!want && this.mode === 'tour' && !(this._mqWide && this._mqWide.matches);
+      const want = this._dockWant, on = !!want && this.mode === 'tour';
       if (on === !!this._docked) return;
       if (on) {
         this._docked = want.keys.map(k => this.controls[k]).filter(c => c && c.lab.parentNode).map(c => {

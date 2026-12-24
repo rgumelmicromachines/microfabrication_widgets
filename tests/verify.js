@@ -2911,6 +2911,129 @@ section('Cleanroom air (ISO 14644-1 class limits, settling with slip correction,
     check('page task 4: 20 mm dies, 8 %', s20.yP, 0.084, 3e-3); }
 }
 
+section('Thermal budget (sum of D·t, implanted Gaussian after diffusion: Plummer, Deal & Griffin ch. 7–8; ramps; Kwok et al. 2009; Hebb et al. 2003)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const TB = W('thermalbudget'), IM = W('implant'), kB = 8.617333e-5, K = T => T + 273.15;
+  const arr = (D0, E, T) => D0 * Math.exp(-E / (kB * K(T)));
+  // sourced values: the single-exponential table of the textbook (eq. 13 of the chapter-7 handout) against the sum of
+  // charge states the site uses
+  for (const T of [800, 1000, 1200]) check(`D_B(${T} °C) = 1.0·exp(−3.5 eV/kT)`, TB.D('B', T), arr(1.0, 3.5, T), 1e-12);
+  for (const T of [900, 1000, 1100]) { check(`D_P(${T} °C) vs 4.70·exp(−3.68 eV/kT)`, TB.D('P', T), arr(4.70, 3.68, T), 0.07); check(`D_As(${T} °C) vs 9.17·exp(−3.99 eV/kT)`, TB.D('As', T), arr(9.17, 3.99, T), 0.07); }
+  check('textbook example: D_B(1100 °C) "1.5e-13"', TB.D('B', 1100), 1.5e-13, 0.06);
+  check('textbook example: Dt = 3.7e-9 cm² at 1100 °C takes "6.8 hours" (rounded D)', 3.7e-9 / TB.D('B', 1100) / 3600, 6.8, 0.07);
+  check('local activation energy of boron (eV)', TB.Ea('B', 1000), 3.5, 1e-12);
+  check('… of phosphorus at 1000 °C (eV; textbook single value 3.68)', TB.Ea('P', 1000), 3.68, 0, 0.02);
+  check('… of arsenic at 1000 °C (eV; textbook single value 3.99)', TB.Ea('As', 1000), 3.99, 0, 0.05);
+  truth('example values: dose 1e12 cm⁻², background 1e15 cm⁻³, reference 1000 °C', TB.DOSE === 1e12 && TB.NB === 1e15 && TB.T_REF === 1000);
+  // sum of the D·t products
+  { const b = TB.budget('B', [{ T: 900, t: 1800, r: 1, ramps: false }, { T: 1100, t: 12, r: 1, ramps: false }]);
+    check('(Dt)_eff = D₁t₁ + D₂t₂', b.total, arr(1, 3.5, 900) * 1800 + arr(1, 3.5, 1100) * 12, 1e-12);
+    check('equivalent time at the reference temperature', TB.equivTime('B', b.total, 1000), b.total / arr(1, 3.5, 1000), 1e-12); }
+  // ramps: the model's Simpson rule against a fine trapezoid sum over a wider span, and against the expansion in kT/E_a
+  for (const [dop, T] of [['B', 1050], ['B', 850], ['P', 1000], ['As', 1200]]) {
+    let s = 0; const N = 200000, T0 = 300, T1 = K(T);
+    for (let i = 0; i < N; i++) { const a = T0 + (T1 - T0) * i / N, b = T0 + (T1 - T0) * (i + 1) / N; s += (TB.D(dop, a - 273.15) + TB.D(dop, b - 273.15)) / 2 * (b - a); }
+    check(`ramp integral ∫D dT, ${dop} up to ${T} °C`, TB.rampDt(dop, T, 1), s, 1e-6);
+  }
+  { const T = K(1050), e = kB * T / 3.5;
+    check('one ramp at 100 °C/s to 1050 °C, in seconds at the peak', TB.rampSeconds('B', 1050, 100), kB * T * T / (3.5 * 100) * (1 - 2 * e + 6 * e * e - 24 * e ** 3), 2e-4);
+    check('first-order formula kT²/(E_a·r)', TB.rampSecondsApprox('B', 1050, 100), kB * T * T / 350, 1e-12);
+    for (const Tc of [850, 1000, 1200]) check(`first-order formula is about 6 % high (${Tc} °C)`, TB.rampSecondsApprox('B', Tc, 10) / TB.rampSeconds('B', Tc, 10), 1.06, 0, 0.012);
+    check('a ramp ten times slower collects ten times as much', TB.rampDt('P', 1000, 1) / TB.rampDt('P', 1000, 10), 10, 1e-12);
+    const s = TB.step('B', { T: 1050, t: 1, r: 100, ramps: true });
+    check('step = hold + two ramps', s.total, TB.D('B', 1050) * 1 + 2 * TB.rampDt('B', 1050, 100), 1e-12);
+    check('time above T − 50 °C: hold + 2·50/r (s)', TB.timeAbove(1, 100), 2, 1e-12); }
+  // the profile: limits, dose, differential equation
+  { const Q = TB.DOSE;
+    for (const [ion, E] of [['B', 10], ['B', 50], ['B', 200], ['P', 100], ['As', 10]]) {
+      const r = IM.range(ion, 'Si', E), lab = `${ion} ${E} keV`;
+      check(`${lab}: without heat the profile is the implanted Gaussian (at R_p + ΔR_p)`, TB.profile(r.Rp + r.dRp, Q, r.Rp, r.dRp, 0), IM.gauss(r.Rp + r.dRp, Q, r.Rp, r.dRp), 1e-12);
+      for (const Dt of [1e-14, 1e-12, 1e-10]) {
+        const sg = TB.sigma(r.dRp, Dt), L = r.Rp + 9 * sg, N = 20000; let s = 0;
+        for (let i = 0; i < N; i++) s += TB.profile((i + 0.5) / N * L, Q, r.Rp, r.dRp, Dt) * L / N * 1e-7;
+        check(`${lab}, Dt = ${Dt} cm²: dose kept`, s, TB.dose(Q, r.Rp, r.dRp), 2e-5);
+        // ∂C/∂(Dt) = ∂²C/∂x², Dt in nm²
+        const x = r.Rp + 0.7 * sg, h = sg / 200, dD = Dt * 1e-3, f = (xx, d) => TB.profile(xx, Q, r.Rp, r.dRp, d);
+        check(`${lab}, Dt = ${Dt} cm²: solves the diffusion equation`, (f(x, Dt + dD) - f(x, Dt - dD)) / (2 * dD * 1e14), (f(x + h, Dt) - 2 * f(x, Dt) + f(x - h, Dt)) / (h * h), 2e-3);
+        { const e = Math.sqrt(2 * Dt * 1e14) / 50;                            // zero slope at the surface: the profile starts as a parabola
+          check(`${lab}, Dt = ${Dt} cm²: no flux through the surface`, (f(2 * e, Dt) - f(0, Dt)) / (f(e, Dt) - f(0, Dt)), 4, 0.02); }
+      }
+    }
+    check('σ² = ΔR_p² + 2Dt (nm)', TB.sigma(64.2, 2.515e-11), Math.sqrt(64.2 ** 2 + 2 * 2515), 1e-12);
+    { const r = IM.range('B', 'Si', 200), Dt = 2e-11, sg = TB.sigma(r.dRp, Dt), eq7 = x => Q / (Math.sqrt(2 * Math.PI) * sg * 1e-7) * Math.exp(-((x - r.Rp) ** 2) / (2 * sg * sg));
+      for (const x of [r.Rp - sg, r.Rp, r.Rp + 2 * sg]) check(`far from the surface: textbook eq. 7 (B 200 keV, x = ${x.toFixed(0)} nm)`, TB.profile(x, Q, r.Rp, r.dRp, Dt), eq7(x), 1e-3); }
+    { const r = IM.range('As', 'Si', 10), Dt = 1e-10, half = x => TB.dose(Q, r.Rp, r.dRp) / Math.sqrt(Math.PI * Dt) * Math.exp(-x * x * 1e-14 / (4 * Dt));
+      for (const x of [0, 100, 300]) check(`√(2Dt) ≫ R_p: one-sided Gaussian Q/√(πDt)·exp(−x²/4Dt) (As 10 keV, x = ${x} nm)`, TB.profile(x, Q, r.Rp, r.dRp, Dt), half(x), 0.02); }
+    { const r = IM.range('B', 'Si', 50), j = TB.junctions(x => TB.profile(x, Q, r.Rp, r.dRp, 0), TB.NB, r.Rp + 8 * r.dRp);
+      check('junction of the as-implanted profile = formula of the implant page (nm)', j.deep, IM.junctions(Q, r.Rp, r.dRp, TB.NB)[1], 1e-6);
+      truth('… and no second junction: the surface is above the background', j.shallow === null);
+      const r2 = IM.range('B', 'Si', 200), j2 = TB.junctions(x => TB.profile(x, Q, r2.Rp, r2.dRp, 0), TB.NB, r2.Rp + 8 * r2.dRp), ref = IM.junctions(Q, r2.Rp, r2.dRp, TB.NB);
+      check('200 keV: buried layer, shallow junction too (nm)', j2.shallow, ref[0], 1e-6); check('… and the deep one (nm)', j2.deep, ref[1], 1e-6); }
+    check('dose inside the silicon, B 10 keV (limitations: 4 % left out)', TB.dose(1, 40.0, 23.1), 0.958, 0, 0.001); }
+  // the page's assumptions over the whole range of its controls
+  { let peakMax = 0, deepest = 0, ok = true, peakAfter = 0, needMin = Infinity;
+    for (const ion of ['B', 'P', 'As']) for (const E of [10, 14, 20, 30, 50, 80, 120, 200]) {
+      const r = IM.range(ion, 'Si', E); peakMax = Math.max(peakMax, IM.peak(TB.DOSE, r.dRp));
+      const hot = { T: 1200, t: 28800, r: 0.1, ramps: true }, cold = { T: 800, t: 1, r: 400, ramps: false };
+      for (const steps of [[cold], [hot], [hot, hot], [cold, hot]]) {
+        const S = TB.solve(ion, E, steps), nS = steps.length, j = S.junc[nS];
+        if (j.deep === null || S.junc[0].deep === null) ok = false; else deepest = Math.max(deepest, j.deep);
+        peakAfter = Math.max(peakAfter, ...S.peak);
+        needMin = Math.min(needMin, Math.max(1.45 * Math.max(S.junc[0].deep, j.deep), S.Rp + 3 * S.sig[nS]));
+      }
+    }
+    truth(`the example implant stays intrinsic: highest peak ${peakMax.toExponential(2)} cm⁻³ < n_i(800 °C) = ${DF.ni(800).toExponential(2)} cm⁻³`, peakMax < DF.ni(800));
+    check('n_i(800 °C) as quoted on the page (cm⁻³)', DF.ni(800), 2e18, 0.03); check('n_i(1000 °C) as quoted on the page (cm⁻³)', DF.ni(1000), 7e18, 0.03);
+    truth('every recipe within the sliders leaves a junction', ok);
+    truth(`figure: the deepest junction (${deepest.toFixed(0)} nm) fits the widest depth axis (15 µm) with its margin`, 1.45 * deepest < 15000);
+    truth(`figure: the narrowest profile needs ${needMin.toFixed(0)} nm, within the smallest depth axis (60 nm)`, needMin < 60);
+    truth(`figure: no peak (${peakAfter.toExponential(2)} cm⁻³) above the concentration axis (1e18)`, peakAfter < 1e18); }
+  // tour: every number of a question, a task or an explanation
+  { const one = { T: 1000, t: 1800, r: 100, ramps: false }, S1 = TB.solve('B', 50, [one]), S2 = TB.solve('B', 50, [one, one]);
+    check('step 1: D_B(1000 °C) (cm²/s)', S1.parts[0].D, 1.4e-14, 0.005); check('step 1: straggle (nm)', S1.dRp, 64.2, 1e-9);
+    check('step 1: σ after 30 min at 1000 °C (nm)', S1.sig[1], 95.7, 0, 0.05); check('step 1: junction before (nm)', S1.junc[0].deep, 359, 0, 0.5); check('step 1: junction after (nm)', S1.junc[1].deep, 436, 0, 0.5);
+    const L1 = TB.length(S1.total);
+    check('step 2: √(Dt) of one step (nm)', L1, 50.15, 0, 0.01); check('step 2: option "twice as far" (nm)', 2 * L1, 100, 0, 0.5); check('step 2: √2 times as far (nm)', TB.length(S2.total), 70.9, 0, 0.05);
+    check('step 2: √(D₁t₁ + D₂t₂) = √2·√(Dt)', TB.length(S2.total), Math.SQRT2 * L1, 1e-12);
+    check('step 2: σ after both (nm)', S2.sig[2], 119, 0, 0.5); check('step 2: junction after both (nm)', S2.junc[2].deep, 490, 0, 0.5);
+    const tEq = TB.D('B', 900) * 1800 / TB.D('B', 1100);
+    check('step 3: time at 1100 °C for the D·t of 30 min at 900 °C (s)', tEq, 11.6, 0, 0.05);
+    check('step 3: D(1100 °C)/D(900 °C)', TB.D('B', 1100) / TB.D('B', 900), 155, 0, 0.5);
+    check('step 3: distractor "like the absolute temperature" (min)', 1800 * 1173.15 / 1373.15 / 60, 25.6, 0, 0.05);
+    { const b = TB.budget('B', [{ T: 900, t: 1800, r: 1, ramps: false }, { T: 1100, t: tEq, r: 1, ramps: false }]); check('step 3: the two steps are equal', b.parts[1].total / b.parts[0].total, 1, 1e-12); }
+    const tEq2 = TB.D('B', 900) * 1800 / TB.D('B', 1050);
+    check('step 4: solution, hold at 1050 °C (s)', tEq2, 35.5, 0, 0.05);
+    check('step 4: "50 °C less cost 3.1 times the time"', TB.D('B', 1100) / TB.D('B', 1050), 3.1, 0, 0.05);
+    truth('step 4: the task starts outside its goal (step 2 is still at 1100 °C) and the goal band of ±10 % is wider than two steps of the time slider', 28800 ** (2 / 300) < 1.1 / 0.9 && tEq < 0.9 * tEq2);
+    const sp = TB.step('B', { T: 1050, t: 1, r: 100, ramps: true });
+    check('step 5: the ramps raise D·t of the 1 s spike about 1.8-fold', sp.total / sp.hold, 1.8, 0, 0.05);
+    check('step 5: one ramp at 100 °C/s counts like 0.41 s at 1050 °C', TB.rampSeconds('B', 1050, 100), 0.41, 0, 0.005);
+    check('step 5: 50 °C below the peak D is 30 % of its peak value', TB.D('B', 1000) / TB.D('B', 1050), 0.30, 0, 0.005);
+    check('step 5: √(2Dt) of the spike (nm)', Math.SQRT2 * TB.length(sp.total), 4.1, 0, 0.05);
+    const hot = TB.step('B', { T: 1060, t: 1, r: 100, ramps: true });
+    check('step 6: +10 °C raises D by 26 %', TB.D('B', 1060) / TB.D('B', 1050) - 1, 0.26, 0, 0.005);
+    check('step 6: … and the length of the spike by 13 % (1.3 % per °C; the ramps grow too)', Math.sqrt(hot.total / sp.total) - 1, 0.126, 0, 0.002);
+    check('step 6: Arrhenius slope of the length at 1050 °C, E_a/(2kT²) (per °C; reported for the junction depth: 0.01)', 3.5 / (2 * kB * K(1050) ** 2), 0.0116, 0, 0.0002);
+    const heat = E => { const S = TB.solve('B', E, [{ T: 1000, t: 600, r: 1, ramps: false }]); return 1 - S.dRp ** 2 / S.sig[1] ** 2; };
+    check('step 7: 10 min at 1000 °C make up 29 % of σ² at 50 keV', heat(50), 0.29, 0, 0.005);
+    truth('step 7: the goal (more than half) is not met at the start, is met by the solution (15 keV) and from 22 keV down', heat(50) < 0.5 && heat(15) > 0.5 && heat(22) > 0.5 && heat(23.5) < 0.5); }
+  // page: table and exercises
+  { const D = TB.D;
+    [['B', 9.2e-16, 1.40e-14, 1.43e-13], ['P', 7.6e-16, 1.34e-14, 1.55e-13], ['As', 6.4e-17, 1.42e-15, 2.08e-14]].forEach(([d, a, b, c]) => { check(`table: D_${d}(900 °C)`, D(d, 900), a, 0.007); check(`table: D_${d}(1000 °C)`, D(d, 1000), b, 0.004); check(`table: D_${d}(1100 °C)`, D(d, 1100), c, 0.004); });
+    check('note: ×15 from 900 to 1000 °C', D('B', 1000) / D('B', 900), 15, 0, 0.5); check('note: ×10 from 1000 to 1100 °C', D('B', 1100) / D('B', 1000), 10, 0, 0.5); check('note: ×7 from 1100 to 1200 °C', D('B', 1200) / D('B', 1100), 7, 0, 0.5);
+    check('exercise 1: drive-in at 1100 °C (h)', 3.7e-9 / D('B', 1100) / 3600, 7.2, 0, 0.05); check('exercise 1: at 1150 °C (h)', 3.7e-9 / D('B', 1150) / 3600, 2.5, 0, 0.06); check('exercise 1: D_B(1150 °C)', D('B', 1150), 4.0e-13, 0.01);
+    const a = D('B', 900) * 1800, b = D('B', 1050) * 10;
+    check('exercise 2: oxidation D·t (cm²)', a, 1.66e-12, 0.003); check('exercise 2: anneal D·t (cm²)', b, 4.66e-13, 0.003); check('exercise 2: ratio', a / b, 3.6, 0, 0.05);
+    check('exercise 2: both (nm)', TB.length(a + b), 14.6, 0, 0.05); check('exercise 2: oxidation alone (nm)', TB.length(a), 12.9, 0, 0.05);
+    check('exercise 3: first-order ramp, 10 °C/min at 1000 °C (s)', TB.rampSecondsApprox('B', 1000, 1 / 6), 240, 0, 1); check('exercise 3: exact (s)', TB.rampSeconds('B', 1000, 1 / 6), 226, 0, 0.5);
+    check('exercise 3: two ramps (min)', 2 * TB.rampSeconds('B', 1000, 1 / 6) / 60, 7.5, 0, 0.05); check('exercise 3: 25 % more D·t', 2 * TB.rampSeconds('B', 1000, 1 / 6) / 1800, 0.25, 0, 0.005); check('exercise 3: 12 % more length', Math.sqrt(1 + 2 * TB.rampSeconds('B', 1000, 1 / 6) / 1800) - 1, 0.12, 0, 0.005);
+    const r10 = IM.range('B', 'Si', 10), r200 = IM.range('B', 'Si', 200), need = r => 0.21 * r.dRp ** 2;
+    check('exercise 4: ΔR_p at 10 keV (nm)', r10.dRp, 23.1, 1e-9); check('exercise 4: 2Dt (nm²)', need(r10), 112, 0, 0.5); check('exercise 4: Dt (cm²)', need(r10) / 2 * 1e-14, 5.6e-13, 0.005);
+    check('exercise 4: time at 1000 °C (s)', need(r10) / 2 * 1e-14 / D('B', 1000), 40, 0, 0.5); check('exercise 4: ΔR_p at 200 keV (nm)', r200.dRp, 117, 0, 0.5);
+    check('exercise 4: 2Dt at 200 keV (nm²)', need(r200), 2870, 0, 5); check('exercise 4: time (s)', need(r200) / 2 * 1e-14 / D('B', 1000), 1030, 0, 5); check('exercise 4: 26 times as long', need(r200) / need(r10), 26, 0, 0.5); }
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -2932,7 +3055,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 37, 0, 0);
+    check('number of lessons with a tour', lessons.length, 38, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

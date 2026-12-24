@@ -46,6 +46,7 @@ listed here on 2026-12-24.
 | alignment | step 3 | 2026-12-24 |
 | diffusion | step 3 | 2026-12-24 |
 | implant | step 4 | 2026-12-24 |
+| thermalbudget | Explore, `{"T2":1100,"t2":60}` (the page's default with a hotter, longer second step; not a tour step) | 2026-12-24 |
 | oxidation | step 6 | 2026-12-24 |
 | epitaxy | Explore, x = 0.30, h = 100 nm, annealed (not a tour step); see below | 2026-12-24 |
 | cvd | step 4 | 2026-12-24 |

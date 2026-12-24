@@ -50,7 +50,9 @@ def main():
         w, h = im.size
         im = im.crop((1, 1, w - 1, h - 1))
         w, h = im.size
-        im = im.resize((800, round(800 * h / w)), Image.LANCZOS)
+        hh = round(800 * h / w)
+        hh = min((450, 600), key=lambda t: abs(t - hh)) if min(abs(hh - 450), abs(hh - 600)) <= 2 else hh    # a screenshot one pixel short must not give 449 or 599
+        im = im.resize((800, hh), Image.LANCZOS)
         big = THUMBS / f'{slug}-{theme}.jpg'
         im.save(big, quality=QUALITY)
         print(theme, im.size, Image.open(small_copy(big)).size)

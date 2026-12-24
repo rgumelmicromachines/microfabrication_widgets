@@ -77,7 +77,8 @@
    - Stress and stored energy use the biaxial modulus of the (001) plane, M = Y₀/(1 − ν₀) = C₁₁ + C₁₂ − 2C₁₂²/C₁₁
      (the two [NSM] formulas combined; the same expression as in widgets/stress/model.js).
    - The metastable limit is Ohring's eq. 7-9 with w = 1.96 nm, a one-parameter fit to films grown by molecular-beam
-     epitaxy at 550 °C. It is not a law of nature: hotter growth or an anneal moves the real limit down towards the
+     epitaxy (the growth temperature of the fitted films is not given in the sources read, see [Bean]). It is not a
+     law of nature: hotter growth or an anneal moves the real limit down towards the
      equilibrium value. The model has no temperature and no time.
    - A film beyond the metastable limit, and an annealed film beyond the equilibrium limit, are given the equilibrium
      relaxation (the strain of eq. 7-6 in its 60° form). Real films need not be there: [Fiory] Table I gives, for
@@ -138,7 +139,7 @@
   /** Equilibrium critical thickness (nm): above it misfit dislocations lower the energy [Ohring eq. 7-7 in the general
       form of Zhmakin eq. 2]. */
   const hcEq = (x, alpha, beta) => solveLog(lineLength(x, alpha, beta) / misfit(x), burgers(x), 1);
-  /** Metastable limit (nm) of films grown by MBE at 550 °C [Ohring eq. 7-9, w = 1.96 nm]. NaN above x ≈ 0.98, where
+  /** Metastable limit (nm) of films as grown by MBE [Ohring eq. 7-9, w = 1.96 nm]. NaN above x ≈ 0.98, where
       the equation has no solution. */
   function hcMeta(x) {
     const n = nu(x), b = burgers(x), f = misfit(x);

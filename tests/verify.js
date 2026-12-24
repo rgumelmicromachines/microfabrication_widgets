@@ -2244,10 +2244,12 @@ section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 19
     check('tour 1: a(0.2) (Å)', a.a, 5.472, 0, 5e-4); check('tour 1: misfit (%)', 100 * a.f, 0.76, 0, 0.005); check('tour 1: a⊥ (Å)', a.aPerp, 5.504, 0, 5e-4);
     check('tour 2 (ask): biaxial modulus 172 GPa', a.M, 172, 0, 0.5); check('tour 2 (ask): stress about 1.3 GPa', -a.sigma, 1.3, 0, 0.01);
     check('tour 2: about four times the −0.31 GPa of a thermal oxide (film-stress lesson)', -a.sigma / 0.31, 4, 0.06);
-    check('tour 3 (ask): 10 nm stores 0.10 J/m²', a.energy, 0.10, 0, 0.005); check('tour 3 (ask): 100 nm stores about 1 J/m²', bF.energy, 1, 0.02);
+    { const e1 = EP.film(0.2, 1, false);
+      check('tour 3 (ask): the first nanometre stores 0.0099 J/m²', e1.energy, 0.0099, 0, 0.00005); check('tour 3 (ask): 10 nm stores ten times as much, 0.099 J/m²', a.energy, 0.099, 0, 0.0005); check('…', a.energy / e1.energy, 10, 1e-12);
+      truth('tour 1 to 4: start and end states lie below the equilibrium limit (nothing about thicker films is shown)', [1, 3, 10].every(hh => EP.film(0.2, hh, false).zone === 'stable')); }
     check('tour 4 (goal): h_c(0.2) = 13.5 nm', a.he, 13.5, 0, 0.05);
     truth('tour 4 (goal): the start (3 nm) is outside, the solution (13.5 nm) inside', Math.abs(3 - a.he) > 0.1 * a.he && Math.abs(13.5 - a.he) <= 0.1 * a.he);
-    check('tour 4: K = 0.022 nm', EP.lineLength(0.2), 0.022, 0, 0.0005); check('tour 4: about 25 unit cells', a.he * 10 / a.a, 25, 0, 0.5);
+    check('tour 4: b = 0.387 nm', a.b, 0.387, 0, 0.0005); check('tour 4: about 25 unit cells', a.he * 10 / a.a, 25, 0, 0.5);
     check('tour 5 (ask): 100 nm is seven times the limit', 100 / a.he, 7, 0, 0.5);
     truth('tour 5 (ask): the film is coherent as grown (Bean et al.: x = 0.2 coherent at 100 and 250 nm)', bF.coherent && bF.R === 0);
     check('tour 6 (ask): after the anneal 81 % relaxed', 100 * c.R, 81, 0, 0.5); check('tour 6: dislocations every 31.7 nm', c.spacing, 31.7, 0, 0.05); check('tour 6: stress falls to −0.25 GPa', c.sigma, -0.25, 0, 0.005);
@@ -2259,13 +2261,14 @@ section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 19
     check('page task 1: ν(0.2)', F.nu, 0.277, 0, 5e-4); check('page task 1: ε⊥ (%)', 100 * EP.strainPerp(0.2, F.f), 0.58, 0, 0.005); check('page task 1: cell 1.3 % taller than wide', 100 * F.tetra, 1.3, 0, 0.05);
     check('page task 2: M (GPa)', F.M, 172.5, 0, 0.05); check('page task 2: σ (GPa)', F.sigma, -1.30, 0, 0.005); check('page task 2: energy (J/m²)', F.energy, 0.49, 0, 0.005);
     const K = EP.lineLength(0.3) / EP.misfit(0.3), b = EP.burgers(0.3); let h = 5; const it = []; for (let i = 0; i < 4; i++) { h = K * (Math.log(h / b) + 1); it.push(h); }
-    check('page task 3: f (%)', 100 * EP.misfit(0.3), 1.15, 0, 0.005); check('page task 3: prefactor (nm)', K, 1.96, 0, 0.005);
+    check('page task 3: f (%)', 100 * EP.misfit(0.3), 1.15, 0, 0.005); check('page task 3: length in front of the bracket, b(1 − ν/4)/(4π(1+ν)f) (nm)', K, 1.96, 0, 0.005);
     truth('page task 3: iteration 6.97, 7.62, 7.79, 7.84', it.map(v => v.toFixed(2)).join() === '6.97,7.62,7.79,7.84'); check('page task 3: h_c (nm)', EP.hcEq(0.3), 7.85, 0, 0.005);
     check('page task 4: x = 0.05, rule b/2f (nm)', EP.burgers(0.05) / 2 / EP.misfit(0.05), 104, 0, 0.5); check('page task 4: x = 0.05, equation (nm)', EP.hcEq(0.05), 75.5, 0, 0.05);
     check('page task 4: x = 0.6, rule (nm)', EP.burgers(0.6) / 2 / EP.misfit(0.6), 8.2, 0, 0.05); check('page task 4: x = 0.6, equation (nm)', EP.hcEq(0.6), 2.85, 0, 0.005);
     check('page task 5: f(0.5) (%)', 100 * EP.misfit(0.5), 1.97, 0, 0.005); check('page task 5: measured relaxation (%)', 125 / (100 * EP.misfit(0.5)), 64, 0, 0.5);
     check('page task 5: spacing (nm)', EP.burgers(0.5) / 2 / 0.0125, 15.7, 0, 0.05); check('page task 5: equilibrium relaxation (%)', 100 * EP.relaxEq(0.5, 50), 86, 0, 0.5); check('page task 5: equilibrium spacing (nm)', EP.film(0.5, 50, true).spacing, 11.5, 0, 0.05);
     check('page, limitations: Fiory 100 nm film 99 % relaxed, model 92 %', 195 / (100 * EP.misfit(0.5)), 99, 0, 0.5); check('… model (%)', 100 * EP.relaxEq(0.5, 100), 92, 0, 0.5);
+    truth('figure footer: h/h_c is 0.013 at x = 0.05, 1 nm and 707 at x = 0.9, 1000 nm (the range of the bar: 0.01 to 1000)', (1 / EP.hcEq(0.05)).toFixed(3) === '0.013' && Math.round(1000 / EP.hcEq(0.9)) === 707);
     check('page, limitations: Ulyanenkova 29 nm film (3 % relaxed), model 83 %', 100 * EP.film(0.6, 29, false).R, 83, 0, 0.5); check('… beyond the metastable limit of 10 nm', EP.hcMeta(0.6), 10, 0, 0.5);
     check('page task 6: h_m(0.3) (nm)', EP.hcMeta(0.3), 68, 0, 0.5);
     check('page table: b of Si (nm)', EP.burgers(0), 0.384, 0, 5e-4); check('page table: M of Si (GPa)', EP.biaxial(0), 180, 0, 0.5); check('page table: misfit of Ge (%)', 100 * EP.misfit(1), 4.18, 0, 0.005); }

@@ -3215,6 +3215,16 @@ section('Thermal budget (sum of D·t, implanted Gaussian after diffusion: Plumme
     check('one ramp at 100 °C/s to 1050 °C, in seconds at the peak', TB.rampSeconds('B', 1050, 100), kB * T * T / (3.5 * 100) * (1 - 2 * e + 6 * e * e - 24 * e ** 3), 2e-4);
     check('first-order formula kT²/(E_a·r)', TB.rampSecondsApprox('B', 1050, 100), kB * T * T / 350, 1e-12);
     for (const Tc of [850, 1000, 1200]) check(`first-order formula is about 6 % high (${Tc} °C)`, TB.rampSecondsApprox('B', Tc, 10) / TB.rampSeconds('B', Tc, 10), 1.06, 0, 0.012);
+    { let lo = 9, hi = 0, part = 1, part100 = [9, 0], w = [999, 0];                // the page: 4 to 7 % over all dopants and temperatures of the sliders
+      for (const dop of ['B', 'P', 'As']) for (let Tc = 800; Tc <= 1200; Tc += 50) {
+        const q = TB.rampSecondsApprox(dop, Tc, 1) / TB.rampSeconds(dop, Tc, 1); lo = Math.min(lo, q); hi = Math.max(hi, q);
+        const kT2 = kB * K(Tc) ** 2 / TB.Ea(dop, Tc); w = [Math.min(w[0], kT2), Math.max(w[1], kT2)];
+        const from = dT => { const N = 4000; let s = 0; for (let i = 0; i < N; i++) s += TB.D(dop, Tc - dT + dT * (i + 0.5) / N); return s * dT / N / TB.rampDt(dop, Tc, 1); };   // a ramp that starts dT below the peak
+        part = Math.min(part, from(200)); part100 = [Math.min(part100[0], from(100)), Math.max(part100[1], from(100))];
+      }
+      truth(`first-order formula: 4 to 7 % above the integral for every dopant and temperature (${lo.toFixed(3)} … ${hi.toFixed(3)})`, lo > 1.035 && lo < 1.045 && hi > 1.065 && hi < 1.075);
+      truth(`D falls to 1/e within kT²/E_a = 26 to 53 °C (${w[0].toFixed(1)} … ${w[1].toFixed(1)})`, Math.round(w[0]) === 26 && Math.round(w[1]) === 53);
+      truth(`a ramp that starts 200 °C below the peak collects 99 % of the cold-wafer value (${part.toFixed(3)}), one from 100 °C below 88 to 99 % (${part100[0].toFixed(3)} … ${part100[1].toFixed(3)})`, part > 0.985 && part100[0] > 0.875 && part100[0] < 0.885 && part100[1] > 0.985); }
     check('a ramp ten times slower collects ten times as much', TB.rampDt('P', 1000, 1) / TB.rampDt('P', 1000, 10), 10, 1e-12);
     const s = TB.step('B', { T: 1050, t: 1, r: 100, ramps: true });
     check('step = hold + two ramps', s.total, TB.D('B', 1050) * 1 + 2 * TB.rampDt('B', 1050, 100), 1e-12);
@@ -3259,6 +3269,12 @@ section('Thermal budget (sum of D·t, implanted Gaussian after diffusion: Plumme
       }
     }
     truth(`the example implant stays intrinsic: highest peak ${peakMax.toExponential(2)} cm⁻³ < n_i(800 °C) = ${DF.ni(800).toExponential(2)} cm⁻³`, peakMax < DF.ni(800));
+    { let worst = 0, who = '';                                                 // every energy of the slider, not only the list above
+      for (const ion of ['B', 'P', 'As']) for (let i = 0; i <= 300; i++) { const E = 10 * 20 ** (i / 300), pk = IM.peak(TB.DOSE, IM.range(ion, 'Si', E).dRp); if (pk > worst) { worst = pk; who = `${ion} ${E.toFixed(0)} keV`; } }
+      check(`limitations: the closest approach to n_i is arsenic at 10 keV and 800 °C, 0.4 n_i (${who})`, worst / DF.ni(800), 0.43, 0, 0.01); truth('… and it is that implant', who === 'As 10 keV');
+      const c = worst / DF.ni(800), nn = c / 2 + Math.sqrt(c * c / 4 + 1), a = arr(0.011, 3.44, 800), b = arr(31.0, 4.15, 800);      // n/n_i from neutrality; D = D⁰ + D⁻·(n/n_i)
+      check('header: there D of arsenic is 14 % above the intrinsic value', (a + b * nn) / (a + b) - 1, 0.14, 0, 0.005);
+      check('header: from 1000 °C up no peak is above 0.12 n_i', worst / DF.ni(1000), 0.12, 0, 0.005); }
     check('n_i(800 °C) as quoted on the page (cm⁻³)', DF.ni(800), 2e18, 0.03); check('n_i(1000 °C) as quoted on the page (cm⁻³)', DF.ni(1000), 7e18, 0.03);
     truth('every recipe within the sliders leaves a junction', ok);
     truth(`figure: the deepest junction (${deepest.toFixed(0)} nm) fits the widest depth axis (15 µm) with its margin`, 1.45 * deepest < 15000);
@@ -3288,7 +3304,8 @@ section('Thermal budget (sum of D·t, implanted Gaussian after diffusion: Plumme
     check('step 5: √(2Dt) of the spike (nm)', Math.SQRT2 * TB.length(sp.total), 4.1, 0, 0.05);
     const hot = TB.step('B', { T: 1060, t: 1, r: 100, ramps: true });
     check('step 6: +10 °C raises D by 26 %', TB.D('B', 1060) / TB.D('B', 1050) - 1, 0.26, 0, 0.005);
-    check('step 6: … and the length of the spike by 13 % (1.3 % per °C; the ramps grow too)', Math.sqrt(hot.total / sp.total) - 1, 0.126, 0, 0.002);
+    check('step 6: … and the length of the spike by 13 % (the ramps grow too)', Math.sqrt(hot.total / sp.total) - 1, 0.126, 0, 0.002);
+    check('step 6: a single degree makes 1.2 %', Math.sqrt(TB.step('B', { T: 1051, t: 1, r: 100, ramps: true }).total / sp.total) - 1, 0.012, 0, 0.0004);
     check('step 6: Arrhenius slope of the length at 1050 °C, E_a/(2kT²) (per °C; reported for the junction depth: 0.01)', 3.5 / (2 * kB * K(1050) ** 2), 0.0116, 0, 0.0002);
     const heat = E => { const S = TB.solve('B', E, [{ T: 1000, t: 600, r: 1, ramps: false }]); return 1 - S.dRp ** 2 / S.sig[1] ** 2; };
     check('step 7: 10 min at 1000 °C make up 29 % of σ² at 50 keV', heat(50), 0.29, 0, 0.005);
@@ -3297,7 +3314,7 @@ section('Thermal budget (sum of D·t, implanted Gaussian after diffusion: Plumme
   { const D = TB.D;
     [['B', 9.2e-16, 1.40e-14, 1.43e-13], ['P', 7.6e-16, 1.34e-14, 1.55e-13], ['As', 6.4e-17, 1.42e-15, 2.08e-14]].forEach(([d, a, b, c]) => { check(`table: D_${d}(900 °C)`, D(d, 900), a, 0.007); check(`table: D_${d}(1000 °C)`, D(d, 1000), b, 0.004); check(`table: D_${d}(1100 °C)`, D(d, 1100), c, 0.004); });
     check('note: ×15 from 900 to 1000 °C', D('B', 1000) / D('B', 900), 15, 0, 0.5); check('note: ×10 from 1000 to 1100 °C', D('B', 1100) / D('B', 1000), 10, 0, 0.5); check('note: ×7 from 1100 to 1200 °C', D('B', 1200) / D('B', 1100), 7, 0, 0.5);
-    check('exercise 1: drive-in at 1100 °C (h)', 3.7e-9 / D('B', 1100) / 3600, 7.2, 0, 0.05); check('exercise 1: at 1150 °C (h)', 3.7e-9 / D('B', 1150) / 3600, 2.5, 0, 0.06); check('exercise 1: D_B(1150 °C)', D('B', 1150), 4.0e-13, 0.01);
+    check('exercise 1: drive-in at 1100 °C (h)', 3.7e-9 / D('B', 1100) / 3600, 7.2, 0, 0.05); check('exercise 1: at 1150 °C with the D printed in the task, 4.0e-13 (h)', 3.7e-9 / 4.0e-13 / 3600, 2.6, 0, 0.05); check('exercise 1: … in seconds', 3.7e-9 / 4.0e-13, 9.3e3, 0, 50); check('exercise 1: D_B(1150 °C)', D('B', 1150), 4.0e-13, 0.01);
     const a = D('B', 900) * 1800, b = D('B', 1050) * 10;
     check('exercise 2: oxidation D·t (cm²)', a, 1.66e-12, 0.003); check('exercise 2: anneal D·t (cm²)', b, 4.66e-13, 0.003); check('exercise 2: ratio', a / b, 3.6, 0, 0.05);
     check('exercise 2: both (nm)', TB.length(a + b), 14.6, 0, 0.05); check('exercise 2: oxidation alone (nm)', TB.length(a), 12.9, 0, 0.05);

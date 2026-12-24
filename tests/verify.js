@@ -2276,18 +2276,25 @@ section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 19
 }
 
 // ------------------------------------------------------------------ stylus profilometry
-section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs. 1–5; styli: Vorburger & Raja 1990; Bruker DektakXT brochure)');
+section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs. 1–5; styli: ISO 3274:1996, Vorburger & Raja 1990, Bruker AN526 and DektakXT brochure)');
 {
   const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
   const PF = W('profilometer'), RAD = Math.PI / 180;
   // constants as the sources give them
   truth('standard styli: radii 2, 5, 10 µm and included angles 60°, 90° (Vorburger & Raja, p. 53)', PF.R_STANDARD.join() === '2,5,10' && PF.CONE_ANGLES.join() === '60,90');
+  truth('step-profiler tips: 45° cone, radii 25, 12.5, 5, 2.5, 0.7, 0.2 µm; needle 50 nm, 30°, 1 µm high (AN526, pp. 1–3)', PF.CONE_PROFILER === 45 && PF.R_PROFILER.join() === '25,12.5,5,2.5,0.7,0.2' && PF.NEEDLE.r === 0.05 && PF.NEEDLE.cone === 30 && PF.NEEDLE.height === 1);
+  truth('the styli offered are exactly those: 6 with 45°, the needle, 3 × 2 of the standard; no other radius or angle', PF.STYLI.length === 13 && new Set(PF.STYLI.map(t => t.id)).size === 13
+    && PF.STYLI.every(t => (t.family === 'profiler' && t.cone === 45 && PF.R_PROFILER.includes(t.r) && t.height === Infinity) || (t.family === 'needle' && t.r === 0.05 && t.cone === 30 && t.height === 1) || (t.family === 'roughness' && PF.CONE_ANGLES.includes(t.cone) && PF.R_STANDARD.includes(t.r) && t.height === Infinity))
+    && PF.STYLI.filter(t => t.family === 'profiler').length === 6 && PF.STYLI.filter(t => t.family === 'roughness').length === 6);
+  truth('… all within the radius options of the brochure, and its reference stylus is one of them', PF.STYLI.every(t => t.r >= PF.R_RANGE[0] && t.r <= PF.R_RANGE[1]) && PF.STYLI.some(t => t.r === PF.R_REFERENCE && t.cone === 45));
+  check('a bare 45° cone reaches h/w = 1/(2·tan 22.5°): the "1.2:1" of AN526, p. 2', PF.aspectLimit(45), 1.2, 0, 0.01);
+  truth('… and no 45° tip with a radius reaches a trench of that ratio (6 µm × 5 µm), but each of 2.5 µm and below reaches 1:1 at 20 µm × 20 µm', PF.R_PROFILER.every(r => !PF.measure(PF.sample('trench', 5, 6, 90), PF.tip(r, 45)).reached) && [2.5, 0.7, 0.2].every(r => PF.measure(PF.sample('trench', 20, 20, 90), PF.tip(r, 45)).reached));
   truth('profiler brochure: radius options 50 nm to 25 µm, reference stylus 12.5 µm, load 1 to 15 mg', PF.R_RANGE.join() === '0.05,25' && PF.R_REFERENCE === 12.5 && PF.FORCE_MG.join() === '1,15');
   truth('… repeatability 4 Å, vertical resolution 1 Å, range 1 mm, scan 55 mm', PF.STEP_REPEAT_NM === 0.4 && PF.VERT_RESOLUTION_NM === 0.1 && PF.VERT_RANGE_UM === 1000 && PF.SCAN_LENGTH_MM === 55);
   check('{111} wall on (100): the angle of the etching lesson (°)', PF.WALL_111, W('etching').ANGLE / RAD, 1e-12);
   check('… cos θ = 1/√3', Math.cos(PF.WALL_111 * RAD), 1 / Math.sqrt(3), 1e-12);
   // the tip: a sphere that passes into a cone without a step and without a kink
-  for (const [r, cone] of [[12.5, 60], [2, 90], [0.05, 60], [25, 90]]) {
+  for (const [r, cone] of [[12.5, 45], [0.2, 45], [0.05, 30], [2, 60], [10, 90]]) {
     const T = PF.tip(r, cone), a = cone / 2 * RAD, e = 1e-6 * r;
     check(`tip r = ${r}, ${cone}°: no step where sphere and cone meet`, PF.tipZ(T, T.ut + 1e-12), PF.tipZ(T, T.ut - 1e-12), 1e-9);
     check('… slope of the sphere there = slope of the cone = cot a', (PF.tipZ(T, T.ut) - PF.tipZ(T, T.ut - e)) / e, 1 / Math.tan(a), 1e-4);
@@ -2296,7 +2303,7 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
     for (const z of [0.01 * r, 0.3 * r, 2 * r, 20 * r]) check(`… half-width is the inverse of the tip profile (z = ${z})`, PF.tipZ(T, PF.tipHalf(T, z)), z, 1e-9);
     check('… steepest slope it follows = 90° − a', PF.maxSlope(T), 90 - cone / 2, 1e-12);
   }
-  { const T = PF.tip(12.5, 60);
+  { const T = PF.tip(12.5, 45);
     check('sphere 12.5 µm: 3-4-5 triangle, t(10) = 5 µm', PF.tipZ(T, 10), 5, 1e-12);
     check('sag over a 5 µm chord: 12.5 − √(12.5² − 2.5²) (µm)', PF.tipZ(T, 2.5), 12.5 - Math.sqrt(150), 1e-12);
     check('thin step, h ≪ r: edge √(h(2r − h)) ≈ √(2rh)', PF.tipHalf(T, 0.01), Math.sqrt(2 * 12.5 * 0.01), 3e-4); }
@@ -2305,7 +2312,7 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
     let worst = 0, over = 0, below = 0, cases = 0;
     for (let c = 0; c < 60; c++) {
       const kind = R() < 0.5 ? 'trench' : 'line', w = 1 + 40 * R(), h = 0.05 + 10 * R(), wall = R() < 0.5 ? 90 : PF.WALL_111;
-      const S = PF.sample(kind, w, h, wall), T = PF.tip(0.05 * 500 ** R(), R() < 0.5 ? 60 : 90), L = 1.5 * w + h + 2;
+      const S = PF.sample(kind, w, h, wall), st = PF.STYLI[Math.floor(13 * R()) % 13], T = c % 4 ? PF.tip(st.r, st.cone) : PF.tip(0.05 * 500 ** R(), [30, 45, 60, 90][Math.floor(4 * R()) % 4]), L = 1.5 * w + h + 2;
       for (let j = 0; j < 12; j++) {
         const x = (2 * R() - 1) * L, N = 40000;
         let best = -Infinity;
@@ -2314,18 +2321,18 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
         worst = Math.max(worst, z - best); if (best > z + 1e-9) over++; if (z < PF.surfaceZ(S, x) - 1e-9) below++; cases++;
       }
     }
-    check(`exact trace against a brute-force maximum on a 3 nm grid, ${cases} random cases: largest difference (µm; the grid allows 0.003·cot 30°)`, worst, 0, 0, 0.0053);
+    check(`exact trace against a brute-force maximum on a 3 nm grid, ${cases} random cases with the styli of the page and with free tips of 30°, 45°, 60°, 90°: largest difference (µm; the grid allows 0.003·cot 15°)`, worst, 0, 0, 0.0113);
     check('… and no grid point lies above the exact trace', over, 0, 0, 0);
     check('the trace never lies below the surface (Villarrubia: the image is an upper bound)', below, 0, 0, 0); }
   // closed forms
   { const m = (kind, w, h, wall, r, cone) => PF.measure(PF.sample(kind, w, h, wall), PF.tip(r, cone));
-    for (const [w, h, r, cone] of [[20, 2, 12.5, 60], [5, 2, 12.5, 60], [5, 2, 2, 60], [5, 2, 2, 90], [3, 5, 0.05, 60], [100, 0.5, 25, 90], [1, 10, 5, 60]]) {
+    for (const [w, h, r, cone] of [[20, 2, 12.5, 45], [5, 2, 12.5, 45], [6, 2, 2.5, 45], [5, 2, 0.7, 45], [5, 2, 2, 60], [5, 2, 2, 90], [3, 5, 0.2, 45], [1, 1, 0.05, 30], [100, 0.5, 25, 45], [1, 10, 5, 60]]) {
       const T = PF.tip(r, cone), M = m('trench', w, h, 90, r, cone);
       check(`vertical trench ${w} × ${h} µm, r = ${r}, ${cone}°: recorded depth = min(h, t(w/2))`, M.dMeas, Math.min(h, PF.tipZ(T, w / 2)), 1e-9);
       check('… bottom in the trace = w − 2·(half-width of the tip at h), or nothing', M.lowMeas, Math.max(0, w - PF.minWidth(T, h)), 1e-6, 1e-9);
       truth('… reaches the bottom exactly when w ≥ width of the tip at h', M.reached === (w >= PF.minWidth(T, h)));
     }
-    for (const [w, h, r, cone, wall] of [[50, 0.1, 12.5, 60, 90], [10, 2, 5, 90, 90], [1, 10, 25, 60, 90], [10, 2, 5, 60, PF.WALL_111], [200, 0.05, 0.05, 90, PF.WALL_111]]) {
+    for (const [w, h, r, cone, wall] of [[50, 0.1, 12.5, 45, 90], [10, 2, 5, 90, 90], [1, 10, 25, 45, 90], [10, 2, 5, 60, PF.WALL_111], [200, 0.05, 0.05, 30, PF.WALL_111], [30, 5, 2.5, 45, PF.WALL_111]]) {
       const T = PF.tip(r, cone), M = m('line', w, h, wall, r, cone);
       check(`line ${w} × ${h} µm, r = ${r}, ${cone}°, wall ${wall.toFixed(0)}°: the height is recorded exactly`, M.dMeas, h, 1e-12);
       if (wall === 90) check('… each edge is as wide as the tip\'s half-width at h', M.edge, PF.tipHalf(T, h), 1e-6);
@@ -2336,12 +2343,16 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
     check('KOH trench 20 µm × 10 µm: flat bottom 20 − 2·10/√2 (µm)', S.lowFlat, 20 - 20 / Math.SQRT2, 1e-12);
     check('… with a 60° cone and r = 2 µm the bottom loses r·tan(θ/2) on each side', m('trench', 20, 10, PF.WALL_111, 2, 60).lowMeas, S.lowFlat - 2 * 2 * Math.tan(PF.WALL_111 / 2 * RAD), 1e-6);
     check('… largest radius that touches the bottom: (b/2)/tan(θ/2) (µm)', PF.maxRadiusSloped(S.lowFlat, PF.WALL_111), 5.658, 2e-4);
-    truth('… r = 5.6 µm reaches the bottom, r = 5.7 µm does not', m('trench', 20, 10, PF.WALL_111, 5.6, 60).reached && !m('trench', 20, 10, PF.WALL_111, 5.7, 60).reached);
+    truth('… r = 5.6 µm reaches the bottom, r = 5.7 µm does not, with the 60° cone and with the 45° cone', [60, 45].every(c => m('trench', 20, 10, PF.WALL_111, 5.6, c).reached && !m('trench', 20, 10, PF.WALL_111, 5.7, c).reached));
+    check('… with a 45° cone and r = 2.5 µm the bottom loses the same r·tan(θ/2) on each side', m('trench', 20, 10, PF.WALL_111, 2.5, 45).lowMeas, S.lowFlat - 2 * 2.5 * Math.tan(PF.WALL_111 / 2 * RAD), 1e-6);
     truth('… a 90° cone (flank 45° < 54.7°) never reaches it, however sharp', !m('trench', 20, 10, PF.WALL_111, 0.05, 90).reached);
     { const T = PF.tip(0.05, 90), x0 = 6, x1 = 8;                    // on the wall of the trace: the slope of the flank, not of the wall
       check('… and its trace rises at 45° where the wall rises at 54.7°', Math.atan((PF.trace(S, T, x1) - PF.trace(S, T, x0)) / (x1 - x0)) / RAD, 45, 1e-6);
       const T6 = PF.tip(0.05, 60);
-      check('… the 60° cone follows the wall: 54.7°', Math.atan((PF.trace(S, T6, x1) - PF.trace(S, T6, x0)) / (x1 - x0)) / RAD, PF.WALL_111, 1e-6); }
+      check('… the 60° cone follows the wall: 54.7°', Math.atan((PF.trace(S, T6, x1) - PF.trace(S, T6, x0)) / (x1 - x0)) / RAD, PF.WALL_111, 1e-6);
+      const T4 = PF.tip(0.2, 45); check('… and so does the 45° cone', Math.atan((PF.trace(S, T4, x1) - PF.trace(S, T4, x0)) / (x1 - x0)) / RAD, PF.WALL_111, 1e-6);
+      const Sv = PF.sample('trench', 20, 10, 90), sl = (T, x) => Math.atan((PF.trace(Sv, T, x + 1e-4) - PF.trace(Sv, T, x)) / 1e-4) / RAD;
+      check('a vertical wall is drawn with the slope of the flank: 67.5° by the 45° cone', sl(T4, 8), 67.5, 1e-6); check('… 75° by the 30° cone', sl(PF.tip(0.05, 30), 8.5), 75, 1e-6); check('… 60° by the 60° cone', sl(PF.tip(2, 60), 6), 60, 1e-6); }
     truth('… but the 90° cone reaches the bottom of a wider trench with the same walls (100 µm × 10 µm)', m('trench', 100, 10, PF.WALL_111, 2, 90).reached);
     { // a tip that does not bottom out leaves a pointed dip (two arcs of its outline), a tip that does leaves a flat
       const Sn = PF.sample('trench', 5, 2, 90), slope = (T, x) => (PF.trace(Sn, T, x + 1e-6) - PF.trace(Sn, T, x)) / 1e-6;
@@ -2356,44 +2367,63 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
     let mono = true, prev = Infinity;
     for (let i = 0; i <= 40; i++) { const d = m('trench', 5, 2, 90, 0.05 * 500 ** (i / 40), 60).dMeas; if (d > prev + 1e-12) mono = false; prev = d; }
     truth('a blunter tip never records a deeper trench (r from 50 nm to 25 µm)', mono);
-    truth('a 90° cone never records a deeper trench than a 60° cone of the same radius', [0.05, 0.5, 2, 5, 12.5, 25].every(r => m('trench', 5, 2, 90, r, 90).dMeas <= m('trench', 5, 2, 90, r, 60).dMeas + 1e-12));
-    { const Sx = PF.sample('trench', 20, 2, 90), T = PF.tip(12.5, 60);
+    truth('a wider cone never records a deeper trench than a narrower one of the same radius (90°, 60°, 45°, 30°)', [0.05, 0.5, 2, 5, 12.5, 25].every(r => [[90, 60], [60, 45], [45, 30]].every(([a, b]) => m('trench', 5, 2, 90, r, a).dMeas <= m('trench', 5, 2, 90, r, b).dMeas + 1e-12)));
+    { const Sx = PF.sample('trench', 20, 2, 90), T = PF.tip(12.5, 45);
       truth('the trace is symmetric for a symmetric feature', [1, 3.3, 7, 9.9].every(x => Math.abs(PF.trace(Sx, T, x) - PF.trace(Sx, T, -x)) < 1e-12));
       check('upper corners stay in place: the trace leaves the top level at x = w/2', PF.trace(Sx, T, 10 - 1e-3), -PF.tipZ(T, 1e-3), 1e-9, 1e-12);
       truth('… and lies on it outside', PF.trace(Sx, T, 10) === 0 && PF.trace(Sx, T, 15) === 0);
       const c = PF.contact(Sx, T, 10 - Math.sqrt(46));
       truth('where the apex first stands on the bottom the tip touches the corner and the bottom at once', c.pts.length === 2 && Math.abs(c.z + 2) < 1e-9); }
 
-    // numbers of the tour and of the exercises (widgets/profilometer)
-    check('tour 1: trench 100 µm × 0.5 µm, r = 12.5 µm: depth right', m('trench', 100, 0.5, 90, 12.5, 60).dMeas, 0.5, 1e-12);
-    { const M = m('trench', 20, 2, 90, 12.5, 60);
+    // numbers of the tour and of the exercises (widgets/profilometer); the stylus of a step by its id
+    const ST = Object.fromEntries(PF.STYLI.map(t => [t.id, t])), ms = (kind, w, h, wall, id) => m(kind, w, Math.min(h, ST[id].height), wall, ST[id].r, ST[id].cone), ids = PF.STYLI.map(t => t.id);
+    truth('tour: the styli of the steps exist: 12.5 µm/45°, 0.7 µm/45°, 2.5 µm/45°, 2 µm/60°, 2 µm/90°', ST.d12.r === 12.5 && ST.d12.cone === 45 && ST.d07.r === 0.7 && ST.d07.cone === 45 && ST.d2.r === 2.5 && ST.d2.cone === 45 && ST.i60_2.r === 2 && ST.i60_2.cone === 60 && ST.i90_2.r === 2 && ST.i90_2.cone === 90);
+    check('tour 1: trench 100 µm × 0.5 µm, r = 12.5 µm: depth right', ms('trench', 100, 0.5, 90, 'd12').dMeas, 0.5, 1e-12);
+    { const M = ms('trench', 20, 2, 90, 'd12');
       truth('tour 2: 20 µm × 2 µm, r = 12.5 µm: the depth is right', M.reached && Math.abs(M.err) < 1e-12);
-      check('tour 2: the apex is √46 µm from the wall when the tip touches the corner', M.edge, Math.sqrt(46), 1e-6); check('tour 2: bottom in the trace 6.44 µm of 20', M.lowMeas, 6.44, 0, 0.005); }
-    check('tour 3, exercise 1: 5 µm trench, r = 12.5 µm records 0.253 µm ("about 0.25 µm")', m('trench', 5, 2, 90, 12.5, 60).dMeas, 0.253, 0, 0.0005);
-    truth('tour 4: the task starts unsolved (r = 12.5 µm) and r = 2 µm solves it', Math.abs(m('trench', 5, 2, 90, 12.5, 60).err) > 0.01 && Math.abs(m('trench', 5, 2, 90, 2, 60).err) <= 0.01);
-    truth('tour 4: within 1 % up to r = 2.35 µm, not at 2.4 µm', Math.abs(m('trench', 5, 2, 90, 2.35, 60).err) <= 0.01 && Math.abs(m('trench', 5, 2, 90, 2.4, 60).err) > 0.01);
-    check('tour 4, exercise 2: width of the 2 µm, 60° tip at a height of 2 µm (µm)', PF.minWidth(PF.tip(2, 60), 2), 4.62, 0, 0.005);
-    check('tour 5, exercise 2: the 90° tip of the same radius records 1.67 µm ("about 1.7 µm")', m('trench', 5, 2, 90, 2, 90).dMeas, 1.672, 0, 0.001);
+      check('tour 2: the apex is √46 µm from the wall when the tip touches the corner', M.edge, Math.sqrt(46), 1e-6); check('tour 2: bottom in the trace 6.44 µm of 20', M.lowMeas, 6.44, 0, 0.005);
+      truth('tour 2, 3, 6: only the sphere of the 12.5 µm tip is in play (it is 7.72 µm high, the steps at most 2 µm)', Math.abs(PF.tip(12.5, 45).zt - 7.716) < 0.001); }
+    check('tour 3, exercise 1: 5 µm trench, r = 12.5 µm records 0.253 µm ("about 0.25 µm")', ms('trench', 5, 2, 90, 'd12').dMeas, 0.253, 0, 0.0005);
+    { const goal = id => ST[id].height >= 2 && Math.abs(ms('trench', 5, 2, 90, id).err) <= 0.01 && ms('trench', 5, 2, 90, id).lowMeas >= 1;
+      truth('tour 4: the task starts unsolved (12.5 µm) and the 0.7 µm tip solves it', !goal('d12') && goal('d07'));
+      truth('tour 4: solved by the 0.7 µm and the 0.2 µm tip and by no other stylus', ids.filter(goal).join() === 'd07,d02');
+      check('tour 4: width of the 12.5 µm tip at a height of 2 µm (µm)', PF.minWidth(PF.tip(12.5, 45), 2), 13.6, 0, 0.05);
+      check('tour 4: width of the 0.7 µm, 45° tip at a height of 2 µm (µm)', PF.minWidth(PF.tip(0.7, 45), 2), 2.59, 0, 0.005); check('tour 4: bottom in its trace (µm)', ms('trench', 5, 2, 90, 'd07').lowMeas, 2.41, 0, 0.005);
+      const M2 = ms('trench', 5, 2, 90, 'd2'); truth('tour 4: the 2.5 µm tip only just fits (4.998 µm wide): depth right, 2 nm of bottom, task not solved', M2.reached && Math.abs(M2.lowMeas - 0.0023) < 0.0002 && PF.minWidth(PF.tip(2.5, 45), 2) > 0.95 * 5); }
+    truth('tour 5: the 2 µm, 60° stylus reaches the bottom of the 5 µm × 2 µm trench', ms('trench', 5, 2, 90, 'i60_2').reached);
+    check('exercise 2: width of the 2 µm, 60° stylus at a height of 2 µm (µm)', PF.minWidth(PF.tip(2, 60), 2), 4.62, 0, 0.005);
+    check('tour 5, exercise 2: the 90° stylus of the same radius records 1.67 µm ("about 1.7 µm")', ms('trench', 5, 2, 90, 'i90_2').dMeas, 1.672, 0, 0.001);
     check('tour 5: its width at 2 µm (µm)', PF.minWidth(PF.tip(2, 90), 2), 5.66, 0, 0.005); check('tour 5: its rounded end is r·(1 − sin 45°) high (µm)', PF.tip(2, 90).zt, 0.586, 0, 0.0005);
-    { const M = m('line', 50, 0.1, 90, 12.5, 60);
+    truth('tour 5: flanks of 45°, 60° and 67.5° for the 90°, 60° and 45° cone', PF.maxSlope(PF.tip(2, 90)) === 45 && PF.maxSlope(PF.tip(2, 60)) === 60 && PF.maxSlope(PF.tip(2, 45)) === 67.5);
+    { const M = ms('line', 50, 0.1, 90, 'd12');
       check('tour 6, exercise 3: 100 nm line, the height is right (µm)', M.dMeas, 0.1, 1e-12); check('tour 6: each edge 1.58 µm', M.edge, 1.578, 0, 0.001); check('tour 6: foot 53.2 µm for 50 µm', M.lowMeas, 53.16, 0, 0.01);
-      const M5 = m('line', 50, 0.5, 90, 12.5, 60); check('exercise 3: 500 nm film, edge 3.50 µm', M5.edge, 3.5, 0, 0.001); check('… foot 57.0 µm', M5.lowMeas, 57.0, 0, 0.01); }
-    { const st = m('trench', 20, 10, PF.WALL_111, 12.5, 90), so = m('trench', 20, 10, PF.WALL_111, 2, 60), goal = M => Math.abs(M.err) <= 0.01 && M.lowMeas >= 0.5 * M.lowTrue;
-      truth('tour 7: starts unsolved (90° cone, r = 12.5 µm); 60° cone with r = 2 µm solves it', !goal(st) && goal(so));
-      truth('tour 7: the 90° cone cannot solve it at any radius; the 60° cone does up to r = 2.8 µm, not at 2.9 µm', [0.05, 0.2, 1, 2, 5].every(r => !goal(m('trench', 20, 10, PF.WALL_111, r, 90))) && goal(m('trench', 20, 10, PF.WALL_111, 2.8, 60)) && !goal(m('trench', 20, 10, PF.WALL_111, 2.9, 60)));
-      check('tour 7, exercise 4: flat bottom 5.86 µm ("5.9 µm" in the task)', so.lowTrue, 5.858, 0, 0.001); check('exercise 4: 3.79 µm of it in the trace of the 2 µm tip', so.lowMeas, 3.79, 0, 0.005); }
-    truth('"Your turn", exercise 5: no tip reaches the bottom of a trench 3 µm × 5 µm', [60, 90].every(c => !m('trench', 3, 5, 90, 0.05, c).reached));
-    check('exercise 5: a 60° cone alone is 2h·tan 30° wide at h = 5 µm (µm)', 2 * 5 * Math.tan(30 * RAD), 5.77, 0, 0.005);
-    check('exercise 5: largest h/w for the 60° cone', 1 / (2 * Math.tan(30 * RAD)), 0.87, 0, 0.005); check('limitations: largest h/w for a sharp 45° cone', 1 / (2 * Math.tan(22.5 * RAD)), 1.2, 0, 0.01);
-    check('exercise 6: a 60° flank on a plot stretched 50× (°)', Math.atan(50 * Math.tan(60 * RAD)) / RAD, 89.3, 0, 0.05); check('… a 54.7° wall (°)', Math.atan(50 * Math.SQRT2) / RAD, 89.2, 0, 0.05);
+      const M5 = ms('line', 50, 0.5, 90, 'd12'); check('exercise 3: 500 nm film, edge 3.50 µm', M5.edge, 3.5, 0, 0.001); check('… foot 57.0 µm', M5.lowMeas, 57.0, 0, 0.01); }
+    { const goal = id => { const M = ms('trench', 20, 10, PF.WALL_111, id); return ST[id].height >= 10 && Math.abs(M.err) <= 0.01 && M.lowMeas >= 0.5 * M.lowTrue; }, st = ms('trench', 20, 10, PF.WALL_111, 'i90_2');
+      truth('tour 7: starts unsolved (2 µm, 90°); the 2.5 µm, 45° tip solves it', !goal('i90_2') && goal('d2'));
+      truth('tour 7: solved by the 45° tips of 2.5, 0.7 and 0.2 µm and the 2 µm, 60° stylus, by no 90° stylus and no other', ids.filter(goal).join() === 'd2,d07,d02,i60_2');
+      check('tour 7: the 2 µm, 90° stylus records 9.17 µm', st.dMeas, 9.17, 0, 0.005); check('… the apex stops 828 nm above the bottom', st.d - st.dMeas, 0.828, 0, 0.0005);
+      check('tour 7, exercise 4: flat bottom 5.86 µm', st.lowTrue, 5.858, 0, 0.001); check('tour 7, exercise 4: 3.27 µm of it in the trace of the 2.5 µm tip', ms('trench', 20, 10, PF.WALL_111, 'd2').lowMeas, 3.27, 0, 0.005);
+      check('exercise 4: 3.79 µm in the trace of the 2 µm, 60° stylus', ms('trench', 20, 10, PF.WALL_111, 'i60_2').lowMeas, 3.79, 0, 0.005); check('exercise 4: 0.68 µm in the trace of a 5 µm tip', ms('trench', 20, 10, PF.WALL_111, 'd5').lowMeas, 0.68, 0, 0.005);
+      check('… the same with the 60° cone', ms('trench', 20, 10, PF.WALL_111, 'i60_5').lowMeas, 0.68, 0, 0.005); truth('exercise 4: no 90° stylus reaches the bottom', ['i90_2', 'i90_5', 'i90_10'].every(id => !ms('trench', 20, 10, PF.WALL_111, id).reached)); }
+    truth('"Your turn", exercise 5: no stylus measures a trench 3 µm × 5 µm (the needle is 1 µm high)', ids.every(id => ST[id].height < 5 || !ms('trench', 3, 5, 90, id).reached) && ST.n50.height === 1);
+    check('exercise 5: a 45° cone alone is 2h·tan 22.5° wide at h = 5 µm (µm)', 2 * 5 * Math.tan(22.5 * RAD), 4.14, 0, 0.005); check('… a 60° cone 2h·tan 30° (µm)', 2 * 5 * Math.tan(30 * RAD), 5.77, 0, 0.005);
+    check('exercise 5, key equations: largest h/w for the 45° cone', PF.aspectLimit(45), 1.21, 0, 0.005); check('… for the 60° cone', PF.aspectLimit(60), 0.87, 0, 0.005); check('… for the 90° cone', PF.aspectLimit(90), 0.5, 1e-12); check('… for the 30° cone', PF.aspectLimit(30), 1.87, 0, 0.005);
+    check('exercise 6: a 67.5° flank on a plot stretched 50× (°)', Math.atan(50 * Math.tan(67.5 * RAD)) / RAD, 89.5, 0, 0.05); check('… 50·tan 67.5°', 50 * Math.tan(67.5 * RAD), 120.7, 0, 0.05); check('… a 54.7° wall (°)', Math.atan(50 * Math.SQRT2) / RAD, 89.2, 0, 0.05);
+    // the needle: the feature is kept below its height, so the sample never stands higher than 1 µm above the apex
+    { let okN = true;
+      for (const kind of ['trench', 'line']) for (const w of [1, 7, 200]) for (const h of [0.05, 1, 10]) for (const wall of [90, PF.WALL_111]) {
+        const S = PF.sample(kind, w, Math.min(h, PF.NEEDLE.height), wall), T = PF.tip(PF.NEEDLE.r, PF.NEEDLE.cone, PF.NEEDLE.height);
+        for (let i = 0; i <= 200; i++) { const x = -2 * w + 4 * w * i / 200; if (S.top - PF.trace(S, T, x) > T.height + 1e-12) okN = false; }
+      }
+      truth('needle: with the feature limited to 1 µm the apex is never more than 1 µm below the highest point of the sample', okN); }
     // figure: the scan always holds the feature and the smeared edges (the same rule as in widget.js)
     { let okFit = true;
-      for (const kind of ['trench', 'line']) for (const w of [1, 7, 200]) for (const h of [0.05, 1, 10]) for (const r of [0.05, 12.5, 25]) for (const cone of [60, 90]) for (const wall of [90, PF.WALL_111]) {
-        const S = PF.sample(kind, w, h, wall), M = PF.measure(S, PF.tip(r, cone));
+      for (const kind of ['trench', 'line']) for (const w of [1, 7, 200]) for (const h of [0.05, 1, 10]) for (const st of PF.STYLI) for (const wall of [90, PF.WALL_111]) {
+        const S = PF.sample(kind, w, Math.min(h, st.height), wall), M = PF.measure(S, PF.tip(st.r, st.cone));
         const need = Math.max(0.9 * S.outer, 1.15 * (kind === 'line' ? M.lowMeas / 2 : 0), (kind === 'line' ? 1.3 : 1) * S.d);
         if (!(need >= S.outer / 2 && need >= M.lowMeas / 2 * (kind === 'line' ? 1 : 0) && need >= S.d && isFinite(need))) okFit = false;
       }
-      truth('figure: the scan range holds the feature, its depth and the foot of the trace in every corner of the sliders', okFit); }
+      truth('figure: the scan range holds the feature, its depth and the foot of the trace for every stylus in every corner of the sliders', okFit); }
   }
 }
 

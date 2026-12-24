@@ -5,8 +5,9 @@
 
    SOURCES (each one opened and read for this page, December 2026)
    [H] N. B. Hougs, K. S. Knudsen, M. Albrechtsen, T. Suhara, C. A. Rosiek, S. Stobbe, "Measurements, simulations,
-       and models of the point-spread function of electron-beam lithography", arXiv:2506.21236v1 (2025), a preprint,
-       https://arxiv.org/abs/2506.21236 – main text and Supporting Information read in full (HTML version)
+       and models of the point-spread function of electron-beam lithography", arXiv:2506.21236, a preprint,
+       https://arxiv.org/abs/2506.21236 – version 2 of 4 September 2026 read in full (HTML version); version 1 of
+       26 June 2025 gives the same equations and the same Table 1, and other numbers in one row (see Table 2 below)
        eq. (2)        the point-spread function Ψ(r) is the density of energy deposited in the resist by a point
                       exposure, normalised: 2π∫Ψ(r)·r·dr = 1
        eqs. (4)–(5)   deposited dose D(x, y) = D_in·Ψ ∗ S (pattern S, incident dose D_in); after development the
@@ -17,17 +18,22 @@
                       part, η their relative contribution
        eq. (10)       power law plus Gaussian (PLG):
                       Ψ(r) = 1/(π(1+η)) · [ ν⁻² / ((r/γ)^σ + e^(r²/(β/4)²)) + (η/β²)·e^(−r²/β²) ];
-                      γ the radius at half maximum of the short-range part, σ the slope of the power law, ν its
-                      normalisation constant; β and η "can be inserted directly into a 2G model"
+                      γ the radius at half maximum of the short-range part, σ the slope of the power law, ν "the
+                      normalization constant of the power-law term"; η "the ratio of long- to short- and
+                      intermediate-range scattering"; β and η "can be inserted directly into a 2G model"
        eq. (11)       D₀(V)/D₀(V₀) = E_tot(V₀)/E_tot(V), E_tot the energy one electron deposits in the resist
        Table 1        measured at 150 kV (Elionix ELS-F150), 180 nm of AR-P 6200 (CSAR) developed 60 s in ZED-N50:
                       on Si   D₀ = 225(5) µC/cm², β = 59(4) µm, η = 0.67(5), γ = 15(2) nm, σ = 2.69(7), ν = 24.9 nm
                       on InP  D₀ = 165(5) µC/cm², β = 23(1) µm, η = 1.16(13), γ = 12(2) nm, σ = 2.52(9), ν = 22.2 nm
-       SI Table 1     Monte Carlo (Geant4), 180 nm CSAR on Si, convolved with a beam of 4 nm full width at half
-                      maximum; V (kV), E_tot (eV per electron), β (µm), η, γ (nm), σ, ν (nm):
+                      The measured functions integrate to max(Φ) = 0.88 (Si) and 0.93 (InP) instead of 1; the
+                      authors divide their cumulative curves by that value.
+       Table 2        (Appendix E; "Table 1" of the Supporting Information in version 1) Monte Carlo (Geant4),
+                      180 nm CSAR on Si, convolved with a beam of 4 nm full width at half maximum;
+                      V (kV), E_tot (eV per electron), β (µm), η, γ (nm), σ, ν (nm):
                         5   1241  0.32  0.38  1.68  2.01  5.1        50   122   8.27  0.72  1.50  2.50  2.9
                        10    617  0.81  0.53  1.86  2.37  3.9       100    66  27.7   0.73  1.41  2.45  2.9
-                       25    242  2.57  0.72  1.85  2.58  3.1       150    48  60     0.71  1.40  2.43  2.9
+                       25    242  2.57  0.72  1.85  2.58  3.1       150    51  57.2   0.72  1.40  2.43  2.9
+                      The 150 kV row is that of version 2; version 1 printed 48 eV, 60 µm and 0.71 there.
                       "the two model terms are poorly distinguishable at 5–10 kV, making estimates for η in this
                       range less interpretable"
        text           the 2G model "agrees well with the PPSF for large radii but fails at shorter radii, in particular
@@ -45,15 +51,32 @@
    [N] NIST, CODATA 2022 recommended values, https://physics.nist.gov/cgi-bin/cuu/Value?h (and ?me, ?e, ?c):
        h = 6.626 070 15 × 10⁻³⁴ J/Hz (exact), m_e = 9.109 383 7139(28) × 10⁻³¹ kg, e = 1.602 176 634 × 10⁻¹⁹ C
        (exact), c = 299 792 458 m/s (exact)
-   [A] Allresist GmbH, product information "AR-P 6200 (CSAR 62)" (edition of 2021-11-30): dose to clear 55 µC/cm² at
-       30 kV for a 170 nm film developed in AR 600-546. Only a cross-check of the order of magnitude (another
-       developer than in [H]); not used by the model.
+   [A] Allresist GmbH, product information "AR-P 6200 (CSAR 62)" (its pages are marked "As of January 2017" to "As
+       of February 2020"; the value is on a page of January 2017): dose to clear 55 µC/cm² at 30 kV for a 170 nm
+       film developed in AR 600-546. Only a cross-check of the order of magnitude (another
+       developer than in [H]); not used by the model. Eq. (11) puts the stack of [H] at 57 µC/cm² at 30 kV
+       (between the 25 and 50 kV rows, on logarithmic axes).
+   Independent sources for the same quantities – cross-checks, no number of the model comes from them:
+   [E] E. H. Anderson, D. L. Olynick, W. Chao, B. Harteneck, E. Veklerov, "Influence of sub-100 nm scattering on
+       high-energy electron beam lithography", J. Vac. Sci. Technol. B 19 (2001) 2504–2507 (the authors' manuscript
+       at escholarship.org/uc/item/5zt36803 was read): point exposures in 40 nm of HSQ on silicon; the long range
+       is a Gaussian e^(−r²/β²) with β = 8 µm at 50 kV and 26 µm at 100 kV ([H]: 8.27 and 27.7 µm); between the
+       ranges the dose follows a power law of slope about 2.16 (50 kV) and 2.12 (100 kV) that "is not well
+       approximated by a sum of gaussian functions" ([H]: σ = 2.50 and 2.45 for 180 nm of CSAR); below 0.5 µm the
+       two voltages coincide once the 50 kV doses are doubled ([H] eq. 11: 122/66 = 1.85).
+   [G] A. van de Kraats, R. Murali, "Proximity effect in e-beam lithography", note of the Georgia Tech
+       nanolithography group (undated), https://www.nanolithography.gatech.edu/proximity.pdf: the double Gaussian
+       in the normalised form of [H] eq. 9 (its eq. 3), and as Table I, quoted from G. Owen, J. Vac. Sci. Technol.
+       B 8 (1990) 1889, for 0.5 µm of resist on silicon: α = 0.12, 0.024, 0.007 µm (calculated), β = 2.0, 9.5,
+       31.2 µm and η = 0.74 (measured) at 20, 50, 100 keV. At 50 and 100 kV β of [H] lies between the two: 3–7 %
+       above [E], 11–13 % below this table; η of [H] is 0.72–0.73. From 50 to 100 kV all three give β ∝ V^1.7.
+   [B] H. Bartolf, K. Inderbitzin, L. B. Gómez, A. Engel, A. Schilling, J. Micromech. Microeng. 20 (2010) 125015
+       (arXiv:1006.4736 read): eq. (1) is the double Gaussian in exactly the form of [H] eq. 9, traced to Chang.
    Leads that were NOT opened and are not used for any number:
    T. H. P. Chang, J. Vac. Sci. Technol. 12 (1975) 1271 (the paper the double Gaussian is usually traced to: only its
    abstract page could be read, which does not print the function); G. Owen, J. Vac. Sci. Technol. B 8 (1990) 1889
-   (abstract only). A cleanroom note of Georgia Tech (A. van de Kraats, R. Murali, "Proximity effect in e-beam
-   lithography", 2005) quotes from Owen a table for 0.5 µm of resist on silicon – α = 0.12, 0.024, 0.007 µm,
-   β = 2.0, 9.5, 31.2 µm, η = 0.74 at 20, 50, 100 keV – which agrees with [H] in β and η.
+   (abstract only; its table is known here through [G]); L. D. Jackel et al., Appl. Phys. Lett. 45 (1984) 698
+   (range of the back scatter on silicon against beam energy; not opened).
 
    THE MODEL
    A pattern exposed with the incident dose D deposits D·(Ψ ∗ pattern) ([H] eq. 4); the resist clears where that is
@@ -63,32 +86,38 @@
    − erf((y−y₂)/s_k)] at the point (x, y): exact for a Gaussian.
      2G:  two components, c = 1/(1+η) with s = α and c = η/(1+η) with s = β.
      PLG: the back-scatter Gaussian as above, and the power-law term of eq. (10) replaced by a sum of Gaussians with
-          non-negative weights and widths (β/4)/1.5^k, fitted by least squares to the term itself (weights from a
-          multiplicative non-negative least-squares iteration). The sum follows eq. (10) within 4 % of the whole
+          non-negative weights and widths β/1.5^k, fitted by least squares to the term itself (weights from a
+          multiplicative non-negative least-squares iteration). The widths have to reach β, not only the β/4 of
+          the formula: the exponential in the denominator overtakes the power law only at r = 1.1–1.3 β, and
+          beyond β/4 the term still holds 0.3–1 % of the dose. The sum follows eq. (10) within 4 % of the whole
           function at every radius (largest deviations inside r < 2γ, where a sum of Gaussians cannot have the
-          flat top of the term, and at the cut-off) and holds the same total; tests/verify.js pins both.
+          flat top of the term) and holds the same total. Folded with a line of 100 nm or more it gives the dose
+          of the exact function within 0.1 %; for a 20 nm line on the measured stacks (γ = 12–15 nm) within
+          0.9 %. tests/verify.js pins all of this against a direct integration of eq. (10).
    The test pattern is a square block of side L filled with lines of width w at pitch p (the number of lines is the
    odd number nearest L/p), and one isolated line of the same width and length. Three places are evaluated, each at
    half the length of the line: the middle line of the block, its outermost line, and the isolated line.
 
    ASSUMPTIONS (also on the page under "Model & limitations")
    1. Threshold resist: everything that receives D₀ or more is removed, nothing else ([H] eq. 5). Real resists have a
-      finite contrast and a development that proceeds in time; walls are then sloped.
+      finite contrast and a development that proceeds in time; walls are then sloped. Near the dose at which a line
+      starts to open, its width then depends on fractions of a per cent of the dose.
    2. The point-spread function does not depend on the depth in the resist, on the dose or on the place ([H]: thin
       resist on a planar, homogeneous substrate).
    3. α of the double Gaussian is a FREE PARAMETER (slider, 5–100 nm). It stands for the beam diameter, the forward
       scattering in the resist and the blur of the development together; [H] does not give the value it used. β and
       η of the 2G model are those of the PLG fit of the same stack, as [H] recommends.
    4. ν of eq. (10) is not taken from the tables but computed so that the function integrates to one ([H] eq. 2):
-      ν² = 2∫r·dr/((r/γ)^σ + e^(r²/(β/4)²)). With the rounded γ and σ of the tables this gives ν 5–15 % above the
-      tabulated values (27.0 against 24.9 nm for the measured Si stack; SI: η was fitted last, after ν). Used as
-      tabulated, the function would integrate to 1.06–1.19 instead of 1 and a large area would not receive its dose.
-   5. Clearing doses of the simulated silicon stacks: the measured 225 µC/cm² at 150 kV scaled with E_tot of SI
-      Table 1 by eq. (11): 44.6, 88.5, 164 and 225 µC/cm² at 25, 50, 100 and 150 kV. Not measured.
-   6. The 5 kV and 10 kV rows of SI Table 1 are not offered: [H] warns that the two terms are "poorly
-      distinguishable" there and η "less interpretable"; at 5 kV σ = 2.01 is at the edge of what can be normalised,
-      and at 10 kV a sum of Gaussians followed eq. (10) much less well when it was tried (about 15 % off at the
-      cut-off).
+      ν² = 2∫r·dr/((r/γ)^σ + e^(r²/(β/4)²)). With γ and σ as tabulated this gives ν 5–15 % above the tabulated
+      values for the six stacks used here (27.0 against 24.9 nm for the measured Si stack), and 3–15 % above in
+      every row of both tables. Used as tabulated, the function would integrate to 1.06–1.19 instead of 1 and a
+      large area would not receive its dose. Why the tables differ is not known: the rounding of γ and σ accounts
+      for 5 % of ν at most (measured rows) and 1 % (simulated rows). The source calls ν the constant that
+      normalises the term, which is what is computed here.
+   5. Clearing doses of the simulated silicon stacks: the measured 225 µC/cm² at 150 kV scaled with E_tot of
+      Table 2 by eq. (11): 47.4, 94.1, 174 and 225 µC/cm² at 25, 50, 100 and 150 kV. Not measured.
+   6. The 5 kV and 10 kV rows of Table 2 are not offered: [H] warns that the two terms are "poorly
+      distinguishable" there and η "less interpretable"; at 5 kV σ = 2.01 is at the edge of what can be normalised.
    7. Writing time is the exposure alone, t = D·A/I: no stage moves, no settling, no blanking, no calibration. The
       beam current is independent of α here; in a real column a larger current comes with a larger spot ([H]). */
 (function (root, factory) {
@@ -102,14 +131,14 @@
   // ---------------------------------------------------------------- stacks [H]: 180 nm CSAR; lengths as tabulated
   // V kV, Etot eV per electron, beta µm, eta, gamma nm, sigma, nuTab nm, D0 µC/cm² (measured sets only)
   const SETS = {
-    si25: { V: 25, sub: 'Si', measured: false, Etot: 242, beta: 2.57, eta: 0.72, gamma: 1.85, sigma: 2.58, nuTab: 3.1 },   // SI Table 1
-    si50: { V: 50, sub: 'Si', measured: false, Etot: 122, beta: 8.27, eta: 0.72, gamma: 1.50, sigma: 2.50, nuTab: 2.9 },   // SI Table 1
-    si100: { V: 100, sub: 'Si', measured: false, Etot: 66, beta: 27.7, eta: 0.73, gamma: 1.41, sigma: 2.45, nuTab: 2.9 },  // SI Table 1
-    si150: { V: 150, sub: 'Si', measured: false, Etot: 48, beta: 60, eta: 0.71, gamma: 1.40, sigma: 2.43, nuTab: 2.9 },    // SI Table 1
+    si25: { V: 25, sub: 'Si', measured: false, Etot: 242, beta: 2.57, eta: 0.72, gamma: 1.85, sigma: 2.58, nuTab: 3.1 },   // Table 2
+    si50: { V: 50, sub: 'Si', measured: false, Etot: 122, beta: 8.27, eta: 0.72, gamma: 1.50, sigma: 2.50, nuTab: 2.9 },   // Table 2
+    si100: { V: 100, sub: 'Si', measured: false, Etot: 66, beta: 27.7, eta: 0.73, gamma: 1.41, sigma: 2.45, nuTab: 2.9 },  // Table 2
+    si150: { V: 150, sub: 'Si', measured: false, Etot: 51, beta: 57.2, eta: 0.72, gamma: 1.40, sigma: 2.43, nuTab: 2.9 },  // Table 2 (v1 of the preprint: 48, 60, 0.71)
     si150m: { V: 150, sub: 'Si', measured: true, D0: 225, beta: 59, eta: 0.67, gamma: 15, sigma: 2.69, nuTab: 24.9 },      // Table 1, row "Si"
     inp150m: { V: 150, sub: 'InP', measured: true, D0: 165, beta: 23, eta: 1.16, gamma: 12, sigma: 2.52, nuTab: 22.2 },    // Table 1, row "InP"
   };
-  const D0_REF = 225, ETOT_REF = 48;                       // [H] Table 1 (Si, 150 kV) and SI Table 1 (150 kV)
+  const D0_REF = 225, ETOT_REF = 51;                       // [H] Table 1 (Si, 150 kV) and Table 2 (150 kV)
   /** Clearing dose of a large area (µC/cm²): measured, or scaled by [H] eq. (11) (assumption 5). */
   const clearingDose = key => { const s = SETS[key]; return s.measured ? s.D0 : D0_REF * ETOT_REF / s.Etot; };
 
@@ -145,7 +174,8 @@
   /** Fraction of the dose inside the radius r for the double Gaussian (closed form). */
   const cdf2G = (r, alpha, beta, eta) => (1 - Math.exp(-r * r / (alpha * alpha)) + eta * (1 - Math.exp(-r * r / (beta * beta)))) / (1 + eta);
 
-  /** Short-range term of [H] eq. (10) without its prefactor: 1 at r = 0, ½ at r = γ, a power law beyond, cut off at β/4. */
+  /** Short-range term of [H] eq. (10) without its prefactor: 1 at r = 0, ½ at r = γ, a power law beyond; the Gaussian
+      of width β/4 in the denominator ends it near r = 1.1–1.3 β. */
   const plShape = (s, r) => 1 / ((r / (s.gamma * 1e-3)) ** s.sigma + Math.exp((4 * r / s.beta) ** 2));
   const memo = new Map();
   /** ν² (µm²) that normalises eq. (10): 2∫r·plShape dr (Simpson's rule in ln r; assumption 4). */
@@ -170,13 +200,13 @@
   /** Components [{ c: share of the dose, s: 1/e radius (µm) }] of the double Gaussian. */
   const mix2G = (alpha, beta, eta) => [{ c: 1 / (1 + eta), s: alpha }, { c: eta / (1 + eta), s: beta }];
   const MIX_Q = 1.5;
-  /** Components of the PLG function: Gaussians of widths (β/4)/1.5^k for the power-law term, one for the back scatter. */
+  /** Components of the PLG function: Gaussians of widths β/1.5^k for the power-law term, one for the back scatter. */
   function mixPLG(key) {
     const id = 'mix|' + key;
     if (memo.has(id)) return memo.get(id);
-    const s = SETS[key], g = s.gamma * 1e-3, v2 = nu2(key), cut = s.beta / 4;
+    const s = SETS[key], g = s.gamma * 1e-3, v2 = nu2(key);
     const sk = [];
-    for (let w = cut; w > 0.3 * g; w /= MIX_Q) sk.push(w);
+    for (let w = s.beta; w > 0.3 * g; w /= MIX_Q) sk.push(w);
     const M = 420, r0 = 0.02 * g, r1 = 1.5 * s.beta, rs = [];
     for (let j = 0; j < M; j++) rs.push(r0 * (r1 / r0) ** (j / (M - 1)));
     // residual relative to the whole function (short-range term + back scatter), so that the far tail of the term,
@@ -228,7 +258,7 @@
    * dose and in units of what a large area receives. g: { comps, w, p, L (µm), place }.
    * A component much wider than the pitch (s ≥ 3p) sees the lines as a uniform grey of density w/p: the sum over
    * the lines is replaced by its integral (midpoint rule). Narrow components are summed line by line. Against
-   * the sum over every line the result differs by less than 0.1 % (0.044 % at worst in tests/verify.js).
+   * the sum over every line the result differs by less than 0.1 % (0.041 % at worst in tests/verify.js).
    */
   function energy(g, x) {
     const { comps, w, p, L } = g, e = extent(g.place, L, p), single = e.N === 1;
@@ -329,8 +359,9 @@
   }
 
   // ---------------------------------------------------------------- limits used in the explanations (double Gaussian)
-  /** Energy per unit dose at the centre of a long line, α ≪ w ≪ β, where the back scatter sees the pattern density
-      F around it (0: isolated line; w/p: deep in a large block; half of that at a straight block edge). */
+  /** Energy per unit dose at the centre of a long line, α ≪ w ≪ β (and spaces ≫ α), where F is what the back-scatter
+      Gaussian alone, folded with the pattern, gives at the line: the written share of the area within about β
+      (0: isolated line; w/p: deep in a block much larger than β; half of that at a straight block edge). */
   const centreLimit = (eta, F) => (1 + eta * F) / (1 + eta);
   /** Dose to size in the same limit, in units of D₀: the edge of the line receives (½ + η·F)/(1+η) per unit dose. */
   const sizeLimit = (eta, F) => (1 + eta) / (0.5 + eta * F);

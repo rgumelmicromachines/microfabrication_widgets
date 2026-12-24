@@ -31,6 +31,7 @@ listed here on 2026-12-24.
 | pnjunction | step 0 (N_A = 10¹⁷, N_D = 10¹⁶ cm⁻³, V = 0), carriers frozen; see below | 2026-12-24 |
 | moscap | step 4 (V_G = 2 V, inversion); see below | 2026-12-24 |
 | vacuum | step 4 | 2026-12-23 |
+| cleanroom | Explore, the page's default state (ISO 6, ≥ 0.5 µm, open for 1 h, 10 mm dies, wafer no. 1; not a tour step) | 2026-12-24 |
 | crystal | step 2 ((1 1 1) plane, p-type (100) wafer) | 2026-12-24 |
 | segregation | step 5 | 2026-12-24 |
 | adhesion | Explore, `{"theta":77,"k":3}` (not a tour step) | older |

@@ -2328,7 +2328,14 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
       check('… and its trace rises at 45° where the wall rises at 54.7°', Math.atan((PF.trace(S, T, x1) - PF.trace(S, T, x0)) / (x1 - x0)) / RAD, 45, 1e-6);
       const T6 = PF.tip(0.05, 60);
       check('… the 60° cone follows the wall: 54.7°', Math.atan((PF.trace(S, T6, x1) - PF.trace(S, T6, x0)) / (x1 - x0)) / RAD, PF.WALL_111, 1e-6); }
+    truth('… but the 90° cone reaches the bottom of a wider trench with the same walls (100 µm × 10 µm)', m('trench', 100, 10, PF.WALL_111, 2, 90).reached);
+    { // a tip that does not bottom out leaves a pointed dip (two arcs of its outline), a tip that does leaves a flat
+      const Sn = PF.sample('trench', 5, 2, 90), slope = (T, x) => (PF.trace(Sn, T, x + 1e-6) - PF.trace(Sn, T, x)) / 1e-6;
+      check('5 µm trench, r = 12.5 µm: the trace has a kink in the middle, slope +(w/2)/√(r² − (w/2)²) on the right', slope(PF.tip(12.5, 60), 1e-5), 2.5 / Math.sqrt(150), 1e-4);
+      check('… and the opposite slope on the left', slope(PF.tip(12.5, 60), -1e-4), -2.5 / Math.sqrt(150), 1e-4);
+      check('… r = 2 µm reaches the bottom: the trace is flat there', slope(PF.tip(2, 60), 0.1), 0, 0, 1e-9); }
     const V = PF.sample('trench', 10, 10, PF.WALL_111);
+    check('V-groove, 60° cone: the sphere lies on both walls and the apex stops r·(1/cos θ − 1) above the bottom (µm)', V.d - m('trench', 10, 10, PF.WALL_111, 2, 60).dMeas, 2 * (Math.sqrt(3) - 1), 1e-9);
     check('sloped walls that meet: V-groove of the depth w/√2 (µm)', V.d, 10 / Math.SQRT2, 1e-12); truth('… flagged, no flat bottom', V.vgroove && V.lowFlat === 0);
     truth('… no tip with a radius reaches its sharp bottom', !m('trench', 10, 10, PF.WALL_111, 0.05, 60).reached);
     // trends
@@ -2363,7 +2370,7 @@ section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs
       check('tour 7, exercise 4: flat bottom 5.86 µm ("5.9 µm" in the task)', so.lowTrue, 5.858, 0, 0.001); check('exercise 4: 3.79 µm of it in the trace of the 2 µm tip', so.lowMeas, 3.79, 0, 0.005); }
     truth('"Your turn", exercise 5: no tip reaches the bottom of a trench 3 µm × 5 µm', [60, 90].every(c => !m('trench', 3, 5, 90, 0.05, c).reached));
     check('exercise 5: a 60° cone alone is 2h·tan 30° wide at h = 5 µm (µm)', 2 * 5 * Math.tan(30 * RAD), 5.77, 0, 0.005);
-    check('exercise 5: largest h/w for the 60° cone', 1 / (2 * Math.tan(30 * RAD)), 0.87, 0, 0.005);
+    check('exercise 5: largest h/w for the 60° cone', 1 / (2 * Math.tan(30 * RAD)), 0.87, 0, 0.005); check('limitations: largest h/w for a sharp 45° cone', 1 / (2 * Math.tan(22.5 * RAD)), 1.2, 0, 0.01);
     check('exercise 6: a 60° flank on a plot stretched 50× (°)', Math.atan(50 * Math.tan(60 * RAD)) / RAD, 89.3, 0, 0.05); check('… a 54.7° wall (°)', Math.atan(50 * Math.SQRT2) / RAD, 89.2, 0, 0.05);
     // figure: the scan always holds the feature and the smeared edges (the same rule as in widget.js)
     { let okFit = true;

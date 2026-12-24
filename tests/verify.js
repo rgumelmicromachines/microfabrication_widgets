@@ -3661,6 +3661,15 @@ section('Metal–semiconductor contact (Hu 2010 ch. 4; Padovani & Stratton 1966;
   check('  1e17 cm⁻³: almost threefold', con('al', 'n', 1e17).rhocTE / con('al', 'n', 1e17).rhoc, 2.86, 0.01);
   { const c = con('al', 'n', 1e15), E = 2 * c.Vbi / (CT.at(c, 0).W * 1e-7) * 100, E0 = 2 * Math.sqrt(2 * CT.M_T * CT.M0) * (kT * SC.Q) ** 1.5 / (SC.Q * CT.HBAR);
     check('  1e15: the excess is close to that of a triangular tip in the field at the interface, Γ(5/3)·(3E/2E₀)^⅔ with E₀ = 2√(2m)(kT)^1.5/(qħ) of Li et al. (within 15 %)', con('al', 'n', 1e15).tunnelShare / (1 - con('al', 'n', 1e15).tunnelShare), 0.9027 * (1.5 * E / E0) ** (2 / 3), 0.15); }
+  { // how far below the top the tip is transparent (transparency 1/e), and the share that passes below the top
+    const depth = N => { const c = con('al', 'n', N); let lo = 0, hi = c.Vbi; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (CT.transparency(c.Vbi - mid, c.Vbi, c.E00) > Math.exp(-1)) lo = mid; else hi = mid; } return lo * 1e3; };
+    check('  the tip is transparent (1/e) down to about 5 meV below the top at 1e15 cm⁻³ (page)', depth(1e15), 5, 0, 0.5);
+    check('  about 10 meV at 1e16 cm⁻³ (tour, "Your turn")', depth(1e16), 10, 0, 1.5); check('  about 25 meV at 1e17 cm⁻³ (page)', depth(1e17), 25, 0, 1.5);
+    check('  1e17 cm⁻³: two thirds of the conductance pass below the top while the heading still says thermionic emission (page)', con('al', 'n', 1e17).tunnelShare, 2 / 3, 0.04);
+    truth('  the heading of aluminium on n-type reads thermionic emission up to 3e17 cm⁻³ (page)', con('al', 'n', 3e17).regime === 'TE' && con('al', 'n', 4e17).regime === 'TFE'); }
+  // aluminium: the unsourced table value against the measured range quoted by Nangoi et al. (0.67–0.79 eV on n-type); Hu's Problem 4.24 takes 0.65 eV
+  truth('aluminium on n-type: 0.72 V lies inside the measured range 0.67–0.79 V (page)', CT.CONTACTS.al.n > 0.67 && CT.CONTACTS.al.n < 0.79);
+  check('  between the ends of that range J_0 changes a hundredfold (page)', Math.exp((0.79 - 0.67) / kT), 100, 0.05);
   // E00 (Padovani & Stratton)
   check('E_00 at 8e18 cm⁻³ (eV); Padovani & Stratton state 29 meV for their silicon diode', CT.E00(8e18), 0.029, 0.04);
   check('  as printed on the page: 30.1 meV', CT.E00(8e18) * 1e3, 30.1, 0, 0.05);
@@ -3689,7 +3698,9 @@ section('Metal–semiconductor contact (Hu 2010 ch. 4; Padovani & Stratton 1966;
     truth(`field emission: the integral is 1.1 to 1.6 times eq. 3 (page; got ${lo.toFixed(2)}–${hi.toFixed(2)})`, lo > 1.05 && hi < 1.6); }
   // regimes (their conditions) for aluminium on n-type: the numbers of "Your turn"
   truth('aluminium on n-type: thermionic up to 3e17, thermionic-field from 4e17 to 3e19, field emission from 5e19 cm⁻³', ['TE', 'TE', 'TFE', 'TFE', 'TFE', 'FE', 'FE'].join() === [1e15, 3e17, 4e17, 1e18, 3e19, 5e19, 5e20].map(N => con('al', 'n', N).regime).join());
+  truth('"Your turn": the peak of the energy distribution is within kT/2 of the top up to 1e17 cm⁻³, more than kT/2 below it from 1.5e17, within kT of the Fermi level at 5e19 cm⁻³', (() => { const b = N => CT.at(con('al', 'n', N), 0); return b(1e16).below < kT / 2 && b(1e17).below < kT / 2 && b(1.5e17).below > kT / 2 && b(4e17).below > kT && Math.abs(b(5e19).peak - con('al', 'n', 5e19).xi) < kT; })());
   truth('PtSi on p-type at 1e15 cm⁻³: barrier below E_F − E_v of the bulk, no depletion layer', con('ptsi', 'p', 1e15).regime === 'flat' && CT.at(con('ptsi', 'p', 1e15), 0).W === 0);
+  truth('  this happens below 3.6e15 cm⁻³, and for no other contact of the page within the slider (page)', con('ptsi', 'p', 3.5e15).regime === 'flat' && con('ptsi', 'p', 3.7e15).regime !== 'flat' && Object.keys(CT.CONTACTS).every(m => ['n', 'p'].every(t => (m === 'ptsi' && t === 'p') || con(m, t, 1e15).regime !== 'flat')));
   truth('every contact, both types: the regime goes TE → TFE → FE with the doping and never back', Object.keys(CT.CONTACTS).every(m => ['n', 'p'].every(t => { let last = 0; for (let e = 16; e <= 20.7; e += 0.05) { const k = ['flat', 'TE', 'TFE', 'FE'].indexOf(con(m, t, 10 ** e).regime); if (k < last) return false; last = k; } return true; })));
   // specific contact resistance
   { const c = con('al', 'n', 3e18), d = 1e-4; check('ρ_c = (dJ/dV)⁻¹ at V = 0 (numerical derivative of the current)', c.rhoc, 2 * d / (CT.current(c, d).J - CT.current(c, -d).J), 1e-4); }
@@ -3701,8 +3712,9 @@ section('Metal–semiconductor contact (Hu 2010 ch. 4; Padovani & Stratton 1966;
   check('tour step 5: forward : reverse at ±0.1 V', CT.current(con('al', 'n', 1e20), 0.1).J / -CT.current(con('al', 'n', 1e20), -0.1).J, 0.74, 0.01);
   check('Hu eq. 4.21.7 = 2E_00·e^(φ_B/E_00)/(qN·v_thx), v_thx = √(2kT/πm)', CT.rhocHu(0.6, 1e20), 2 * CT.E00(1e20) * Math.exp(0.6 / CT.E00(1e20)) / (SC.Q * 1e20 * Math.sqrt(2 * kT * SC.Q / (Math.PI * CT.M_T * CT.M0)) * 100), 1e-12);
   check('  the exponent from Hu eqs. 4.20.1 and 4.21.1, (4π/h)·φ_B·√(ε_s m/N), equals φ_B/E_00', 4 * Math.PI / CT.H_PLANCK * 0.6 * Math.sqrt(SC.EPS_S * 100 * CT.M_T * CT.M0 / 1e26), 0.6 / CT.E00(1e20), 1e-9);
-  { let lo = 9, hi = 0; for (const N of [1e20, 2e20, 5e20]) for (const m of ['al', 'tisi2', 'ptsi']) { const c = con(m, 'n', N), r = c.rhocHu / c.rhoc; lo = Math.min(lo, r); hi = Math.max(hi, r); }
-    truth(`Hu's estimate lies 2.0 to 2.7 times above the model between 1e20 and 5e20 cm⁻³ (got ${lo.toFixed(2)}–${hi.toFixed(2)})`, lo > 1.9 && hi < 2.7); }
+  { let lo = 9, hi = 0; for (const N of [1e20, 2e20, 5e20]) for (const m of Object.keys(CT.CONTACTS)) for (const t of ['n', 'p']) { const c = con(m, t, N), r = c.rhocHu / c.rhoc; lo = Math.min(lo, r); hi = Math.max(hi, r); }
+    truth(`Hu's estimate lies 1.6 to 2.7 times above the model between 1e20 and 5e20 cm⁻³ for every contact and type (page; got ${lo.toFixed(2)}–${hi.toFixed(2)})`, lo > 1.6 && lo < 1.7 && hi > 2.6 && hi < 2.7);
+    truth('  least for the lowest barriers (page)', con('ptsi', 'p', 2e20).rhocHu / con('ptsi', 'p', 2e20).rhoc < con('ptsi', 'n', 2e20).rhocHu / con('ptsi', 'n', 2e20).rhoc); }
   { // Hu Fig. 4–46, read from the figure (log axis, ±15 %): φ_B = 0.6 V: 9e-7, 1.35e-7, 1.5e-8 and 0.3 V: 2.4e-8, 8.8e-9, 2.6e-9 Ω·cm² at 1, 2 and 5 × 10²⁰ cm⁻³
     const at = (phi, N) => { const c = con('al', 'n', N); return 1 / CT.conductance({ ...c, phiB: phi, Vbi: phi + c.xi }).G; };
     const r6 = [[1e20, 9e-7], [2e20, 1.35e-7], [5e20, 1.5e-8]].map(([N, r]) => r / at(0.6, N)), r3 = [[1e20, 2.4e-8], [2e20, 8.8e-9], [5e20, 2.6e-9]].map(([N, r]) => r / at(0.3, N));

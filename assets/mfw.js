@@ -915,6 +915,7 @@
     { id: 'base', title: 'Fundamentals', pages: [
       { slug: 'semiconductor', title: 'Carriers & the pn junction' },
       { slug: 'pnjunction', title: 'Inside the pn junction' },
+      { slug: 'contact', title: 'Schottky & ohmic contacts' },
       { slug: 'moscap', title: 'MOS capacitor' },
       { slug: 'mosfet', title: 'MOSFET' },
       { slug: 'vacuum', title: 'Vacuum technology' }] },

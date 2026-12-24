@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metal–semiconductor contact: Schottky diode and ohmic contact · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive metal–silicon contact: band diagram with measured Schottky barrier heights, Fermi-level pinning, thermionic emission and the Richardson constant, tunnelling through a thin barrier (thermionic-field and field emission) and the specific contact resistance against doping.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=9c62b3bde1">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Fundamentals</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Metal–semiconductor contact: Schottky diode and ohmic contact</h1>
+    <p class="lede">Where a metal touches silicon, an energy barrier forms. On lightly doped silicon it makes the contact a diode. On heavily doped silicon the barrier is as high as before but only a few nanometres wide, carriers tunnel through it, and the contact conducts in both directions. The figure shows the band diagram, the current–voltage curve and the contact resistance against the doping.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key equations</h2>
+      <p>Barrier heights. <span class="tex">\phi_{Bn}</span> is the barrier for electrons on n-type silicon, <span class="tex">\phi_{Bp}</span> for holes on p-type silicon, <span class="tex">\psi_M</span> the work function of the metal, <span class="tex">\chi_{Si}</span> the electron affinity of silicon. The second relation is the ideal contact; the third approximates the measured values (Hu, eqs. 4.16.1–4.16.3):</p>
+      <div class="tex-display">\phi_{Bn} + \phi_{Bp} \approx E_g, \qquad \phi_{Bn} = \psi_M - \chi_{Si}, \qquad \phi_{Bn} = 0.7\ \mathrm{V} + 0.2\,(\psi_M - 4.75)</div>
+      <p>States in the band gap at the metal–silicon interface take up charge and keep the Fermi level there near one place in the gap, so that <span class="tex">\phi_{Bn}</span> stays close to 0.7 V whatever the metal (Fermi-level pinning). The figure uses measured barrier heights only.</p>
+      <p>Band bending and depletion layer (depletion approximation; <span class="tex">V</span> is the forward bias, <span class="tex">N</span> the doping). Hu writes <span class="tex">\phi_{bi}</span> for <span class="tex">V_{bi}</span> and counts the voltage positive in reverse (eqs. 4.16.4, 4.16.5):</p>
+      <div class="tex-display">qV_{bi} = q\phi_{Bn} - (E_c - E_F), \qquad W = \sqrt{\frac{2\varepsilon_s\,(V_{bi} - V)}{qN}}, \qquad \mathcal{E}_{max} = \frac{2\,(V_{bi} - V)}{W}</div>
+      <p>Thermionic emission: only carriers with enough energy to pass over the barrier cross. With the current per area <span class="tex">J</span> and the Richardson constant <span class="tex">A^*</span> (Hu writes <span class="tex">K</span>, eqs. 4.18.2, 4.18.5, 4.18.6):</p>
+      <div class="tex-display">J = J_0\left(e^{qV/kT} - 1\right), \qquad J_0 = A^*T^2 e^{-q\phi_B/kT}, \qquad A^* = \frac{4\pi q\,m_n k^2}{h^3} \approx 100\ \mathrm{A\,cm^{-2}K^{-2}}</div>
+      <p>Tunnelling. The barrier is a parabola, and its transparency is governed by one energy that grows with the doping (Padovani &amp; Stratton print it as <span class="tex">E_{00} = 2q[N/2\varepsilon]^{1/2}/\alpha</span> with <span class="tex">\alpha = 2(2m^*)^{1/2}/\hbar</span>, eqs. 7 and 13):</p>
+      <div class="tex-display">E_{00} = \frac{q\hbar}{2}\sqrt{\frac{N}{m^*\varepsilon_s}}, \qquad E_0 = E_{00}\coth\frac{E_{00}}{kT}</div>
+      <p>For <span class="tex">E_{00} \ll kT</span> carriers go over the top (thermionic emission). For <span class="tex">E_{00} \approx kT</span> most of them tunnel part-way up, at the energy <span class="tex">E_m = E_b/\cosh^2(E_{00}/kT)</span> above the band edge of the bulk, and the forward current rises as <span class="tex">e^{qV/E_0}</span> (thermionic-field emission; <span class="tex">E_b</span> is the band bending). For <span class="tex">E_{00} \gg kT</span> in degenerate silicon they tunnel at the Fermi level (field emission).</p>
+      <p>The figure computes the current from one integral over the energy <span class="tex">\varepsilon</span> of the carriers above the band edge of the bulk, with the Fermi level <span class="tex">\xi</span> of the bulk above that edge:</p>
+      <div class="tex-display">J(V) = \frac{A^*T}{k}\int_0^\infty D(\varepsilon)\left\{\ln\!\left[1 + e^{(\xi - \varepsilon)/kT}\right] - \ln\!\left[1 + e^{(\xi - qV - \varepsilon)/kT}\right]\right\}d\varepsilon</div>
+      <div class="tex-display">D = 1 \ \text{above the top}, \qquad D = \exp\!\left[-\frac{E_b}{E_{00}}\,g\!\left(\frac{\varepsilon}{E_b}\right)\right] \text{below}, \qquad g(y) = \sqrt{1-y} - y\,\ln\frac{1 + \sqrt{1-y}}{\sqrt{y}}</div>
+      <p>Specific contact resistance, its value for thermionic emission alone, and Hu's estimate for a tunnelling contact (eq. 4.21.7, with <span class="tex">v_{thx} = \sqrt{2kT/\pi m_n}</span>):</p>
+      <div class="tex-display">\rho_c = \left(\frac{dJ}{dV}\right)^{-1}_{V=0}, \qquad \rho_{c,TE} = \frac{k}{qA^*T}\,e^{q\phi_B/kT}, \qquad R_c = \frac{2\,e^{H\phi_{Bn}/\sqrt{N_d}}}{q\,v_{thx}\,H\sqrt{N_d}}</div>
+      <p class="note">In Hu's estimate <span class="tex">H\phi_{Bn}/\sqrt{N_d}</span> equals <span class="tex">q\phi_{Bn}/E_{00}</span>: his eqs. 4.20.1 and 4.21.1 give the exponent <span class="tex">(4\pi/h)\,\phi_{Bn}\sqrt{\varepsilon_s m_n/N_d}</span>. The book prints <span class="tex">H \equiv (4\pi/h)\sqrt{\varepsilon_s m_n/q}</span> (eq. 4.21.3), with a <span class="tex">q</span> under the root that the derivation does not produce; this page uses the form without it.</p>
+      <table>
+        <tr><th>Contact</th><th><span class="tex">\phi_{Bn}</span> (V)</th><th><span class="tex">\phi_{Bp}</span> (V)</th><th><span class="tex">\psi_M</span> (V)</th><th>Source</th></tr>
+        <tr><td>Aluminium</td><td>0.72</td><td>0.58</td><td>4.25</td><td>Van Zeghbroeck, Table 3.2.1</td></tr>
+        <tr><td>Titanium</td><td>0.5</td><td>0.61</td><td>4.3</td><td>Hu, Table 4–4</td></tr>
+        <tr><td>Gold</td><td>0.8</td><td>0.3</td><td>5.1</td><td>Hu, Table 4–4</td></tr>
+        <tr><td>TiSi₂</td><td>0.61</td><td>0.49</td><td>–</td><td>Hu, Table 4–5</td></tr>
+        <tr><td>NiSi₂</td><td>0.67</td><td>0.43</td><td>–</td><td>Hu, Table 4–5</td></tr>
+        <tr><td>PtSi</td><td>0.87</td><td>0.23</td><td>–</td><td>Hu, Table 4–5</td></tr>
+      </table>
+      <table>
+        <tr><th>Quantity</th><th>Value</th><th>Source</th></tr>
+        <tr><td>Richardson constant <span class="tex">A^*</span></td><td>100 A/(cm²K²), for electrons and holes</td><td>Hu, p. 139 (“K ≈ 100”); with the free electron mass the formula gives 120</td></tr>
+        <tr><td>Tunnelling mass <span class="tex">m^*</span></td><td>0.26 m₀</td><td>Li, Jena &amp; Xing 2022, Fig. 9 (silicon, along [111])</td></tr>
+        <tr><td><span class="tex">E_{00}</span> at 8 × 10¹⁸ cm⁻³</td><td>30.1 meV (Padovani &amp; Stratton state 29 meV for their silicon diode)</td><td>this page; Padovani &amp; Stratton 1966, p. 705</td></tr>
+        <tr><td>Electron affinity of Si, <span class="tex">\chi_{Si}</span></td><td>4.05 eV</td><td>Hu, Fig. 4–35</td></tr>
+        <tr><td>Effective density of states (both bands)</td><td>2.63 × 10¹⁹ cm⁻³</td><td><span class="tex">n_i\,e^{E_g/2kT}</span> of “Carriers &amp; the pn junction”</td></tr>
+        <tr><td><span class="tex">n_i</span>, <span class="tex">\varepsilon_r</span> of Si, <span class="tex">E_g</span> (300 K)</td><td>9.7 × 10⁹ cm⁻³, 11.7, 1.123 eV</td><td>as in “Carriers &amp; the pn junction”</td></tr>
+      </table>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>Aluminium on n-type silicon with <span class="tex">N_D = 10^{16}\ \mathrm{cm^{-3}}</span>, no bias. Find <span class="tex">V_{bi}</span>, <span class="tex">W</span> and the field at the interface.
+          <details><summary>Answer</summary><span class="tex">E_c - E_F = E_g/2 - kT\ln(N_D/n_i) = 0.562 - 0.358 = 0.204\ \mathrm{eV}</span>, so <span class="tex">V_{bi} = 0.72 - 0.204 = 0.516\ \mathrm{V}</span>. <span class="tex">W = \sqrt{2\cdot1.036\times10^{-12}\cdot0.516/(1.602\times10^{-19}\cdot10^{16})} = 2.58\times10^{-5}\ \mathrm{cm} = 258\ \mathrm{nm}</span>. <span class="tex">\mathcal{E}_{max} = 2\cdot0.516/2.58\times10^{-5} = 4.0\times10^{4}\ \mathrm{V/cm}</span>. These are the default values of the figure.</details></li>
+        <li>The same contact as a Schottky diode. Find <span class="tex">J_0</span> and the forward voltage for 1 A/cm² by thermionic emission. Repeat for PtSi on n-type silicon.
+          <details><summary>Answer</summary><span class="tex">J_0 = 100\cdot300^2\cdot e^{-0.72/0.02585} = 9\times10^{6}\cdot e^{-27.85} = 7.2\times10^{-6}\ \mathrm{A/cm^2}</span>. <span class="tex">V = (kT/q)\ln(J/J_0 + 1) = 0.02585\cdot\ln(1.4\times10^{5}) = 0.31\ \mathrm{V}</span>, the “about 0.3 V” of a Schottky rectifier. PtSi: <span class="tex">J_0 = 9\times10^{6}\cdot e^{-33.65} = 2.2\times10^{-8}\ \mathrm{A/cm^2}</span> and <span class="tex">V = 0.46\ \mathrm{V}</span>: a higher barrier leaks less in reverse and costs more forward voltage. The slider of the figure stops at 0.2 V.</details></li>
+        <li>After Problem 4.24 in Hu's chapter: a barrier of 0.65 eV is taken to tunnel well when the depletion layer is at most 10 nm wide. Which doping is needed, taking <span class="tex">V_{bi} = \phi_B</span>? By what factor does Hu's estimate of the contact resistance fall when this doping is raised fourfold?
+          <details><summary>Answer</summary><span class="tex">N = 2\varepsilon_s\phi_B/(qW^2) = 2\cdot1.036\times10^{-12}\cdot0.65/(1.602\times10^{-19}\cdot10^{-12}) = 8.4\times10^{18}\ \mathrm{cm^{-3}}</span>. There <span class="tex">E_{00} = 30.9\ \mathrm{meV}</span> and <span class="tex">q\phi_B/E_{00} = 21.1</span>. Four times the doping halves <span class="tex">W</span> and doubles <span class="tex">E_{00}</span>: the exponent falls to 10.5, and <span class="tex">R_c = 2E_{00}e^{q\phi_B/E_{00}}/(qNv_{thx})</span> falls by <span class="tex">e^{10.5}\cdot 4/2 = 7.5\times10^{4}</span>.</details></li>
+        <li>At which doping does <span class="tex">E_{00}</span> equal <span class="tex">kT</span> at 300 K, with <span class="tex">m^* = 0.26\,m_0</span>?
+          <details><summary>Answer</summary><span class="tex">E_{00} = 10.65\ \mathrm{meV}\cdot\sqrt{N/10^{18}\ \mathrm{cm^{-3}}}</span>, so <span class="tex">N = 10^{18}\cdot(25.85/10.65)^2 = 5.9\times10^{18}\ \mathrm{cm^{-3}}</span>: the dotted vertical line in the lower right plot. Silicon doped far below this makes a diode, silicon doped far above it an ohmic contact.</details></li>
+        <li>A TiSi₂ contact 0.3 µm in diameter on n⁺ silicon was measured at 140 Ω (Hu, Fig. 4–45). What is its specific contact resistance? Which <span class="tex">\rho_c</span> would a contact 50 nm in diameter need for the same 140 Ω, and which contacts of this page reach it?
+          <details><summary>Answer</summary><span class="tex">\rho_c = R\cdot\pi d^2/4 = 140\cdot7.07\times10^{-10} = 9.9\times10^{-8}\ \mathrm{\Omega\,cm^2}</span> (the book says about 10⁻⁷). The small contact has 36 times less area: <span class="tex">\rho_c = 2.7\times10^{-9}\ \mathrm{\Omega\,cm^2}</span>. In this model TiSi₂ on n⁺ silicon stays above it up to the end of the slider (3.6 × 10⁻⁹ at 5 × 10²⁰ cm⁻³); titanium on n⁺ reaches it at 4.6 × 10²⁰, PtSi on p⁺ at 1.9 × 10²⁰ cm⁻³. The area of a contact falls with the square of its diameter, so the same <span class="tex">\rho_c</span> gives 36 times the resistance.</details></li>
+        <li>Aluminium on p-type silicon with 10¹⁶ cm⁻³: is this an ohmic contact? Estimate the resistance of a contact window of 10 µm × 10 µm at zero bias.
+          <details><summary>Answer</summary>No. The measured barrier for holes is 0.58 V. Thermionic emission gives <span class="tex">J_0 = 9\times10^{6}\cdot e^{-22.44} = 1.6\times10^{-3}\ \mathrm{A/cm^2}</span> and <span class="tex">\rho_c = kT/(qJ_0) = 16\ \mathrm{\Omega\,cm^2}</span> (the figure: 11 Ω·cm²). Divided by 10⁻⁶ cm² this is more than 10 MΩ, and the contact rectifies (forward with the metal negative). With 10²⁰ cm⁻³ the figure gives 1.3 × 10⁻⁷ Ω·cm², or 0.13 Ω for the same window. An ohmic contact needs a heavily doped layer under the metal, whatever the type.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>One-dimensional contact on uniformly doped silicon at 300 K. The barrier heights are tabulated room-temperature values and are taken independent of doping and bias. Measured barrier heights depend on how the surface was cleaned and on any reaction between metal and silicon; the two tables used here differ by up to 0.04 V where they overlap (gold on p-type: 0.3 and 0.34 V). The pairs do not add up exactly to the band gap: for aluminium the table gives 0.72 + 0.58 = 1.30 V.</li>
+        <li>No image-force lowering of the barrier. In a real diode it lowers the barrier by <span class="tex">\sqrt{q\mathcal{E}/4\pi\varepsilon_s}</span>, which grows with the field (Li et al.), so the reverse current keeps rising with reverse bias instead of settling at <span class="tex">J_0</span>.</li>
+        <li>The band diagram is the depletion approximation: a sharp edge of the depletion layer, no carriers inside it. At 10²⁰ cm⁻³ the layer is 3 nm wide, and a cube of that size holds about three dopant atoms, so the smooth parabola is an average.</li>
+        <li>The Fermi level of the bulk comes from Fermi–Dirac statistics with one effective density of states for both bands (2.63 × 10¹⁹ cm⁻³, the value that reproduces the model of the other lessons at light doping). At 10²⁰ cm⁻³ it lies 68 meV inside the band; Boltzmann statistics would give 35 meV. Band-gap narrowing and incomplete ionisation are left out.</li>
+        <li>Solid curves: the integral above with the WKB transparency below the barrier top and full transmission above it. Above the top the result is exactly thermionic emission. Below it, electrons within a few meV of the top pass through the thin tip of the barrier, which raises the current over thermionic emission alone by 19 % at 10¹⁵ cm⁻³, by half at 10¹⁶ cm⁻³ and almost threefold at 10¹⁷ cm⁻³ (aluminium on n-type silicon). Quantum-mechanical reflection of carriers above the top and scattering, which work the other way, are not modelled; in the literature they are part of an effective Richardson constant (112 A/(cm²K²) for silicon in Li et al.). At light doping the dashed curve is therefore the safer number.</li>
+        <li>The regime named in the heading follows Padovani &amp; Stratton's conditions at zero bias: thermionic-field emission where the barrier's transparency at <span class="tex">E_m</span> is below 1/e (their eqs. 21, 31), field emission where the silicon is degenerate and <span class="tex">c_1kT &lt; 1</span> (eqs. 11, 20), thermionic emission otherwise. The integral reproduces the exponential laws of their paper: the slope <span class="tex">E_0</span> within 5 % and the peak energy <span class="tex">E_m</span> within 3 % for their silicon diode. Its magnitude is 1.2 to 1.8 times their eq. 29 and 1.1 to 1.6 times their field-emission formula (eq. 3).</li>
+        <li>The tunnelling mass 0.26 m₀ is a value for electrons along [111]; it is used for holes too, because no hole value was found in a source that could be read. <span class="tex">\rho_c</span> depends on it exponentially: at 10²⁰ cm⁻³ a 20 % heavier mass raises <span class="tex">\rho_c</span> of a 0.6 V barrier about 1.6 times. Hu notes that the constants of his estimate are in practice determined by experiment.</li>
+        <li>Comparison at heavy doping: Hu's estimate (long dashes) lies 2.0 to 2.7 times above the solid curve between 10²⁰ and 5 × 10²⁰ cm⁻³. The curves of a more detailed model in Hu's Fig. 4–46, read from the figure, lie 4 to 6 times above it for <span class="tex">\phi_B = 0.6\ \mathrm{V}</span> and about twice above it for 0.3 V. The one measured contact quoted here (TiSi₂ on n⁺ silicon, 10⁻⁷ Ω·cm², doping not stated) is met at 1.2 × 10²⁰ cm⁻³.</li>
+        <li>Beyond flat band (<span class="tex">V &gt; V_{bi}</span>) there is no depletion layer left and the junction no longer limits the current; the dotted part of the I–V curve only continues the integral. In a real device the resistance of the silicon and of the wiring takes over long before that at high current densities; no series resistance is modelled anywhere.</li>
+        <li>Not modelled: injection of minority carriers, leakage at the edge of the metal, the reaction that forms a silicide, and what annealing does to an aluminium contact (Van Zeghbroeck: aluminium contacts are annealed near 475 °C, below the Al–Si eutectic, and hotter anneals pit the silicon).</li>
+        <li>In the band diagram energies and depth are to scale. The width of the metal is schematic, and the coloured shape that shows where the carriers cross is normalised to its largest value. The scale of the I–V plot follows the current (see its heading).</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, Pearson 2010, ch. 4, Part III “Metal–semiconductor junction”, pp. 133–148, <a href="https://www.chu.berkeley.edu/modern-semiconductor-devices-for-integrated-circuits-chenming-calvin-hu-2010/">chapters on the author's page</a> – measured barrier heights (Tables 4–4, 4–5; Table 4–4 is taken there from W. E. Beadle, J. C. Tsai, R. D. Plummer, <i>Quick Reference Manual for Silicon Integrated Circuit Technology</i>, Wiley 1985, which was not read for this page), Fermi-level pinning (eqs. 4.16.1–4.16.3), depletion layer (4.16.4–4.16.5), thermionic emission (4.17.1–4.18.6), tunnelling and ohmic contacts (4.20.1–4.21.8, Figs. 4–45, 4–46).</li>
+        <li>F. A. Padovani, R. Stratton, “Field and thermionic-field emission in Schottky barriers”, <i>Solid-State Electronics</i> 9 (1966) 695–707, <a href="https://doi.org/10.1016/0038-1101(66)90097-9">doi:10.1016/0038-1101(66)90097-9</a> – barrier shape and <span class="tex">E_{00}</span> (eqs. 1, 7, 13), WKB exponent (eqs. 22, 23), thermionic-field emission (eqs. 25–29), field emission (eqs. 3, 10, 11), conditions (eqs. 20, 21, 31), the gold–silicon diode with <span class="tex">E_{00} = 29\ \mathrm{meV}</span> (p. 705).</li>
+        <li>W. Li, D. Jena, H. G. Xing, “A unified thermionic and thermionic-field emission (TE–TFE) model for ideal Schottky reverse-bias leakage current”, <i>J. Appl. Phys.</i> 131 (2022) 015702, <a href="https://doi.org/10.1063/5.0070668">doi:10.1063/5.0070668</a> – the current as an integral of supply times tunnelling probability (eq. A1, attributed there to E. L. Murphy, R. H. Good, <i>Phys. Rev.</i> 102 (1956) 1464, which was not read), and the values for silicon in the caption of Fig. 9.</li>
+        <li>B. Van Zeghbroeck, <i>Principles of Semiconductor Devices</i>, online textbook, Boulder 2022, ch. 3 “Metal–semiconductor junctions”, <a href="https://truenano.com/PSD20/chapter3/ch3_2.htm">sec. 3.2</a> and <a href="https://truenano.com/PSD20/chapter3/ch3_5.htm">sec. 3.5</a> – barrier heights of aluminium (Table 3.2.1; the table names no source), tunnel contacts (“about 3 nm or less”, 10¹⁹ cm⁻³ or higher), annealing of aluminium contacts.</li>
+        <li>Constants: Planck constant (exact, SI) and electron mass (CODATA 2022), <a href="https://physics.nist.gov/cgi-bin/cuu/Value?me">NIST</a>. Silicon: K. Misiakos, D. Tsamakis, <i>J. Appl. Phys.</i> 74 (1993) 3293 (<span class="tex">n_i</span>); W. C. Dunlap, R. L. Watters, <i>Phys. Rev.</i> 92 (1953) 1396 (<span class="tex">\varepsilon_r</span>); K. Alex, F. Finkbeiner, J. Weber, <i>J. Appl. Phys.</i> 79 (1996) 6943 (<span class="tex">E_g</span>).</li>
+        <li>Related lessons: <a href="../pnjunction/index.html">Inside the pn junction</a> (the depletion layer between two semiconductors), <a href="../moscap/index.html">MOS capacitor</a> (work functions, band bending under a gate), <a href="../pvd/index.html">Evaporation &amp; sputtering</a> (how the metal gets there).</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=0977fa4819"></script>
+<script src="../semiconductor/model.js?v=85ab62f51b"></script>
+<script src="model.js?v=072b488af6"></script>
+<script src="widget.js?v=f093de1ad7"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

@@ -35,7 +35,7 @@
       <h2>Key equations</h2>
       <p>First exposure (Dill): the light is absorbed by the photoactive compound, of which the fraction <span class="tex">m</span> is intact, and bleaches it:</p>
       <div class="tex-display">\frac{\partial I}{\partial z} = -(A\,m + B)\,I, \qquad \frac{\partial m}{\partial E} = -C\,I\,m, \qquad m(z{=}0) = e^{-C E_1}</div>
-      <p>with <span class="tex">A = 1.01\ \mathrm{\mu m^{-1}}</span>, <span class="tex">B = 0.22\ \mathrm{\mu m^{-1}}</span>, <span class="tex">C = 0.0239\ \mathrm{cm^2/mJ}</span> at 365 nm. Bookkeeping of this page after the reversal bake and the flood exposure, in every volume element:</p>
+      <p>with the values of the AZ 1500 series, <span class="tex">A = 1.01\ \mathrm{\mu m^{-1}}</span>, <span class="tex">B = 0.22\ \mathrm{\mu m^{-1}}</span>, <span class="tex">C = 0.0239\ \mathrm{cm^2/mJ}</span> at 365 nm. Bookkeeping of this page after the reversal bake and the flood exposure, in every volume element:</p>
       <div class="tex-display">c = \eta\,(1 - m_1), \qquad p = m_1 \cdot (\text{share that survives the flood exposure}), \qquad m_{inh} = c + p</div>
       <p><span class="tex">c</span> is the exposed resist converted by the bake, <span class="tex">p</span> the photoactive compound still intact, and <span class="tex">m_{inh}</span> the inhibitor that enters the development rate (Mack):</p>
       <div class="tex-display">r = r_{max}\,\frac{(a+1)(1-m_{inh})^n}{a + (1-m_{inh})^n} + r_{min}, \qquad a = \frac{n+1}{n-1}\,(1-m_{TH})^n</div>
@@ -67,7 +67,7 @@
     <article class="card">
       <h2>Model &amp; limitations</h2>
       <ul>
-        <li>Exposure follows Dill's model without reflection from the substrate, so there are no standing waves (see <a href="../swing/index.html">Standing waves &amp; the swing curve</a>). The Dill parameters are those of the AZ 1500 series; none were found for an image reversal resist such as AZ 5214E.</li>
+        <li>Exposure follows Dill's model without reflection from the substrate, so there are no standing waves (see <a href="../swing/index.html">Standing waves &amp; the swing curve</a>). The Dill parameters are those of the AZ 1500 series, which absorbs about twice as strongly as a real image reversal resist: the same MicroChemicals table lists <span class="tex">A = 0.62\ \mathrm{\mu m^{-1}}</span>, <span class="tex">B = 0.03\ \mathrm{\mu m^{-1}}</span>, <span class="tex">C = 0.028\ \mathrm{cm^2/mJ}</span> for AZ 5214E at 365 nm. With those values the same 1.4 µm film is exposed far more evenly (92 % at the surface and 82 % at the substrate after 90 mJ/cm², against 89 % and 52 % here). This model then gives no undercut at that dose, and at most about 0.15 µm at any dose and time that leave 1 µm of resist, where the set used here reaches about 1 µm. The size of the undercut on this page is therefore that of the strongly absorbing stand-in; the note itself says that an undercut becomes hard to obtain once the light penetrates deeper than the film is thick.</li>
         <li>The chemistry of the reversal bake is reduced to one number, the share η of the exposed resist that is converted. The application note gives the trend with temperature and time but no kinetics, so the page has no temperature slider. Thermal decomposition of the photoactive compound during the bake, which slows the later development, is left out.</li>
         <li>The converted resist is assumed to inhibit dissolution exactly like intact photoactive compound, in Mack's rate law with the parameters measured for AZ 1350J after a 100 °C prebake. This is an assumption of the page; no development-rate model for a reversed resist was found. Doses, times and undercuts are therefore trends, not process values for a real resist.</li>
         <li>The mask image is that of 3 µm lines and spaces in hard contact, with diffraction calculated for one plane in the middle of the resist; it does not change with depth. During the flood exposure the converted resist is taken to absorb like bleached resist (Dill's B only), an assumption of the page. Scattering and reflection, which at very high doses widen the resist lines, are not modelled.</li>
@@ -90,9 +90,9 @@
 </main>
 
 <script src="../../assets/mfw.js?v=1dbb9fb3ee"></script>
-<script src="../lithography/model.js?v=18128d6866"></script>
+<script src="../lithography/model.js?v=65d75ee237"></script>
 <script src="../development/model.js?v=2a4b316caf"></script>
-<script src="model.js?v=25f3de3bc3"></script>
+<script src="model.js?v=5290f86833"></script>
 <script src="widget.js?v=e9a2211de4"></script>
 <div id="page-end" hidden></div>
 </body>

@@ -86,7 +86,7 @@
       // ---------------------------------------------------------- result vs bake temperature at this bake time
       const at = p.axes({ x: -5.85, y: -2.7, w: 4.9, h: 2.55, xr: [60, 130], yr: [0, 30], grid: true, size: 0.19,
         xticks: [60, 70, 80, 90, 100, 110, 120, 130], yticks: [0, 10, 20, 30],
-        xlabel: `bake temperature (°C), after ${timeS(v.t)}`, ylabel: 'solvent wt% · PAC %', ylabelOffset: 0.55 }).draw();
+        xlabel: `bake temperature (°C), after ${timeS(v.t)}`, ylabel: 'solvent wt% · PAC lost %', ylabelOffset: 0.55 }).draw();
       const eff = oven ? Math.max(0, v.t - v.warmup) : v.t;
       p.clip(at.x, at.y, at.x + at.w, at.y + at.h, () => {
         for (const T of SB.T_FIT) at.vline(T, { color: C.muted, dash: [0.03, 0.06], width: 1.5 });

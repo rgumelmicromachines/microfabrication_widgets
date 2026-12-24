@@ -186,7 +186,7 @@
           options: ['Nothing – it stays the same sharp shadow of the mask', 'The edges blur and fringes appear', 'It vanishes: the resist is exposed evenly'], correct: 1 },
         text: v => `Lifting the mask by s = ${fmt.num(v.gap, 0)} µm avoids contact, but the light now diffracts across the gap (Fresnel diffraction): fringes appear and edges blur. The rule of thumb b<sub>min</sub> ≈ 1.5√(λ(s + d/2)) = ${um(v.bmin)} puts our 2 µm lines below the safe limit: the ideal simulated image still prints (contrast ${fmt.num(v.contrast, 2)}), but with real resist contrast, dose and gap variations this is no longer a robust process.` },
       { name: 'Too large a gap', caption: v => `s = ${fmt.num(v.gap, 1)} µm: image contrast ${fmt.num(v.contrast, 2)}`, set: { mode: 'proximity', lam: 'i', hp: 2, gap: 10, resist: 1.4, coll: 2, dose: 2.5 }, duration: 1,
-        task: 'Increase the <b>Mask–resist gap <i>s</i></b> until the 2 µm lines no longer print (the result under the developed resist turns red).',
+        task: 'Increase the <b>Mask–resist gap <i>s</i></b> until the 2 µm lines no longer print (the result line under the developed resist turns red and no longer reads “printed”).',
         goal: v => v.mode === 'proximity' && !v.printed, solution: { gap: 20 },
         text: v => `${v.reversed
           ? `At s = ${fmt.num(v.gap, 1)} µm the image has contrast again (${fmt.num(v.contrast, 2)}), but it is <i>reversed</i>: bright where the mask is dark. This is the Talbot self-imaging effect of a perfectly periodic grating; real masks are not infinite gratings, so do not rely on it. On the way here the contrast went through a minimum where lines and spaces received nearly the same dose.`

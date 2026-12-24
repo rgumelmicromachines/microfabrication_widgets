@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: https://learnmicrofab.eu/
     steps:
       - uses: actions/checkout@v7
 
@@ -41,5 +41,25 @@ jobs:
         with:
           path: _site
 
+      # The deployment sometimes fails for a reason on GitHub's side ("Fetching artifact metadata failed"), which
+      # sends a failure e-mail although nothing is wrong with the site: try it up to three times before failing.
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait before the second try
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait before the third try
+        if: steps.deployment2.outcome == 'failure'
+        run: sleep 120
+
+      - id: deployment3
+        if: steps.deployment2.outcome == 'failure'
         uses: actions/deploy-pages@v5

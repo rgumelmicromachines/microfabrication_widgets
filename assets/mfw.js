@@ -934,7 +934,8 @@
       { slug: 'alignment', title: 'Alignment & overlay' }] },
     { id: 'doping', title: 'Doping', pages: [
       { slug: 'diffusion', title: 'Diffusion & junction depth' },
-      { slug: 'implant', title: 'Ion implantation' }] },
+      { slug: 'implant', title: 'Ion implantation' },
+      { slug: 'thermalbudget', title: 'Thermal budget' }] },
     { id: 'films', title: 'Thin films', pages: [
       { slug: 'oxidation', title: 'Thermal oxidation' },
       { slug: 'epitaxy', title: 'Epitaxy: strain & critical thickness' },

@@ -48,6 +48,7 @@ listed here on 2026-12-24.
 | oxidation | step 6 | 2026-12-24 |
 | cvd | step 4 | 2026-12-24 |
 | conformality | Explore, `{"proc":"ald","AR":300,"E":5,"cycles":500}` (not a tour step); 800 × 600, see below | 2026-12-24 |
+| mosfet | Explore, V_GS = 3 V, V_DS = 4 V (the end of tour step 4, counted from 0) | 2026-12-24 |
 | pvd | step 2 | 2026-12-23 |
 | liftoff | step 3 | 2026-12-23 |
 | plating | Explore, `{"metal":"cu","j":20,"t":20,"eta":100,"hr":5,"w":10,"c":30}` (isolated feature with +30 % current, overgrown; not a tour step) | 2026-12-24 |

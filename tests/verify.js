@@ -2028,6 +2028,334 @@ section('Conformality (Ylilammi et al. 2018; Arts et al. 2019, eqs. 1–3; Abels
     truth('"Your turn": AR 2000 can be coated within the slider (95 % below 1000 Pa·s)', CF.doseFor(CF.history(2000, s0), 0.95) / (s0 * hp) < 1000); }
 }
 
+// ------------------------------------------------------------------ MOSFET
+section('MOSFET (gradual-channel model, bulk charge, velocity saturation and surface mobility, Hu 2010 ch. 6; threshold from the MOS-capacitor model)');
+{ const FET = W('mosfet'), MOS = W('moscap'), SC = W('semiconductor');
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const dev = o => FET.device({ N: 1e17, tox: 10, L: 2, W: 10, Vsb: 0, model: 'simple', ...o });
+  const d = dev({});
+  // sourced constants
+  check('surface mobility: prefactor, cm²/Vs (Hu eq. 6.3.7)', FET.MU0, 540, 0, 0);
+  check('surface mobility: field scale 5.4/6 MV/cm (Hu eqs. 6.3.6, 6.3.7)', FET.E_MU, 5.4 / 6 * 1e6, 1e-12);
+  check('surface mobility: exponent (Hu eq. 6.3.7)', FET.MU_EXP, 1.85, 0, 0);
+  check('saturation velocity of electrons, cm/s (Hu p. 222)', FET.VSAT, 8e6, 0, 0);
+  // Hu's worked examples
+  check('Hu Example 6–1: mean field (1 + 0.3 + 0.2 V)/(6 · 2 nm), MV/cm', 1.5 / (6 * 2e-7) / 1e6, 1.25, 1e-9);
+  check('Hu Example 6–1: µ_ns at 1.25 MV/cm (book: ≈ 190 cm²/Vs)', FET.muOfField(1.25e6), 190, 0.01);
+  check('Hu Example 6–2: µ_ns at (1.8 + 0.25 + 0.2 V)/(6 · 3 nm) (book: 200 cm²/Vs)', FET.muOfField(2.25 / (6 * 3e-7)), 200, 0.06);
+  check('Hu Example 6–2: ℰ_sat = 2v_sat/µ (V/cm)', FET.esat(200), 8e4, 1e-12);
+  check('Hu Example 6–2: m = 1 + 3·T_ox/W_dmax with ε_s/ε_ox = 11.7/3.9', FET.mOf(3, 0.045), 1.2, 1e-9);
+  [[10, 1.3], [1, 1.1], [0.1, 0.5], [0.05, 0.3]].forEach(([L, want]) => check(`Hu Example 6–2: V_dsat for L = ${L} µm (book ${want} V)`, FET.vdsat(1.55, 1.2, 8e4 * L * 1e-4), want, 0, 0.05));
+  check('page task 5: V_dsat, 10 µm (V)', FET.vdsat(1.55, 1.2, 80), 1.27, 0, 0.005); check('page task 5: 1 µm', FET.vdsat(1.55, 1.2, 8), 1.11, 0, 0.005); check('page task 5: 0.1 µm', FET.vdsat(1.55, 1.2, 0.8), 0.49, 0, 0.005);
+  check('page task 5: (V_GS − V_T)/m (V)', 1.55 / 1.2, 1.29, 0, 0.005);
+  // Hu Fig. 6–16 (L = W = 10 µm, 4 nm, V_t = 0.3 V; read from the figure): the knee at 2 V lies near 1.4 V, and the plateaus scale with the square of the overdrive
+  check('Hu Fig. 6–16: V_dsat at V_gs = 2 V with m = 1.2 (figure: about 1.4 V)', FET.vdsat(1.7, 1.2, Infinity), 1.4, 0.05);
+  check('Hu Fig. 6–16: plateaus at 2 V and 1.5 V, ratio (figure: 0.177/0.088)', (1.7 / 1.2) ** 2, 0.177 / 0.088, 0.05);
+  // threshold: the MOS-capacitor model, then the body effect
+  check('V_T at V_SB = 0 is that of the MOS capacitor (V)', d.VT, MOS.device({ type: 'p', N: 1e17, tox: 10, gate: 'npoly', Nox: 0 }).VT, 1e-12);
+  check('V_T = V_FB + 2φ_F + γ√(2φ_F) (V)', d.VT, d.Vfb + 2 * d.phiF + d.gamma * Math.sqrt(2 * d.phiF), 1e-12);
+  check('γ = √(2ε_s q N_A)/C_ox (√V)', d.gamma, Math.sqrt(2 * SC.EPS_S * SC.Q * 1e17) / (3.9 * SC.EPS0 / 10e-7), 1e-12);
+  { const b = dev({ Vsb: 2 });
+    check('body effect (Hu eq. 6.4.8): V_T at V_SB = 2 V', b.VT, d.VT + d.gamma * (Math.sqrt(2 * d.phiF + 2) - Math.sqrt(2 * d.phiF)), 1e-12);
+    truth('body effect: V_T rises with V_SB, sublinearly', dev({ Vsb: 1 }).VT > d.VT && b.VT - dev({ Vsb: 1 }).VT < dev({ Vsb: 1 }).VT - d.VT);
+    const e = 1e-4, slope = (dev({ Vsb: 2 + e }).VT - dev({ Vsb: 2 - e }).VT) / (2 * e);
+    check('m − 1 = dV_T/dV_SB = C_dep/C_ox (Hu eqs. 6.4.6, 6.5.2)', b.mBulk - 1, slope, 1e-6);
+    check('page task 4: γ (√V)', d.gamma, 0.53, 0, 0.005); check('page task 4: 2φ_F (V)', 2 * d.phiF, 0.835, 0, 0.0005);
+    check('page task 4: shift (V)', b.VT - d.VT, 0.41, 0, 0.005); check('page task 4: V_T at V_SB = 2 V', b.VT, 0.74, 0, 0.005); }
+  check('W_dmax of the opening transistor (nm)', d.Wd * 1000, 104, 0, 0.5); check('… equals that of the MOS-capacitor model', d.Wd, d.cap.Wmax, 1e-12);
+  check('bulk-charge factor of the opening transistor (page: 1.29)', d.mBulk, 1.29, 0, 0.005);
+  // drain current
+  { const a = FET.at(d, 2, 4), k = a.k;
+    check('square law: V_Dsat = V_GS − V_T', a.Vdsat, 2 - d.VT, 1e-12);
+    check('square law: I_Dsat = k·(V_GS − V_T)²/2 (Hu eq. 6.6.6, m = 1)', a.Id, k * (2 - d.VT) ** 2 / 2, 1e-12);
+    check('linear region: I_D = k·(V_ov − V_DS/2)·V_DS (Hu eq. 6.6.4)', FET.current(d, 2, 0.5), k * (2 - d.VT - 0.25) * 0.5, 1e-12);
+    check('continuous at V_Dsat', FET.current(d, 2, a.Vdsat - 1e-9), a.Idsat, 1e-7);
+    check('flat beyond V_Dsat', FET.current(d, 2, 5), a.Idsat, 1e-12);
+    check('dI_D/dV_DS = 0 at V_Dsat', (FET.current(d, 2, a.Vdsat) - FET.current(d, 2, a.Vdsat - 1e-3)) / 1e-3 / k, 0, 0, 1e-3);
+    truth('no current below threshold', FET.current(d, d.VT - 0.01, 3) === 0 && FET.at(d, 0.2, 3).regime === 'off');
+    truth('regimes: linear below V_Dsat, saturation above', FET.at(d, 2, 1).regime === 'linear' && FET.at(d, 2, 2).regime === 'saturation');
+    check('I_D ∝ W', FET.at(dev({ W: 30 }), 2, 4).Id / a.Id, 3, 1e-12); check('I_D ∝ 1/L (square law)', FET.at(dev({ L: 0.5 }), 2, 4).Id / a.Id, 4, 1e-12);
+    // mobility of the opening transistor
+    check('Q_dep = qN_A·W_dmax (C/cm²)', d.Qdep, 1.66e-7, 0.005); check('Q_inv at the source (C/cm²)', a.QinvS, 5.74e-7, 0.002);
+    check('mean field = (Q_dep + Q_inv/2)/ε_s (MV/cm)', a.Eeff / 1e6, (d.Qdep + a.QinvS / 2) / SC.EPS_S / 1e6, 1e-12); check('page task 2: 0.44 MV/cm', a.Eeff / 1e6, 0.44, 0, 0.005);
+    check('… equals Hu\'s general form C_ox·(V_gs + V_t − 2V_fb − 2φ_st)/(2ε_s)', a.Eeff, d.Cox * (2 + d.VT - 2 * d.Vfb - 4 * d.phiF) / (2 * SC.EPS_S), 1e-9);
+    check('for this n⁺-gate transistor −2(V_fb + φ_st) is 0.29 V (Hu rounds his own to 0.2 V)', -2 * (d.Vfb + 2 * d.phiF), 0.29, 0, 0.005);
+    check('page: µ_n = 427 cm²/Vs at V_GS = 2 V', a.mu, 427, 0, 0.5);
+    truth('the mobility falls with the gate voltage and with the doping', FET.mobility(d, 4).mu < a.mu && FET.mobility(dev({ N: 5e17 }), 2).mu < a.mu);
+    truth('fit range flag: 0.44 MV/cm inside, a 50 nm oxide on 1e15 at threshold below', a.inFit && !FET.mobility(dev({ N: 1e15, tox: 50 }), 0).inFit);
+    // page task 1
+    check('page task 1: C_ox (F/cm²)', d.Cox, 3.45e-7, 0.002); check('page task 1: (W/L)µC_ox (mA/V²)', k * 1e3, 0.74, 0, 0.005); check('page task 1: V_Dsat (V)', a.Vdsat, 1.66, 0, 0.005);
+    check('page task 1: I_Dsat (mA)', a.Id * 1e3, 1.02, 0, 0.005); check('page task 1: I_D at 0.1 V (mA)', FET.current(d, 2, 0.1) * 1e3, 0.12, 0, 0.005); check('page task 1: resistance (kΩ)', 0.1 / FET.current(d, 2, 0.1) / 1e3, 0.84, 0, 0.005);
+    check('page task 6: 5 nm of oxide (mA)', FET.at(dev({ tox: 5 }), 2, 4).Id * 1e3, 1.88, 0, 0.005);
+    truth('page task 6: thinner oxide lowers V_T and the mobility, raises the current', dev({ tox: 5 }).VT < d.VT && FET.mobility(dev({ tox: 5 }), 2).mu < a.mu);
+    truth('page task 6: more doping and a body bias lower the current', FET.at(dev({ N: 3e17 }), 2, 4).Id < a.Id && FET.at(dev({ Vsb: 1 }), 2, 4).Id < a.Id);
+    // page task 3: reading V_T from two saturation currents
+    check('page task 3: V_T from √I (V)', (2 * 1.2 - 2.0) / (2 - 1), 0.4, 1e-12); check('page task 3: gain factor (mA/V²)', 2 * 1.0 / 1.6 ** 2, 0.78, 0, 0.005);
+    { const r1 = Math.sqrt(FET.current(d, 1.2, 5)), r2 = Math.sqrt(FET.current(d, 2, 5)), vt = (r2 * 1.2 - r1 * 2) / (r2 - r1);
+      truth(`page task 3: on the opening transistor the falling mobility makes this reading too low (${vt.toFixed(3)} V against ${d.VT.toFixed(3)} V)`, vt < d.VT - 0.01 && vt > d.VT - 0.2); } }
+  // bulk charge and velocity saturation
+  { const b = dev({ model: 'bulk' }), a = FET.at(b, 2, 4), s = FET.at(d, 2, 4);
+    check('bulk charge: V_Dsat = (V_GS − V_T)/m (Hu eq. 6.6.5)', a.Vdsat, (2 - d.VT) / d.mBulk, 1e-12);
+    check('bulk charge: I_Dsat = square law / m (Hu eq. 6.6.6)', a.Id, s.Id / d.mBulk, 1e-12);
+    const vs = dev({ model: 'vsat', L: 0.5 }), av = FET.at(vs, 2, 4), ab = FET.at(dev({ model: 'bulk', L: 0.5 }), 2, 4);
+    check('velocity saturation: ℰ_sat·L (V)', av.EL, 2 * 8e6 / av.mu * 0.5e-4, 1e-12);
+    check('velocity saturation: 1/V_Dsat = m/V_ov + 1/(ℰ_sat L) (Hu eq. 6.9.10)', 1 / av.Vdsat, vs.m / av.Vov + 1 / av.EL, 1e-12);
+    check('velocity saturation: I_Dsat = long-channel value/(1 + V_ov/(mℰ_sat L)) (Hu eq. 6.9.11)', av.Id, ab.Id / (1 + av.Vov / (vs.m * av.EL)), 1e-12);
+    check('velocity saturation: I_D = long-channel value/(1 + V_DS/(ℰ_sat L)) below V_Dsat (Hu eq. 6.9.4)', FET.current(vs, 2, 0.3), FET.current(dev({ model: 'bulk', L: 0.5 }), 2, 0.3) / (1 + 0.3 / av.EL), 1e-12);
+    check('velocity saturation: charge at the drain end = I_Dsat/(W·v_sat) (Hu sec. 6.9.1)', av.QinvD, av.Id / (10e-4 * FET.VSAT), 1e-9);
+    check('long channel (20 µm): velocity saturation changes I_Dsat by under 2 %', FET.at(dev({ model: 'vsat', L: 20 }), 2, 4).Id / FET.at(dev({ model: 'bulk', L: 20 }), 2, 4).Id, 1, 0.02);
+    truth('the refinements only lower the current', a.Id < s.Id && FET.at(dev({ model: 'vsat' }), 2, 4).Id < a.Id); }
+  // channel profile
+  { const b = dev({ model: 'bulk' }), a = FET.at(b, 2, 4), ch = FET.channel(b, 2, a.Vdsat, 100);
+    let worst = 0; for (let i = 0; i <= 100; i++) worst = Math.max(worst, Math.abs(ch.V[i] - a.Vov / b.m * (1 - Math.sqrt(1 - i / 100))));
+    check('channel potential at V_Dsat: (V_ov/m)·(1 − √(1 − x/L)) (Hu eq. 6.6.7), largest deviation (V)', worst, 0, 0, 1e-6);
+    check('pinch-off: no charge at the drain end', ch.Q[100], 0, 0, 1e-12);
+    const c2 = FET.channel(b, 2, 0.6, 400), i = 137, E = (c2.V[i + 1] - c2.V[i - 1]) / (2 / 400 * 2e-4);
+    check('the current W·|Q_inv|·µ·dV/dx is the same inside the channel (linear region)', 10e-4 * c2.Q[i] * c2.a.mu * E, c2.a.Id, 1e-4);
+    check('channel potential ends at V_DS in the linear region', c2.V[400], 0.6, 1e-9);
+    const vs = dev({ model: 'vsat', L: 0.5 }), c3 = FET.channel(vs, 2, 4, 400), E3 = (c3.V[i + 1] - c3.V[i - 1]) / (2 / 400 * 0.5e-4);
+    check('with velocity saturation: W·|Q_inv|·µℰ/(1 + ℰ/ℰ_sat) = I_D (Hu eq. 6.9.1)', 10e-4 * c3.Q[i] * c3.a.mu * E3 / (1 + E3 / c3.a.Esat), c3.a.Id, 1e-3);
+    check('… and the channel potential ends at V_Dsat', c3.V[400], c3.a.Vdsat, 1e-9);
+    const c4 = FET.channel(d, 2, 4, 60); check('saturation: the profile is that of V_DS = V_Dsat (drain end at V_Dsat)', c4.V[60], c4.a.Vdsat, 1e-9); }
+  // surface under the gate, punch-through estimate
+  check('surface potential under the gate reaches 2φ_F at V_T', FET.surfacePot(d, d.VT), 2 * d.phiF, 1e-9);
+  truth('… is zero at flat band and grows in between', FET.surfacePot(d, d.Vfb) === 0 && FET.surfacePot(d, 0) > 0 && FET.surfacePot(d, 0) < 2 * d.phiF);
+  truth('punch-through estimate: 2 µm on 1e17 is safe at 5 V, 2 µm on 1e15 is not', !FET.punch(d, 5).through && FET.punch(dev({ N: 1e15 }), 5).through);
+  // page statements
+  truth('"Your turn": 1e15 cm⁻³ gives a negative threshold', dev({ N: 1e15 }).VT < 0);
+  check('"Model & limitations": subthreshold factor η = m = 1.29 gives about 77 mV per decade', d.mBulk * MOS.Vt * Math.log(10) * 1000, 77, 0, 1);
+  check('oxide field for ten years of operation, V/cm (Hu ch. 7, p. 271)', FET.EOX_LIFE, 7e6, 0, 0);
+  { const a = FET.at(d, 2, 4); check('oxide field at the source end = (Q_dep + Q_inv)/ε_ox (MV/cm)', a.Eox / 1e6, (d.Qdep + a.QinvS) / MOS.EPS_OX / 1e6, 1e-12);
+    check('… equals (V_GS − V_FB − 2φ_F)/t_ox', a.Eox, (2 - d.Vfb - 2 * d.phiF) / 10e-7, 1e-9);
+    check('oxide field below threshold is continuous at V_T', FET.at(d, d.VT - 1e-9, 1).Eox, FET.at(d, d.VT + 1e-9, 1).Eox, 1e-6); }
+  { // where the mobility fit lets the current fall with the gate voltage: scan of the slider space
+    let minEox = Infinity, minEeff = Infinity;
+    for (const model of ['simple', 'bulk', 'vsat']) for (let lt = Math.log(5); lt <= Math.log(50) + 1e-9; lt += Math.log(10) / 10) for (let ln = 15; ln <= 18.001; ln += 0.5)
+      for (const Vsb of [0, 2.5, 5]) for (const Vds of [0.05, 1, 5]) for (const L of [0.1, 20]) {
+        const e = FET.device({ N: 10 ** ln, tox: Math.exp(lt), L, W: 10, Vsb, model });
+        for (let vg = Math.max(0, e.VT) + 0.05; vg <= 5; vg += 0.05) if (FET.current(e, vg + 0.01, Vds) < FET.current(e, vg - 0.01, Vds)) { const a = FET.at(e, vg, Vds); minEox = Math.min(minEox, a.Eox); minEeff = Math.min(minEeff, a.Eeff); break; }
+      }
+    truth(`"Model & limitations": the current falls with the gate voltage only from about 6 MV/cm in the oxide and a mean field of 1 MV/cm (scan: ${(minEox / 1e6).toFixed(2)} and ${(minEeff / 1e6).toFixed(2)} MV/cm)`, minEox >= 5.9e6 && minEeff >= 0.98e6); }
+  // tour
+  check('tour 1 and 3: current at V_GS = 2 V, V_DS = 0.1 V (mA)', FET.current(d, 2, 0.1) * 1e3, 0.12, 0, 0.005);
+  truth('tour 2: start (V_GS = 0) does not meet the goal, the solution 0.98 V gives 50 ± 3 µA', FET.current(d, 0, 0.1) === 0 && Math.abs(FET.current(d, 0.98, 0.1) - 50e-6) <= 3e-6);
+  check('tour 2: gate voltage for 50 µA (V)', FET.vgsFor(d, 50e-6, 0.1), 0.98, 0, 0.005);
+  truth('tour 3: at 3 V the current has levelled off far below thirty times 0.12 mA', FET.at(d, 2, 3).regime === 'saturation' && FET.current(d, 2, 3) / FET.current(d, 2, 0.1) < 9);
+  truth('tour 4: start 0.5 V is outside, the solution 1.66 V inside V_Dsat ± 0.03 V', Math.abs(0.5 - FET.at(d, 2, 0.5).Vdsat) > 0.03 && Math.abs(1.66 - FET.at(d, 2, 1.66).Vdsat) <= 0.03);
+  check('tour 5: V_Dsat at V_GS = 2 V', FET.at(d, 2, 4).Vdsat, 1.66, 0, 0.005); check('tour 5: V_Dsat at V_GS = 3 V', FET.at(d, 3, 4).Vdsat, 2.66, 0, 0.005);
+  truth('tour 5: the current at 3 V is a little less than the square of the overdrive gives', FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id < (2.66 / 1.66) ** 2 && FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id > 2);
+  check('tour 6: square law, 5 µm → 1 µm', FET.at(dev({ L: 1 }), 2, 4).Id / FET.at(dev({ L: 5 }), 2, 4).Id, 5, 1e-12);
+  check('tour 6: with bulk charge and velocity saturation (text: 4.0 times)', FET.at(dev({ L: 1, model: 'vsat' }), 2, 4).Id / FET.at(dev({ L: 5, model: 'vsat' }), 2, 4).Id, 4.0, 0, 0.05);
+  truth('tour 7: start 1e17 (0.34 V) is outside, the solution 2.7e17 inside 0.70 ± 0.03 V', Math.abs(d.VT - 0.34) < 0.005 && Math.abs(d.VT - 0.7) > 0.03 && Math.abs(dev({ N: 2.7e17 }).VT - 0.7) <= 0.03);
+  check('tour 7: current at 1e17 (mA)', FET.at(d, 2, 4).Id * 1e3, 1.02, 0, 0.005);
+}
+
+// ------------------------------------------------------------------ Epitaxy
+section('Epitaxy: misfit, strain and critical thickness of SiGe on Si (Ohring 1992, sec. 7.3.1; Zhmakin 2011; Bean, Fiory et al. 1984)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const EP = W('epitaxy'), ST = W('stress');
+  // sourced values
+  truth('NSM archive: a(x) = 5.431 + 0.20x + 0.027x² Å; C₁₁ = 165.8 − 37.3x, C₁₂ = 63.9 − 15.6x GPa; Ohring: w = 1.96 nm', EP.A0 === 5.431 && EP.A1 === 0.20 && EP.A2 === 0.027 && JSON.stringify([EP.C11, EP.C12]) === '[[165.8,-37.3],[63.9,-15.6]]' && EP.W_PB === 1.96);
+  check('lattice parameter of Ge from the formula (Å)', EP.lattice(1), 5.658, 0, 5e-4);
+  check('misfit of pure Ge: Fiory et al. "up to 4.2 %"', 100 * EP.misfit(1), 4.2, 0, 0.05);
+  check('Bean et al.: f ≈ 0.042x (at x = 0.5, within 7 %)', EP.misfit(0.5), 0.021, 0.07);
+  check('xOfMisfit inverts misfit', EP.xOfMisfit(EP.misfit(0.37)), 0.37, 1e-12);
+  check('Poisson ratio of Si (NSM: 0.278; Fiory: 0.280)', EP.nu(0), 0.278, 0, 0.0025);
+  check('Poisson ratio of Ge (NSM and Fiory: 0.273)', EP.nu(1), 0.273, 0, 0.0005);
+  check('NSM linear form 0.278 − 0.005x at x = 0.5', EP.nu(0.5), 0.278 - 0.0025, 0, 0.001);
+  { const c11 = 165.8, c12 = 63.9, Y0 = (c11 + 2 * c12) * (c11 - c12) / (c11 + c12);
+    check('biaxial modulus = Y₀/(1 − ν₀) with the NSM formulas (GPa)', EP.biaxial(0), Y0 / (1 - c12 / (c11 + c12)), 1e-12); }
+  check('biaxial modulus of Si agrees with the film-stress lesson (GPa)', EP.biaxial(0), ST.M_SI, 0.003);
+  check('Burgers vector of Si, a/√2 (nm)', EP.burgers(0), 0.5431 / Math.SQRT2, 1e-12);
+  truth('60° dislocation: sin α·sin β = ½ (half of b relieves misfit)', Math.abs(Math.sin(EP.ALPHA60) * Math.sin(EP.BETA60) - 0.5) < 1e-12);
+  // strain of a coherent film
+  { const f = EP.misfit(0.5);
+    check('tetragonal distortion = ε⊥ + f', EP.tetragonal(0.5, f), EP.strainPerp(0.5, f) + f, 1e-12);
+    check('Fiory eq. 2: (1+ν)/(1−ν)·f', EP.tetragonal(0.5, f), (1 + EP.nu(0.5)) / (1 - EP.nu(0.5)) * f, 1e-12);
+    check('x = 0.5, coherent: distortion against the measured 3.05 % (X-ray) and 3.3 % (channelling), within 15 %', 100 * EP.tetragonal(0.5, f), 3.175, 0.15);
+    check('σ·ε⊥ consistency: ε⊥ = 2C₁₂/C₁₁·f', EP.strainPerp(0.5, f), 2 * (63.9 - 7.8) / (165.8 - 18.65) * f, 1e-12); }
+  // equilibrium critical thickness
+  { const x = 0.3, h = EP.hcEq(x), b = EP.burgers(x), nuv = EP.nu(x), f = EP.misfit(x);
+    check('h_c solves h = b(1 − ν/4)/(4π(1+ν)f)·[ln(h/b) + 1] (x = 0.3)', h, b * (1 - nuv / 4) / (4 * Math.PI * (1 + nuv) * f) * (Math.log(h / b) + 1), 1e-9);
+    const he = EP.hcEq(0.1, Math.PI / 2, Math.PI / 2), b1 = EP.burgers(0.1);
+    check('90° dislocations: Ohring eq. 7-7, d = b/(8π(1+ν)f)·[ln(d/b) + 1] (x = 0.1)', he, b1 / (8 * Math.PI * (1 + EP.nu(0.1)) * EP.misfit(0.1)) * (Math.log(he / b1) + 1), 1e-9);
+    // independent: minimise E = B·h·ε² + (2(f − ε)/b₁)·E_d over ε (Zhmakin, sec. 2), in units of μ
+    for (const [xx, hh] of [[0.2, 100], [0.5, 50], [0.3, 20]]) {
+      const bb = EP.burgers(xx), nn = EP.nu(xx), ff = EP.misfit(xx), B = 2 * (1 + nn) / (1 - nn), Ed = bb * bb / (4 * Math.PI * (1 - nn)) * (1 - nn / 4) * (Math.log(hh / bb) + 1);
+      const E = e => B * hh * e * e + 2 * (ff - e) / (bb / 2) * Ed;
+      let best = 0, bestE = Infinity; for (let i = 0; i <= 200000; i++) { const e = ff * i / 200000, v = E(e); if (v < bestE) { bestE = v; best = e; } }
+      check(`equilibrium strain minimises the total energy (x = ${xx}, ${hh} nm)`, EP.epsEq(xx, hh), best, 1e-4); }
+    truth('below h_c the film keeps the whole misfit; at h_c the two branches meet', EP.epsEq(0.3, 5) === f && Math.abs(EP.epsEq(0.3, h * 1.0001) - f) < 2e-4 * f);
+    truth('h_c falls with the germanium fraction; relaxation grows with the thickness', [0.05, 0.1, 0.2, 0.4, 0.6, 0.9].every((v, i, a) => i === 0 || EP.hcEq(v) < EP.hcEq(a[i - 1])) && [20, 50, 100, 400, 1000].every((v, i, a) => i === 0 || EP.relaxEq(0.3, v) > EP.relaxEq(0.3, a[i - 1])));
+    check('Ulyanenkova et al.: Matthews–Blakeslee limit "≈ 2.5 nm" for x = 0.6 (within 15 %)', EP.hcEq(0.6), 2.5, 0.15);
+    for (const hh of [300, 500, 1000]) { const xx = EP.xOfMisfit(EP.lineLength(0.1) * (Math.log(hh / EP.burgers(0.1)) + 1) / hh);
+      check(`Ohring p. 318: d_c ≈ b/2f where d_c is a few thousand Å (h_c ≈ ${hh} nm, within 15 %)`, EP.hcEq(xx) * EP.misfit(xx) / (EP.burgers(xx) / 2), 1, 0.15); } }
+  // metastable limit
+  { const x = 0.3, h = EP.hcMeta(x), b = EP.burgers(x), nuv = EP.nu(x), f = EP.misfit(x);
+    check('h_m solves Ohring eq. 7-9 (x = 0.3)', h, (1 - nuv) / (1 + nuv) * b * b / (8 * Math.PI * 1.96 * f * f) * Math.log(h / b), 1e-9);
+    check('five [110] spacings of Si₀.₅Ge₀.₅ are Ohring\'s "~19.6 Å" (nm)', 5 * EP.burgers(0.5), 1.96, 0.002);
+    truth('the fit lies above the equilibrium limit over the whole slider range', Array.from({ length: 86 }, (_, i) => 0.05 + i * 0.01).every(v => EP.hcMeta(v) > EP.hcEq(v)));
+    truth('it has a solution up to the end of the slider (x = 0.9) and none at x = 0.99', isFinite(EP.hcMeta(EP.X_MAX)) && EP.X_MAX === 0.9 && isFinite(EP.hcMeta(0.97)) && Number.isNaN(EP.hcMeta(0.99)));
+    check('Bean et al.: coherent to 250 nm at x = 0.2 – the fit is within a factor of 2', EP.hcMeta(0.2) / 250, 1, 0.5);
+    check('page: the fit gives 185 nm at x = 0.2', EP.hcMeta(0.2), 185, 0, 1);
+    truth('Fiory et al., x = 0.5: 10 nm coherent, 50 nm relaxed – the fit (17 nm) lies between', EP.hcMeta(0.5) > 10 && EP.hcMeta(0.5) < 50 && Math.round(EP.hcMeta(0.5)) === 17);
+    truth('Ulyanenkova et al., x = 0.6: 6 nm coherent, 29 nm relaxing – the fit lies between', EP.hcMeta(0.6) > 6 && EP.hcMeta(0.6) < 29);
+    truth('no film measured as relaxed lies below the equilibrium limit', [[0.5, 50], [0.6, 29]].every(([xx, hh]) => hh > EP.hcEq(xx))); }
+  // the film as the figure shows it
+  { const a = EP.film(0.2, 10, false), bF = EP.film(0.2, 100, false), c = EP.film(0.2, 100, true), d = EP.film(0.2, 300, false);
+    truth('zones: 10 nm stable, 100 nm metastable, 300 nm relaxed (x = 0.2)', a.zone === 'stable' && a.coherent && bF.zone === 'meta' && bF.coherent && d.zone === 'relaxed' && !d.coherent);
+    truth('an anneal changes a metastable film only', !c.coherent && EP.film(0.2, 10, true).coherent && EP.film(0.2, 300, true).R === d.R);
+    check('coherent film: in-plane lattice parameter is that of silicon (Å)', bF.aPar, 5.431, 1e-12);
+    check('fully relaxed limit: in-plane lattice parameter tends to that of the alloy (Å)', EP.film(0.2, 1e6, true).aPar, EP.lattice(0.2), 1e-4);
+    check('spacing = (b/2)/(f − ε) (nm)', c.spacing, c.b / 2 / (c.f - c.eps), 1e-12);
+    check('stored energy = M·ε²·h (J/m²)', bF.energy, 172.458e9 * bF.f ** 2 * 100e-9, 1e-5);
+    // tour
+    check('tour 1: a(0.2) (Å)', a.a, 5.472, 0, 5e-4); check('tour 1: misfit (%)', 100 * a.f, 0.76, 0, 0.005); check('tour 1: a⊥ (Å)', a.aPerp, 5.504, 0, 5e-4);
+    check('tour 2 (ask): biaxial modulus 172 GPa', a.M, 172, 0, 0.5); check('tour 2 (ask): stress about 1.3 GPa', -a.sigma, 1.3, 0, 0.01);
+    check('tour 2: about four times the −0.31 GPa of a thermal oxide (film-stress lesson)', -a.sigma / 0.31, 4, 0.06);
+    check('tour 3 (ask): 10 nm stores 0.10 J/m²', a.energy, 0.10, 0, 0.005); check('tour 3 (ask): 100 nm stores about 1 J/m²', bF.energy, 1, 0.02);
+    check('tour 4 (goal): h_c(0.2) = 13.5 nm', a.he, 13.5, 0, 0.05);
+    truth('tour 4 (goal): the start (3 nm) is outside, the solution (13.5 nm) inside', Math.abs(3 - a.he) > 0.1 * a.he && Math.abs(13.5 - a.he) <= 0.1 * a.he);
+    check('tour 4: K = 0.022 nm', EP.lineLength(0.2), 0.022, 0, 0.0005); check('tour 4: about 25 unit cells', a.he * 10 / a.a, 25, 0, 0.5);
+    check('tour 5 (ask): 100 nm is seven times the limit', 100 / a.he, 7, 0, 0.5);
+    truth('tour 5 (ask): the film is coherent as grown (Bean et al.: x = 0.2 coherent at 100 and 250 nm)', bF.coherent && bF.R === 0);
+    check('tour 6 (ask): after the anneal 81 % relaxed', 100 * c.R, 81, 0, 0.5); check('tour 6: dislocations every 31.7 nm', c.spacing, 31.7, 0, 0.05); check('tour 6: stress falls to −0.25 GPa', c.sigma, -0.25, 0, 0.005);
+    const goal7 = x => { const F = EP.film(x, 30, true); return F.zone === 'stable' && EP.hcEq(x + 0.021) < 30; };
+    truth('tour 7 (goal): start x = 0.4 outside; x = 0.10 (solution) and 0.09 inside; 0.08 and 0.11 outside', !goal7(0.4) && goal7(0.1) && goal7(0.09) && !goal7(0.08) && !goal7(0.11));
+    check('tour 7: h_c(0.10) (nm)', EP.hcEq(0.1), 32.5, 0, 0.05); }
+  // exercises on the page
+  { const F = EP.film(0.2, 50, false);
+    check('page task 1: ν(0.2)', F.nu, 0.277, 0, 5e-4); check('page task 1: ε⊥ (%)', 100 * EP.strainPerp(0.2, F.f), 0.58, 0, 0.005); check('page task 1: cell 1.3 % taller than wide', 100 * F.tetra, 1.3, 0, 0.05);
+    check('page task 2: M (GPa)', F.M, 172.5, 0, 0.05); check('page task 2: σ (GPa)', F.sigma, -1.30, 0, 0.005); check('page task 2: energy (J/m²)', F.energy, 0.49, 0, 0.005);
+    const K = EP.lineLength(0.3) / EP.misfit(0.3), b = EP.burgers(0.3); let h = 5; const it = []; for (let i = 0; i < 4; i++) { h = K * (Math.log(h / b) + 1); it.push(h); }
+    check('page task 3: f (%)', 100 * EP.misfit(0.3), 1.15, 0, 0.005); check('page task 3: prefactor (nm)', K, 1.96, 0, 0.005);
+    truth('page task 3: iteration 6.97, 7.62, 7.79, 7.84', it.map(v => v.toFixed(2)).join() === '6.97,7.62,7.79,7.84'); check('page task 3: h_c (nm)', EP.hcEq(0.3), 7.85, 0, 0.005);
+    check('page task 4: x = 0.05, rule b/2f (nm)', EP.burgers(0.05) / 2 / EP.misfit(0.05), 104, 0, 0.5); check('page task 4: x = 0.05, equation (nm)', EP.hcEq(0.05), 75.5, 0, 0.05);
+    check('page task 4: x = 0.6, rule (nm)', EP.burgers(0.6) / 2 / EP.misfit(0.6), 8.2, 0, 0.05); check('page task 4: x = 0.6, equation (nm)', EP.hcEq(0.6), 2.85, 0, 0.005);
+    check('page task 5: f(0.5) (%)', 100 * EP.misfit(0.5), 1.97, 0, 0.005); check('page task 5: measured relaxation (%)', 125 / (100 * EP.misfit(0.5)), 64, 0, 0.5);
+    check('page task 5: spacing (nm)', EP.burgers(0.5) / 2 / 0.0125, 15.7, 0, 0.05); check('page task 5: equilibrium relaxation (%)', 100 * EP.relaxEq(0.5, 50), 86, 0, 0.5); check('page task 5: equilibrium spacing (nm)', EP.film(0.5, 50, true).spacing, 11.5, 0, 0.05);
+    check('page, limitations: Fiory 100 nm film 99 % relaxed, model 92 %', 195 / (100 * EP.misfit(0.5)), 99, 0, 0.5); check('… model (%)', 100 * EP.relaxEq(0.5, 100), 92, 0, 0.5);
+    check('page task 6: h_m(0.3) (nm)', EP.hcMeta(0.3), 68, 0, 0.5);
+    check('page table: b of Si (nm)', EP.burgers(0), 0.384, 0, 5e-4); check('page table: M of Si (GPa)', EP.biaxial(0), 180, 0, 0.5); check('page table: misfit of Ge (%)', 100 * EP.misfit(1), 4.18, 0, 0.005); }
+
+}
+
+// ------------------------------------------------------------------ stylus profilometry
+section('Stylus profilometry (rigid tip on a rigid sample: Villarrubia 1997, eqs. 1–5; styli: Vorburger & Raja 1990; Bruker DektakXT brochure)');
+{
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const PF = W('profilometer'), RAD = Math.PI / 180;
+  // constants as the sources give them
+  truth('standard styli: radii 2, 5, 10 µm and included angles 60°, 90° (Vorburger & Raja, p. 53)', PF.R_STANDARD.join() === '2,5,10' && PF.CONE_ANGLES.join() === '60,90');
+  truth('profiler brochure: radius options 50 nm to 25 µm, reference stylus 12.5 µm, load 1 to 15 mg', PF.R_RANGE.join() === '0.05,25' && PF.R_REFERENCE === 12.5 && PF.FORCE_MG.join() === '1,15');
+  truth('… repeatability 4 Å, vertical resolution 1 Å, range 1 mm, scan 55 mm', PF.STEP_REPEAT_NM === 0.4 && PF.VERT_RESOLUTION_NM === 0.1 && PF.VERT_RANGE_UM === 1000 && PF.SCAN_LENGTH_MM === 55);
+  check('{111} wall on (100): the angle of the etching lesson (°)', PF.WALL_111, W('etching').ANGLE / RAD, 1e-12);
+  check('… cos θ = 1/√3', Math.cos(PF.WALL_111 * RAD), 1 / Math.sqrt(3), 1e-12);
+  // the tip: a sphere that passes into a cone without a step and without a kink
+  for (const [r, cone] of [[12.5, 60], [2, 90], [0.05, 60], [25, 90]]) {
+    const T = PF.tip(r, cone), a = cone / 2 * RAD, e = 1e-6 * r;
+    check(`tip r = ${r}, ${cone}°: no step where sphere and cone meet`, PF.tipZ(T, T.ut + 1e-12), PF.tipZ(T, T.ut - 1e-12), 1e-9);
+    check('… slope of the sphere there = slope of the cone = cot a', (PF.tipZ(T, T.ut) - PF.tipZ(T, T.ut - e)) / e, 1 / Math.tan(a), 1e-4);
+    check('… slope of the cone', (PF.tipZ(T, 3 * T.ut + e) - PF.tipZ(T, 3 * T.ut)) / e, 1 / Math.tan(a), 1e-6);
+    check('… the sphere ends at the height r·(1 − sin a)', PF.tipZ(T, T.ut), r * (1 - Math.sin(a)), 1e-12);
+    for (const z of [0.01 * r, 0.3 * r, 2 * r, 20 * r]) check(`… half-width is the inverse of the tip profile (z = ${z})`, PF.tipZ(T, PF.tipHalf(T, z)), z, 1e-9);
+    check('… steepest slope it follows = 90° − a', PF.maxSlope(T), 90 - cone / 2, 1e-12);
+  }
+  { const T = PF.tip(12.5, 60);
+    check('sphere 12.5 µm: 3-4-5 triangle, t(10) = 5 µm', PF.tipZ(T, 10), 5, 1e-12);
+    check('sag over a 5 µm chord: 12.5 − √(12.5² − 2.5²) (µm)', PF.tipZ(T, 2.5), 12.5 - Math.sqrt(150), 1e-12);
+    check('thin step, h ≪ r: edge √(h(2r − h)) ≈ √(2rh)', PF.tipHalf(T, 0.01), Math.sqrt(2 * 12.5 * 0.01), 3e-4); }
+  // the imaging equation, evaluated exactly, against a brute-force maximum over a fine grid (independent of the model's shortcut)
+  { let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let worst = 0, over = 0, below = 0, cases = 0;
+    for (let c = 0; c < 60; c++) {
+      const kind = R() < 0.5 ? 'trench' : 'line', w = 1 + 40 * R(), h = 0.05 + 10 * R(), wall = R() < 0.5 ? 90 : PF.WALL_111;
+      const S = PF.sample(kind, w, h, wall), T = PF.tip(0.05 * 500 ** R(), R() < 0.5 ? 60 : 90), L = 1.5 * w + h + 2;
+      for (let j = 0; j < 12; j++) {
+        const x = (2 * R() - 1) * L, N = 40000;
+        let best = -Infinity;
+        for (let i = 0; i <= N; i++) { const q = x - 60 + 120 * i / N; best = Math.max(best, PF.surfaceZ(S, q) - PF.tipZ(T, q - x)); }
+        const z = PF.trace(S, T, x);
+        worst = Math.max(worst, z - best); if (best > z + 1e-9) over++; if (z < PF.surfaceZ(S, x) - 1e-9) below++; cases++;
+      }
+    }
+    check(`exact trace against a brute-force maximum on a 3 nm grid, ${cases} random cases: largest difference (µm; the grid allows 0.003·cot 30°)`, worst, 0, 0, 0.0053);
+    check('… and no grid point lies above the exact trace', over, 0, 0, 0);
+    check('the trace never lies below the surface (Villarrubia: the image is an upper bound)', below, 0, 0, 0); }
+  // closed forms
+  { const m = (kind, w, h, wall, r, cone) => PF.measure(PF.sample(kind, w, h, wall), PF.tip(r, cone));
+    for (const [w, h, r, cone] of [[20, 2, 12.5, 60], [5, 2, 12.5, 60], [5, 2, 2, 60], [5, 2, 2, 90], [3, 5, 0.05, 60], [100, 0.5, 25, 90], [1, 10, 5, 60]]) {
+      const T = PF.tip(r, cone), M = m('trench', w, h, 90, r, cone);
+      check(`vertical trench ${w} × ${h} µm, r = ${r}, ${cone}°: recorded depth = min(h, t(w/2))`, M.dMeas, Math.min(h, PF.tipZ(T, w / 2)), 1e-9);
+      check('… bottom in the trace = w − 2·(half-width of the tip at h), or nothing', M.lowMeas, Math.max(0, w - PF.minWidth(T, h)), 1e-6, 1e-9);
+      truth('… reaches the bottom exactly when w ≥ width of the tip at h', M.reached === (w >= PF.minWidth(T, h)));
+    }
+    for (const [w, h, r, cone, wall] of [[50, 0.1, 12.5, 60, 90], [10, 2, 5, 90, 90], [1, 10, 25, 60, 90], [10, 2, 5, 60, PF.WALL_111], [200, 0.05, 0.05, 90, PF.WALL_111]]) {
+      const T = PF.tip(r, cone), M = m('line', w, h, wall, r, cone);
+      check(`line ${w} × ${h} µm, r = ${r}, ${cone}°, wall ${wall.toFixed(0)}°: the height is recorded exactly`, M.dMeas, h, 1e-12);
+      if (wall === 90) check('… each edge is as wide as the tip\'s half-width at h', M.edge, PF.tipHalf(T, h), 1e-6);
+      truth('… the foot in the trace is never narrower than the true foot', M.lowMeas >= M.lowTrue - 1e-9);
+    }
+    // sloped walls
+    const S = PF.sample('trench', 20, 10, PF.WALL_111);
+    check('KOH trench 20 µm × 10 µm: flat bottom 20 − 2·10/√2 (µm)', S.lowFlat, 20 - 20 / Math.SQRT2, 1e-12);
+    check('… with a 60° cone and r = 2 µm the bottom loses r·tan(θ/2) on each side', m('trench', 20, 10, PF.WALL_111, 2, 60).lowMeas, S.lowFlat - 2 * 2 * Math.tan(PF.WALL_111 / 2 * RAD), 1e-6);
+    check('… largest radius that touches the bottom: (b/2)/tan(θ/2) (µm)', PF.maxRadiusSloped(S.lowFlat, PF.WALL_111), 5.658, 2e-4);
+    truth('… r = 5.6 µm reaches the bottom, r = 5.7 µm does not', m('trench', 20, 10, PF.WALL_111, 5.6, 60).reached && !m('trench', 20, 10, PF.WALL_111, 5.7, 60).reached);
+    truth('… a 90° cone (flank 45° < 54.7°) never reaches it, however sharp', !m('trench', 20, 10, PF.WALL_111, 0.05, 90).reached);
+    { const T = PF.tip(0.05, 90), x0 = 6, x1 = 8;                    // on the wall of the trace: the slope of the flank, not of the wall
+      check('… and its trace rises at 45° where the wall rises at 54.7°', Math.atan((PF.trace(S, T, x1) - PF.trace(S, T, x0)) / (x1 - x0)) / RAD, 45, 1e-6);
+      const T6 = PF.tip(0.05, 60);
+      check('… the 60° cone follows the wall: 54.7°', Math.atan((PF.trace(S, T6, x1) - PF.trace(S, T6, x0)) / (x1 - x0)) / RAD, PF.WALL_111, 1e-6); }
+    const V = PF.sample('trench', 10, 10, PF.WALL_111);
+    check('sloped walls that meet: V-groove of the depth w/√2 (µm)', V.d, 10 / Math.SQRT2, 1e-12); truth('… flagged, no flat bottom', V.vgroove && V.lowFlat === 0);
+    truth('… no tip with a radius reaches its sharp bottom', !m('trench', 10, 10, PF.WALL_111, 0.05, 60).reached);
+    // trends
+    let mono = true, prev = Infinity;
+    for (let i = 0; i <= 40; i++) { const d = m('trench', 5, 2, 90, 0.05 * 500 ** (i / 40), 60).dMeas; if (d > prev + 1e-12) mono = false; prev = d; }
+    truth('a blunter tip never records a deeper trench (r from 50 nm to 25 µm)', mono);
+    truth('a 90° cone never records a deeper trench than a 60° cone of the same radius', [0.05, 0.5, 2, 5, 12.5, 25].every(r => m('trench', 5, 2, 90, r, 90).dMeas <= m('trench', 5, 2, 90, r, 60).dMeas + 1e-12));
+    { const Sx = PF.sample('trench', 20, 2, 90), T = PF.tip(12.5, 60);
+      truth('the trace is symmetric for a symmetric feature', [1, 3.3, 7, 9.9].every(x => Math.abs(PF.trace(Sx, T, x) - PF.trace(Sx, T, -x)) < 1e-12));
+      check('upper corners stay in place: the trace leaves the top level at x = w/2', PF.trace(Sx, T, 10 - 1e-3), -PF.tipZ(T, 1e-3), 1e-9, 1e-12);
+      truth('… and lies on it outside', PF.trace(Sx, T, 10) === 0 && PF.trace(Sx, T, 15) === 0);
+      const c = PF.contact(Sx, T, 10 - Math.sqrt(46));
+      truth('where the apex first stands on the bottom the tip touches the corner and the bottom at once', c.pts.length === 2 && Math.abs(c.z + 2) < 1e-9); }
+
+    // numbers of the tour and of the exercises (widgets/profilometer)
+    check('tour 1: trench 100 µm × 0.5 µm, r = 12.5 µm: depth right', m('trench', 100, 0.5, 90, 12.5, 60).dMeas, 0.5, 1e-12);
+    { const M = m('trench', 20, 2, 90, 12.5, 60);
+      truth('tour 2: 20 µm × 2 µm, r = 12.5 µm: the depth is right', M.reached && Math.abs(M.err) < 1e-12);
+      check('tour 2: the apex is √46 µm from the wall when the tip touches the corner', M.edge, Math.sqrt(46), 1e-6); check('tour 2: bottom in the trace 6.44 µm of 20', M.lowMeas, 6.44, 0, 0.005); }
+    check('tour 3, exercise 1: 5 µm trench, r = 12.5 µm records 0.253 µm ("about 0.25 µm")', m('trench', 5, 2, 90, 12.5, 60).dMeas, 0.253, 0, 0.0005);
+    truth('tour 4: the task starts unsolved (r = 12.5 µm) and r = 2 µm solves it', Math.abs(m('trench', 5, 2, 90, 12.5, 60).err) > 0.01 && Math.abs(m('trench', 5, 2, 90, 2, 60).err) <= 0.01);
+    truth('tour 4: within 1 % up to r = 2.35 µm, not at 2.4 µm', Math.abs(m('trench', 5, 2, 90, 2.35, 60).err) <= 0.01 && Math.abs(m('trench', 5, 2, 90, 2.4, 60).err) > 0.01);
+    check('tour 4, exercise 2: width of the 2 µm, 60° tip at a height of 2 µm (µm)', PF.minWidth(PF.tip(2, 60), 2), 4.62, 0, 0.005);
+    check('tour 5, exercise 2: the 90° tip of the same radius records 1.67 µm ("about 1.7 µm")', m('trench', 5, 2, 90, 2, 90).dMeas, 1.672, 0, 0.001);
+    check('tour 5: its width at 2 µm (µm)', PF.minWidth(PF.tip(2, 90), 2), 5.66, 0, 0.005); check('tour 5: its rounded end is r·(1 − sin 45°) high (µm)', PF.tip(2, 90).zt, 0.586, 0, 0.0005);
+    { const M = m('line', 50, 0.1, 90, 12.5, 60);
+      check('tour 6, exercise 3: 100 nm line, the height is right (µm)', M.dMeas, 0.1, 1e-12); check('tour 6: each edge 1.58 µm', M.edge, 1.578, 0, 0.001); check('tour 6: foot 53.2 µm for 50 µm', M.lowMeas, 53.16, 0, 0.01);
+      const M5 = m('line', 50, 0.5, 90, 12.5, 60); check('exercise 3: 500 nm film, edge 3.50 µm', M5.edge, 3.5, 0, 0.001); check('… foot 57.0 µm', M5.lowMeas, 57.0, 0, 0.01); }
+    { const st = m('trench', 20, 10, PF.WALL_111, 12.5, 90), so = m('trench', 20, 10, PF.WALL_111, 2, 60), goal = M => Math.abs(M.err) <= 0.01 && M.lowMeas >= 0.5 * M.lowTrue;
+      truth('tour 7: starts unsolved (90° cone, r = 12.5 µm); 60° cone with r = 2 µm solves it', !goal(st) && goal(so));
+      truth('tour 7: the 90° cone cannot solve it at any radius; the 60° cone does up to r = 2.8 µm, not at 2.9 µm', [0.05, 0.2, 1, 2, 5].every(r => !goal(m('trench', 20, 10, PF.WALL_111, r, 90))) && goal(m('trench', 20, 10, PF.WALL_111, 2.8, 60)) && !goal(m('trench', 20, 10, PF.WALL_111, 2.9, 60)));
+      check('tour 7, exercise 4: flat bottom 5.86 µm ("5.9 µm" in the task)', so.lowTrue, 5.858, 0, 0.001); check('exercise 4: 3.79 µm of it in the trace of the 2 µm tip', so.lowMeas, 3.79, 0, 0.005); }
+    truth('"Your turn", exercise 5: no tip reaches the bottom of a trench 3 µm × 5 µm', [60, 90].every(c => !m('trench', 3, 5, 90, 0.05, c).reached));
+    check('exercise 5: a 60° cone alone is 2h·tan 30° wide at h = 5 µm (µm)', 2 * 5 * Math.tan(30 * RAD), 5.77, 0, 0.005);
+    check('exercise 5: largest h/w for the 60° cone', 1 / (2 * Math.tan(30 * RAD)), 0.87, 0, 0.005);
+    check('exercise 6: a 60° flank on a plot stretched 50× (°)', Math.atan(50 * Math.tan(60 * RAD)) / RAD, 89.3, 0, 0.05); check('… a 54.7° wall (°)', Math.atan(50 * Math.SQRT2) / RAD, 89.2, 0, 0.05);
+    // figure: the scan always holds the feature and the smeared edges (the same rule as in widget.js)
+    { let okFit = true;
+      for (const kind of ['trench', 'line']) for (const w of [1, 7, 200]) for (const h of [0.05, 1, 10]) for (const r of [0.05, 12.5, 25]) for (const cone of [60, 90]) for (const wall of [90, PF.WALL_111]) {
+        const S = PF.sample(kind, w, h, wall), M = PF.measure(S, PF.tip(r, cone));
+        const need = Math.max(0.9 * S.outer, 1.15 * (kind === 'line' ? M.lowMeas / 2 : 0), (kind === 'line' ? 1.3 : 1) * S.d);
+        if (!(need >= S.outer / 2 && need >= M.lowMeas / 2 * (kind === 'line' ? 1 : 0) && need >= S.d && isFinite(need))) okFit = false;
+      }
+      truth('figure: the scan range holds the feature, its depth and the foot of the trace in every corner of the sliders', okFit); }
+  }
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -2049,7 +2377,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 33, 0, 0);
+    check('number of lessons with a tour', lessons.length, 36, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

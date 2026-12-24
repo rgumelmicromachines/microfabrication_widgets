@@ -916,6 +916,7 @@
       { slug: 'semiconductor', title: 'Carriers & the pn junction' },
       { slug: 'pnjunction', title: 'Inside the pn junction' },
       { slug: 'moscap', title: 'MOS capacitor' },
+      { slug: 'mosfet', title: 'MOSFET' },
       { slug: 'vacuum', title: 'Vacuum technology' }] },
     { id: 'substrate', title: 'Substrate', pages: [
       { slug: 'crystal', title: 'Silicon crystal & wafer flats' },
@@ -936,6 +937,7 @@
       { slug: 'implant', title: 'Ion implantation' }] },
     { id: 'films', title: 'Thin films', pages: [
       { slug: 'oxidation', title: 'Thermal oxidation' },
+      { slug: 'epitaxy', title: 'Epitaxy: strain & critical thickness' },
       { slug: 'cvd', title: 'CVD growth rate' },
       { slug: 'conformality', title: 'Conformality: ALD & CVD' },
       { slug: 'pvd', title: 'Evaporation & sputtering' },
@@ -952,7 +954,8 @@
     { id: 'char', title: 'Characterization', pages: [
       { slug: 'fourpoint', title: 'Four-point probe' },
       { slug: 'interference', title: 'Film colour & reflectometry' },
-      { slug: 'ellipsometry', title: 'Ellipsometry' }] },
+      { slug: 'ellipsometry', title: 'Ellipsometry' },
+      { slug: 'profilometer', title: 'Stylus profilometry' }] },
     { id: 'game', title: 'Cleanroom run', game: true, pages: [
       { slug: 'processgame', title: 'Lithography run' }] },
   ].filter(m => m.pages.length);

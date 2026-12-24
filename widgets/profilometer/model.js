@@ -37,13 +37,24 @@
        https://mmrc.caltech.edu/DektakXT/Manuals/DektakXT%20specifications.pdf , has the same radii, force, scan
        length and range but another repeatability ("<5 Å, 1 sigma on 0.1 µm step"); the page uses Rev. B2.
    [A] M. Zecchino, "Dektak Stylus Capabilities: How to Choose the Correct Stylus for Any Application", application
-       note AN526, Bruker (2010), 4 pp. (scan read:
+       note AN526, Bruker (2010), 4 pp., all four read (scan:
        https://boisestate.edu/coen-imfl/wp-content/uploads/sites/690/2020/04/Dektak-Stylus-Capabilities-How-to-Choose-the-Correct-Stylus-for-Any-Application-AN526.pdf )
        p. 1           "The majority of tips terminate in a 45° cone with an end radius from 25 microns down to
-                      0.2 microns"; the 45° is an included angle
-       p. 3           the 50 nm tip is a needle 1 µm high with a 30° cone angle, etched by a focused ion beam into
-                      the end of a larger stylus; it "must be used with the N-Lite low force sensor"
-       Used only to say what the model's tips are not (see ASSUMPTIONS); no number of [A] enters the model.
+                      0.2 microns." That the 45° is the included angle and not the half angle is said on the same
+                      page: "Because Dektak tips have a 45 degree included angle, they are able to measure higher
+                      aspect ratio trenches than other manufacturers' 60 degree tips."
+       p. 2           standard tips, each drawn with a 45° cone: 25 µm and 12.5 µm (general purpose step height;
+                      trenches "with an aspect ratio as large as 1:1"), 5 µm and 2.5 µm ("aspect ratios as large as
+                      1.2:1"), 0.7 µm and 0.2 µm (recommended with the N-Lite low force sensor "for scratch-free
+                      characterization of delicate samples such as gold or oxide films")
+       p. 3           the 50 nm tip: "the end of a larger diameter stylus is etched with a focused ion beam to form
+                      a sensitive, needle-like tip"; fig. 5 and the drawing beside it: "50nm radius, 1um high",
+                      "30 degree cone angle"; it "must be used with the N-Lite low force sensor to avoid damage to
+                      either the sample or the tip". The shape of the stylus above the needle is drawn in fig. 5
+                      but has no dimensions. High-aspect-ratio tips (2 µm × 10 µm, 20 µm × 200 µm) for trenches
+                      up to 10:1 are named there too; they are not cones and not on this page
+       p. 4           "Always use the N-Lite option with sub-micron tips to avoid damaging the sample surface."
+       The 1.2:1 of p. 2 is what the model gives for a bare 45° cone, 1/(2·tan 22.5°) = 1.207 (tests/verify.js).
    The angle between the {100} surface and a {111} wall, arctan √2 = 54.74°, is geometry of the cubic lattice
    (cos θ = 1/√3); it is the same constant as ANGLE in widgets/etching/model.js (compared in tests/verify.js).
 
@@ -63,11 +74,14 @@
    - a perfect tip: exact sphere on an exact cone, not worn, not chipped, axis vertical;
    - two dimensions: the feature is a long straight trench or line crossed at a right angle. For a cone with a
      spherical end the section through the axis then decides the contact;
-   - the two cone angles of the standard (60° and 90°, [N] p. 53, ISO 3274 cl. 4.1) are offered for every radius, and
-     the radius slider spans the range of options of [B]. These are two different families of styli: the standard
-     has only the radii 2, 5 and 10 µm, and the styli of the profiler of [B] have, according to [A], a 45° cone
-     (25 µm down to 0.2 µm) or are a 30° needle 1 µm high (50 nm). A 60° or 90° cone with a radius below 2 µm or
-     above 10 µm is therefore a tip of this page, not a stylus found in the sources; a 45° cone is not offered;
+   - only styli that a source names are offered (STYLI below): the six standard tips of [A] with their 45° cone,
+     the 50 nm needle of [A] with its 30° cone, and the styli of ISO 3274 (2, 5, 10 µm with a 60° or a 90° cone).
+     Nothing in between: no free radius, no free cone angle;
+   - the 50 nm needle is 1 µm high [A] and the stylus above it has no dimensions in [A]. The model has only the
+     needle: for this tip the page limits the depth or height of the feature to 1 µm (the sample then never
+     stands higher than 1 µm above the apex, so nothing above the needle can touch it) and says so;
+   - no stylus force: [A] asks for the low-force sensor with every tip below 1 µm; the rigid model says nothing about
+     scratching or about damage to the tip, and no contact pressure is computed;
    - the trace is ideal otherwise: levelled, no noise, no drift, no lateral sampling step, no dynamics (the stylus
      follows the surface at any scan speed and never lifts off);
    - walls are either vertical or a {111} facet at 54.74°; where two sloped walls of a trench meet above the asked
@@ -79,8 +93,18 @@
   'use strict';
   const RAD = Math.PI / 180;
   const WALL_111 = Math.atan(Math.SQRT2) / RAD;      // 54.7356°, angle between a {100} surface and a {111} wall (geometry)
-  const R_STANDARD = [2, 5, 10];                     // µm, tip radii of the standards [N p. 53]
-  const CONE_ANGLES = [60, 90];                      // degrees, included angles of the standards [N p. 53]
+  const R_STANDARD = [2, 5, 10];                     // µm, tip radii of the standard [N p. 53; ISO 3274 cl. 4.1]
+  const CONE_ANGLES = [60, 90];                      // degrees, included angles of the standard [N p. 53; ISO 3274 cl. 4.1]
+  const R_PROFILER = [25, 12.5, 5, 2.5, 0.7, 0.2];   // µm, standard tips of one step profiler [A p. 2]
+  const CONE_PROFILER = 45;                          // degrees, included angle of those tips [A p. 1]
+  const NEEDLE = { r: 0.05, cone: 30, height: 1 };   // µm, degrees, µm: the 50 nm tip of [A p. 3]
+  /** Every stylus the page offers, each one named by a source: id, radius (µm), included cone angle (degrees),
+      height (µm) up to which the tip has this shape, family. */
+  const STYLI = [
+    ...R_PROFILER.map((r, i) => ({ id: ['d25', 'd12', 'd5', 'd2', 'd07', 'd02'][i], r, cone: CONE_PROFILER, height: Infinity, family: 'profiler' })),
+    { id: 'n50', r: NEEDLE.r, cone: NEEDLE.cone, height: NEEDLE.height, family: 'needle' },
+    ...CONE_ANGLES.flatMap(cone => R_STANDARD.map(r => ({ id: `i${cone}_${r}`, r, cone, height: Infinity, family: 'roughness' }))),
+  ];
   const R_RANGE = [0.05, 25];                        // µm, stylus radius options of one commercial profiler [B]
   const R_REFERENCE = 12.5;                          // µm, the stylus of the repeatability specification in [B]
   const FORCE_MG = [1, 15];                          // mg, stylus force [B]
@@ -89,8 +113,9 @@
   const VERT_RANGE_UM = 1000;                        // µm [B]
   const SCAN_LENGTH_MM = 55;                         // mm [B]
 
-  /** Tip: radius r (µm), included cone angle (degrees). */
-  const tip = (r, cone) => { const a = cone / 2 * RAD; return { r, cone, a, ut: r * Math.cos(a), zt: r * (1 - Math.sin(a)), cot: 1 / Math.tan(a) }; };
+  /** Tip: radius r (µm), included cone angle (degrees); height (µm) up to which the tip has this shape (the model
+      itself takes the cone as endless: the caller keeps the feature below this height). */
+  const tip = (r, cone, height = Infinity) => { const a = cone / 2 * RAD; return { r, cone, height, a, ut: r * Math.cos(a), zt: r * (1 - Math.sin(a)), cot: 1 / Math.tan(a) }; };
   /** Height of the tip surface above its apex at the lateral distance u. */
   function tipZ(T, u) {
     u = Math.abs(u);
@@ -103,6 +128,8 @@
   }
   /** Steepest slope the tip can follow, degrees from the horizontal: that of its own flank. */
   const maxSlope = T => 90 - T.cone / 2;
+  /** Largest depth-to-width ratio of a trench with vertical walls that a bare cone (r → 0) reaches: 1/(2·tan a). */
+  const aspectLimit = cone => 1 / (2 * Math.tan(cone / 2 * RAD));
 
   /** Sample: kind 'trench' (opening w at the surface z = 0, depth h) or 'line' (top width w at z = h, foot at z = 0);
       wall in degrees from the horizontal (90 = vertical). Returns the polygon pts (left to right), the two levels,
@@ -200,6 +227,6 @@
       for a cone whose flank is steeper than the wall: r = (b/2)/tan(wall/2). */
   const maxRadiusSloped = (b, wall) => b / 2 / Math.tan(wall / 2 * RAD);
 
-  return { WALL_111, R_STANDARD, CONE_ANGLES, R_RANGE, R_REFERENCE, FORCE_MG, STEP_REPEAT_NM, VERT_RESOLUTION_NM, VERT_RANGE_UM, SCAN_LENGTH_MM,
-    tip, tipZ, tipHalf, maxSlope, sample, surfaceZ, contact, trace, profile, measure, minWidth, maxRadiusSloped };
+  return { WALL_111, R_STANDARD, CONE_ANGLES, R_PROFILER, CONE_PROFILER, NEEDLE, STYLI, R_RANGE, R_REFERENCE, FORCE_MG, STEP_REPEAT_NM, VERT_RESOLUTION_NM, VERT_RANGE_UM, SCAN_LENGTH_MM,
+    tip, tipZ, tipHalf, maxSlope, aspectLimit, sample, surfaceZ, contact, trace, profile, measure, minWidth, maxRadiusSloped };
 }));

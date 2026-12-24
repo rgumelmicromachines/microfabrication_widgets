@@ -12,16 +12,22 @@
   const unitOf = I => UNITS.find(u => I >= u[1] * 0.9995) || UNITS[3];
   const amp = I => { if (I <= 0) return '0 µA'; const [u, f] = unitOf(I); return I < 1e-10 ? '< 0.1 nA' : `${fmt.sig(I / f, 3)} ${u}`; };
   const trim = x => String(+x.toPrecision(3)).replace('-', '−');
-  const REGIME = { off: 'Off', linear: 'Linear region', saturation: 'Saturation' };
+  // what the figure calls the state: v.rg is the model's regime, except that a drain voltage within one slider step of
+  // V_Dsat counts as the onset of saturation ('onset') – the slider cannot be set to V_Dsat itself
+  const PINCH_TOL = 0.01;
+  const regimeName = v => ({ off: 'Off', linear: 'Linear region', onset: v.model === 'vsat' ? 'Saturation begins' : 'Pinch-off', saturation: 'Saturation' })[v.rg];
   const regimeText = v => ({
     off: 'no channel, V_GS is below V_T',
     linear: 'the channel reaches from source to drain',
+    onset: v.model === 'vsat' ? 'V_DS is at V_Dsat, electrons just reach their saturation velocity at the drain' : 'V_DS is at V_Dsat, the channel charge just reaches zero at the drain',
     saturation: v.model === 'vsat' ? 'electrons reach their saturation velocity at the drain' : 'the channel is pinched off at the drain',
-  })[v.a.regime];
-  const regimeColor = v => ({ off: C.text, linear: C.teal, saturation: C.gold })[v.a.regime];
+  })[v.rg];
+  const regimeColor = v => ({ off: C.text, linear: C.teal, onset: C.gold, saturation: C.gold })[v.rg];
   const MODEL_SHORT = { simple: 'square law', bulk: 'with bulk charge', vsat: 'with velocity saturation' };
   // a tour question is waiting for its answer (tour only): 'vds' hides what lies beyond the drain voltage and the
-  // saturation voltage, 'vgs' what other gate voltages would give
+  // saturation voltage, 'vgs' what other gate voltages would give; 'len' keeps both current axes at the range of the
+  // channel length L_AFTER while the question about shortening the channel is open and answered, so that the curves
+  // grow on fixed axes instead of the axes shrinking under them
   const quizOf = (v, w) => (w && w.mode === 'tour' ? v.quiz : 'none');
 
   // ---------------------------------------------------------- layout (scene units, 4:3 frame: x ±7.11, y ±5.33)
@@ -37,13 +43,14 @@
   const DASH = [0.07, 0.07], DOT = [0.03, 0.06], LONG = [0.2, 0.08];
   const I_LIST = [-9, -8, -7, -6, -5, -4, -3, -2, -1, 0].flatMap(e => [1, 1.5, 2, 3, 4, 6, 8].map(m => +(m * 10 ** e).toPrecision(2))).concat([10]);
   const FAMILY = [5, 4, 3, 2, 1];
+  const L_AFTER = 1;                                            // µm, see quizOf
 
   MFW.widget('#app', {
     title: 'MOSFET',
     aspect: 4 / 3,
-    alt: v => `n-channel MOSFET, channel ${um(v.L)} long and ${um(v.W)} wide, ${nm(v.tox)} of gate oxide, p-type body with ${conc(v.N)}, model: ${MODEL_SHORT[v.model]}. Threshold voltage ${volt(v.d.VT)}. At a gate voltage of ${volt(v.VGS)} and a drain voltage of ${volt(v.VDS)} the transistor is ${v.a.regime === 'off' ? 'off' : `in ${v.a.regime === 'linear' ? 'the linear region' : 'saturation'}`}: drain current ${amp(v.a.Id)}${v.a.regime === 'off' ? '' : `, saturation voltage ${volt(v.a.Vdsat)}`}.`,
+    alt: v => `n-channel MOSFET, channel ${um(v.L)} long and ${um(v.W)} wide, ${nm(v.tox)} of gate oxide, p-type body with ${conc(v.N)}, model: ${MODEL_SHORT[v.model]}. Threshold voltage ${volt(v.d.VT)}. At a gate voltage of ${volt(v.VGS)} and a drain voltage of ${volt(v.VDS)} the transistor is ${{ off: 'off', linear: 'in the linear region', onset: v.model === 'vsat' ? 'at the onset of saturation' : 'at pinch-off, the onset of saturation', saturation: 'in saturation' }[v.rg]}: drain current ${amp(v.a.Id)}${v.a.regime === 'off' ? '' : `, saturation voltage ${volt(v.a.Vdsat)}`}.`,
     source: 'Drain current of the gradual-channel model, I<sub>D</sub> = (W/L)·µ<sub>n</sub>C<sub>ox</sub>·(V<sub>GS</sub> − V<sub>T</sub> − mV<sub>DS</sub>/2)·V<sub>DS</sub> up to V<sub>Dsat</sub>, bulk-charge factor m, body effect, velocity saturation (v<sub>sat</sub> = 8 × 10⁶ cm/s) and the surface mobility µ<sub>n</sub> = 540 cm²/Vs / (1 + (ℰ/0.9 MV/cm)<sup>1.85</sup>): C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i>, 2010, ch. 6 (eqs. 6.3.7, 6.4.8, 6.5.2, 6.6.4–6.6.7, 6.9.3, 6.9.10). Threshold voltage and C<sub>ox</sub> from the model of “MOS capacitor” (n⁺ poly-Si gate, no oxide charge). No current below V<sub>T</sub>, no channel-length modulation. The plot along the channel is to scale; the cross-section is schematic.',
-    freeText: v => `Explore – ${REGIME[v.a.regime]}: ${regimeText(v).replace(/_(\w+)/g, '<sub>$1</sub>')}. Move the <b>Gate voltage</b> through V<sub>T</sub> = ${volt(v.d.VT)} and the <b>Drain voltage</b> through V<sub>Dsat</sub>, then change oxide, doping, length and width and watch both characteristics.`,
+    freeText: v => `Explore – ${regimeName(v)}: ${regimeText(v).replace(/_(\w+)/g, '<sub>$1</sub>')}. Move the <b>Gate voltage</b> through V<sub>T</sub> = ${volt(v.d.VT)} and the <b>Drain voltage</b> through V<sub>Dsat</sub>, then change oxide, doping, length and width and watch both characteristics.`,
 
     params: {
       VGS: { value: 2, min: 0, max: VMAX, step: 0.01, label: 'Gate voltage <i>V</i>_{GS}', format: volt },
@@ -54,14 +61,15 @@
       W: { value: 10, min: 1, max: 100, log: true, label: 'Channel width <i>W</i>', format: um },
       VSB: { value: 0, min: 0, max: 5, step: 0.05, label: 'Source–body voltage <i>V</i>_{SB}', format: volt },
       model: { value: 'simple', label: 'Model', options: { simple: 'Square law (m = 1)', bulk: 'With bulk charge (m > 1)', vsat: 'With bulk charge and velocity saturation' } },
-      quiz: { value: 'none', hidden: true, options: { none: 'none', vds: 'beyond the drain voltage hidden', vgs: 'other gate voltages hidden' } },
+      quiz: { value: 'none', hidden: true, options: { none: 'none', vds: 'beyond the drain voltage hidden', vgs: 'other gate voltages hidden', len: 'current axes held at the range of the 1 µm channel' } },
     },
 
     derived: v => {
       const o = { N: v.N, tox: v.tox, L: v.L, W: v.W, Vsb: v.VSB };
       const d = FET.device({ ...o, model: v.model }), ds = v.model === 'simple' ? d : FET.device({ ...o, model: 'simple' });
       const ch = FET.channel(d, v.VGS, v.VDS, 60);
-      return { d, ds, a: ch.a, ch, pt: FET.punch(d, v.VDS) };
+      const a = ch.a, rg = a.regime !== 'off' && v.VDS > 0 && Math.abs(v.VDS - a.Vdsat) < PINCH_TOL ? 'onset' : a.regime;
+      return { d, ds, a, rg, ch, pt: FET.punch(d, v.VDS) };
     },
 
     draw(p, v, w) {
@@ -69,7 +77,7 @@
       const refined = v.model !== 'simple';
 
       // ---------------------------------------------------------- heading
-      p.text(REGIME[a.regime], XL0, 5.02, { size: 0.32, bold: true, color: regimeColor(v) });
+      p.text(regimeName(v), XL0, 5.02, { size: 0.32, bold: true, color: regimeColor(v) });
       p.text(`I_D = ${amp(a.Id)}`, XL1, 5.02, { size: 0.26, bold: true, color: C.text, align: 'right' });
       p.text(`V_T = ${volt(d.VT)},  V_{GS} − V_T = ${volt(a.Vov)},  ${!on ? 'no channel' : quiz === 'vds' ? 'V_{Dsat} = ?' : `V_{Dsat} = ${volt(a.Vdsat)}`}`, XL0, 4.66, { size: T_LAB, color: C.text });
 
@@ -105,7 +113,7 @@
         }
         p.polygon(top.concat(bot.reverse()), { fill: C.blue, stroke: null, noOcc: true });
       }
-      p.text(`${on ? (sat ? (v.model === 'vsat' ? 'electrons at v_{sat} at the drain end' : 'channel pinched off at the drain end') : 'channel open from source to drain') : 'no channel: only a depletion layer'}`, (XL0 + XL1) / 2, YBODY + 0.24, { size: T_LAB, color: C.text, align: 'center' });
+      p.text(!on ? 'no channel: only a depletion layer' : v.rg === 'onset' ? (v.model === 'vsat' ? 'electrons just reach v_{sat} at the drain end' : 'channel just pinched off at the drain end') : sat ? (v.model === 'vsat' ? 'electrons at v_{sat} at the drain end' : 'channel pinched off at the drain end') : 'channel open from source to drain', (XL0 + XL1) / 2, YBODY + 0.24, { size: T_LAB, color: C.text, align: 'center' });
       p.text(`p-type body ${conc(v.N)} at ${volt(-v.VSB)}, oxide ${nm(v.tox)}, W = ${um(v.W)}`, XL0, YBODY - 0.2, { size: T_FOOT, color: C.muted });
       p.text('Schematic, not to scale. Blue: channel. Dashed: depletion edge.', XL0, YBODY - 0.46, { size: T_FOOT, color: C.muted });
 
@@ -135,8 +143,10 @@
         const RT = w.nice(key, I_LIST, Math.max(need, 1e-9)), R = w.smooth(key, RT, { log: true }), [u, f] = unitOf(RT);
         return { R, u, yticks: [0, R / 2, R], yfmt: y => trim(y / R * RT / f) };
       };
-      const ds = v.ds, iTop = FET.current(ds, VMAX, VMAX);
-      const sO = scale('io', 1.04 * iTop), sT = scale('it', 1.04 * Math.max(FET.current(ds, VMAX, v.VDS), 1e-3 * iTop));
+      // both scales hold the curves of the selected model; the dashed square law may leave the plot (note between the plots)
+      const ds = v.ds, dAx = quiz === 'len' && v.L > L_AFTER ? FET.device({ N: v.N, tox: v.tox, L: L_AFTER, W: v.W, Vsb: v.VSB, model: v.model }) : d;
+      const iTop = Math.max(...FAMILY.map(g => FET.current(dAx, g, VMAX)));
+      const sO = scale('io', 1.04 * iTop), sT = scale('it', 1.04 * Math.max(...FET.transfer(dAx, v.VDS, 0, VMAX, 50).I, 1e-3 * iTop));
       const veil = (ax, x0) => { if (ax.x + ax.w - x0 > 2.2) p.text('after your answer', (x0 + ax.x + ax.w) / 2, ax.y + ax.h * 0.6, { size: T_KEY, color: C.muted, align: 'center', bg: true }); };
 
       // ---------------------------------------------------------- output characteristic
@@ -148,7 +158,7 @@
       keyRow(4.7, [{ label: `V_{GS} = ${volt(v.VGS)}`, color: C.teal }, { label: 'V_{GS} = 1 … 5 V', color: C.grey, width: 1.6 }]);
       keyRow(4.4, [{ label: 'square law', color: C.greyB, dash: DASH, a: refined ? 1 : 0.001 }, { label: 'saturation begins', color: C.gold, dash: DOT }]);
       const outTo = quiz === 'vds' ? Math.min(axO.x + axO.w, Math.max(axO.x, axO.X(v.VDS))) : axO.x + axO.w;
-      const fam = quiz === 'none';
+      const fam = quiz !== 'vds' && quiz !== 'vgs';
       p.clip(axO.x, axO.y, axO.x + axO.w, axO.y + axO.h, () => {
         if (fam && iTop > 0) {
           for (const g of FAMILY) { const c = FET.output(d, g, 0, VMAX, 100); axO.curve(c.V, c.I, { color: C.grey, width: 1.6 }); }
@@ -169,8 +179,10 @@
       { let last = Infinity;
         for (const g of FAMILY) {
           const I = FET.current(d, g, VMAX), y = axO.Y(I), show = fam && I > 0 && I <= sO.R && last - y >= 0.27 && y - axO.y >= 0.14;
-          if (show) { p.text(`${g} V`, PX + PW + 0.08, y, { size: T_FOOT, color: C.muted }); last = y; }
+          if (show) { p.text(`${g} V`, PX + PW + 0.17, y, { size: T_FOOT, color: C.muted }); last = y; }
         } }
+
+      p.text(`square law (dashed) at these voltages: ${amp(FET.current(ds, v.VGS, v.VDS))}`, PX, -0.1, { size: T_FOOT, color: C.greyA, alpha: refined && fam ? 1 : 0.001 });
 
       // ---------------------------------------------------------- transfer characteristic
       const axT = p.axes({ x: PX, y: TY0, w: PW, h: TH, xr: [0, VMAX], yr: [0, sT.R], xticks: [0, 1, 2, 3, 4, 5], yticks: sT.yticks, yfmt: sT.yfmt, grid: true, size: T_TICK,
@@ -195,12 +207,12 @@
       const d = v.d, a = v.a, on = a.regime !== 'off', hide = quizOf(v, w) === 'vds';
       const [ku, kf] = unitOf(a.k);
       return MFW.chars([
-        ['drain current', 'I<sub>D</sub>', amp(a.Id), undefined, { hl: true, f: `${REGIME[a.regime]}: ${regimeText(v).replace(/_(\w+)/g, '<sub>$1</sub>')}` }],
+        ['drain current', 'I<sub>D</sub>', amp(a.Id), undefined, { hl: true, f: `${regimeName(v)}: ${regimeText(v).replace(/_(\w+)/g, '<sub>$1</sub>')}` }],
         ['threshold voltage', 'V<sub>T</sub>', volt(d.VT), undefined, { f: `V<sub>FB</sub> + 2φ<sub>F</sub> + γ√(2φ<sub>F</sub> + V<sub>SB</sub>) = ${fmt.num(d.Vfb, 2)} + ${fmt.num(2 * d.phiF, 2)} + ${fmt.num(d.gamma * Math.sqrt(d.psi), 2)} V` }],
         ['overdrive', 'V<sub>GS</sub> − V<sub>T</sub>', volt(a.Vov)],
         hide ? ['saturation voltage', 'V<sub>Dsat</sub>', '?', undefined, { note: 'predict it first' }]
           : ['saturation voltage', 'V<sub>Dsat</sub>', on ? volt(a.Vdsat) : '–', on ? undefined : '', { f: v.model === 'vsat' ? `1/V<sub>Dsat</sub> = m/(V<sub>GS</sub> − V<sub>T</sub>) + 1/(ℰ<sub>sat</sub>L); ℰ<sub>sat</sub>L = ${fmt.sig(a.EL, 3)} V` : v.model === 'bulk' ? '(V<sub>GS</sub> − V<sub>T</sub>)/m' : 'V<sub>GS</sub> − V<sub>T</sub>' }],
-        ['surface mobility of the electrons', 'µ<sub>n</sub>', `${fmt.sig(a.mu, 3)} cm²/Vs`, undefined, { f: `mean field across the channel ${fmt.sig(a.Eeff / 1e6, 2)} MV/cm`, ...(a.inFit ? {} : { note: 'outside the measured 0.2–1.8 MV/cm' }) }],
+        ['surface mobility of the electrons', 'µ<sub>n</sub>', `${fmt.sig(a.mu, 3)} cm²/Vs`, undefined, { f: `mean field across the inversion layer ${fmt.sig(a.Eeff / 1e6, 2)} MV/cm`, ...(a.inFit && a.inDoping ? {} : { note: !a.inDoping && !a.inFit ? 'outside the measured fields and body dopings' : a.inFit ? 'body lighter than the measured 6 × 10¹⁶ cm⁻³' : 'outside the measured 0.2–1.8 MV/cm' }) }],
         ['oxide capacitance', 'C<sub>ox</sub>', `${fmt.sig(d.Cox * 1e9, 3)} nF/cm²`, undefined, { f: 'ε<sub>ox</sub>/t<sub>ox</sub>' }],
         ['gain factor', 'µ<sub>n</sub>C<sub>ox</sub>W/L', `${fmt.sig(a.k / kf, 3)} ${ku}/V²`],
         ['bulk-charge factor', 'm', fmt.num(d.mBulk, 2), '', { f: '1 + ε<sub>s</sub>/(W<sub>dmax</sub>C<sub>ox</sub>)', ...(v.model === 'simple' ? { note: 'not used: m = 1' } : {}) }],
@@ -211,13 +223,13 @@
 
     steps: [
       { name: 'Capacitor with two contacts', caption: 'A MOS capacitor between two n⁺ regions: the gate switches the channel', set: { VGS: 2, VDS: 0.1, tox: 10, N: 1e17, L: 2, W: 10, VSB: 0, model: 'simple', quiz: 'none' }, duration: 1,
-        text: v => `Take the MOS capacitor and put an n⁺ region on each side of the gate: source and drain. Below the threshold voltage, V<sub>T</sub> = ${volt(v.d.VT)} for this oxide and doping, the p-type body separates them and no current flows. Above it the inversion layer joins them: a sheet of electrons, C<sub>ox</sub>·(V<sub>GS</sub> − V<sub>T</sub>) per area, that the source supplies at once. With a small drain voltage this sheet is a resistor, and ${amp(v.a.Id)} flow at V<sub>DS</sub> = ${volt(v.VDS)}. The lower left plot follows the channel from source to drain; the two plots on the right are the characteristics a parameter analyser measures.` },
+        text: v => `Take the MOS capacitor and put an n⁺ region on each side of the gate: source and drain. Below the threshold voltage, V<sub>T</sub> = ${volt(v.d.VT)} for this oxide and doping, the p-type body separates them and no current flows. Above it the inversion layer joins them: a sheet of electrons, C<sub>ox</sub>·(V<sub>GS</sub> − V<sub>T</sub>) per area, that the source supplies at once. With a small drain voltage this sheet is a resistor, and ${amp(v.a.Id)} flow at V<sub>DS</sub> = ${volt(v.VDS)}. The lower left plot follows the channel from source to drain; the two plots on the right are the two characteristics measured on every transistor.` },
       { name: 'Threshold', caption: v => `V_{GS} = ${volt(v.VGS)}: I_D = ${amp(v.a.Id)}`, set: { VGS: 0, VDS: 0.1, tox: 10, N: 1e17, L: 2, W: 10, VSB: 0, model: 'simple', quiz: 'none' }, duration: 1,
         task: 'Raise the <b>Gate voltage</b> until the drain current reaches 50 µA (± 3 µA).',
         goal: v => Math.abs(v.a.Id - 50e-6) <= 3e-6, solution: { VGS: 0.98 },
         text: v => `Up to V<sub>T</sub> = ${volt(v.d.VT)} nothing flows in this model. Beyond it every extra volt on the gate adds the same charge to the channel, so at a small drain voltage the current rises along a nearly straight line: I<sub>D</sub> ≈ (W/L)·µ<sub>n</sub>C<sub>ox</sub>·(V<sub>GS</sub> − V<sub>T</sub>)·V<sub>DS</sub> = ${amp(v.a.Id)} at V<sub>GS</sub> = ${volt(v.VGS)}. Extrapolating this line back to zero current is how V<sub>T</sub> is read from a measured transfer curve. The line bends because a stronger gate field holds the electrons closer to the oxide interface, where they scatter more: µ<sub>n</sub> = ${fmt.sig(v.a.mu, 3)} cm²/Vs here.` },
       { name: 'Drain voltage', caption: v => `V_{DS} = ${volt(v.VDS)}: I_D = ${amp(v.a.Id)}`, from: { VGS: 2, VDS: 0.1, tox: 10, N: 1e17, L: 2, W: 10, VSB: 0, model: 'simple', quiz: 'vds' }, set: { VDS: 3, quiz: 'none' }, duration: 3,
-        ask: { q: 'At V<sub>GS</sub> = 2 V and V<sub>DS</sub> = 0.1 V the channel carries 0.12 mA. The drain voltage is now raised to 3 V. What does the current do?',
+        ask: { q: v => `At V<sub>GS</sub> = 2 V and V<sub>DS</sub> = 0.1 V the channel carries ${amp(v.a.Id)}. The drain voltage is now raised to 3 V. What does the current do?`,
           options: ['It rises thirtyfold: the channel is a resistor', 'It rises at first, then levels off', 'It rises, then falls again: the drain repels the electrons'], correct: 1 },
         text: v => `The channel potential rises from 0 V at the source to V<sub>DS</sub> at the drain (solid curve, lower left). The charge at each point is set by the voltage between the gate and the channel below it, so it thins towards the drain (dashed curve). At V<sub>DS</sub> = V<sub>GS</sub> − V<sub>T</sub> = ${volt(v.a.Vdsat)} it reaches zero at the drain: pinch-off. From there on the current stays at ${amp(v.a.Id)}, far below thirty times the first value.` },
       { name: 'Pinch-off', caption: v => `V_{DS} = ${volt(v.VDS)}, V_{Dsat} = ${volt(v.a.Vdsat)}`, set: { VGS: 2, VDS: 0.5, tox: 10, N: 1e17, L: 2, W: 10, VSB: 0, model: 'simple', quiz: 'none' }, duration: 1,
@@ -229,7 +241,7 @@
           options: ['Still from 1.66 V: pinch-off depends on the drain voltage only', 'From 2.66 V: one volt more on the gate, one volt later', 'From 3 V: V_{Dsat} equals V_{GS}'], correct: 1 },
         text: v => { const a2 = FET.at(v.d, 2, v.VDS), sq = a2.Vov > 0 && v.a.Vov > 0 ? a2.Id * (v.a.Vov / a2.Vov) ** 2 : 0;
           return `Pinch-off needs the channel at the drain to come within V<sub>T</sub> of the gate, so V<sub>Dsat</sub> = V<sub>GS</sub> − V<sub>T</sub> = ${volt(v.a.Vdsat)}. The dotted curve in the output plot joins these points for all gate voltages. At a fixed mobility the saturation current grows with the square of the overdrive, because more gate voltage gives more charge and also allows more voltage along the channel. Here it is ${amp(v.a.Id)}${sq > 0 && v.a.Id < 0.995 * sq ? `, ${fmt.num(100 * (1 - v.a.Id / sq), 0)} % less than the square alone would give from the current at 2 V, because the mobility has fallen to ${fmt.sig(v.a.mu, 3)} cm²/Vs` : ` at a mobility of ${fmt.sig(v.a.mu, 3)} cm²/Vs`}.`; } },
-      { name: 'Channel length', caption: v => `L = ${um(v.L)}: I_D = ${amp(v.a.Id)}`, from: { VGS: 2, VDS: 4, tox: 10, N: 1e17, L: 5, W: 10, VSB: 0, model: 'simple', quiz: 'none' }, set: { L: 1 }, duration: 2.5,
+      { name: 'Channel length', caption: v => `L = ${um(v.L)}: I_D = ${amp(v.a.Id)}`, from: { VGS: 2, VDS: 4, tox: 10, N: 1e17, L: 5, W: 10, VSB: 0, model: 'simple', quiz: 'len' }, set: { L: 1 }, duration: 2.5,
         ask: { q: 'A new lithography step shrinks the channel length from 5 µm to 1 µm. Width, oxide and voltages stay. What does the square law give for the saturation current?',
           options: ['The same: in saturation the current no longer depends on the channel', 'Five times more', 'Twenty-five times more'], correct: 1 },
         text: v => { const o = { N: v.N, tox: v.tox, W: v.W, Vsb: v.VSB, model: 'vsat' }, r = FET.current(FET.device({ ...o, L: 1 }), 2, 4) / FET.current(FET.device({ ...o, L: 5 }), 2, 4);

@@ -400,6 +400,8 @@ body.mfw-noscroll { overflow: hidden; }
 .mfw-taskctl:empty { display: none; }
 .mfw-task:focus { outline: none; }
 .mfw-task:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.mfw-explain:focus { outline: none; }
+.mfw-explain:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .mfw-status.is-done { color: var(--ok); font-weight: 700; font-stretch: 94%; animation: mfw-verdict-in var(--t-enter) var(--ease-out) both; }
 .mfw-holdtrack { height: 2px; background: var(--line); overflow: hidden; }
 .mfw-holdbar { height: 100%; width: 0; background: var(--accent); }

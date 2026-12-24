@@ -1689,9 +1689,12 @@
       if (i < 0 || i >= steps.length) return Promise.resolve();
       if (this.mode !== 'tour') { this.mode = 'tour'; this._applyMode(); }
       const st = steps[i], target = stepState(this.cfg, i);
+      // Back onto the first step or Next onto the last disables the button that was pressed: the keyboard focus would
+      // fall to the page (see _focusStep)
+      const act = document.activeElement, nav = !opt.instant && act && act.matches && act.matches('.mfw-nav') && this.root.contains(act) ? act : null;
       this.step = i; this._markStep(i);
       this._stepView(!!opt.instant);
-      if (this.interactive) return this._goInteractive(i, st, target, opt);
+      if (this.interactive) { const pr = this._goInteractive(i, st, target, opt); if (nav && nav.disabled) this._focusStep(nav); return pr; }
       this._stepLayers.forEach(n => this._fadeLayer(n, target.layers[n] || 0, opt.instant ? 0 : 0.6));
       const vals = {};
       this._stepKeys.forEach(k => { vals[k] = k in target.P ? target.P[k] : this.cfg.params[k].value; });
@@ -1702,7 +1705,21 @@
       this._textSrc = st.text; this._setExplain(resolveText(st.text, v));
       if (!opt.instant) this._say(`${this.S.stepOf(i + 1, steps.length)}: ${st.name || ''}. ${resolveText(st.text, v)}`);
       if (st.enter) st.enter(this);
+      if (nav && nav.disabled) this._focusStep(nav);
       return pr;
+    }
+    /** The tour button that had the keyboard focus was disabled by the step it led to (Back on the first step, Next on
+        the last): the focus goes to what the step shows – its question or task, or else its text – so that Tab and
+        the arrow keys go on from there, as after any other step that needs the reader (_toTask). In the enlarged
+        view, where neither is on screen, it goes to the other arrow. */
+    _focusStep(from) {
+      const a = document.activeElement;
+      if (a && a !== from && a !== document.body && this.root.contains(a)) return;       // _toTask has placed it already
+      if (this.isFull) { const b = [...this.root.querySelectorAll('.mfw-fsnav')].find(x => !x.disabled); if (b) b.focus(); return; }
+      const box = this.taskEl && this.taskEl.childNodes.length ? this.taskEl : this.explainEl;
+      box.focus({ preventScroll: true });
+      const r = box.getBoundingClientRect(), top = parseFloat(document.documentElement.style.scrollPaddingTop) || 60;
+      if (r.top < top || r.top > window.innerHeight - 40) box.scrollIntoView({ block: 'nearest' });   // rarely: the text is under the pinned figure or below the window
     }
     /** One step of an interactive tour.
         - `ask: { q, options: [...], correct: index }` – predict: the question comes first, the figure moves to the state
@@ -2117,6 +2134,7 @@
         }
       }
       this.explainEl = el('div', 'mfw-explain', this.panel);
+      this.explainEl.tabIndex = -1;                                        // takes the focus on the first and the last tour step (see _focusStep), not a tab stop
       if (this.hasTour && !this.interactive) {
         this.stepsBox = el('details', 'mfw-stepsbox', this.panel);
         el('summary', null, this.stepsBox, `${S.steps} (${cfg.steps.length})`);

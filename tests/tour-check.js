@@ -18,7 +18,8 @@
     steps.forEach((st, i) => {
       const tag = `step ${i + 1} “${st.name || ''}”`;
       if (!st.text) out.push(`${tag}: no explanation text`);
-      if (st.view !== undefined && st.view !== 'left' && st.view !== 'right' && !(typeof st.view === 'number' && st.view >= 0 && st.view <= 1)) out.push(`${tag}: 'view' must be 'left', 'right' or a fraction from 0 to 1`);
+      const vw = st.view, vOk = vw === undefined || vw === 'left' || vw === 'right' || (typeof vw === 'number' && vw >= 0 && vw <= 1) || (vw && typeof vw === 'object' && ('left' in vw || 'right' in vw) && Object.keys(vw).every(k => (k === 'left' || k === 'right') && Number.isFinite(vw[k])));
+      if (!vOk) out.push(`${tag}: 'view' must be 'left', 'right', a fraction from 0 to 1, or { left: x } / { right: x } in scene coordinates`);;
       if (st.ask) {
         const o = st.ask.options || [];
         if (o.length < 2) out.push(`${tag}: a question needs at least two options`);

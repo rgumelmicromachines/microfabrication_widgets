@@ -419,7 +419,7 @@
     // the wafer map are in the right half, the microscope view and the cross-section in the left half
     widget.canvas.style.touchAction = st === 2 ? 'none' : '';
     const side = st === 2 || (st === 5 && v.insp > 0.5) || st >= 8 ? 'right' : 'left';
-    if (side !== syncedSide && widget.stageScroll) widget.stageScroll.scrollLeft = side === 'right' ? widget.stageScroll.scrollWidth : 0;
+    if (side !== syncedSide) widget.view(side);
     syncedSide = side;
     [...strip.children].forEach((li, i) => {
       li.className = (i < st ? 'is-done' : i === st ? 'is-now' : '') + (i < st && state.checks[i] ? ' is-' + state.checks[i] : '');

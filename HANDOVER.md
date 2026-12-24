@@ -7,27 +7,27 @@ the part that changes: read it first, and rewrite the dated sections when you fi
 Last updated: 2026-12-23, against `main` at commit 722f298 (pull request #62). Rewritten as a whole on that day:
 every statement below was checked against the code, `node tests/verify.js`, the texts of pull requests #45–#62 or a
 screenshot, and says so where it could not be checked ("not verified"). The entries for #68 and for the accessibility pass, and open
-item 19, were added later on the same day.
+item 19, were added later on the same day. The section "2026-12-24" below, the counts and the numbering table were
+brought up to date on 2026-12-24 (pull requests #72–#78).
 
 ## Where things stand
 
-- **33 lessons in 8 modules plus the cleanroom run** (counted from `MODULES`, with the three lessons added later on
-  2026-12-23, at the end of the list below; the game is kept apart from the modules, at the right
-  end of the course map), all live from `main`. **1650 physics checks** in `tests/verify.js`, all passing. Every
+- **36 lessons in 8 modules plus the cleanroom run** (counted from `MODULES`; the game is kept apart from the modules, at the right
+  end of the course map), all live from `main`. **2054 physics checks** in `tests/verify.js`, all passing. Every
   page passed `tools/audit.js` in the pull request that last changed it.
 - Numbering as it is now (the only source is `MODULES` in `assets/mfw.js`; the Lithography module was renumbered
   three times on 2026-12-23, so numbers in older notes, branch names and pull-request titles are often stale):
 
   | Module | Lessons |
   |---|---|
-  | 1 Fundamentals | 1.1 `semiconductor`, 1.2 `pnjunction`, 1.3 `moscap`, 1.4 `vacuum` |
+  | 1 Fundamentals | 1.1 `semiconductor`, 1.2 `pnjunction`, 1.3 `moscap`, 1.4 `mosfet`, 1.5 `vacuum` |
   | 2 Substrate | 2.1 `crystal`, 2.2 `segregation` |
   | 3 Lithography | 3.1 `adhesion`, 3.2 `spincoating`, 3.3 `softbake`, 3.4 `lithography`, 3.5 `development`, 3.6 `swing`, 3.7 `imagereversal`, 3.8 `negative`, 3.9 `hardbake`, 3.10 `alignment` |
   | 4 Doping | 4.1 `diffusion`, 4.2 `implant` |
-  | 5 Thin films | 5.1 `oxidation`, 5.2 `cvd`, 5.3 `conformality`, 5.4 `pvd`, 5.5 `liftoff`, 5.6 `plating`, 5.7 `stress` |
+  | 5 Thin films | 5.1 `oxidation`, 5.2 `epitaxy`, 5.3 `cvd`, 5.4 `conformality`, 5.5 `pvd`, 5.6 `liftoff`, 5.7 `plating`, 5.8 `stress` |
   | 6 Etching | 6.1 `etching`, 6.2 `dryetch`, 6.3 `metaletch` |
   | 7 Interconnects | 7.1 `electromigration`, 7.2 `stressmigration` |
-  | 8 Characterization | 8.1 `fourpoint`, 8.2 `interference`, 8.3 `ellipsometry` |
+  | 8 Characterization | 8.1 `fourpoint`, 8.2 `interference`, 8.3 `ellipsometry`, 8.4 `profilometer` |
   | Cleanroom run | L1 `processgame` |
 
 - When this was written, three more branches were open in worktrees without a commit of their own (`w6-engine`,
@@ -201,6 +201,43 @@ What was built and changed, newest first:
   Ylilammi's figure captions, not derived from a film density; no CVD sticking probabilities of real processes
   (TEOS, silane) are given, because no source for them was opened. The lectures' step-coverage figures per sticking
   coefficient are logged in the discrepancy log. Not yet fact-checked independently.
+
+## 2026-12-24 (pull requests #72–#78)
+
+- **Three lessons added** (#75), each then fact-checked by an independent pass (#76) and clicked through by hand
+  on desktop and phone size (#77):
+  - `mosfet` (1.4): gradual-channel model, threshold from `widgets/moscap/model.js` (a shared model now – see
+    "Shared models"), bulk-charge factor, velocity saturation, surface mobility from the universal fit. Only
+    source: Hu, *Modern Semiconductor Devices for Integrated Circuits* (2010), ch. 6–7. The "square law" is not
+    quadratic on the page because the mobility falls with the gate field; the page says so.
+  - `epitaxy` (5.2): SiGe on Si(001), misfit, stress, equilibrium critical thickness for 60° dislocations, the
+    metastable limit as a fit (good to about a factor of two), 13 measured films. Matthews & Blakeslee 1974 and
+    People & Bean 1985 could not be opened and are listed as not read.
+  - `profilometer` (8.4): rigid sphere-on-cone tip dilating the profile (Villarrubia 1997). The stylus is chosen
+    from a list of 13 in which every entry is named by a source: step-profiler tips with the 45° cone, the 50 nm
+    needle with a 30° cone (features capped at its 1 µm height), ISO 3274 roughness styli.
+  - Rejected for lack of sources that could be opened: silicon growth from chlorosilanes (growth/etch turnover),
+    autodoping, oxide breakdown and plasma charging damage, HF etching of SiO₂. A lesson on any of them needs the
+    primary papers first.
+- **Figures readable without colour** (#72, #73, #74): no canvas text below 4.5:1, every plot with a second cue
+  besides colour (dash shown in the key, or the name on the curve), tour texts no longer point at a curve by
+  colour alone. A new curve needs a second cue too (rule in `DESIGN.md`, "Accessibility").
+- **Cleanroom run**: "Clock speed" choice (normal to a tenth; `localStorage` key `mfw-game-clock`), which only
+  slows the clock of development and etch.
+- **Engine** (#78):
+  - a tour step may carry `view: 'left' | 'right' | <0…1>`: on a phone the swiped figure strip moves to that part
+    when the step is entered (`widget.view()` for page code). As soon as one step of a tour has it, steps without
+    it go back to the left. Applied to 32 lessons by reading each step's text; the doubtful choices are listed in
+    the text of pull request #78.
+  - log sliders reach both ends exactly (40 of 49 used to stop short of one end);
+  - a task now completes when the slider was moved while the step's start animation was still running.
+- **Miniatures**: all 37 pairs were compared with their live figure on 2026-12-24; exact states are in
+  `assets/thumbs/README.md`. `conformality` and `mosfet` are 800 × 600, the others 800 × 450.
+- **Not done / open from this day**: nothing was tested with a real screen reader, on Firefox or on Safari (iOS
+  in particular: the enlarged view on a portrait phone and the glide of the figure strip); the epitaxy plot draws
+  partly relaxed and fully relaxed films with one marker; the MOSFET page gives no number for the accuracy of the
+  bulk-charge factor (the textbook states none); the lecture discrepancies found while writing the three lessons
+  are in the local log only.
 
 ## Decisions of the owner (do not re-open without asking)
 
@@ -398,7 +435,8 @@ Dropped from the list of 2026-12-18 (old item 11), with the evidence:
 
 ## Shared models (a change here means auditing every page that loads it)
 
-Built from the `<script>` tags of every `widgets/*/index.html` on 2026-12-23. In Node the same dependencies are
+Built from the `<script>` tags of every `widgets/*/index.html` on 2026-12-23; the rows for `semiconductor` and `moscap`
+were extended on 2026-12-24. In Node the same dependencies are
 `require` calls in the model files.
 
 | Model | Loaded by |
@@ -408,7 +446,8 @@ Built from the `<script>` tags of every `widgets/*/index.html` on 2026-12-23. In
 | `widgets/imagereversal/model.js` (`measure`) | imagereversal, negative |
 | `widgets/oxidation/model.js` (Deal–Grove, n and k of Si, n of SiO₂, colour) | oxidation, dryetch, metaletch, interference, swing, processgame |
 | `widgets/dryetch/model.js` (etch front) | dryetch, metaletch, processgame |
-| `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction |
+| `widgets/semiconductor/model.js` (n_i, ε_s, depletion approximation) | semiconductor, pnjunction, moscap, mosfet |
+| `widgets/moscap/model.js` (V_T, C_ox, φ_F, body effect) | moscap, mosfet |
 | `widgets/softbake/model.js`, `alignment`, `pvd`, `fourpoint` | their own page and processgame |
 | `assets/mfw.js`, `assets/mfw.css` | every page: audit all of them after an engine change |
 

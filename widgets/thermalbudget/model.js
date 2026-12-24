@@ -82,7 +82,7 @@
      dose for the shallowest implants (dose() below);
    - ramps: linear in time, the same rate up and down, coming from and returning to a temperature at which nothing
      diffuses (the integral runs over the 600 K below the hold temperature). Real lamp systems cool more slowly than
-     they heat [Agar], and furnace wafers wait at a standby temperature [Temp];
+     they heat [Agar], and a furnace ramps from and to the load temperature of its recipe [Temp];
    - the example values DOSE and NB and the reference temperature T_REF are choices of this page, not data. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../diffusion/model.js'), require('../implant/model.js'));

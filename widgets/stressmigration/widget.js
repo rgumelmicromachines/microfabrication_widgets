@@ -142,7 +142,7 @@
       { name: 'The worst temperature', view: 'right', caption: v => (Math.abs(v.T - v.Tp) <= 5 ? `Fastest voiding at ${degC(v.Tp)}` : 'Between cold and T_0 the voiding is fastest'), set: { T: 150 }, duration: 1,
         task: 'Move the <b>Storage (test) temperature <i>T</i></b> to the temperature at which the void grows fastest – the top of the solid yellow curve, the voiding rate.',
         goal: v => Math.abs(v.T - v.Tp) <= 5, solution: { T: 190 },
-        text: v => `In between, the rate has a maximum, where N/(T<sub>0</sub> − T) = E<sub>a</sub>/kT²: here at ${degC(v.Tp)}. The lower plot shows the same thing as a time to failure – a bathtub with its shortest life at this temperature. This is unusual: for almost every other failure mechanism hotter simply means faster.` },
+        text: v => `In between, the rate has a maximum, where N/(T<sub>0</sub> − T) = E<sub>a</sub>/kT²: here at ${degC(v.Tp)}. The lower plot on the left (on a phone, swipe the figure) shows the same thing as a time to failure – a bathtub with its shortest life at this temperature. This is unusual: for almost every other failure mechanism hotter simply means faster.` },
       { name: 'Hotter is slower', view: 'right', caption: v => (v.above ? `${degC(v.T)}: above T_0, no voiding` : `${degC(v.T)}: ${fmt.sig(100 * v.relTest, 2)} % of the maximum rate`), set: { T: 190 }, show: ['use'], duration: 1,
         task: 'An accelerated test is normally run as hot as possible. The teal point on the curve at 105 °C marks the product in use. Raise the <b>Storage (test) temperature <i>T</i></b> until the test runs <i>slower</i> than the product in use – the acceleration written under the plot falls below 1 ×.',
         goal: v => v.T > v.Tp && v.AF < 1, solution: { T: 250 },

@@ -166,7 +166,7 @@
       { name: 'Uneven film', caption: 'Clear at the thinnest place, metal left at the thickest', from: { T: 25, u: 10, t: 0 }, set: { T: 25, u: 10, t: 150 }, duration: 3,
         ask: { q: 'The film is 500 nm ± 10 % thick across the wafer. You stop the etch when the thinnest place has just cleared. What do you find at the thickest place?',
           options: ['It is clear as well: the etch rate is the same everywhere', 'A thin metal film still joins neighbouring lines', 'The line there is already etched away'], correct: 1 },
-        text: v => `After ${secS(v.t)} the etch has removed ${nmS(v.r)} everywhere. That clears the ${nmS(v.thin.h)} film at the thinnest place, but ${nmS(v.thick.rem)} of the ${nmS(v.thick.h)} film remain at the thickest: every line there is connected to its neighbours. The shaded red band in the lower plot marks the time during which the film clears, place by place.` },
+        text: v => `After ${secS(v.t)} the etch has removed ${nmS(v.r)} everywhere. That clears the ${nmS(v.thin.h)} film at the thinnest place, but ${nmS(v.thick.rem)} of the ${nmS(v.thick.h)} film remain at the thickest: every line there is connected to its neighbours. The shaded red band in the lower plot on the right (on a phone, swipe the figure) marks the time during which the film clears, place by place.` },
       { name: 'Over-etch', caption: v => `${v.over >= 0 ? pctS(v.over) + ' over-etch' : 'not cleared'}: top of the line ${v.gone ? 'gone' : umS(v.top)}`, set: { T: 25, u: 10, t: 150 }, duration: 1,
         task: 'Lengthen the <b>Etch time</b> until the thickest place is clear too. Keep the over-etch at 20 % or less; it is written under the two cross-sections.',
         goal: v => v.clearAll && v.over <= 0.2 + 1e-9, solution: { t: 190 },

@@ -181,7 +181,7 @@
       { name: 'Temperature', caption: 'Hotter → more n_i → smaller V_{bi}', from: { V: 0, T: 300 }, set: { V: 0, T: 450 }, duration: 2,
         ask: { q: 'The junction is heated from 300 K to 450 K. In V<sub>bi</sub> = (kT/q)·ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²) the factor kT/q grows, and n<sub>i</sub> grows as well. What happens to the built-in voltage?',
           options: ['It rises', 'It stays about the same', 'It falls'], correct: 2 },
-        text: v => `At ${fmt.num(v.T, 0)} K n<sub>i</sub> has grown to ${conc(v.ni)} and V<sub>bi</sub> has dropped to ${volt(v.Vbi)}: kT grows only in proportion to T, but ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²) shrinks much faster, because n<sub>i</sub> rises by orders of magnitude (lower plot).` },
+        text: v => `At ${fmt.num(v.T, 0)} K n<sub>i</sub> has grown to ${conc(v.ni)} and V<sub>bi</sub> has dropped to ${volt(v.Vbi)}: kT grows only in proportion to T, but ln(N<sub>A</sub>N<sub>D</sub>/n<sub>i</sub>²) shrinks much faster, because n<sub>i</sub> rises by orders of magnitude (lower plot on the right; on a phone, swipe the figure).` },
       { name: 'Turning intrinsic', view: 'right', caption: 'When n_i approaches the doping, the junction fades', set: { T: 450 }, duration: 1,
         task: 'Heat the junction further: raise the <b>Temperature <i>T</i></b> until n<sub>i</sub> reaches one tenth of the doping of the lightly doped side. In the lower plot the yellow dot on the n<sub>i</sub>(T) curve climbs towards the dotted N<sub>D</sub> line.',
         goal: v => v.ni >= 0.1 * Math.min(v.NA, v.ND), solution: { T: 480 },

@@ -84,7 +84,7 @@
       p.text('solvent', -6.63, 0.62, { size: 0.18, color: C.text });
       p.text(warming ? `wafer still warming up (${timeS(v.warmup - v.t)} to go)` : `${timeS(v.tEff)} at ${degC(v.T)}: ${wt(v.w)} solvent left`,
         -5.6, 0.62, { size: 0.19, color: C.text, bold: true });
-      if (!warming) p.text(`film ${pc(1 - v.thick)} thinner`, -5.6, 0.37, { size: 0.19, color: C.text, bold: true });
+      if (!warming) p.text(`film ${pc(1 - v.thick)} thinner${p.vis('pac') > 0.5 ? ` · PAC lost ${pc(v.pacLost)}` : ''}`, -5.6, 0.37, { size: 0.19, color: C.text, bold: true });
 
       // ---------------------------------------------------------- result vs bake temperature at this bake time
       const at = p.axes({ x: -5.85, y: -2.7, w: 4.9, h: 2.55, xr: [60, 130], yr: [0, 30], grid: true, size: 0.19,
@@ -155,7 +155,7 @@
       { name: 'Temperature sets the plateau', caption: v => `${degC(v.T)}: plateau at ${wt(v.plateau)}`, set: { mode: 'hotplate', T: 100, t: 60 }, show: ['data'], duration: 2.5,
         task: 'Back to a bake of one minute. At 100 °C no bake time brings the film below 13.8 wt% solvent. Raise the <b>Bake temperature <i>T</i></b> until the film dries to 13.5 wt% or less.',
         goal: v => v.w <= 13.5, solution: { T: 110 },
-        text: v => `At ${degC(v.T)} the film dries to ${wt(v.w)} within ${timeS(v.tEff)}; at 70 °C the same time leaves ${wt(SB.solvent(70, v.tEff))}. The points are measurements on a hotplate at 70, 90 and 110 °C (Gardiner et al. 1997), the curves the empirical law fitted to them. A reproducible bake temperature matters more than anything else – a few degrees change the solvent content, and with it the development rate and the linewidth.` },
+        text: v => `At ${degC(v.T)} the film dries to ${wt(v.w)} within ${timeS(v.tEff)}; at 70 °C the same time leaves ${wt(SB.solvent(70, v.tEff))}. The points in the plot against bake time (on the right; on a phone, swipe the figure) are measurements on a hotplate at 70, 90 and 110 °C (Gardiner et al. 1997), the curves the empirical law fitted to them. A reproducible bake temperature matters more than anything else – a few degrees change the solvent content, and with it the development rate and the linewidth.` },
       { name: 'Too hot', caption: v => `${degC(v.T)}: ${pc(v.pacLost)} of the photoactive compound is destroyed`, from: { mode: 'hotplate', T: 100, t: 60 }, set: { mode: 'hotplate', T: 125, t: 90 }, show: ['pac'], duration: 2.5,
         ask: { q: 'Why not simply bake hotter? Heat also decomposes the photoactive compound of the resist. One minute at 100 °C destroys about 0.4 % of it. A bake of 90 s at 125 °C would leave only about 8.5 wt% solvent – how much of the photoactive compound does it destroy?',
           options: ['About the same: 0.4 %', 'A little more: about 1 %', 'Almost twenty times as much: about 7 %'], correct: 2 },

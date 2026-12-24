@@ -149,7 +149,7 @@
 
     steps: [
       { name: 'Pumping out the volume', caption: 'p = p₀·exp(−S_{eff}·t/V): seconds for the gas in the volume', set: { V: 100, mat: 'ss', S: 300, d: 10, l: 30, tc: 5, target: 1e-5 }, show: ['parts'], duration: 1.5,
-        text: v => `After roughing to 1 Pa, a high-vacuum pump (here ${ls(v.S)}) takes over. The gas in the volume is removed almost exponentially (blue dashed: the volume alone, without gas from the walls). Once the flow in the pipe is molecular, the time constant is τ = V/S<sub>eff</sub> = ${dur(v.tau)}; at the start the pipe conducts more and the pressure falls faster. After a few seconds the volume itself is empty. Gas molecules in the chamber are drawn schematically, fewer as the pressure falls.` },
+        text: v => `After roughing to 1 Pa, a high-vacuum pump (here ${ls(v.S)}) takes over. The gas in the volume is removed almost exponentially (blue dashed curve in the plot on the right: the volume alone, without gas from the walls). Once the flow in the pipe is molecular, the time constant is τ = V/S<sub>eff</sub> = ${dur(v.tau)}; at the start the pipe conducts more and the pressure falls faster. After a few seconds the volume itself is empty. Gas molecules in the chamber are drawn schematically, fewer as the pressure falls.` },
       { name: 'The pipe limits the pump', caption: '1/S_{eff} = 1/S + 1/C – a narrow pipe wastes a big pump', set: { d: 3, l: 100 }, duration: 2,
         ask: { q: 'The pump is moved away from the chamber: the pipe between them is now 3 cm wide and 100 cm long instead of 10 cm × 30 cm. How much pumping speed is left at the chamber?',
           options: ['Almost as much as before: about 140 L/s', 'About 30 L/s', 'About 3 L/s'], correct: 2 },

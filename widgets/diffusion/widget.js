@@ -130,6 +130,8 @@
       p.layer('junction', () => {
         if (v.xj2 > 0 && v.xj2 < xmax) ax.place(`x_j = ${um(v.xj2)}`, ax.around(v.xj2, v.NB, 0.14), { color: C.yellow, size: 0.23, key: 'xj' });
       });
+      // the two diffusion lengths compared, under the plot (a phone shows this half of the figure alone)
+      if (v.Dt2 > 0) p.text(`√(D₂t₂) = ${um(Math.sqrt(v.Dt2))} = ${fmt.sig(Math.sqrt(v.ratio), 2)} × √(D₁t₁)`, ax.x + ax.w / 2, -3.8, { size: 0.19, color: C.text, align: 'center' });
     },
 
     readout: v => MFW.chars([
@@ -156,7 +158,7 @@
           options: ['Nothing – without a source there is no diffusion', 'The junction moves deeper, the surface concentration stays at the solid solubility', 'The junction moves deeper and the surface concentration drops'], correct: 2 },
         text: v => `With the source removed and the surface sealed, the wafer is heated again, here ${mins(v.t2)} at ${v.T2} °C. The dopant keeps diffusing, but the dose Q = ${fmt.sci(v.Q, 2)} cm⁻² stays constant, so the profile flattens: the surface concentration drops to ${conc(v.Cs2)} and the junction moves to ${um(v.xj2)}. The dashed curve is the profile after predeposition.` },
       { name: 'Gaussian approximation', view: 0.93, caption: 'Gaussian is good once D₂t₂ ≫ D₁t₁', set: { T2: 1100, t2: 60 }, show: ['gauss'], duration: 1,
-        task: 'Hand calculations treat the predeposited dose as a thin sheet at the surface, which gives a Gaussian (dotted). After this drive-in it lies on the exact profile (yellow, solid). Lower the <b>drive-in temperature T<sub>2</sub></b> until the two curves separate: until the drive-in diffusion length √(D₂t₂) in the readout is less than twice the predeposition one, √(D₁t₁).',
+        task: 'Hand calculations treat the predeposited dose as a thin sheet at the surface, which gives a Gaussian (dotted). After this drive-in it lies on the exact profile (yellow, solid). Lower the <b>drive-in temperature T<sub>2</sub></b> until the two curves separate: until the drive-in diffusion length √(D₂t₂), written under the plot, is less than twice the predeposition one, √(D₁t₁).',
         goal: v => v.Dt2 > 0 && v.Dt2 < 4 * v.Dt1, solution: { T2: 960 },
         text: v => {
           const arg = v.Q / (v.NB * Math.sqrt(Math.PI * v.Dt2 * 1e-8)), xg = v.Dt2 > 0 && arg > 1 ? Math.sqrt(4 * v.Dt2 * Math.log(arg)) : 0;

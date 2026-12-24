@@ -116,6 +116,8 @@
         p.text('diffusion', lx2 + 0.38, ly, { size: 0.18, color: C.text });
       });
       const peakLab = v.Tp <= TMAX ? `maximum at ${degC(v.Tp)}` : `maximum at ${degC(v.Tp)}, beyond the axis`, wPk = p.measure(peakLab, 0.19), xPk = Math.max(ax.x + 0.1 + wPk / 2, Math.min(ax.X(v.Tp), ax.X(P.T0) - 0.1 - wPk / 2));   // centre kept between the y axis and the T₀ line
+      // the acceleration of the test against use, under the plot (a phone shows this half of the figure alone)
+      if (!v.above) p.alpha(p.vis('use'), () => p.text(`test at ${degC(v.T)}: ${times(v.AF)} as fast as use at ${degC(v.Tuse)}`, ax.x + ax.w / 2, -3.8, { size: 0.19, color: C.teal, align: 'center' }));
       ax.place(peakLab, [[ax.X(v.Tp), ax.Y(1) + 0.2, 'center'], [xPk, ax.Y(1) + 0.35, 'center'], [ax.X(v.Tp) + 0.15, ax.Y(1) + 0.2, 'left'], [ax.X(v.Tp) - 0.15, ax.Y(1) + 0.2, 'right']], { color: C.text, size: 0.19, key: 'peak', inside: false });
     },
 
@@ -142,7 +144,7 @@
         goal: v => Math.abs(v.T - v.Tp) <= 5, solution: { T: 190 },
         text: v => `In between, the rate has a maximum, where N/(T<sub>0</sub> − T) = E<sub>a</sub>/kT²: here at ${degC(v.Tp)}. The lower plot shows the same thing as a time to failure – a bathtub with its shortest life at this temperature. This is unusual: for almost every other failure mechanism hotter simply means faster.` },
       { name: 'Hotter is slower', view: 'right', caption: v => (v.above ? `${degC(v.T)}: above T_0, no voiding` : `${degC(v.T)}: ${fmt.sig(100 * v.relTest, 2)} % of the maximum rate`), set: { T: 190 }, show: ['use'], duration: 1,
-        task: 'An accelerated test is normally run as hot as possible. The teal point on the curve at 105 °C marks the product in use. Raise the <b>Storage (test) temperature <i>T</i></b> until the test runs <i>slower</i> than the product in use – the acceleration AF in the readout falls below 1.',
+        task: 'An accelerated test is normally run as hot as possible. The teal point on the curve at 105 °C marks the product in use. Raise the <b>Storage (test) temperature <i>T</i></b> until the test runs <i>slower</i> than the product in use – the acceleration written under the plot falls below 1 ×.',
         goal: v => v.T > v.Tp && v.AF < 1, solution: { T: 250 },
         text: v => (v.above
           ? `At ${degC(v.T)} the line is above its stress-free temperature T<sub>0</sub> = ${degC(v.p.T0)}: the tensile stress is gone and no void grows at all. Already somewhat below T<sub>0</sub> the stress has relaxed so far that a test runs slower than the product in use at ${degC(v.Tuse)}, and would pass a metallisation that fails in the field. A stress-migration bake has to be placed near the maximum, typically at 150–200 °C.`

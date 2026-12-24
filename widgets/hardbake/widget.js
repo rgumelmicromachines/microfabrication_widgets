@@ -36,7 +36,7 @@
     freeText: v => `Explore – ${v.RS.short} at ${degC(v.T)}: ${status(v)[0]}. ${v.flows ? 'Press <b>▶ Run reflow</b> on the picture to watch the profile round.' : v.soft === 'none' ? '' : 'Raise the <b>Bake temperature</b> above the softening range to let it flow.'} Removal afterwards: ${REMOVAL[v.level]}.`,
 
     params: {
-      resist: { value: 'az1500', label: 'Resist', options: { az1500: 'AZ 1500 / 4500 / 9260 (softens from 100–110 °C)', eci: 'AZ ECI 3000 (110–120 °C)', mir: 'AZ 701 MiR / AZ 5214 E (130–135 °C)', neg: 'Cross-linked negative resist (no reflow)' } },
+      resist: { value: 'az1500', label: 'Resist (softening range)', options: { az1500: 'AZ 1500, 4500, 9260: 100–110 °C', eci: 'AZ ECI 3000: 110–120 °C', mir: 'AZ 701 MiR, AZ 5214 E: 130–135 °C', neg: 'Negative, cross-linked: no reflow' } },
       T: { value: 130, min: 80, max: 200, step: 5, label: 'Bake temperature <i>T</i>', format: degC },
       shape: { value: 'line', label: 'Structure', options: { line: 'Long line (cross-section)', disc: 'Cylinder (melts into a lens)' } },
       w: { value: 10, min: 5, max: 100, step: 1, label: 'Width or diameter <i>w</i>', unit: 'µm', digits: 0 },
@@ -55,7 +55,7 @@
       const [msg, colr] = status(v);
       p.text(`${what(v)} – to scale`, X0, 3.72, { size: 0.19, color: C.muted });
       p.text(`${degC(v.T)}: ${msg}`, X0, 3.44, { size: 0.19, color: colr, bold: true });
-      if (v.soft !== 'none' && !asking(v, w)) p.text(`${v.done ? 'now' : 'fully flowed it would be'}: apex ${um(v.s)}, θ = ${deg(v.theta)}, R = ${umL(v.R)}`, X0, 3.16, { size: 0.19, color: v.done ? C.text : C.muted });
+      if (v.soft !== 'none' && !asking(v, w)) p.text(`${v.done ? 'now' : 'fully flowed it would be'}: apex ${um(v.s)}, θ = ${deg(v.theta)}, R = ${umL(v.R)}${v.shape === 'disc' ? `, f = ${umL(v.f)}` : ''}`, X0, 3.16, { size: 0.19, color: v.done ? C.text : C.muted });
       const ext = v.over ? v.R : v.a;                                        // half-width of the widest outline
       const k = w.smooth('k', Math.min((X1 - X0) / (2.5 * ext), (YT - ys - 0.35) / Math.max(v.h, v.s)), { log: true });   // scene units per µm
       const P = ([x, y]) => [XC + x * k, ys + y * k];
@@ -166,7 +166,7 @@
           options: ['It stays 5 µm high', 'Also 1.4 times: 7 µm', 'About 1.9 times: 9.5 µm'], correct: 2 },
         text: v => `The cap is ${um(v.s)} high, ${fmt.num(v.ratio, 2)} times the cylinder. A cap holds less volume for its height than a segment holds area, V = (π/6)·s·(3a² + s²) with the base radius a, so the same resist has to pile up higher: twice the cylinder height for a flat lens, 1.5 times for a hemisphere. Measured lenses are 1.3 to 1.7 times as high as their cylinders (Nussbaum et al.), because the resist loses solvent and volume while it melts.` },
       { name: 'A microlens', caption: v => `R = ${umL(v.R)}, f = ${umL(v.f)}`, set: { resist: 'az1500', T: 130, shape: 'disc', w: 50, h: 5, phi: 1 }, duration: 1,
-        task: 'The cap is a plano-convex lens with the focal length f = R/(n − 1). Change the <b>Resist thickness</b> until the 50 µm lens has a focal length of 100 µm (± 5 µm).',
+        task: 'The cap is a plano-convex lens with the focal length f = R/(n − 1). Change the <b>Resist thickness</b> until the 50 µm lens has a focal length of 100 µm (± 5 µm). The line above the lens gives f.',
         goal: v => v.shape === 'disc' && v.done && Math.abs(v.f - 100) <= 5, solution: { h: 2.6 },
         text: v => `A cylinder ${um(v.h)} high gives a cap ${um(v.s)} high with R = ${umL(v.R)} and, with n = ${fmt.num(v.n, 3)} (unexposed AZ 1500 at 633 nm, data sheet), f = ${umL(v.f)}. Less resist gives a flatter cap, a larger radius and a longer focal length. The coating thickness and the diameter on the mask therefore set the focal length, provided the reflow runs to its end.` },
       { name: 'Your turn', caption: 'Line or lens, bake and removal', duration: 1,

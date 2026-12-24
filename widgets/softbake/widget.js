@@ -50,7 +50,9 @@
       const tAnim = (nowMs() - T0) / 1000, oven = v.mode === 'oven', warming = oven && v.t < v.warmup;
       // ---------------------------------------------------------- the bake (schematic)
       const x0 = -5.9, x1 = -1.6, yP = 1.05, yW = 1.4, yR = 1.58, hR = 0.62;
-      p.text(`${oven ? 'convection oven' : 'hotplate'} (schematic; film thickness relative to the as-spun film)`, -6.85, 3.5, { size: 0.19, color: C.muted });
+      // two short lines here and under the plate: each ends before the middle of the figure, where a phone cuts the view
+      p.text(`${oven ? 'convection oven' : 'hotplate'} (schematic)`, -6.85, 3.56, { size: 0.19, color: C.muted });
+      p.text('film thickness relative to the as-spun film', -6.85, 3.3, { size: 0.19, color: C.muted });
       const heat = 0.2 + 0.6 * (v.T - 60) / 70;
       if (oven) {
         p.box(x0 - 0.9, yP - 0.1, x1 + 0.45, 3.2, { stroke: C.greyB, width: 2 });
@@ -80,8 +82,9 @@
       }
       p.dot(-6.75, 0.62, { r: 0.045, color: C.teal });
       p.text('solvent', -6.63, 0.62, { size: 0.18, color: C.text });
-      p.text(warming ? `wafer still warming up (${timeS(v.warmup - v.t)} to go)` : `${timeS(v.tEff)} at ${degC(v.T)}: ${wt(v.w)} solvent left, film ${pc(1 - v.thick)} thinner`,
+      p.text(warming ? `wafer still warming up (${timeS(v.warmup - v.t)} to go)` : `${timeS(v.tEff)} at ${degC(v.T)}: ${wt(v.w)} solvent left`,
         -5.6, 0.62, { size: 0.19, color: C.text, bold: true });
+      if (!warming) p.text(`film ${pc(1 - v.thick)} thinner`, -5.6, 0.37, { size: 0.19, color: C.text, bold: true });
 
       // ---------------------------------------------------------- result vs bake temperature at this bake time
       const at = p.axes({ x: -5.85, y: -2.7, w: 4.9, h: 2.55, xr: [60, 130], yr: [0, 30], grid: true, size: 0.19,

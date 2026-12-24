@@ -88,6 +88,8 @@
         p.path(wall, { color: C.white, width: 2.2, noOcc: true });
       });
       p.box(X0, YB, X1, yC, { stroke: C.axis, width: 1, noOcc: true });
+      // what comes back from below the resist, written into the substrate (a phone shows this half of the figure alone)
+      p.text(`R_2 = ${pct(v.R2)}`, X0 + 0.1, (YB + YS) / 2, { size: 0.17, color: C.text });
 
       // intensity against height, same vertical scale
       p.line(XA, YB, XB, YB, { color: C.axis, width: 2, cap: 'butt' });
@@ -118,7 +120,9 @@
         p.line(XB + 0.08, ya, xd + 0.08, ya, { color: C.text, width: 1.5 });
         p.line(XB + 0.08, yb, xd + 0.08, yb, { color: C.text, width: 1.5 });
         p.line(xd, ya, xd, yb, { color: C.text, width: 1.5 });
-        p.text(`λ/2n = ${nmS(v.period)}`, xd + 0.14, (ya + yb) / 2, { size: 0.19, color: C.text });
+        // in two short lines: the label ends before the middle of the figure, where a phone cuts the view
+        p.text('λ/2n =', xd + 0.14, (ya + yb) / 2 + 0.13, { size: 0.19, color: C.text });
+        p.text(nmS(v.period), xd + 0.14, (ya + yb) / 2 - 0.13, { size: 0.19, color: C.text });
       }
       // keys under the two panels
       let cx = X0;
@@ -132,8 +136,9 @@
       chip('mask', MAT.chrome.fill, MAT.chrome.stroke);
       if (v.duE > 0) chip(UNDER[v.sub], v.sub === 'ox' ? MAT.sio2.fill : barc.fill, v.sub === 'ox' ? MAT.sio2.stroke : barc.stroke);
       if (v.tarc) chip('top coating', tarc.fill, tarc.stroke);
-      p.line(cx, -3.78, cx + 0.3, -3.78, { color: C.white, width: 2.2, noOcc: true });
-      p.text('sidewall (schematic)', cx + 0.38, -3.78, { size: 0.18, color: C.text });
+      // the sidewall in a row of its own: with both coatings the row of materials is as long as half the figure
+      p.line(X0, -3.52, X0 + 0.3, -3.52, { color: C.white, width: 2.2, noOcc: true });
+      p.text('sidewall (schematic)', X0 + 0.38, -3.52, { size: 0.18, color: C.text });
       // key of the intensity plot
       const kyI = 3.42;
       p.line(XA, kyI, XA + 0.35, kyI, { color: C.yellow, width: v.sigma > 0 ? 2 : 3.2, dash: v.sigma > 0 ? EXP_DASH : null, noOcc: true });
@@ -227,7 +232,7 @@
           options: ['The swing grows: more light survives the way down and back', 'The swing shrinks: less light is absorbed', 'Nothing: the swing is set by the two reflectivities'], correct: 0 },
         text: v => `The wave from the substrate crosses the film twice before it meets the reflection at the surface, and loses the factor e^{−αD} in amplitude on the way. The analytical swing ratio is S = 4√(R_1R_2)·e^{−αD}: with α = ${alS(v.alpha)} it is ${pct0(v.S)}, with 1.23 /µm it was 17 %. A dyed resist uses this the other way round: more absorption, less swing, at the price of less light at the bottom of the film (Mack 1994, 1999).` },
       { name: 'A coating under the resist', caption: v => `${v.sub === 'barc' ? nmS(v.du) + ' of bottom coating' : SW.SUBSTRATES[v.sub].name}: R_2 = ${pct(v.R2)}`, set: { sub: 'si', du: 100, D: 1117, alpha: 1.23, tarc: false, spec: 'i', sigma: 0 }, duration: 1,
-        task: 'Remove the reflection at its source. Choose <b>Bottom anti-reflective coating on silicon</b> under the resist and find a coating thickness of at most 200 nm that brings the reflectivity under the resist, R₂, below 3 %.',
+        task: 'Remove the reflection at its source. Choose <b>Bottom anti-reflective coating on silicon</b> under the resist and find a coating thickness of at most 200 nm that brings the reflectivity under the resist, R₂, below 3 %. R₂ is written in the substrate of the cross-section.',
         goal: v => v.sub === 'barc' && v.du <= 200 && v.R2 < 0.03, solution: { sub: 'barc', du: 170 },
         text: v => `${v.sub === 'barc' ? `With ${nmS(v.du)} of coating only ${pct(v.R2)} of the light returns into the resist` : `Here ${pct(v.R2)} of the light returns into the resist`}. The swing ratio is ${pct(v.S)}, against 17 % on bare silicon. The stripes are weaker too, but less so: their amplitude follows √R_2, and the modulation above the substrate is still ${pct0(v.ripple)} (bare silicon: 89 %). The coating absorbs (index 1.8 − 0.2i in this example), and at the right thickness the reflection from its top cancels what still returns from the silicon. At 100 nm the same coating reflects 11 %.` },
       { name: 'Post-exposure bake', caption: v => `σ = ${nmS(v.sigma)}: modulation ${pct0(v.rippleS)} after the bake`, from: { sub: 'si', du: 100, D: 1117, alpha: 1.23, tarc: false, spec: 'i', sigma: 0 }, set: { sigma: 40 }, duration: 3,

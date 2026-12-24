@@ -269,7 +269,8 @@
         p.text(`dry film t = ${um(v.t)}`, xd + 0.12, SYs + 0.4 * v.t * kf, { size: 0.18, color: C.yellowA, bold: true });   // A step: the liquid resist can lie behind this label
       const sb = w.nice('sb', [0.5, 1, 2, 5, 10, 20], 0.35 / kf);
       p.line(SXe + 0.45, SYs, SXe + 0.45, SYs + sb * kf, { color: C.white, width: 3 });
-      p.text(um(sb), SXe + 0.45, SYs + sb * kf + 0.06, { size: 0.17, color: C.text, align: 'center', baseline: 'bottom' });
+      // along the bar, on its inner side: a label across its top would cross the middle of the figure, where a phone cuts the view
+      p.text(um(sb), SXe + 0.29, SYs + sb * kf / 2, { size: 0.17, color: C.text, align: 'center', rotate: 90 });
       p.text('liquid film schematic · dry film to scale', SX0, SYb - 0.2, { size: 0.17, color: C.muted });
       p.text('rotation 50× slower', Lx1 - 0.1, SYb - 0.2, { size: 0.17, align: 'right', color: C.muted });
       p.layer('bead', () => {

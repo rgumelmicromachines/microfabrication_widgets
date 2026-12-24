@@ -1,6 +1,7 @@
 # Publishes the site to GitHub Pages on every push to main.
-# Only what the pages load is published: index.html, assets/ and widgets/. Notes (HANDOVER.md, CLAUDE.md, …),
-# tests/ and tools/ stay in the repository but are not served. The physics checks must pass before anything goes live.
+# Only what the pages load is published: index.html, assets/ and widgets/, and for search engines robots.txt and
+# sitemap.xml (both written by tools/head.py). Notes (HANDOVER.md, CLAUDE.md, …), tests/ and tools/ stay in the
+# repository but are not served. The physics checks must pass before anything goes live.
 name: Publish site
 
 on:
@@ -33,6 +34,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html assets widgets _site/
+          cp robots.txt sitemap.xml _site/ || true    # for search engines; a missing file must not stop the release
           rm -f _site/assets/thumbs/README.md
 
       - uses: actions/configure-pages@v6

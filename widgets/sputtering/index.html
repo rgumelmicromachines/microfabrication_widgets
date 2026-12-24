@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sputter yield: ion energy, target and angle · Microfabrication Interactive</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
+<meta name="description" content="Interactive sputter yield: atoms removed per ion against ion energy, ion mass, target material and angle of incidence, with measured yields and thresholds, and the erosion rate of the target.">
+<style>html{background:#ffffff;color-scheme:light}html[data-theme="dark"]{background:#0d1116;color-scheme:dark}</style>
+<script>(function(){var t=null;try{t=localStorage.getItem('mfw-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.classList.add('mfw-js')})();</script>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preload" href="../../assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/mfw.css?v=9c62b3bde1">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../../index.html" aria-label="Microfabrication Interactive – contents"><span class="brand-name">Microfabrication</span> <span class="brand-sub">Interactive</span></a>
+  <span class="crumb">Thin films</span>
+  <span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" data-mfw-theme-toggle aria-label="Switch theme"></button>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <h1>Sputter yield: ion energy, target and angle</h1>
+    <p class="lede">In sputtering, ions knock atoms out of a target, and these atoms form the film on the wafer. How many atoms one ion removes, the sputter yield, depends on the energy and the mass of the ion, on the target material and on the angle at which the ion arrives. The figure gives the yield for four noble-gas ions on twelve targets next to measured values, and the rate at which the target wears away.</p>
+  </div>
+
+  <div id="app"></div>
+
+  <section class="article">
+    <article class="card">
+      <h2>Key equations</h2>
+      <p>Sputter yield: atoms removed per incident ion.</p>
+      <div class="tex-display">Y = \frac{\text{atoms removed}}{\text{incident ions}}</div>
+      <p>Yield at normal incidence, empirical formula of Yamamura and Tawara (their eq. 15). <span class="tex">S_n(E)</span> is the nuclear stopping cross-section of the ion in the target, <span class="tex">U_s</span> the binding energy of a surface atom (the heat of sublimation), <span class="tex">\varepsilon</span> the reduced energy; <span class="tex">Q</span>, <span class="tex">W</span> and <span class="tex">s</span> are fitted for each target, and <span class="tex">\Gamma = W/(1 + (M_1/7)^3)</span>:</p>
+      <div class="tex-display">Y(E) = 0.042\,\frac{Q(Z_2)\,\alpha^{*}(M_2/M_1)}{U_s}\,\frac{S_n(E)}{1 + \Gamma\,k_e\,\varepsilon^{0.3}}\left[1 - \sqrt{\frac{E_{th}}{E}}\,\right]^{s}</div>
+      <p>Energy transfer factor of a head-on collision between the ion (mass <span class="tex">M_1</span>) and a target atom (<span class="tex">M_2</span>), and the threshold energy of the fit (their eqs. 19 and 18):</p>
+      <div class="tex-display">\gamma = \frac{4M_1M_2}{(M_1+M_2)^2}, \qquad \frac{E_{th}}{U_s} = \frac{6.7}{\gamma}\ \ (M_1 \ge M_2), \qquad \frac{E_{th}}{U_s} = \frac{1 + 5.7\,(M_1/M_2)}{\gamma}\ \ (M_1 \le M_2)</div>
+      <p>Angle of incidence <span class="tex">\theta</span>, measured from the surface normal: formula of Yamamura, Itikawa and Itoh as Gorrilla et al. print it (their eqs. 1–4 and 7):</p>
+      <div class="tex-display">\frac{Y(\theta)}{Y(0)} = \cos^{-f}\theta\,\exp\!\left[-\Sigma\left(\cos^{-1}\theta - 1\right)\right], \qquad \Sigma = f\cos\theta_{opt}</div>
+      <div class="tex-display">f = f_s\left(1 + 2.5\,\frac{1-\zeta}{\zeta}\right), \qquad \zeta = 1 - \sqrt{\frac{E_{th\text{-}ang}}{E}}, \qquad \theta_{opt} = 90^\circ - 286\,\psi^{0.45}</div>
+      <p>Here <span class="tex">\cos^{-1}\theta</span> stands for <span class="tex">1/\cos\theta</span>. The remaining quantities (<span class="tex">\alpha^{*}</span>, <span class="tex">k_e</span>, <span class="tex">S_n</span>, <span class="tex">\varepsilon</span>, <span class="tex">E_{th\text{-}ang}</span>, <span class="tex">\psi</span>) are written out with their equation numbers in the header of <a href="model.js?v=e5c91a9005">model.js</a>.</p>
+      <p>Erosion of the target under an ion current density <span class="tex">J</span> of singly charged ions: ions per area and time, times atoms per ion, divided by atoms per volume (a counting argument, not taken from a source):</p>
+      <div class="tex-display">v = \frac{J}{e}\cdot Y\cdot\frac{M}{\rho\,N_A}</div>
+      <table>
+        <tr><th>Target</th><th><span class="tex">M</span> (u)</th><th><span class="tex">\rho</span> (g/cm³)</th><th><span class="tex">U_s</span> (eV)</th><th><span class="tex">Q</span></th><th><span class="tex">W</span></th><th><span class="tex">s</span></th><th><span class="tex">E_{th}</span>, fit, Ar⁺ (eV)</th><th><span class="tex">E_{th}</span>, measured, Ar⁺ (eV)</th><th><span class="tex">Y</span>, Ar⁺ 500 eV</th><th>erosion at 1 mA/cm² (nm/min)</th></tr>
+        <tr><td>Al</td><td>26.98</td><td>2.70</td><td>3.39</td><td>1.0</td><td>2.17</td><td>2.5</td><td>24</td><td>13</td><td>0.91</td><td>57</td></tr>
+        <tr><td>Si</td><td>28.09</td><td>2.33</td><td>4.63</td><td>0.66</td><td>2.32</td><td>2.5</td><td>32</td><td>–</td><td>0.41</td><td>31</td></tr>
+        <tr><td>Ti</td><td>47.87</td><td>4.51</td><td>4.85</td><td>0.54</td><td>2.57</td><td>2.5</td><td>28</td><td>20</td><td>0.47</td><td>31</td></tr>
+        <tr><td>Cr</td><td>52.00</td><td>7.19</td><td>4.10</td><td>0.93</td><td>1.44</td><td>2.5</td><td>22</td><td>22</td><td>1.10</td><td>49</td></tr>
+        <tr><td>Ni</td><td>58.69</td><td>8.91</td><td>4.44</td><td>0.94</td><td>1.33</td><td>2.5</td><td>22</td><td>21</td><td>1.11</td><td>45</td></tr>
+        <tr><td>Cu</td><td>63.55</td><td>8.93</td><td>3.49</td><td>1.0</td><td>0.73</td><td>2.5</td><td>17</td><td>17</td><td>1.68</td><td>74</td></tr>
+        <tr><td>Mo</td><td>95.95</td><td>10.22</td><td>6.82</td><td>0.85</td><td>2.39</td><td>2.8</td><td>28</td><td>24</td><td>0.67</td><td>39</td></tr>
+        <tr><td>Ag</td><td>107.87</td><td>10.50</td><td>2.95</td><td>1.08</td><td>1.03</td><td>2.8</td><td>12</td><td>15</td><td>2.70</td><td>173</td></tr>
+        <tr><td>Ta</td><td>180.95</td><td>16.67</td><td>8.1</td><td>0.56</td><td>2.84</td><td>2.8</td><td>31</td><td>26</td><td>0.40</td><td>27</td></tr>
+        <tr><td>W</td><td>183.84</td><td>19.25</td><td>8.9</td><td>0.72</td><td>2.14</td><td>2.8</td><td>34</td><td>33</td><td>0.44</td><td>26</td></tr>
+        <tr><td>Pt</td><td>195.08</td><td>21.45</td><td>5.84</td><td>1.03</td><td>3.21</td><td>2.5</td><td>22</td><td>25</td><td>1.25</td><td>71</td></tr>
+        <tr><td>Au</td><td>196.97</td><td>19.28</td><td>3.81</td><td>1.08</td><td>1.64</td><td>2.8</td><td>15</td><td>20</td><td>2.16</td><td>137</td></tr>
+      </table>
+      <p class="note"><span class="tex">U_s</span>, <span class="tex">Q</span>, <span class="tex">W</span>, <span class="tex">s</span>: Yamamura &amp; Tawara, Table 1. Measured thresholds: Stuart and Wehner, as tabulated in the <i>Handbook of Thin Film Technology</i> (silicon is not in that table). Atomic weights: IUPAC 2024. Densities: NPL. The last three calculated columns come from the model of this page.</p>
+    </article>
+
+    <article class="card tasks">
+      <h2>Try it yourself</h2>
+      <ol>
+        <li>How much of its energy can an argon ion (39.95 u) hand to a copper atom (63.55 u) in one collision, and how much to a tungsten atom (183.84 u)? Compare xenon (131.29 u) on tungsten.
+          <details><summary>Answer</summary><span class="tex">\gamma = 4\cdot39.95\cdot63.55/(39.95+63.55)^2 = 0.95</span> for argon on copper, <span class="tex">4\cdot39.95\cdot183.84/(223.79)^2 = 0.59</span> for argon on tungsten and <span class="tex">4\cdot131.29\cdot183.84/(315.13)^2 = 0.97</span> for xenon on tungsten. At 500 eV the model gives 0.44 atoms per ion for argon on tungsten and 0.59 for xenon.</details></li>
+        <li>What threshold does the fit formula give for argon on copper (<span class="tex">U_s = 3.49</span> eV)?
+          <details><summary>Answer</summary><span class="tex">M_1 \le M_2</span>, so <span class="tex">E_{th} = U_s\,(1 + 5.7\cdot39.95/63.55)/\gamma = 3.49\cdot4.58/0.948 = 16.9\ \mathrm{eV}</span>. Stuart and Wehner measured 17 eV. For aluminium the same formula gives 24 eV where 13 eV was measured: the threshold of the formula is a fitting parameter of the whole curve, and a measured threshold is an extrapolation of the lowest measured yields.</details></li>
+        <li>A copper target is sputtered by argon ions of 500 eV with 1 mA/cm². How fast does it erode?
+          <details><summary>Answer</summary>The model gives <span class="tex">Y = 1.68</span>. Ions: <span class="tex">J/e = 10^{-3}/1.602\times10^{-19} = 6.24\times10^{15}\ \mathrm{cm^{-2}s^{-1}}</span>. Copper has <span class="tex">\rho N_A/M = 8.933\cdot6.022\times10^{23}/63.55 = 8.47\times10^{22}</span> atoms per cm³. <span class="tex">v = 6.24\times10^{15}\cdot1.68/8.47\times10^{22} = 1.24\times10^{-7}\ \mathrm{cm/s} = 1.24\ \mathrm{nm/s}</span>, or 74 nm/min.</details></li>
+        <li>In the erosion track of a magnetron the current density is taken as 20 mA/cm² (500 eV argon). After how many hours is a 6 mm copper target eroded through there?
+          <details><summary>Answer</summary>Twenty times the rate of task 3: 24.7 nm/s. <span class="tex">6\times10^{6}\ \mathrm{nm}/24.7\ \mathrm{nm/s} = 2.43\times10^{5}\ \mathrm{s} = 67\ \mathrm{h}</span>. The power on that area is <span class="tex">J\cdot500\ \mathrm{V} = 10\ \mathrm{W/cm^2}</span>; the binding energy of the removed atoms, <span class="tex">Y\,U_s/E = 1.68\cdot3.49/500</span>, takes 1.2 % of it.</details></li>
+        <li>A krypton discharge delivered 5 mA/cm² of 1500 eV ions to a stainless-steel target, with a yield of 2.2 atoms per ion. Estimate the sputtering rate with the atomic densities of chromium and nickel.
+          <details><summary>Answer</summary><span class="tex">J/e = 3.12\times10^{16}\ \mathrm{cm^{-2}s^{-1}}</span>, times 2.2 gives <span class="tex">6.87\times10^{16}</span> atoms per cm² and second. Divided by <span class="tex">8.33\times10^{22}\ \mathrm{cm^{-3}}</span> (Cr) or <span class="tex">9.14\times10^{22}\ \mathrm{cm^{-3}}</span> (Ni): 8.2 or 7.5 nm/s, that is 4900 or 4500 Å/min. The handbook quotes 5000 Å/min for this experiment. The deposit grew 1.6 mm in 160 h, 1700 Å/min: the film grows more slowly than the target erodes, because the sputtered atoms spread over more than the substrate.</details></li>
+        <li>An ion-beam etcher tilts a copper sample by 60° under 500 eV argon ions. By what factor does the yield change, and by what factor the depth etched per time?
+          <details><summary>Answer</summary>Set <span class="tex">\theta = 60^\circ</span> in Explore: <span class="tex">Y(60^\circ)/Y(0) = 1.91</span>. The same beam now covers <span class="tex">1/\cos 60^\circ = 2</span> times the area, so the depth per time changes by <span class="tex">1.91\cdot0.5 = 0.96</span>. For silicon at 500 eV the model has its largest yield at 66° with a factor of 3.1.</details></li>
+      </ol>
+    </article>
+
+    <article class="card">
+      <h2>Model &amp; limitations</h2>
+      <ul>
+        <li>The yield curve is an empirical fit through measurements of many laboratories. One data set can lie far from it: the curve is between 0.50 and 1.60 times the measured argon yields drawn in the figure (35 of the 45 values within 25 %), and their source says they “may be in error by as much as 20%”. Against the semi-empirical tables of the National Physical Laboratory for neon, argon and xenon on the twelve targets, 500 eV to 10 keV, the curve is between 0.53 and 1.67 times the tabulated value.</li>
+        <li>The threshold of the formula is one of its fitting parameters. Measured thresholds hardly depend on the ion, while those of the formula rise with the ion mass: for xenon on aluminium 40 eV against 18 eV measured. Read yields below about 50 eV as a trend.</li>
+        <li>Angle of incidence: the constant <span class="tex">f_s = 1.8</span> is published in the source that was read for one pair only (xenon on aluminium) and is used here for every pair as a stand-in. The original report of Yamamura, Itikawa and Itoh could not be opened. With this choice the factor at 45° is within 23 % of the NPL tables for neon and argon, and within 17 % for xenon from 2 keV; for xenon on titanium, chromium and nickel at 500 eV it is up to 42 % lower.</li>
+        <li>The angular formula grows without limit as the energy falls to its own threshold. It is used only for <span class="tex">\zeta \ge 0.4</span> (2.8 times that threshold; the source's example has <span class="tex">\zeta = 0.43</span>). Below, the figure says “not modelled” and shows the yield at normal incidence. This limit is a choice of this page.</li>
+        <li>Flat, smooth, amorphous target. A real surface is rough, and near grazing incidence the measured yield falls well below the formula: copper under 37 keV argon was measured at 2.3 times the normal yield at 80°, where the formula gives 5.2. Single crystals have yields that depend on the orientation and are not described.</li>
+        <li>Elemental targets and noble-gas ions only: no alloys or compounds (their components sputter at different rates until the surface composition adjusts), no reactive gases, no oxide layer on the target.</li>
+        <li>The erosion rate assumes singly charged ions that all arrive with the full energy, a target at its bulk density, and no redeposition. Fast neutral atoms, which also sputter, are not counted by a current measurement.</li>
+        <li>The page gives the rate at which the target wears away. The growth rate on the wafer is lower and depends on the geometry and the gas pressure; the handbook calls its computation from the yield “extremely difficult”. For the spread of the atoms see the lesson on evaporation and line-of-sight transport.</li>
+        <li>Energy per sputtered atom counts the ion energy only; the power that sustains the discharge is not in it.</li>
+        <li>The left panel is schematic: ten ions and the atoms they remove are drawn as counts, not as trajectories, and the directions, sizes and depths have no scale. The two plots are to scale.</li>
+      </ul>
+    </article>
+
+    <article class="card refs">
+      <h2>References</h2>
+      <ul>
+        <li>Y. Yamamura, H. Tawara, “Energy dependence of ion-induced sputtering yields from monatomic solids at normal incidence”, report NIFS-DATA-23, National Institute for Fusion Science, 1995, <a href="https://www.nifs.ac.jp/report/NIFS-DATA-023.pdf">open copy</a>; published as <i>At. Data Nucl. Data Tables</i> 62 (1996) 149, <a href="https://doi.org/10.1006/adnd.1996.0005">doi:10.1006/adnd.1996.0005</a> (the journal version was not read) – yield formula (eqs. 4, 15–22), parameters (Table 1), worked example (sec. 7). In eq. 17 of the report the two mass conditions are interchanged; the worked example shows the intended assignment.</li>
+        <li>L. I. Maissel, R. Glang (eds.), <i>Handbook of Thin Film Technology</i>, McGraw-Hill, New York 1970, <a href="https://archive.org/details/HandbookOfThinFilmTech">scan</a> – ch. 3 (G. K. Wehner, G. S. Anderson): shape of the yield curve, measured thresholds (Table 1), oblique incidence and roughness, the krypton experiment of task 5; ch. 4 (L. I. Maissel): measured yields in argon (Table 2) and their accuracy, energy balance of a glow discharge (p. 4-15).</li>
+        <li>M. W. Gorrilla, L. Brieda, M. R. Nakles, A. C. Barrie, “A fast method of fully characterizing sputtering angular dependence”, AIAA paper 2008-5094, <a href="https://www.particleincell.com/files/papers/AIAA-2008-5094.pdf">open copy</a> – the angular formula of Y. Yamamura, Y. Itikawa, N. Itoh (report IPPJ-AM-26, Nagoya 1983, not read) as eqs. 1–8, with a worked example.</li>
+        <li>K. B. Cheney, E. E. Rogers, E. T. Pitkin, “Research on experimental evaluation of sputtering yield rates”, report ARL 63-125, 1963, <a href="https://archive.org/details/DTIC_AD0415285">scan</a> – measured yields of copper under 36–38.5 keV argon ions at five angles (Appendix A).</li>
+        <li>M. P. Seah et al., National Physical Laboratory, “Sputter yield values”, <a href="https://npl.co.uk/mass-spectrometry/secondary-ion/sputter-yield-values">npl.co.uk</a> – tables for Ne, Ar and Xe at 0° and 45° used as an independent check, and the densities.</li>
+        <li>T. Ono et al., report NIFS-DATA-114, <a href="https://www.nifs.ac.jp/report/NIFS-DATA-114.pdf">open copy</a> – definition of <span class="tex">R_0</span> in the angular formula.</li>
+        <li>Constants: IUPAC, Standard Atomic Weights 2024, <a href="https://ciaaw.org/atomic-weights.htm">ciaaw.org</a>; elementary charge and Avogadro constant, exact SI values.</li>
+        <li>Related lessons: <a href="../pvd/index.html">Evaporation &amp; sputtering</a> (mean free path, line of sight, thickness across the wafer), <a href="../dryetch/index.html">Dry etching</a> (ions that etch), <a href="../vacuum/index.html">Vacuum technology</a>.</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script src="../../assets/mfw.js?v=dbe2b060ce"></script>
+<script src="model.js?v=e5c91a9005"></script>
+<script src="widget.js?v=2ed68df55d"></script>
+<div id="page-end" hidden></div>
+</body>
+</html>

@@ -3184,6 +3184,33 @@ section('Cleanroom air (ISO 14644-1 class limits, settling with slip correction,
     check('page task 4: D0 = 0.62 per cm²', s5.D0, 0.62, 0.002);
     check('page task 4: 5 mm dies, 86 %', s5.yP, 0.857, 2e-3);
     check('page task 4: 20 mm dies, 8 %', s20.yP, 0.084, 3e-3); }
+  // independent check: the 1999 table, FED-STD-209E, the slip fit outside its range
+  check('the 1999 table had 37 limits: the 33 of 2015 and the four dropped ones', 33 + CR.DROPPED_1999.length, 37, 0, 0);
+  check('page task 2: ISO 6 and class 1000 meet at 0.5 µm within 0.4 %', 35300 / CR.limit(6, 0.5) - 1, 0.0038, 0, 2e-4);
+  check('FED-STD-209E, class 1000 at 5 µm: the exponent 2.2 gives 6.3 per ft³, the table 7.00 (“approximated by”)', 1000 * 0.1 ** 2.2, 6.31, 1e-3);
+  { const ar = D => { const Kn = 2 * CR.MFP / (D * 1e-6); return 1 + Kn * (1.142 + 0.558 * Math.exp(-0.999 / Kn)); };
+    truth('slip factor with the constants of Allen and Raabe (Kim et al., Table 1): within 0.6 % from 0.1 to 5 µm, within 0.5 % from 0.2 µm', [0.1, 0.2, 0.3, 0.5, 1, 2, 5].every(D => Math.abs(ar(D) / CR.slip(D) - 1) < (D < 0.2 ? 0.006 : 0.005))); }
+  check('Reynolds number of a settling 5 µm sphere (air 1.19 kg/m³)', 1.19 * CR.settle(5) * 5e-6 / CR.MU, 2.5e-4, 0.01);
+  // measured deposition velocities of cumulative counts (Whyte, Agricola & Derks 2016, Table 5) against the model
+  check('limitations: settling speed at 0.3 µm is 0.00041 cm/s', CR.settle(0.3) * 100, 0.00041, 0.012);
+  check('limitations: at 0.5 µm 0.00098 cm/s', CR.settle(0.5) * 100, 0.00098, 0.003);
+  check('limitations: at 5 µm 0.077 cm/s', CR.settle(5) * 100, 0.077, 0.005);
+  check('limitations: Whyte et al., ≥ 0.3 µm, 0.0028 cm/s – about 7 times the model', 0.0028 / (CR.settle(0.3) * 100), 6.8, 0.01);
+  check('limitations: ≥ 0.5 µm, 0.0064 cm/s – 6.5 times', 0.0064 / (CR.settle(0.5) * 100), 6.5, 0.01);
+  check('limitations: ≥ 5 µm, 0.29 cm/s in an ISO 8 room – about 4 times', 0.29 / (CR.settle(5) * 100), 3.8, 0.01);
+  check('limitations: ≥ 5 µm in an ISO 5 room, 5 × 0.29 cm/s – up to 19 times', 5 * 0.29 / (CR.settle(5) * 100), 19, 0.01);
+  check('limitations: Stokes with the measured sizes (their Table 4), 0.31 cm/s – four times a 5 µm sphere', 0.31 / (CR.settle(5) * 100), 4.0, 0.02);
+  check('Hamberg\'s rule as Whyte et al. quote it in SI units: 230 380 per m² and hour at 29 300 per m³', CR.fallout5(29300, 'normal') / 24, 230380, 0.002);
+  check('… and 6 535 per m² and hour at 293 per m³', CR.fallout5(293, 'normal') / 24, 6535, 0.005);
+  check('… and a deposition velocity of 0.24 cm/s at their 19 514 particles ≥ 5 µm per m³', CR.fallout5(19514, 'normal') / 86400 / 19514 * 100, 0.24, 0.005);
+  { const r = N => CR.fallout5(CR.limit(N, 5), 'laminar') * 1000 / CR.HAMBERG_P.laminar / (CR.limit(N, 5) * CR.settle(5) * 86400);
+    check('limitations: the lower 68 % line of the report\'s figure (p about 1000) gives 1 times the model in ISO 8', r(8), 1.0, 0.01);
+    check('… and 5 times in ISO 5', r(5), 4.8, 0.01); }
+  check('limitations: from 0.3 to 0.1 µm the settling speed falls by another factor of five', CR.settle(0.3) / CR.settle(0.1), 4.8, 0.01);
+  { const A = CR.WAFER_AREA * 1e-6, t = 3600, small = CR.limit(6, 0.5) * CR.settle(0.5) * A * t, big = CR.limit(6, 5) * CR.settle(5) * A * t;
+    const twoSizes = (CR.limit(6, 0.5) - CR.limit(6, 5)) * CR.settle(0.5) * A * t + big;
+    check('tour 5: with the 293 large particles counted at their own speed, the 22 become 36 (so 22 is a lower bound)', twoSizes, 36, 0.001);
+    truth('tour 5: the large ones come on top of the small ones', twoSizes > small && twoSizes < small + big); }
 }
 
 section('Thermal budget (sum of D·t, implanted Gaussian after diffusion: Plummer, Deal & Griffin ch. 7–8; ramps; Kwok et al. 2009; Hebb et al. 2003)');

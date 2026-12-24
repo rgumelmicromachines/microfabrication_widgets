@@ -2028,6 +2028,128 @@ section('Conformality (Ylilammi et al. 2018; Arts et al. 2019, eqs. 1–3; Abels
     truth('"Your turn": AR 2000 can be coated within the slider (95 % below 1000 Pa·s)', CF.doseFor(CF.history(2000, s0), 0.95) / (s0 * hp) < 1000); }
 }
 
+// ------------------------------------------------------------------ MOSFET
+section('MOSFET (gradual-channel model, bulk charge, velocity saturation and surface mobility, Hu 2010 ch. 6; threshold from the MOS-capacitor model)');
+{ const FET = W('mosfet'), MOS = W('moscap'), SC = W('semiconductor');
+  const truth = (name, ok) => { n++; if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}`); };
+  const dev = o => FET.device({ N: 1e17, tox: 10, L: 2, W: 10, Vsb: 0, model: 'simple', ...o });
+  const d = dev({});
+  // sourced constants
+  check('surface mobility: prefactor, cm²/Vs (Hu eq. 6.3.7)', FET.MU0, 540, 0, 0);
+  check('surface mobility: field scale 5.4/6 MV/cm (Hu eqs. 6.3.6, 6.3.7)', FET.E_MU, 5.4 / 6 * 1e6, 1e-12);
+  check('surface mobility: exponent (Hu eq. 6.3.7)', FET.MU_EXP, 1.85, 0, 0);
+  check('saturation velocity of electrons, cm/s (Hu p. 222)', FET.VSAT, 8e6, 0, 0);
+  // Hu's worked examples
+  check('Hu Example 6–1: mean field (1 + 0.3 + 0.2 V)/(6 · 2 nm), MV/cm', 1.5 / (6 * 2e-7) / 1e6, 1.25, 1e-9);
+  check('Hu Example 6–1: µ_ns at 1.25 MV/cm (book: ≈ 190 cm²/Vs)', FET.muOfField(1.25e6), 190, 0.01);
+  check('Hu Example 6–2: µ_ns at (1.8 + 0.25 + 0.2 V)/(6 · 3 nm) (book: 200 cm²/Vs)', FET.muOfField(2.25 / (6 * 3e-7)), 200, 0.06);
+  check('Hu Example 6–2: ℰ_sat = 2v_sat/µ (V/cm)', FET.esat(200), 8e4, 1e-12);
+  check('Hu Example 6–2: m = 1 + 3·T_ox/W_dmax with ε_s/ε_ox = 11.7/3.9', FET.mOf(3, 0.045), 1.2, 1e-9);
+  [[10, 1.3], [1, 1.1], [0.1, 0.5], [0.05, 0.3]].forEach(([L, want]) => check(`Hu Example 6–2: V_dsat for L = ${L} µm (book ${want} V)`, FET.vdsat(1.55, 1.2, 8e4 * L * 1e-4), want, 0, 0.05));
+  check('page task 5: V_dsat, 10 µm (V)', FET.vdsat(1.55, 1.2, 80), 1.27, 0, 0.005); check('page task 5: 1 µm', FET.vdsat(1.55, 1.2, 8), 1.11, 0, 0.005); check('page task 5: 0.1 µm', FET.vdsat(1.55, 1.2, 0.8), 0.49, 0, 0.005);
+  check('page task 5: (V_GS − V_T)/m (V)', 1.55 / 1.2, 1.29, 0, 0.005);
+  // Hu Fig. 6–16 (L = W = 10 µm, 4 nm, V_t = 0.3 V; read from the figure): the knee at 2 V lies near 1.4 V, and the plateaus scale with the square of the overdrive
+  check('Hu Fig. 6–16: V_dsat at V_gs = 2 V with m = 1.2 (figure: about 1.4 V)', FET.vdsat(1.7, 1.2, Infinity), 1.4, 0.05);
+  check('Hu Fig. 6–16: plateaus at 2 V and 1.5 V, ratio (figure: 0.177/0.088)', (1.7 / 1.2) ** 2, 0.177 / 0.088, 0.05);
+  // threshold: the MOS-capacitor model, then the body effect
+  check('V_T at V_SB = 0 is that of the MOS capacitor (V)', d.VT, MOS.device({ type: 'p', N: 1e17, tox: 10, gate: 'npoly', Nox: 0 }).VT, 1e-12);
+  check('V_T = V_FB + 2φ_F + γ√(2φ_F) (V)', d.VT, d.Vfb + 2 * d.phiF + d.gamma * Math.sqrt(2 * d.phiF), 1e-12);
+  check('γ = √(2ε_s q N_A)/C_ox (√V)', d.gamma, Math.sqrt(2 * SC.EPS_S * SC.Q * 1e17) / (3.9 * SC.EPS0 / 10e-7), 1e-12);
+  { const b = dev({ Vsb: 2 });
+    check('body effect (Hu eq. 6.4.8): V_T at V_SB = 2 V', b.VT, d.VT + d.gamma * (Math.sqrt(2 * d.phiF + 2) - Math.sqrt(2 * d.phiF)), 1e-12);
+    truth('body effect: V_T rises with V_SB, sublinearly', dev({ Vsb: 1 }).VT > d.VT && b.VT - dev({ Vsb: 1 }).VT < dev({ Vsb: 1 }).VT - d.VT);
+    const e = 1e-4, slope = (dev({ Vsb: 2 + e }).VT - dev({ Vsb: 2 - e }).VT) / (2 * e);
+    check('m − 1 = dV_T/dV_SB = C_dep/C_ox (Hu eqs. 6.4.6, 6.5.2)', b.mBulk - 1, slope, 1e-6);
+    check('page task 4: γ (√V)', d.gamma, 0.53, 0, 0.005); check('page task 4: 2φ_F (V)', 2 * d.phiF, 0.835, 0, 0.0005);
+    check('page task 4: shift (V)', b.VT - d.VT, 0.41, 0, 0.005); check('page task 4: V_T at V_SB = 2 V', b.VT, 0.74, 0, 0.005); }
+  check('W_dmax of the opening transistor (nm)', d.Wd * 1000, 104, 0, 0.5); check('… equals that of the MOS-capacitor model', d.Wd, d.cap.Wmax, 1e-12);
+  check('bulk-charge factor of the opening transistor (page: 1.29)', d.mBulk, 1.29, 0, 0.005);
+  // drain current
+  { const a = FET.at(d, 2, 4), k = a.k;
+    check('square law: V_Dsat = V_GS − V_T', a.Vdsat, 2 - d.VT, 1e-12);
+    check('square law: I_Dsat = k·(V_GS − V_T)²/2 (Hu eq. 6.6.6, m = 1)', a.Id, k * (2 - d.VT) ** 2 / 2, 1e-12);
+    check('linear region: I_D = k·(V_ov − V_DS/2)·V_DS (Hu eq. 6.6.4)', FET.current(d, 2, 0.5), k * (2 - d.VT - 0.25) * 0.5, 1e-12);
+    check('continuous at V_Dsat', FET.current(d, 2, a.Vdsat - 1e-9), a.Idsat, 1e-7);
+    check('flat beyond V_Dsat', FET.current(d, 2, 5), a.Idsat, 1e-12);
+    check('dI_D/dV_DS = 0 at V_Dsat', (FET.current(d, 2, a.Vdsat) - FET.current(d, 2, a.Vdsat - 1e-3)) / 1e-3 / k, 0, 0, 1e-3);
+    truth('no current below threshold', FET.current(d, d.VT - 0.01, 3) === 0 && FET.at(d, 0.2, 3).regime === 'off');
+    truth('regimes: linear below V_Dsat, saturation above', FET.at(d, 2, 1).regime === 'linear' && FET.at(d, 2, 2).regime === 'saturation');
+    check('I_D ∝ W', FET.at(dev({ W: 30 }), 2, 4).Id / a.Id, 3, 1e-12); check('I_D ∝ 1/L (square law)', FET.at(dev({ L: 0.5 }), 2, 4).Id / a.Id, 4, 1e-12);
+    // mobility of the opening transistor
+    check('Q_dep = qN_A·W_dmax (C/cm²)', d.Qdep, 1.66e-7, 0.005); check('Q_inv at the source (C/cm²)', a.QinvS, 5.74e-7, 0.002);
+    check('mean field = (Q_dep + Q_inv/2)/ε_s (MV/cm)', a.Eeff / 1e6, (d.Qdep + a.QinvS / 2) / SC.EPS_S / 1e6, 1e-12); check('page task 2: 0.44 MV/cm', a.Eeff / 1e6, 0.44, 0, 0.005);
+    check('… equals Hu\'s general form C_ox·(V_gs + V_t − 2V_fb − 2φ_st)/(2ε_s)', a.Eeff, d.Cox * (2 + d.VT - 2 * d.Vfb - 4 * d.phiF) / (2 * SC.EPS_S), 1e-9);
+    check('for this n⁺-gate transistor −2(V_fb + φ_st) is 0.29 V (Hu rounds his own to 0.2 V)', -2 * (d.Vfb + 2 * d.phiF), 0.29, 0, 0.005);
+    check('page: µ_n = 427 cm²/Vs at V_GS = 2 V', a.mu, 427, 0, 0.5);
+    truth('the mobility falls with the gate voltage and with the doping', FET.mobility(d, 4).mu < a.mu && FET.mobility(dev({ N: 5e17 }), 2).mu < a.mu);
+    truth('fit range flag: 0.44 MV/cm inside, a 50 nm oxide on 1e15 at threshold below', a.inFit && !FET.mobility(dev({ N: 1e15, tox: 50 }), 0).inFit);
+    // page task 1
+    check('page task 1: C_ox (F/cm²)', d.Cox, 3.45e-7, 0.002); check('page task 1: (W/L)µC_ox (mA/V²)', k * 1e3, 0.74, 0, 0.005); check('page task 1: V_Dsat (V)', a.Vdsat, 1.66, 0, 0.005);
+    check('page task 1: I_Dsat (mA)', a.Id * 1e3, 1.02, 0, 0.005); check('page task 1: I_D at 0.1 V (mA)', FET.current(d, 2, 0.1) * 1e3, 0.12, 0, 0.005); check('page task 1: resistance (kΩ)', 0.1 / FET.current(d, 2, 0.1) / 1e3, 0.84, 0, 0.005);
+    check('page task 6: 5 nm of oxide (mA)', FET.at(dev({ tox: 5 }), 2, 4).Id * 1e3, 1.88, 0, 0.005);
+    truth('page task 6: thinner oxide lowers V_T and the mobility, raises the current', dev({ tox: 5 }).VT < d.VT && FET.mobility(dev({ tox: 5 }), 2).mu < a.mu);
+    truth('page task 6: more doping and a body bias lower the current', FET.at(dev({ N: 3e17 }), 2, 4).Id < a.Id && FET.at(dev({ Vsb: 1 }), 2, 4).Id < a.Id);
+    // page task 3: reading V_T from two saturation currents
+    check('page task 3: V_T from √I (V)', (2 * 1.2 - 2.0) / (2 - 1), 0.4, 1e-12); check('page task 3: gain factor (mA/V²)', 2 * 1.0 / 1.6 ** 2, 0.78, 0, 0.005);
+    { const r1 = Math.sqrt(FET.current(d, 1.2, 5)), r2 = Math.sqrt(FET.current(d, 2, 5)), vt = (r2 * 1.2 - r1 * 2) / (r2 - r1);
+      truth(`page task 3: on the opening transistor the falling mobility makes this reading too low (${vt.toFixed(3)} V against ${d.VT.toFixed(3)} V)`, vt < d.VT - 0.01 && vt > d.VT - 0.2); } }
+  // bulk charge and velocity saturation
+  { const b = dev({ model: 'bulk' }), a = FET.at(b, 2, 4), s = FET.at(d, 2, 4);
+    check('bulk charge: V_Dsat = (V_GS − V_T)/m (Hu eq. 6.6.5)', a.Vdsat, (2 - d.VT) / d.mBulk, 1e-12);
+    check('bulk charge: I_Dsat = square law / m (Hu eq. 6.6.6)', a.Id, s.Id / d.mBulk, 1e-12);
+    const vs = dev({ model: 'vsat', L: 0.5 }), av = FET.at(vs, 2, 4), ab = FET.at(dev({ model: 'bulk', L: 0.5 }), 2, 4);
+    check('velocity saturation: ℰ_sat·L (V)', av.EL, 2 * 8e6 / av.mu * 0.5e-4, 1e-12);
+    check('velocity saturation: 1/V_Dsat = m/V_ov + 1/(ℰ_sat L) (Hu eq. 6.9.10)', 1 / av.Vdsat, vs.m / av.Vov + 1 / av.EL, 1e-12);
+    check('velocity saturation: I_Dsat = long-channel value/(1 + V_ov/(mℰ_sat L)) (Hu eq. 6.9.11)', av.Id, ab.Id / (1 + av.Vov / (vs.m * av.EL)), 1e-12);
+    check('velocity saturation: I_D = long-channel value/(1 + V_DS/(ℰ_sat L)) below V_Dsat (Hu eq. 6.9.4)', FET.current(vs, 2, 0.3), FET.current(dev({ model: 'bulk', L: 0.5 }), 2, 0.3) / (1 + 0.3 / av.EL), 1e-12);
+    check('velocity saturation: charge at the drain end = I_Dsat/(W·v_sat) (Hu sec. 6.9.1)', av.QinvD, av.Id / (10e-4 * FET.VSAT), 1e-9);
+    check('long channel (20 µm): velocity saturation changes I_Dsat by under 2 %', FET.at(dev({ model: 'vsat', L: 20 }), 2, 4).Id / FET.at(dev({ model: 'bulk', L: 20 }), 2, 4).Id, 1, 0.02);
+    truth('the refinements only lower the current', a.Id < s.Id && FET.at(dev({ model: 'vsat' }), 2, 4).Id < a.Id); }
+  // channel profile
+  { const b = dev({ model: 'bulk' }), a = FET.at(b, 2, 4), ch = FET.channel(b, 2, a.Vdsat, 100);
+    let worst = 0; for (let i = 0; i <= 100; i++) worst = Math.max(worst, Math.abs(ch.V[i] - a.Vov / b.m * (1 - Math.sqrt(1 - i / 100))));
+    check('channel potential at V_Dsat: (V_ov/m)·(1 − √(1 − x/L)) (Hu eq. 6.6.7), largest deviation (V)', worst, 0, 0, 1e-6);
+    check('pinch-off: no charge at the drain end', ch.Q[100], 0, 0, 1e-12);
+    const c2 = FET.channel(b, 2, 0.6, 400), i = 137, E = (c2.V[i + 1] - c2.V[i - 1]) / (2 / 400 * 2e-4);
+    check('the current W·|Q_inv|·µ·dV/dx is the same inside the channel (linear region)', 10e-4 * c2.Q[i] * c2.a.mu * E, c2.a.Id, 1e-4);
+    check('channel potential ends at V_DS in the linear region', c2.V[400], 0.6, 1e-9);
+    const vs = dev({ model: 'vsat', L: 0.5 }), c3 = FET.channel(vs, 2, 4, 400), E3 = (c3.V[i + 1] - c3.V[i - 1]) / (2 / 400 * 0.5e-4);
+    check('with velocity saturation: W·|Q_inv|·µℰ/(1 + ℰ/ℰ_sat) = I_D (Hu eq. 6.9.1)', 10e-4 * c3.Q[i] * c3.a.mu * E3 / (1 + E3 / c3.a.Esat), c3.a.Id, 1e-3);
+    check('… and the channel potential ends at V_Dsat', c3.V[400], c3.a.Vdsat, 1e-9);
+    const c4 = FET.channel(d, 2, 4, 60); check('saturation: the profile is that of V_DS = V_Dsat (drain end at V_Dsat)', c4.V[60], c4.a.Vdsat, 1e-9); }
+  // surface under the gate, punch-through estimate
+  check('surface potential under the gate reaches 2φ_F at V_T', FET.surfacePot(d, d.VT), 2 * d.phiF, 1e-9);
+  truth('… is zero at flat band and grows in between', FET.surfacePot(d, d.Vfb) === 0 && FET.surfacePot(d, 0) > 0 && FET.surfacePot(d, 0) < 2 * d.phiF);
+  truth('punch-through estimate: 2 µm on 1e17 is safe at 5 V, 2 µm on 1e15 is not', !FET.punch(d, 5).through && FET.punch(dev({ N: 1e15 }), 5).through);
+  // page statements
+  truth('"Your turn": 1e15 cm⁻³ gives a negative threshold', dev({ N: 1e15 }).VT < 0);
+  check('"Model & limitations": subthreshold factor η = m = 1.29 gives about 77 mV per decade', d.mBulk * MOS.Vt * Math.log(10) * 1000, 77, 0, 1);
+  check('oxide field for ten years of operation, V/cm (Hu ch. 7, p. 271)', FET.EOX_LIFE, 7e6, 0, 0);
+  { const a = FET.at(d, 2, 4); check('oxide field at the source end = (Q_dep + Q_inv)/ε_ox (MV/cm)', a.Eox / 1e6, (d.Qdep + a.QinvS) / MOS.EPS_OX / 1e6, 1e-12);
+    check('… equals (V_GS − V_FB − 2φ_F)/t_ox', a.Eox, (2 - d.Vfb - 2 * d.phiF) / 10e-7, 1e-9);
+    check('oxide field below threshold is continuous at V_T', FET.at(d, d.VT - 1e-9, 1).Eox, FET.at(d, d.VT + 1e-9, 1).Eox, 1e-6); }
+  { // where the mobility fit lets the current fall with the gate voltage: scan of the slider space
+    let minEox = Infinity, minEeff = Infinity;
+    for (const model of ['simple', 'bulk', 'vsat']) for (let lt = Math.log(5); lt <= Math.log(50) + 1e-9; lt += Math.log(10) / 10) for (let ln = 15; ln <= 18.001; ln += 0.5)
+      for (const Vsb of [0, 2.5, 5]) for (const Vds of [0.05, 1, 5]) for (const L of [0.1, 20]) {
+        const e = FET.device({ N: 10 ** ln, tox: Math.exp(lt), L, W: 10, Vsb, model });
+        for (let vg = Math.max(0, e.VT) + 0.05; vg <= 5; vg += 0.05) if (FET.current(e, vg + 0.01, Vds) < FET.current(e, vg - 0.01, Vds)) { const a = FET.at(e, vg, Vds); minEox = Math.min(minEox, a.Eox); minEeff = Math.min(minEeff, a.Eeff); break; }
+      }
+    truth(`"Model & limitations": the current falls with the gate voltage only from about 6 MV/cm in the oxide and a mean field of 1 MV/cm (scan: ${(minEox / 1e6).toFixed(2)} and ${(minEeff / 1e6).toFixed(2)} MV/cm)`, minEox >= 5.9e6 && minEeff >= 0.98e6); }
+  // tour
+  check('tour 1 and 3: current at V_GS = 2 V, V_DS = 0.1 V (mA)', FET.current(d, 2, 0.1) * 1e3, 0.12, 0, 0.005);
+  truth('tour 2: start (V_GS = 0) does not meet the goal, the solution 0.98 V gives 50 ± 3 µA', FET.current(d, 0, 0.1) === 0 && Math.abs(FET.current(d, 0.98, 0.1) - 50e-6) <= 3e-6);
+  check('tour 2: gate voltage for 50 µA (V)', FET.vgsFor(d, 50e-6, 0.1), 0.98, 0, 0.005);
+  truth('tour 3: at 3 V the current has levelled off far below thirty times 0.12 mA', FET.at(d, 2, 3).regime === 'saturation' && FET.current(d, 2, 3) / FET.current(d, 2, 0.1) < 9);
+  truth('tour 4: start 0.5 V is outside, the solution 1.66 V inside V_Dsat ± 0.03 V', Math.abs(0.5 - FET.at(d, 2, 0.5).Vdsat) > 0.03 && Math.abs(1.66 - FET.at(d, 2, 1.66).Vdsat) <= 0.03);
+  check('tour 5: V_Dsat at V_GS = 2 V', FET.at(d, 2, 4).Vdsat, 1.66, 0, 0.005); check('tour 5: V_Dsat at V_GS = 3 V', FET.at(d, 3, 4).Vdsat, 2.66, 0, 0.005);
+  truth('tour 5: the current at 3 V is a little less than the square of the overdrive gives', FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id < (2.66 / 1.66) ** 2 && FET.at(d, 3, 4).Id / FET.at(d, 2, 4).Id > 2);
+  check('tour 6: square law, 5 µm → 1 µm', FET.at(dev({ L: 1 }), 2, 4).Id / FET.at(dev({ L: 5 }), 2, 4).Id, 5, 1e-12);
+  check('tour 6: with bulk charge and velocity saturation (text: 4.0 times)', FET.at(dev({ L: 1, model: 'vsat' }), 2, 4).Id / FET.at(dev({ L: 5, model: 'vsat' }), 2, 4).Id, 4.0, 0, 0.05);
+  truth('tour 7: start 1e17 (0.34 V) is outside, the solution 2.7e17 inside 0.70 ± 0.03 V', Math.abs(d.VT - 0.34) < 0.005 && Math.abs(d.VT - 0.7) > 0.03 && Math.abs(dev({ N: 2.7e17 }).VT - 0.7) <= 0.03);
+  check('tour 7: current at 1e17 (mA)', FET.at(d, 2, 4).Id * 1e3, 1.02, 0, 0.005);
+}
+
 section('Progress: points and achievements (engine, kept in the browser)');
 {
   const MFWn = require(path.join(__dirname, '..', 'assets', 'mfw.js')), P = MFWn.progress, PT = P.POINTS;
@@ -2049,7 +2171,7 @@ section('Progress: points and achievements (engine, kept in the browser)');
   { const s3 = P.empty(), lessons = MFWn.PAGES.filter(p => p.slug !== 'processgame');
     lessons.forEach(p => { P.record(s3, { type: 'need', slug: p.slug, n: 1 }); P.record(s3, { type: 'step', slug: p.slug, i: 1, kind: 'solved' }); });
     const e = P.earned(s3);
-    check('number of lessons with a tour', lessons.length, 33, 0, 0);
+    check('number of lessons with a tour', lessons.length, 34, 0, 0);
     truth('all tours → full process flow, five lessons, every module mark, own hands', e.includes('all-tours') && e.includes('five-tours') && e.includes('own-hands') && P.ACHIEVEMENTS.filter(a => a.module).every(a => e.includes(a.id)));
     check('one module mark per lesson module', P.ACHIEVEMENTS.filter(a => a.module).length, 8, 0, 0);
     truth('no game achievement without a run', !e.some(id => id.startsWith('game-'))); }

@@ -15,6 +15,7 @@
   const ohm = r => (r >= 1e9 ? `${fmt.sci(r, 1)} Ω` : r >= 1e6 ? `${fmt.sig(r / 1e6, 3)} MΩ` : r >= 1e3 ? `${fmt.sig(r / 1e3, 3)} kΩ` : `${fmt.sig(r, r < 10 ? 2 : 3)} Ω`);
   const meV = e => `${fmt.sig(e * 1000, e < 0.01 ? 2 : 3)} meV`;
   const who = v => (v.type === 'n' ? 'electrons' : 'holes');
+  const cap = t => t[0].toUpperCase() + t.slice(1);
   const REGIME = {
     TE: ['Thermionic emission', 'cross at the top of the barrier'],
     TFE: ['Thermionic-field emission', 'tunnel through the upper part of the barrier'],
@@ -39,6 +40,10 @@
   const X_LIST = [2, 3, 5, 7.5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000];   // nm
   const J_LIST = []; for (let e = -12; e <= 12; e++) for (const m of [1, 2, 5]) J_LIST.push(m * 10 ** e);
   const NV = 160, NR = 120;
+  // chromium on n-type silicon lies between aluminium's circle, titanium and the two lines: its name has one free
+  // place, under the dot (scene units from the dot; the points of the table do not move)
+  const NAME_AT = { nCr: [-0.1, 0.4, 'center', 'bottom', [-0.085, 0.37, -0.025, 0.09]], nW: [0.24, -0.24, 'left', 'top'], nAl: [-0.11, 0.11, 'right', 'bottom'] };
+  const SHAPE = 1.0;                                           // longest reach of the energy distribution into the metal: its tip stays clear of the metal's E_F label
 
   // curves that do not depend on the bias (I–V) or on the doping (ρ_c against N): keep the last one
   let ivKey = '', ivMemo = null, rcKey = '', rcMemo = null;
@@ -55,7 +60,7 @@
   MFW.widget('#app', {
     title: 'Metal–semiconductor contact',
     aspect: 4 / 3,
-    alt: v => `${v.c.m.name} on ${v.type}-type silicon with ${conc(v.N)}, forward bias ${bias(v.V)}. Band diagram with a barrier of ${volt(v.c.phiB)} for ${who(v)} and a depletion layer ${v.a.W > 0 ? nmf(v.a.W) + ' wide' : 'of zero width'}. ${REGIME[v.c.regime][0]}: the ${who(v)} ${REGIME[v.c.regime][1].replace(/<[^>]*>/g, '')}. Current density ${amp(v.a.J)}, specific contact resistance ${rho(v.c.rhoc)}.`,
+    alt: v => `${cap(v.c.m.name)} on ${v.type}-type silicon with ${conc(v.N)}, forward bias ${bias(v.V)}. Band diagram with a barrier of ${volt(v.c.phiB)} for ${who(v)} and a depletion layer ${v.a.W > 0 ? nmf(v.a.W) + ' wide' : 'of zero width'}. ${REGIME[v.c.regime][0]}: the ${who(v)} ${REGIME[v.c.regime][1].replace(/<[^>]*>/g, '')}. Current density ${amp(v.a.J)}, specific contact resistance ${rho(v.c.rhoc)}.`,
     source: 'Barrier heights: measured values from C. Hu, <i>Modern Semiconductor Devices for Integrated Circuits</i> (2010), Tables 4–4 and 4–5, and for aluminium from B. Van Zeghbroeck, <i>Principles of Semiconductor Devices</i>, Table 3.2.1 (a table that names no source). Depletion layer and thermionic emission (dashed curve; A* ≈ 100 A/(cm²K²)): Hu, eqs. 4.16.4–4.16.5 and 4.18.5–4.18.6. Solid curves: one integral over the carrier energy (as eq. A1 of W. Li, D. Jena, H. G. Xing, <i>J. Appl. Phys.</i> 131 (2022) 015702), with the WKB transparency of the parabolic barrier and the energy E<sub>00</sub> of F. A. Padovani, R. Stratton, <i>Solid-State Electron.</i> 9 (1966) 695; tunnelling mass 0.26 m<sub>0</sub> (Li et al.). Long dashes: Hu’s estimate for a tunnelling contact, eq. 4.21.7. Barrier heights are taken independent of doping and bias; no image force. Energies and depth are to scale; the width of the metal and the height of the energy distribution are schematic.',
     freeText: v => `Explore – ${REGIME[v.c.regime][0]}: the ${who(v)} ${REGIME[v.c.regime][1]}. Raise the <b>Doping</b> and watch the barrier keep its height and lose its width, then compare contacts and the two silicon types.`,
 
@@ -87,7 +92,8 @@
       // ---------------------------------------------------------- band diagram: electron energy, Fermi level of the metal = 0
       const ke = (BY1 - BY0) / (2 * EW), YE = E => (BY0 + BY1) / 2 + Math.max(-EW, Math.min(EW, E)) * ke;
       // depth window: set by contact and doping (the widest layer the bias slider can make), not by the bias
-      const XD = w.smooth('xd', w.nice('xd', X_LIST, 1.25 * CT.width(c.phiB - VMIN + c.xi, c.N)), { log: true });   // nm
+      // (the label below names the window the figure settles on, not the values it glides through)
+      const XDT = w.nice('xd', X_LIST, 1.25 * CT.width(c.phiB - VMIN + c.xi, c.N)), XD = w.smooth('xd', XDT, { log: true });   // nm
       const kx = (XS1 - XI) / XD, XX = x => XI + Math.min(x, XD) * kx;
       const bend = x => (a.W > 0 && x < a.W ? a.Eb * (1 - x / a.W) ** 2 : 0);
       const Emaj = x => s * (v.V - c.xi + bend(x)), EFs = s * v.V;
@@ -103,7 +109,7 @@
         p.line(XM0, yTop, XI, yTop, { color: C.purple, width: 1.2, dash: DOT, noOcc: true });
         // where the carriers cross: energy distribution of the current, height normalised
         { const d = a.d, pts = [[XI, YE(s * (v.V - c.xi + d.e[0]))]];
-          for (let i = 0; i < d.e.length; i++) pts.push([XI - 1.25 * d.w[i], YE(s * (v.V - c.xi + d.e[i]))]);
+          for (let i = 0; i < d.e.length; i++) pts.push([XI - SHAPE * d.w[i], YE(s * (v.V - c.xi + d.e[i]))]);
           pts.push([XI, YE(s * (v.V - c.xi + d.e[d.e.length - 1]))]);
           p.polygon(pts, { fill: colMaj, fillAlpha: 0.4, stroke: null, noOcc: true });
           p.path(pts.slice(1, -1).filter((q, i) => d.w[i] > 0.004 || (d.w[i + 1] || 0) > 0.004 || (d.w[i - 1] || 0) > 0.004), { color: colMaj, width: 2, noOcc: true }); }
@@ -120,12 +126,13 @@
       // band labels at the right edge (bulk values), kept apart
       { const GAP = 0.27, EcB = s > 0 ? Emaj(XD) : Emaj(XD) + CT.Eg, EvB = EcB - CT.Eg;
         const cl = y => Math.max(BY0 + 0.1, Math.min(BY1 - 0.1, y));
-        const L = [['E_c', cl(YE(EcB)), C.text], ['E_F', cl(YE(EFs)), C.gold], ['E_v', cl(YE(EvB)), C.text]];
+        const L = [['E_c', cl(YE(EcB)), C.text, EcB], ['E_F', cl(YE(EFs)), C.gold, EFs], ['E_v', cl(YE(EvB)), C.text, EvB]];
         L.sort((u, t) => t[1] - u[1]);
         const want = L.map(l => l[1]);
         for (let i = 1; i < L.length; i++) L[i][1] = Math.min(L[i][1], L[i - 1][1] - GAP);
         const shift = Math.max(0, (want[L.length - 1] - L[L.length - 1][1]) / 2);
-        for (const [t, y, colr] of L) p.text(t, XS1 + 0.1, y + shift, { size: T_LAB, color: colr }); }
+        // a band edge that has left the energy window (heavy doping under reverse bias) has no line to name
+        for (const [t, y, colr, E] of L) p.text(t, XS1 + 0.1, y + shift, { size: T_LAB, color: colr, alpha: Math.abs(E) <= EW ? 1 : 0.001 }); }
       p.place('E_F', [[XM0 + 0.08, YE(0) - 0.19, 'left'], [XM0 + 0.08, YE(0) + 0.19, 'left']], { size: T_FOOT, color: C.gold, key: 'efm', bg: true, bgAlpha: 1 });
       // barrier height: between the Fermi level of the metal and the band edge at the interface
       { const ax = XM0 - 0.2;
@@ -142,20 +149,20 @@
       p.text('W', XX(a.W) + 0.1, BY0 - 0.2, { size: T_FOOT, color: C.teal, alpha: a.W * kx > 0.5 ? 1 : 0.001 });
       p.box(XM0 - 0.34, BY0 - 0.54, XM0 - 0.14, BY0 - 0.38, { fill: colMaj, fillAlpha: 0.4, stroke: colMaj, width: 1.5, noOcc: true });
       p.text(`where the ${who(v)} cross`, XM0 - 0.06, BY0 - 0.46, { size: T_FOOT, color: C.text });
-      p.text(`depth shown: ${nmf(XD)}`, XS1, BY0 - 0.46, { size: T_FOOT, color: C.muted, align: 'right' });
+      p.text(`depth shown: ${nmf(XDT)}`, XS1, BY0 - 0.46, { size: T_FOOT, color: C.muted, align: 'right' });
 
       // ---------------------------------------------------------- the width on a fixed scale
       { const RX = x => XM0 + (Math.log10(x) - Math.log10(RW0)) / (Math.log10(RW1) - Math.log10(RW0)) * (XS1 - XM0);
         if (!hideTun) {
           p.box(XM0, RY - 0.07, RX(CT.W_TUNNEL), RY + 0.07, { fill: C.teal, fillAlpha: 0.45, stroke: null, noOcc: true });
-          p.text(`up to ${CT.W_TUNNEL} nm: thin enough to tunnel`, XM0, RY + 0.29, { size: T_FOOT, color: C.teal });
+          p.text(`up to ${CT.W_TUNNEL} nm: thin enough to tunnel`, XM0, RY + 0.37, { size: T_FOOT, color: C.teal });
         }
         p.line(XM0, RY, XS1, RY, { color: C.axis, width: 2, cap: 'butt' });
         for (const [t, lab] of [[1, '1 nm'], [10, '10 nm'], [100, '100 nm'], [1000, '1 µm']]) {
           p.line(RX(t), RY - 0.07, RX(t), RY + 0.07, { color: C.axis, width: 1.5 });
           p.text(lab, RX(t), RY - 0.12, { size: T_FOOT, color: C.muted, align: 'center', baseline: 'top' });
         }
-        p.text('W on a fixed log scale', XS1, RY + 0.29, { size: T_FOOT, color: C.muted, align: 'right' });
+        p.text('W on a fixed log scale', XS1, RY + 0.37, { size: T_FOOT, color: C.muted, align: 'right' });
         if (a.W > 0) { const x = RX(Math.max(RW0, Math.min(RW1, a.W)));
           p.polygon([[x, RY + 0.02], [x - 0.09, RY + 0.19], [x + 0.09, RY + 0.19]], { fill: C.teal, stroke: null }); } }
 
@@ -163,6 +170,9 @@
       { const ax = p.axes({ x: KX, y: KY0, w: KW, h: KH, xr: [3.5, 6], yr: [0, 1.2], xticks: [3.5, 4, 4.5, 5, 5.5, 6], yticks: [0, 0.4, 0.8, 1.2], grid: true, size: T_TICK,
           xfmt: x => fmt.num(x, 1), yfmt: y => fmt.num(y, 1), xlabel: 'work function of the metal ψ_M (V)' }).draw();
         p.text(`barrier height φ_{${sub}} (V)`, XM0 - 0.34, KY0 + KH + 0.62, { size: T_TITLE, color: C.greyA, bold: true });
+        // the open circle (aluminium, from the second table) has its key beside the heading: the row below is full
+        { const t = 'Al: second source', y = KY0 + KH + 0.62;
+          p.alpha(hidePin ? 0.001 : 1, () => { p.text(t, XS1, y, { size: T_KEY, color: C.text, align: 'right' }); p.circle(XS1 - p.measure(t, T_KEY) - 0.2, y, 0.07, { fill: C.bg, stroke: C.text, width: 2 }); }); }
         // key
         { let x = XM0 - 0.34; const y = KY0 + KH + 0.28;
           const item = (draw, t, al) => p.alpha(al, () => { draw(x); p.text(t, x + 0.5, y, { size: T_KEY, color: C.text }); x += 0.5 + p.measure(t, T_KEY) + 0.3; });
@@ -190,7 +200,15 @@
             const g = groups.find(q => Math.abs(q.psi - m.psi) < 0.03 && Math.abs(q.y - m[key]) < 0.05);
             if (g) g.names.push(m.m); else groups.push({ psi: m.psi, y: m[key], names: [m.m] });
           }
-          for (const g of groups) ax.place(g.names.join(', '), ax.around(g.psi, g.y, 0.11).concat(ax.around(g.psi, g.y, 0.24)), { size: T_FOOT, color: C.text, key: `m${key}${g.names[0]}` });
+          for (const g of groups) {
+            const t = g.names.join(', '), at = NAME_AT[key + g.names[0]];
+            if (at) {
+              const x = ax.X(g.psi), y = ax.Y(g.y);
+              if (at[4]) p.line(x + at[4][0], y + at[4][1], x + at[4][2], y + at[4][3], { color: C.greyB, width: 1.2 });
+              p.text(t, x + at[0], y + at[1], { size: T_FOOT, color: C.text, align: at[2], baseline: at[3] });
+            }
+            else ax.place(t, ax.around(g.psi, g.y, 0.11).concat(ax.around(g.psi, g.y, 0.24)), { size: T_FOOT, color: C.text, key: `m${key}${g.names[0]}` });
+          }
           p.text(`${c.m.short}: ${volt(c.phiB)}`, ax.x + ax.w + 0.08, ax.Y(c.phiB), { size: T_FOOT, color: C.yellow });
         }
         p.text('Energies and depth to scale; metal width not.', XM0 - 0.34, -5.18, { size: T_FOOT, color: C.muted }); }
@@ -292,7 +310,7 @@
         goal: v => v.metal === 'tisi2' && v.type === 'n' && v.c.R03 <= CT.HU_CONTACT.R, solution: { N: N_SOL },
         text: v => `With ${conc(v.N)} the model gives ρ<sub>c</sub> = ${rho(v.c.rhoc)}, which is ${ohm(v.c.R03)} for this contact. Between ${conc(N_TASK)} and here the doping rose ${fmt.sig(v.N / N_TASK, 2)}-fold and ρ<sub>c</sub> fell ${fmt.sci(cOf('tisi2', 'n', N_TASK).rhoc / v.c.rhoc, 0)}-fold, because ρ<sub>c</sub> ∝ e<sup>qφ<sub>B</sub>/E<sub>00</sub></sup> and E<sub>00</sub> grows as √N. Read the result as an order of magnitude: the mass of the tunnelling electron is known only roughly, and a more detailed model in Hu's textbook gives values two to six times higher.` },
       { name: 'n⁺ and p⁺', view: 'right', caption: v => `${v.c.m.short} on ${v.type}⁺ silicon: φ_B = ${volt(v.c.phiB)}, ρ_c = ${rho(v.c.rhoc)}`, set: { metal: 'al', type: 'p', N: N_PLUS, V: 0, quiz: 'none' }, duration: 1,
-        task: v => `Now p⁺ silicon with ${conc(v.N)}. ${v.c.m.name[0].toUpperCase() + v.c.m.name.slice(1)} gives ρ<sub>c</sub> = ${rho(v.c.rhoc)}. Choose the <b>Contact</b> that gives the lowest ρ<sub>c</sub> on this p⁺ silicon.`,
+        task: v => `Now p⁺ silicon with ${conc(v.N)}. ${cap(v.c.m.name)} gives ρ<sub>c</sub> = ${rho(v.c.rhoc)}. Choose the <b>Contact</b> that gives the lowest ρ<sub>c</sub> on this p⁺ silicon.`,
         goal: v => v.metal === 'ptsi' && v.type === 'p', solution: { metal: 'ptsi' },
         text: v => `${v.c.m.short} has the lowest barrier for holes on the list, ${volt(v.c.phiB)}, and gives ρ<sub>c</sub> = ${rho(v.c.rhoc)}. The barrier height still counts when the carriers tunnel, through e<sup>qφ<sub>B</sub>/E<sub>00</sub></sup>. The same PtSi has the highest barrier for electrons, ${volt(PTSI.n)}: on n⁺ silicon of this doping it would give ${rho(cOf('ptsi', 'n', v.N).rhoc)}, about ${Math.round(cOf('ptsi', 'n', v.N).rhoc / cOf('ti', 'n', v.N).rhoc)} times the value of titanium. No single material is the best contact to both n⁺ and p⁺ silicon.` },
       { name: 'Your turn', caption: 'Between diode and ohmic contact', set: { metal: 'ptsi', type: 'p', N: N_PLUS, V: 0, quiz: 'none' }, duration: 1,

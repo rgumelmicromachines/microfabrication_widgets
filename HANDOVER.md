@@ -233,6 +233,44 @@ What was built and changed, newest first:
   - a task now completes when the slider was moved while the step's start animation was still running.
 - **Miniatures**: all 37 pairs were compared with their live figure on 2026-12-24; exact states are in
   `assets/thumbs/README.md`. `conformality` and `mosfet` are 800 × 600, the others 800 × 450.
+- **Head metadata, sitemap and a loading-time pass** (branch `w13-seo`; no lesson text, model or figure touched):
+  - `tools/head.py` writes one block into the head of all 38 pages (between the comments `head:begin` and
+    `head:end`): canonical address, theme colour that follows the page's theme, manifest link, Open Graph and
+    Twitter card tags with the lesson's light miniature, JSON-LD (`LearningResource`; the contents page is a
+    `WebSite` listing the lessons), and a preconnect to the KaTeX CDN on pages with formulas. It also writes
+    `sitemap.xml` and `robots.txt` (repository root; `pages.yml` copies them) and `assets/site.webmanifest`, and
+    gives every miniature tag on the contents page its real size and lazy loading. Texts come from each page's own
+    `<title>` and `<meta name="description">`; the script stops when two pages share one. Run it after a lesson is
+    added (`python tools/head.py`, then `python tools/cache-bust.py`); twice in a row changes nothing.
+  - **KaTeX loader** (`ensureKaTeX` in `assets/mfw.js`, the only engine change): KaTeX counts as loaded when script
+    and style sheet have both arrived (a refused style sheet used to show every formula twice); after a failure
+    later calls fall back to text at once (they used to wait for ever); when the CDN has not answered after 8 s the
+    formulas are shown as plain text and rendered properly if it answers later (they used to stay raw LaTeX until
+    the browser gave up).
+  - **Measured and left** (Playwright, desktop and a phone profile with 4× CPU and "Slow 4G"; the table of
+    numbers is in the message of the commit):
+    - the contents page fetches 16 miniatures (0.9 MB) on a desktop and 27 (1.6 MB) on a slow phone connection
+      before any scrolling, because browsers load lazy images far ahead on slow links. The files are 800 px wide;
+      a tile shows them 119–340 CSS px wide (357–680 device pixels). A second, 400 px set offered with `srcset`
+      would cut most of it; the miniatures were not made anew.
+    - the plain-text fallback of formulas (`texToText`) drops commands it does not know: of 1272 formulas on the
+      pages 153 lose a symbol when KaTeX is missing (`\varphi` 50 times, `\psi` 21, `\kappa` 14, `\Phi` 13,
+      `\arctan` 12, `\eta` 12, `\mathcal` 12, `\Psi` 10, `\bar`, `\Lambda`, `\ll`, `\gg`, `\ell`, `\chi`,
+      `\sum`, `\int` …), and `^\circ` is left as `^°`. Adding them to the table `GREEK` cures most of it.
+    - sliders with frames over 50 ms on the phone profile (none on a desktop): Development, resist thickness
+      (`develop2D`, `sweep`, `arrival` in `widgets/development/model.js`; up to 170 ms per frame) and development
+      time; Diffusion, drive-in time (`prof2` in `widgets/diffusion/widget.js` through `erfc`; 90 ms); Film colour,
+      angle (`stack` in `widgets/interference/model.js`; 80 ms); Lithography, half pitch (`aerialImage`; 80 ms).
+      On every page `Widget._holdHeight` forces a layout in each frame that changes the table (a quarter to a
+      third of the script time of a drag).
+    - the cleanroom run computes its whole process about ten times before the first paint (`_primeExplain` runs
+      the page's `freeText` at the ends of every slider): 240 ms on a desktop.
+    - tried and not adopted (phone profile, five loads each of two lessons): `defer` on the scripts paints a bare
+      page 0.3 s earlier, the figure no earlier, and the page then jumps (the pages hold their first paint until
+      the scripts have run, `rel="expect"`, for that reason); a preload of KaTeX brings the formulas 0.5 s earlier
+      and the first paint 0.3–0.45 s later, because the files share the line; without the font preload the first
+      paint comes 0.3 s earlier, but with the fallback font and a jump when Archivo arrives. The preconnect costs
+      no bandwidth; Chrome ignores it in private windows, so a headless test context does not show it.
 - **Not done / open from this day**: nothing was tested with a real screen reader, on Firefox or on Safari (iOS
   in particular: the enlarged view on a portrait phone and the glide of the figure strip); the epitaxy plot draws
   partly relaxed and fully relaxed films with one marker; the MOSFET page gives no number for the accuracy of the
@@ -365,14 +403,9 @@ Settings and housekeeping:
     DMARC record; GitHub Pages cannot send HSTS or CSP headers (option: self-host KaTeX and add a CSP meta tag).
 16. `tools/cache-bust.py` and line endings: see "How to work here". Until it is fixed, the stamps of six pages
     flip between two values depending on where the script runs.
-17. No `robots.txt` and no `sitemap.xml` are served. Files in the repository root would not be published: the
-    workflow copies only `index.html`, `assets/` and `widgets/`. It takes one change in
-    `.github/workflows/pages.yml`, in the step "Collect the site": either commit the two files in the root and add
-    them to the copy line (`cp -r index.html robots.txt sitemap.xml assets widgets _site/`; the sitemap then joins
-    the list in "Adding a lesson" of `CLAUDE.md`), or write them in the workflow so that they cannot go stale, e.g.
-    `{ echo https://learnmicrofab.eu/; for d in widgets/*/; do echo "https://learnmicrofab.eu/$d"; done; } > _site/sitemap.txt`
-    and a `robots.txt` with the line `Sitemap: https://learnmicrofab.eu/sitemap.txt` (a plain-text sitemap is a
-    valid format). Neither was tried. The contents page has a canonical link to https://learnmicrofab.eu/.
+17. **Done on 2026-12-24** (branch `w13-seo`): `robots.txt` and `sitemap.xml` are written by `tools/head.py` into
+    the repository root, and the step "Collect the site" of `.github/workflows/pages.yml` copies them (a missing
+    file does not stop the release). Still to do by the owner, if wanted: submit the sitemap in a search console.
 18. `DESIGN.md`, "Open items": the site name and the µ mark are open decisions of the owner.
 
 Accessibility:
@@ -526,7 +559,8 @@ of `softbake`.
   set in Settings → Pages. Points and badges are stored per address, so progress from the github.io address did
   not carry over.
 - KaTeX comes from jsDelivr, pinned to one version, with integrity hashes (`MFW.config.katexIntegrity`). A new
-  KaTeX version needs new hashes, or the browser refuses the file and the equations stay raw.
+  KaTeX version needs new hashes, or the browser refuses the file and the equations are shown as plain text
+  (`texToText`), as they are when the CDN cannot be reached. `tools/head.py` reads the address for the preconnect.
 - Page switches: every page holds its first paint until the scripts at the end of `<body>` have run (`rel="expect"`
   on `#page-end`), `mfw.js` builds the navigation as soon as it runs (not at DOMContentLoaded), and Chrome/Edge/Safari
   crossfade for 0.14 s between pages (`@view-transition`). Without this a switch showed a bare page, raw LaTeX and

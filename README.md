@@ -1,7 +1,7 @@
 # Microfabrication Interactive
 
 Interactive simulations for teaching microfabrication and semiconductor process technology: each page combines a free Explore mode, a tour of questions and tasks (the tab “Challenges”), key equations, exercises with answers, the model's limitations and references for every number used.
-Live: https://learnmicrofab.eu/ (GitHub Pages with a custom domain; the old github.io address forwards there, branch `main`, published by `.github/workflows/pages.yml`: the physics checks run first, and only `index.html`, `assets/` and `widgets/` are served; `.github/workflows/checks.yml` runs the same checks on every pull request).
+Live: https://learnmicrofab.eu/ (GitHub Pages with a custom domain; the old github.io address forwards there, branch `main`, published by `.github/workflows/pages.yml`: the physics checks run first, and only `index.html`, `assets/` and `widgets/` are served, with `robots.txt` and `sitemap.xml` beside them; `.github/workflows/checks.yml` runs the same checks on every pull request).
 
 Licence: CC BY-NC-SA 4.0 for the content and the code, © 2026 the authors of Microfabrication Interactive; the Archivo font keeps its SIL Open Font License. See `LICENSE`.
 
@@ -23,7 +23,8 @@ tests/flicker.js              browser: sweeps and wiggles every slider, reports 
                               (labels that merely appear at a slider threshold are listed apart, in `result.thresholds`)
 tests/tour-check.js           browser: checks an interactive tour – every task reachable by its own solution, every question well formed
 tests/contact-sheet.js        browser: renders many states on one canvas for visual review
-tools/                        local server, cache busting, headless audits, screenshots, miniatures (see “Run locally”)
+tools/                        local server, cache busting, head metadata, headless audits, screenshots, miniatures (see “Run locally”)
+robots.txt, sitemap.xml       for search engines; written by tools/head.py, published with the site
 ```
 
 Pages, grouped into modules: Fundamentals (`semiconductor`, `pnjunction`, `contact`, `moscap`, `mosfet`, `vacuum`, `cleanroom`), Substrate (`crystal`, `segregation`), Lithography (`adhesion`, `spincoating`, `softbake`, `lithography`, `development`, `swing`, `imagereversal`, `negative`, `hardbake`, `alignment`, `ebeam`), Doping (`diffusion`, `implant`, `thermalbudget`), Thin films (`oxidation`, `epitaxy`, `cvd`, `conformality`, `pvd`, `sputtering`, `liftoff`, `plating`, `stress`), Etching (`etching`, `dryetch`, `metaletch`), Interconnects (`electromigration`, `stressmigration`), Characterization (`fourpoint`, `interference`, `ellipsometry`, `profilometer`, `xrd`), Cleanroom run (`processgame` – a scored run through one lithography level that reuses the lesson models; it has stations instead of a guided tour, and `#all` at the end of its address shows every station's controls at once for the audits). The modules and their pages are listed once, in `MODULES` in `assets/mfw.js`; the lesson menu, the numbering (e.g. 4.2), the previous/next links and the grouping of the tiles on the overview page are all built from it – to add a page, add it there and add a tile to `index.html`.
@@ -37,6 +38,8 @@ python tools/serve.py
 then open http://localhost:8765. (`python -m http.server 8765` works too, but sends no cache headers, so browsers – Firefox in particular – may keep showing an old version after an edit.) Run the physics checks with `node tests/verify.js` (all must pass before publishing).
 
 After editing any `.js` or `.css` file run `python tools/cache-bust.py`: it stamps every script and stylesheet link in the pages with a content hash (`?v=…`), so visitors' browsers always load the current version.
+
+After adding a page, or changing a page's `<title>`, its `<meta name="description">` or its miniature, run `python tools/head.py` (it needs `node`). It writes one block into the head of every page, between the comments `head:begin` and `head:end`: canonical address, theme colour, Open Graph and Twitter card tags with the lesson's light miniature, JSON-LD (`LearningResource`) and a preconnect to the KaTeX CDN. It also writes `sitemap.xml` and `robots.txt` from `MODULES`, `assets/site.webmanifest`, and gives every miniature on the contents page its size and lazy loading. The block repeats the page's own title and description, so edit those and never the block; running the script twice changes nothing, and `python tools/head.py --check` only reports what is out of date.
 
 Browser checks without clicking: `node tools/audit.js <slug> …` runs the overlap, tour, stability and flicker tests on the served site, `node tools/shot.js` takes a screenshot of a figure in a given state, and `python tools/thumbs.py <slug>` turns two such screenshots into the contents-page miniatures (see the header of each script). `HANDOVER.md` describes the current state of the work and its open items.
 
@@ -59,7 +62,7 @@ Browser checks without clicking: `node tools/audit.js <slug> …` runs the overl
    load `../../tests/overlap-audit.js` and run `MFWAudit.run()` (expect no issues), then `../../tests/stability.js` and `MFWStability.run()` (0 px movement), then `../../tests/flicker.js` and `MFWFlicker.run()` (no label or axis jumping back and forth).
    Use `w.nice(key, list, need)` for any auto-zoomed range or scale bar (it has hysteresis, and while a slider is dragged it only grows, with 2× headroom, then settles once – no sawtooth zooming) and `MFW.chars(rows)` for the characteristics table (a value given without a unit is split only when it is a bare number followed by a unit symbol, “112 nm”; a value in words takes one cell that may wrap; `{ split: false }` in the row options keeps a value whole).
    Buttons on the figure (run, restart, pause): `widget.stageBar([{ icon, label, title, onClick }], { right: true })` – on a narrow screen the bar moves below the figure by itself; the overlap audit reports anything drawn under such a button.
-5. Add a tile to `index.html` and register the page everywhere else it is counted or listed (`MODULES`, this file, `PRODUCT.md`, `DESIGN.md`, `tests/verify.js`, two miniatures): the full list is under “Adding a lesson” in `CLAUDE.md`.
+5. Add a tile to `index.html` and register the page everywhere else it is counted or listed (`MODULES`, this file, `PRODUCT.md`, `DESIGN.md`, `tests/verify.js`, two miniatures): the full list is under “Adding a lesson” in `CLAUDE.md`. Then `python tools/head.py` (head metadata and sitemap) and `python tools/cache-bust.py`.
 
 ## Contributing
 
@@ -69,7 +72,7 @@ Course lecture slides used for cross-checking are kept locally in `source_predna
 
 ## Notes
 
-- The text font (Archivo, SIL Open Font License, `assets/fonts/`) is self-hosted; KaTeX still comes from jsDelivr, pinned to one version and checked by the browser against its hash (Subresource Integrity, `MFW.config.katexIntegrity`), so a file changed on the CDN is refused. For a server under GDPR you may prefer to self-host KaTeX too (`MFW.config.katexBase`, then set `katexIntegrity` to your own hashes or to `null`).
+- The text font (Archivo, SIL Open Font License, `assets/fonts/`) is self-hosted; KaTeX still comes from jsDelivr, pinned to one version and checked by the browser against its hash (Subresource Integrity, `MFW.config.katexIntegrity`), so a file changed on the CDN is refused. When the CDN cannot be reached, a file is refused, or nothing has arrived after eight seconds, the formulas are shown as plain text (`MFW.texToText`); figure and tour do not depend on KaTeX. For a server under GDPR you may prefer to self-host KaTeX too (`MFW.config.katexBase`, then set `katexIntegrity` to your own hashes or to `null`).
 - The contents page shows miniatures of each lesson's figure (`assets/thumbs/`, see the README there for how they were made); regenerate them when a figure changes visibly.
 - Theme and playback speed are remembered in `localStorage` (per browser only); nothing is sent anywhere.
 - On lesson pages every card under the figure except the references folds away under its heading (closed at first; the reader's choice is remembered per kind of card in `localStorage` under `mfw-cards`, and printing opens them all). Nothing is needed in the page's HTML.
